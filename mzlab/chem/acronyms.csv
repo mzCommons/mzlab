@@ -1,0 +1,608 @@
+acronym;compound;papers
+1,4-BDO;1,4-butanediol;108
+1H-BTA;benzotriazole;5
+2,4,6-TCP;2,4,6-trichlorophenol;333
+2,4-DCP;2,4-dichlorophenol;971
+2,4-DP;dichlorprop;10
+2,4-DTBP;2,4-di-tert-butylphenol;136
+2,4-TDA;2,4-diaminotoluene;5
+2,4-TDI;2,4-toluene diisocyanate;23
+2,6-TDI;2,6-toluene diisocyanate;10
+2-CP;2-chlorophenol;297
+2-EHA;2-ethylhexyl acrylate;64
+2-ITX;2-isopropylthioxanthone;13
+2-MIB;2-methylisoborneol;258
+2EHA;2-ethylhexyl acrylate;9
+3,4-DCA;3,4-dichloroaniline;141
+3TC;lamivudine;5463
+4,4'-MDA;4,4'-methylenedianiline;26
+4-AA;4-aminoantipyrine;74
+4-AAA;4-acetylaminoantipyrine;8
+4-CP;4-chlorophenol;689
+4-MAA;4-methylaminoantipyrine;34
+4-NP;4-nitrophenol;1701
+4-NP;4-nonylphenol;363
+5-ASA;mesalazine;3839
+5-FU;5-fluorouracil;38057
+6-CNA;6-chloronicotinic acid;50
+6-MAM;6-monoacetylmorphine;273
+AA;acrylic acid;3073
+AA;adipic acid;284
+AAA;4-acetylaminoantipyrine;15
+AAm;acrylamide;1619
+ABZ;albendazole;1171
+ACE;acetamiprid;332
+ACE;acesulfame;137
+ACE-K;acesulfame;126
+ACP;acetamiprid;25
+ACR;acrylamide;651
+ACR;acridine;69
+ACT;acetaminophen;198
+ACT;acetochlor;38
+ACT;acetamiprid;37
+ACV;acyclovir;2334
+AIBN;azobisisobutyronitrile;2601
+ALA;alachlor;17
+AMA;allyl methacrylate;32
+AMI;amikacin;457
+AMI;amitriptyline;405
+AMI;amiloride;202
+AMI;amiodarone;74
+AMO;amoxicillin;366
+AMP;ampicillin;9759
+AMPH;amphetamine;1899
+AMPH;amphotericin B;215
+AMPS;2-acrylamido-2-methylpropanesulfonic acid;272
+AMT;amitriptyline;160
+AMX;amoxicillin;2064
+APAP;acetaminophen;6115
+ASA;acetylsalicylic acid;7715
+ASP;aspartame;147
+ATE;atenolol;147
+ATL;atenolol;99
+ATN;atenolol;97
+ATR;atropine;504
+ATR;atrazine;371
+ATR;atorvastatin;95
+ATV;atazanavir;1410
+ATV;atorvastatin;615
+ATX-a;anatoxin-a;159
+ATZ;atrazine;838
+AZI;azithromycin;829
+AZM;azithromycin;2481
+AZO;azoxystrobin;67
+AZT;zidovudine;5135
+AZT;aztreonam;518
+AZX;azoxystrobin;26
+BA;benzoic acid;1482
+BA;butyl acrylate;754
+BA;benzyl alcohol;524
+BA;benzaldehyde;212
+BADGE;bisphenol A diglycidyl ether;508
+BaP;benzo[a]pyrene;6192
+BAPO;phenylbis(2,4,6-trimethylbenzoyl)phosphine oxide;131
+BDDMA;1,4-butanediol dimethacrylate;11
+BDO;1,4-butanediol;559
+BDP;beclomethasone dipropionate;1045
+BDP;bisphenol A bis(diphenyl phosphate);51
+BEZ;bezafibrate;79
+BFDGE;bisphenol F diglycidyl ether;72
+BHA;2-tert-butyl-4-methoxyphenol;15
+BHA;3-tert-butyl-4-methoxyphenol;5
+BHET;bis(2-hydroxyethyl) terephthalate;467
+Bis-DMA;bisphenol A dimethacrylate;33
+Bis-GMA;bisphenol A glycidyl methacrylate;615
+BisDMA;bisphenol A dimethacrylate;9
+BisGMA;bisphenol A glycidyl methacrylate;182
+BMA;butyl methacrylate;620
+BMA;benzyl methacrylate;32
+BMDBM;avobenzone;34
+BMDM;avobenzone;15
+BP;benzo[a]pyrene;1558
+BP;benzophenone;754
+BP;benzoyl peroxide;236
+BP-1;benzophenone-1;98
+BP-3;benzophenone-3;524
+BP3;benzophenone-3;211
+BPA-BDPP;bisphenol A bis(diphenyl phosphate);11
+BPADMA;bisphenol A dimethacrylate;8
+BPO;benzoyl peroxide;1520
+BQ;1,4-benzoquinone;541
+BT;benzothiazole;114
+BTA;benzotriazole;338
+BTH;benzothiazole;89
+BTZ;bentazone;11
+BuMA;butyl methacrylate;52
+BuP;buprenorphine;749
+BuP;bupropion;243
+BuP;bupivacaine;149
+BuP;butylparaben;105
+BZF;bezafibrate;129
+BzMA;benzyl methacrylate;130
+CAF;caffeine;1771
+CAP;chloramphenicol;1793
+CAP;capecitabine;493
+CAP;captopril;436
+CBD;cannabidiol;13180
+CBF;carbofuran;61
+CBS;N-cyclohexyl-2-benzothiazolesulfenamide;35
+CBZ;carbamazepine;5811
+CBZ;carbendazim;345
+CBZ-EP;carbamazepine-10,11-epoxide;16
+CCC;chlormequat;56
+CEL;celecoxib;303
+CFX;ciprofloxacin;343
+CFX;ceftriaxone;115
+CFX;cefuroxime;102
+CFX;cefalexin;43
+CHDM;1,4-cyclohexanedimethanol;64
+CHL;chloramphenicol;2779
+CHMA;cyclohexyl methacrylate;28
+CHX;chlorhexidine;4344
+CIM;cimetidine;249
+CIP;ciprofloxacin;11625
+CIT;citalopram;364
+CLA;clarithromycin;708
+CLO;clothianidin;277
+CLO;clonidine;220
+CLO;clozapine;151
+CLO;clotrimazole;122
+CLR;clarithromycin;861
+CLX;celecoxib;152
+CLX;cloxacillin;79
+CLZ;clozapine;656
+CLZ;clonazepam;97
+CMT;cimetidine;34
+COC;cocaine;1068
+COD;codeine;127
+CP;cyclophosphamide;2845
+CP;ciprofloxacin;322
+CPA;cyclophosphamide;1523
+CPA;cyproterone acetate;792
+CPF;chlorpyrifos;1699
+CPL;epsilon-caprolactam;66
+CPM;cyclophosphamide;452
+CPM;cefepime;337
+CPM;chlorpyrifos-methyl;15
+CPPD;N-cyclohexyl-N'-phenyl-p-phenylenediamine;8
+CPS;chlorpyrifos;120
+CPS;cyclophosphamide;41
+CPX;ciprofloxacin;320
+CQ;chloroquine;16409
+CQ;camphorquinone;802
+CTC;chlortetracycline;1455
+CTN;chlorothalonil;29
+CTX;cyclophosphamide;4112
+CTX;cefotaxime;3969
+CTZ;clotrimazole;206
+CTZ;ceftazidime;178
+CTZ;cetirizine;55
+CYC;cyclophosphamide;2408
+CYN;cylindrospermopsin;552
+DAN;danofloxacin;89
+DBS;dibutyl sebacate;104
+DC;doxycycline;277
+DC;diclofenac;90
+DCA;3,4-dichloroaniline;120
+DCF;diclofenac;1142
+DCHP;dicyclohexyl phthalate;228
+DCMU;diuron;57
+DCP;2,4-dichlorophenol;241
+DEA;desethylatrazine;118
+DEG;diethylene glycol;1062
+DEGDA;diethylene glycol diacrylate;35
+DEGDB;diethylene glycol dibenzoate;13
+DEGDMA;diethylene glycol dimethacrylate;43
+DEHT;bis(2-ethylhexyl) terephthalate;96
+DEHTP;bis(2-ethylhexyl) terephthalate;134
+DES;diethylstilbestrol;4944
+DET;desethylterbuthylazine;9
+DEX;dexamethasone;21552
+DFC;diclofenac;93
+DGEBA;bisphenol A diglycidyl ether;218
+DGEBF;bisphenol F diglycidyl ether;6
+DIA;desisopropylatrazine;118
+DIA;diazepam;81
+DIBP;diisobutyl phthalate;658
+DIC;diclofenac;427
+DIC;dicamba;26
+DIDP;diisodecyl phthalate;277
+DIN;dinotefuran;120
+DINCH;diisononyl cyclohexane-1,2-dicarboxylate;96
+DIU;diuron;37
+DMA;N,N-dimethylacrylamide;343
+DMAEMA;2-(dimethylamino)ethyl methacrylate;699
+DMAm;N,N-dimethylacrylamide;66
+DMPA;2,2-dimethoxy-2-phenylacetophenone;602
+DMPAP;2,2-dimethoxy-2-phenylacetophenone;27
+DMT;dimethyl terephthalate;253
+DMT;dimethoate;47
+DMZ;dimetridazole;83
+DNOP;di-n-octyl phthalate;474
+DOA;bis(2-ethylhexyl) adipate;66
+DOP;bis(2-ethylhexyl) phthalate;521
+DOP;di-n-octyl phthalate;521
+DOTP;bis(2-ethylhexyl) terephthalate;65
+DOX;doxorubicin;33953
+DOX;doxycycline;18040
+DPG;1,3-diphenylguanidine;130
+DPGDA;dipropylene glycol diacrylate;22
+DPHP;diphenyl phthalate;32
+DPHP;bis(2-propylheptyl) phthalate;21
+DPP;diphenyl phthalate;37
+DPPD;N,N'-diphenyl-p-phenylenediamine;116
+DQ;diquat;275
+DTZ;diltiazem;164
+DTZ;diatrizoic acid;28
+DZN;diazinon;262
+DZP;diazepam;1136
+E1;estrone;4010
+E2;17beta-estradiol;40289
+E3;estriol;1906
+EA;ethyl acrylate;257
+EDAB;ethyl 4-(dimethylamino)benzoate;50
+EDB;ethyl 4-(dimethylamino)benzoate;18
+EDMA;ethylene glycol dimethacrylate;232
+EDMAB;ethyl 4-(dimethylamino)benzoate;101
+EE;17alpha-ethinylestradiol;1196
+EE2;17alpha-ethinylestradiol;1371
+EFV;efavirenz;4940
+EGDA;ethylene glycol diacrylate;45
+EGDMA;ethylene glycol dimethacrylate;1715
+EHA;2-ethylhexyl acrylate;97
+EHMA;2-ethylhexyl methacrylate;44
+EHMC;octinoxate;94
+EMA;ethyl methacrylate;155
+ENR;enrofloxacin;1697
+ENRO;enrofloxacin;217
+ERY;erythromycin;3036
+EtP;ertapenem;930
+EtP;etoposide;570
+EtP;ethylparaben;111
+ETU;ethylenethiourea;291
+FAM;famotidine;119
+FAV;favipiravir;140
+FDCA;2,5-furandicarboxylic acid;829
+FF;florfenicol;360
+FF;fenofibrate;266
+FF;fosfomycin;62
+FFA;flufenamic acid;590
+FFA;furfuryl alcohol;401
+FFC;florfenicol;502
+FIP;fipronil;120
+FLC;fluconazole;1555
+FLU;fluconazole;921
+FLU;fluoxetine;421
+FLU;flumequine;159
+FLX;fluoxetine;1475
+FLZ;fluconazole;418
+FOSA;perfluorooctanesulfonamide;70
+FUR;furosemide;192
+GBP;gabapentin;924
+GEM;gemcitabine;5562
+GEM;gemfibrozil;167
+GLP;glyphosate;83
+GLP;glimepiride;22
+GLP;glipizide;20
+GLU;glufosinate;29
+GLY;glyphosate;704
+GMA;glycidyl methacrylate;1769
+GSM;geosmin;128
+GUA;guanylurea;17
+HCPK;1-hydroxycyclohexyl phenyl ketone;35
+HCQ;hydroxychloroquine;9175
+HCT;hydrochlorothiazide;594
+HCTZ;hydrochlorothiazide;2141
+HDDA;1,6-hexanediol diacrylate;234
+HDDMA;1,6-hexanediol dimethacrylate;33
+HDI;hexamethylene diisocyanate;1185
+HDMA;1,6-hexanediol dimethacrylate;6
+HEA;2-hydroxyethyl acrylate;344
+HEMA;2-hydroxyethyl methacrylate;2840
+HFPO-DA;HFPO-DA (GenX);434
+HMD;hexamethylenediamine;80
+HMDA;hexamethylenediamine;208
+HPMA;2-hydroxypropyl methacrylate;167
+HQ;hydroquinone;2532
+HTPA;2-hydroxyterephthalic acid;15
+IBA;isobornyl acrylate;34
+IBMA;isobornyl methacrylate;29
+IBMA;isobutyl methacrylate;27
+IBOA;isobornyl acrylate;190
+IBOMA;isobornyl methacrylate;61
+IBP;ibuprofen;534
+IBU;ibuprofen;2015
+IDM;indomethacin;161
+IFO;ifosfamide;579
+IMC;indomethacin;321
+IMD;imidacloprid;163
+IMI;imidacloprid;923
+IMI;imipenem;764
+IMI;imipramine;573
+IMZ;imazalil;130
+IND;indomethacin;1232
+INH;isoniazid;9337
+IOP;iopromide;28
+IOP;iopamidol;10
+IOX;iohexol;14
+IPA;2-propanol;5798
+IPA;isophthalic acid;170
+IPDI;isophorone diisocyanate;940
+IPM;imipenem;2646
+IPM;iopamidol;24
+IPPD;N-isopropyl-N'-phenyl-p-phenylenediamine;48
+IPU;isoproturon;96
+IRB;irbesartan;226
+ITX;2-isopropylthioxanthone;52
+ITZ;itraconazole;1069
+IVM;ivermectin;1809
+KCZ;ketoconazole;277
+KET;ketamine;693
+KET;ketoprofen;232
+KET;ketoconazole;221
+KTP;ketoprofen;151
+KTZ;ketoconazole;495
+LAS;4-dodecylbenzenesulfonic acid;293
+LAS;lasalocid;32
+LCM;lacosamide;688
+LCM;lincomycin;74
+LEV;levetiracetam;2860
+LEV;levofloxacin;2050
+LEV;levamisole;322
+LEX;cefalexin;76
+LFX;levofloxacin;590
+LIN;lincomycin;328
+LIN;linezolid;232
+LIN;linuron;25
+LMA;lauryl methacrylate;203
+LMG;lamotrigine;28
+LNG;levonorgestrel;1514
+LOS;losartan;677
+LTG;lamotrigine;2014
+LVX;levofloxacin;1486
+MA;methamphetamine;2188
+MA;methyl acrylate;577
+MA;megestrol acetate;544
+MA;maleic acid;406
+MAA;methacrylic acid;2111
+MAL;malathion;110
+MBA;N,N'-methylenebisacrylamide;793
+MBAA;N,N'-methylenebisacrylamide;405
+MBAm;N,N'-methylenebisacrylamide;73
+MBC;carbendazim;172
+MBOCA;4,4'-methylenebis(2-chloroaniline);33
+MBP;monobutyl phthalate;456
+MBT;2-mercaptobenzothiazole;337
+MBTS;2,2'-dithiobis(benzothiazole);10
+MBZ;mebendazole;455
+MBzP;monobenzyl phthalate;761
+MC-LR;microcystin-LR;1544
+MCLR;microcystin-LR;263
+MCPP;mecoprop;51
+MDA;3,4-methylenedioxyamphetamine;630
+MDA;4,4'-methylenedianiline;170
+MDI;4,4'-methylenediphenyl diisocyanate;81
+MDMA;3,4-methylenedioxymethamphetamine;4457
+MEL;melatonin;2078
+MEL;melamine;340
+MEP;monoethyl phthalate;897
+MEP;methylparaben;189
+MET;metformin;4076
+MET;metronidazole;584
+MET;metoprolol;248
+MET;metolachlor;54
+METH;methamphetamine;4050
+MF;metformin;294
+MFA;mefenamic acid;157
+MHET;mono(2-hydroxyethyl) terephthalate;260
+MIB;2-methylisoborneol;226
+MMA;methyl methacrylate;4105
+MnBP;monobutyl phthalate;24
+MNZ;metronidazole;676
+MOCA;4,4'-methylenebis(2-chloroaniline);45
+MOR;morphine;843
+MOX;moxifloxacin;722
+MP;methylprednisolone;2728
+MP;parathion-methyl;368
+MPA;medroxyprogesterone acetate;4317
+MPA;mycophenolic acid;4282
+MPH;methylphenidate;3053
+MTC;metoclopramide;53
+MTC;metolachlor;7
+MTD;methadone;139
+MTF;metformin;182
+MTL;metoprolol;8
+MTP;methylprednisolone;69
+MTP;metoprolol;60
+MTX;methotrexate;29669
+MTZ;metronidazole;1951
+MXF;moxifloxacin;826
+NAA;1-naphthaleneacetic acid;2284
+NAP;naphthalene;918
+NAP;naproxen;490
+NB;nitrobenzene;830
+NB;novobiocin;97
+NFX;norfloxacin;280
+NIPAAm;N-isopropylacrylamide;943
+NIPAM;N-isopropylacrylamide;1825
+NIT;nitrofurantoin;747
+NIT;nitenpyram;71
+NOR;norfloxacin;2044
+NP;4-nonylphenol;328
+NPG;neopentyl glycol;82
+NPGDA;neopentyl glycol diacrylate;10
+NPX;naproxen;407
+NVCL;N-vinylcaprolactam;95
+NVP;nevirapine;3779
+NVP;N-vinylpyrrolidone;393
+OC;oseltamivir carboxylate;216
+OC;octocrylene;144
+OC;oxycodone;37
+OCR;octocrylene;47
+ODT;O-desmethyltramadol;38
+ODT;ondansetron;24
+ODV;desvenlafaxine;173
+OFL;ofloxacin;881
+OFX;ofloxacin;1396
+OMC;octinoxate;158
+OME;omeprazole;337
+OMZ;omeprazole;65
+OPP;orthophenylphenol;76
+OSE;oseltamivir;48
+OTC;oxytetracycline;2801
+OXC;oxcarbazepine;1110
+OXZ;oxcarbazepine;14
+OXZ;oxazepam;10
+OZP;oxazepam;11
+p-BQ;1,4-benzoquinone;43
+PAR;paroxetine;130
+PAR;parathion;9
+PB;phenobarbital;3849
+PBSA;ensulizole;10
+PBZ;paclobutrazol;264
+pCBA;4-chlorobenzoic acid;13
+PCM;acetaminophen;384
+PCP;pentachlorophenol;2211
+PCZ;posaconazole;236
+PCZ;propiconazole;87
+PCZ;prochloraz;45
+PEG4;tetraethylene glycol;17
+PETA;pentaerythritol triacrylate;211
+PETA;pentaerythritol tetraacrylate;59
+PETIA;pentaerythritol triacrylate;21
+PETTA;pentaerythritol tetraacrylate;14
+PFOSA;perfluorooctanesulfonamide;166
+PGB;pregabalin;486
+PHT;phenytoin;1863
+PMG;glyphosate;39
+PNP;4-nitrophenol;205
+PPZ;pantoprazole;56
+PPZ;propiconazole;46
+PQ;paraquat;3246
+PRM;primidone;122
+PRO;propranolol;564
+PRO;propofol;173
+PRO;progesterone;168
+PRO;prochloraz;62
+PROP;propranolol;656
+PROP;propofol;109
+PRP;propylparaben;129
+PRP;propranolol;63
+PTA;terephthalic acid;233
+PTU;propylenethiourea;14
+PTX;paclitaxel;12097
+PTX;pentoxifylline;1621
+PYR;pyrene;1306
+PYR;pyrimethamine;533
+PYR;pyraclostrobin;105
+PZQ;praziquantel;2280
+RAN;ranitidine;164
+RAN;ranolazine;131
+RDP;resorcinol bis(diphenyl phosphate);80
+RDV;remdesivir;1040
+RIF;rifampicin;6078
+RNT;ranitidine;28
+RNZ;ronidazole;51
+ROX;roxithromycin;267
+SA;salicylic acid;23544
+SA;sulfanilamide;115
+SAC;saccharin;309
+SAR;sarafloxacin;83
+SCP;sulfachloropyridazine;138
+SDM;sulfadimethoxine;332
+SDZ;sulfadiazine;985
+SER;sertraline;206
+SIM;simvastatin;1168
+SIM;simazine;31
+SMM;sulfamonomethoxine;174
+SMR;sulfamerazine;167
+SMT;sulfamethazine;256
+SMT;sulfamethizole;28
+SMX;sulfamethoxazole;3427
+SMZ;sulfamethazine;678
+SMZ;sulfamethoxazole;674
+SOT;sotalol;42
+SPD;sulfapyridine;75
+SPY;sulfapyridine;84
+SQX;sulfaquinoxaline;90
+SRT;sertraline;120
+SSZ;sulfasalazine;1106
+STX;saxitoxin;1270
+STZ;sulfathiazole;220
+SUC;sucralose;106
+TAM;tamoxifen;7161
+TAP;thiamphenicol;196
+TAP;tapentadol;38
+TAP;triazophos;20
+TBA;terbuthylazine;39
+TBA;tert-butanol;728
+TBBS;N-tert-butyl-2-benzothiazolesulfenamide;11
+TBC;tributyl citrate;135
+TBHQ;tert-butylhydroquinone;1849
+TBMA;tert-butyl methacrylate;61
+TBOEP;TBEP;255
+TBP;TnBP;540
+TBZ;thiabendazole;893
+TBZ;tebuconazole;71
+TC;tetracycline;7250
+TCC;triclocarban;491
+TCIPP;TCPP;160
+TCP;2,4,6-trichlorophenol;307
+TCP;tricresyl phosphate;238
+TCS;triclosan;1957
+TDA;2,4-diaminotoluene;7
+TDCIPP;TDCPP;283
+TDI;2,4-toluene diisocyanate;115
+TDI;2,6-toluene diisocyanate;25
+TEB;tebuconazole;216
+TEC;triethyl citrate;389
+TEEGDMA;tetraethylene glycol dimethacrylate;6
+TEG;triethylene glycol;697
+TEG;tetraethylene glycol;277
+TEGDA;triethylene glycol diacrylate;19
+TEGDA;tetraethylene glycol diacrylate;13
+TEGDMA;triethylene glycol dimethacrylate;1439
+TEGDMA;tetraethylene glycol dimethacrylate;69
+TEHTM;tris(2-ethylhexyl) trimellitate;5
+TET;tetracycline;10264
+THA;thiacloprid;8
+THC;delta9-tetrahydrocannabinol;15456
+THC-COOH;11-nor-9-carboxy-delta9-tetrahydrocannabinol;10
+THFMA;tetrahydrofurfuryl methacrylate;44
+THI;thiacloprid;99
+THI;thiamethoxam;38
+THI;thiamphenicol;31
+THM;thiamethoxam;86
+THX;thiamethoxam;68
+TMD;tramadol;25
+TMP;trimethoprim;3242
+TMPTA;trimethylolpropane triacrylate;367
+TMPTMA;trimethylolpropane trimethacrylate;94
+TMTD;thiram;24
+TMTM;tetramethylthiuram monosulfide;19
+TMX;tamoxifen;1398
+TMX;thiamethoxam;264
+TNBP;TnBP;75
+TOTM;tris(2-ethylhexyl) trimellitate;54
+TPA;terephthalic acid;1334
+TPGDA;tripropylene glycol diacrylate;70
+TPhP;TPHP;888
+TPM;topiramate;1451
+TPO;diphenyl(2,4,6-trimethylbenzoyl)phosphine oxide;399
+TPP;TPHP;575
+TRA;tramadol;123
+TTEG;tetraethylene glycol;15
+TTEGDMA;tetraethylene glycol dimethacrylate;8
+TTri;tolyltriazole;5
+TYL;tylosin;307
+UDMA;urethane dimethacrylate;1174
+VAL;valsartan;429
+VAL;valproic acid;43
+VAN;vancomycin;3531
+VCL;N-vinylcaprolactam;59
+VEN;venlafaxine;308
+VFX;venlafaxine;53
+VLX;venlafaxine;48
+VPA;valproic acid;10534
+VRC;voriconazole;1029
+VST;valsartan;22

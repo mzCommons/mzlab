@@ -69,7 +69,7 @@ try:
         print("OK  a failed fetch of the module is an error")
 
         st, txt = call("api/molecules/load", json.dumps({"catalog": pg.evaluate("fetch('static/molecules/catalogue.csv').then(r => r.text())")}))
-        assert st == 200 and json.loads(txt)["total"] == 1074, (st, txt[:200])
+        assert st == 200 and json.loads(txt)["total"] == 1194, (st, txt[:200])
         assert len(routes()) == failed + 1, routes()
         n = len(routes())
         # a second use of every kind of route: no new fetch of the module

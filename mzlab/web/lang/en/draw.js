@@ -58,6 +58,7 @@ I18N.add("en", {
   "draw.quick.none": "No compound found",
   "draw.quick.count": "{n} compounds found",
   "draw.quick.notFound": "Compound not found and not a SMILES",
+  "draw.quick.several": "Several compounds have this name: choose one.",
   "draw.quick.noStructure": "This compound has no structure.",
   "draw.quick.button": "Draw",
   "draw.quick.invalidNone": "Invalid SMILES: no structure was added.",

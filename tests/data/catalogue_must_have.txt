@@ -145,3 +145,10 @@ zineb
 mancozeb
 fosetyl
 fosetyl-aluminium
+DEGDMA
+TEGDMA
+HEMA
+BADGE
+SMX
+CBZ
+ATZ

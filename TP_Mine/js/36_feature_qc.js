@@ -66,7 +66,7 @@
     return JSON.parse(await pool.formulaId({ mz, y, featureMz, params }));
   }
 
-  /** the interpretation of the rows (`interp/1`): the block is built once, on the first row asked for, from the .mzidx of the series (`a.interp` = { parent (JSON), registry (text|bytes), pol, infusion (position|-1) }); `rows` keeps the rows already read, for the Identity column */
+  /** the interpretation of the rows (`interp/1`): the block is built once, on the first row asked for, from the .mzidx of the series (`a.interp` = { parent (JSON), registry (text|bytes), pol, infusion (positions of the infusion files, may be empty) }); `rows` keeps the rows already read, for the Identity column */
   function interpFeed(/** @type {any} */ a, /** @type {Uint8Array} */ bytes, onBuilt = /** @type {((built: Promise<Uint8Array>) => void) | null} */ (null)) {
     const o = a.interp; if (!o) return {};
     /** @type {Map<number, any>} */ const rows = new Map();

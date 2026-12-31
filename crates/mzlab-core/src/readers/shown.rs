@@ -28,6 +28,9 @@ pub const TEXT_COPY: &str = "warn.file.textCopy";
 /// Cause of an `analysis.yep` whose start is overwritten: the blocks found after it are read, what the lost ones said of the run is missing.
 pub const START_DAMAGED: &str = "warn.bruker.startDamaged";
 
+/// Cause of a file cut short that does not say how many spectra it had: every one found is read, how many are missing is not known.
+pub const CUT_UNKNOWN: &str = "warn.file.cutUnknown";
+
 /// What a line says of a read whose every spectrum is there for `cause`, whose count of "damaged headers" is not of damaged ones.
 pub fn other_mz_words(cause: &str) -> Option<&'static str> {
     match cause {
@@ -37,6 +40,7 @@ pub fn other_mz_words(cause: &str) -> Option<&'static str> {
         NO_INDEX => Some(", the index is lost: points only, no times"),
         SETTINGS_CUT => Some(", a file with the settings or the list of the scans is cut short"),
         START_DAMAGED => Some(", the start of the data file is damaged"),
+        CUT_UNKNOWN => Some(", the file is cut and how many are missing is not known"),
         _ => None,
     }
 }
@@ -50,6 +54,14 @@ impl Losses {
     pub fn with_start_damaged(self, damaged: bool) -> Losses {
         if damaged {
             self.with_other_mz(START_DAMAGED)
+        } else {
+            self
+        }
+    }
+    /// The same read of a file cut short with no count of its spectra: partial, with no number of missing ones made up.
+    pub fn with_cut_unknown(self, unknown: bool) -> Losses {
+        if unknown {
+            self.with_other_mz(CUT_UNKNOWN)
         } else {
             self
         }

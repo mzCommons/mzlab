@@ -179,7 +179,7 @@ fn the_full_pass_runs_on_the_real_series() {
         &registry,
         1,
         &mut |k| open(k),
-        None::<&mut Index<Vec<u8>>>,
+        &mut Vec::<Index<Vec<u8>>>::new(),
         &mut sink,
     )
     .unwrap();

@@ -55,10 +55,15 @@ pub(super) fn charge(t: &str) -> (Option<i32>, i8) {
         _ => 0,
     };
     let mut all = t
-        .split(|c: char| !c.is_ascii_digit())
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
         .filter(|w| !w.is_empty());
     let one = all.next().filter(|_| all.next().is_none());
-    let n = one.and_then(|w| w.parse().ok()).filter(|n| *n > 0);
+    // ProteinLynx writes `2.0+`
+    let whole = one.map(|w| match w.split_once('.') {
+        Some((n, zeros)) if zeros.bytes().all(|b| b == b'0') => n,
+        _ => w,
+    });
+    let n = whole.and_then(|w| w.parse().ok()).filter(|n| *n > 0);
     (n, sign)
 }
 
@@ -94,5 +99,7 @@ mod tests {
         assert_eq!(charge("3"), (Some(3), 0));
         assert_eq!(charge("2+ and 3+"), (None, 1));
         assert_eq!(charge("0"), (None, 0));
+        assert_eq!(charge("2.0+"), (Some(2), 1));
+        assert_eq!(charge("2.5+"), (None, 1));
     }
 }

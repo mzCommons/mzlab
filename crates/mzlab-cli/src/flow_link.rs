@@ -4,12 +4,14 @@
 //! `tp/2` and `interp/1` that `tp.network` reads. The table has to be one this plan made: its lineage gives the `.mzfeatf` of the files and the recipe.
 
 use std::cell::{Cell, RefCell};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
+use mzlab_core::idxread::Index;
 use mzlab_core::pace::Pace;
 use mzlab_feat::interp::ms2link::LinkParams;
 use mzlab_feat::interp::run::run_observed;
@@ -53,6 +55,11 @@ fn series_of(lineage: Lineage, indexes: &[PathBuf]) -> Result<Series> {
     }
     let indexes = Indexes::open(indexes)?;
     Ok(Series { lineage, indexes })
+}
+
+/// The indexes at the positions `at` of the series, each as `Indexes::get` gives it (the infusion files).
+fn open_all(ixs: &Indexes, at: &[usize]) -> Result<Vec<Index<File>>> {
+    at.iter().map(|&k| ixs.get(k)).collect()
 }
 
 /// Seconds of each phase of `link_bytes` on stderr when `MZLAB_PHASES` is set (for profiling real runs).
@@ -130,7 +137,7 @@ fn link_bytes(
         &mut |_| laps.push(clock.elapsed()),
     )?;
     part.set(Part::Interpretation);
-    let mut infusion = made.infusion.map(|k| ixs.get(k)).transpose()?;
+    let mut infusions = open_all(ixs, &made.infusion)?;
     let mut out = Vec::new();
     let mut document = None;
     run_observed(
@@ -139,7 +146,7 @@ fn link_bytes(
         (&made.parent, &made.registry, made.polarity),
         &link_params(job),
         &mut reopen,
-        infusion.as_mut(),
+        &mut infusions,
         &mut out,
         |input, output| {
             document = places(input, output, &mut ix)?;

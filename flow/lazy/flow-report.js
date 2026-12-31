@@ -27,6 +27,7 @@
     if (F.openDig && F.isDig(corsa)) { say.remove(); await F.openDig(page, item); return; }
     if (corsa && corsa.schema === "pillars/1" && F.openPillars) { say.remove(); F.openPillars(page, corsa, item.label); return; }
     if (corsa && corsa.format === "kinetics-series/1" && F.openKinetics) { say.remove(); F.openKinetics(page, corsa, item.label); return; }
+    if (corsa && corsa.format === "competition/1" && F.openCompetition) { say.remove(); F.openCompetition(page, corsa, item.label); return; }
     if (corsa && corsa.format === "calibration/1" && F.openCurve) { say.remove(); F.openCurve(page, corsa, item.label); return; }
     if (!corsa || corsa.schema !== "run-report/2") { say.textContent = `${item.label} is not a run report (run-report/2).`; return; }
     try { await loadStatic("rapporto-flow.js"); } catch (e) { say.textContent = String((e && /** @type {any} */ (e).message) || e); return; }

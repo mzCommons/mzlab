@@ -143,6 +143,13 @@ fn utf16_with_a_byte_order_mark_is_read_and_recognised() {
 }
 
 #[test]
+fn a_charge_with_a_decimal_point_is_read() {
+    let text = "BEGIN IONS\nPEPMASS=500.25\nCHARGE=2.0+\n101.5 10\nEND IONS\n";
+    let (out, _) = parse_all(Format::Mgf, text.as_bytes());
+    assert_eq!((out[0].meta.charge, out[0].pol), (2, 1));
+}
+
+#[test]
 fn utf8_split_across_chunks_and_crlf() {
     let t = "Name: Caffè «x»\r\nPrecursorMZ: 195.0877\r\nNum Peaks: 1\r\n138.06 100\r\n";
     let (out, _) = chunked(Format::Msp, t, 1);

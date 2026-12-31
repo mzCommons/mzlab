@@ -21,7 +21,7 @@
  "registry": {
   "parent": "C12H17ClN2O3S",
   "imported": "tests/dati/biotransformer_output.csv",
-  "bytes": 42157,
-  "sha256": "538de35c627af71e277c690fe22fa14ff535ed66ef03888fd4c9718a76f448a5"
+  "bytes": 44704,
+  "sha256": "d9e8b507e89ec6774c606aa373d12b48fede3337393313eb5f80ca973ca8923a"
  }
 }

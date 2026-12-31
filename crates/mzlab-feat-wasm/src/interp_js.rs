@@ -10,7 +10,7 @@ use mzlab_feat::interp::run::{run_observed, run_to};
 use wasm_bindgen::prelude::*;
 
 /// The `.mzfeat` of `table_read` (`size` bytes) with the block `interp`, written to `write(offset, bytes)`: `{"bytes", "sha256"}`. The `.mzidx` of the
-/// series come as `index_read(k, offset, length)` with `index_sizes[k]` bytes; `infusion` is the position of the infusion file in the series (-1 when there
+/// series come as `index_read(k, offset, length)` with `index_sizes[k]` bytes; `infusion` are the positions of the infusion files in the series (none when there
 /// is none). `parent_json` is the parent of the series and `registry` the `hypotheses/3` JSON (may be empty).
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -22,7 +22,7 @@ pub fn interp_build(
     polarity: i32,
     index_read: Function,
     index_sizes: Vec<f64>,
-    infusion: i32,
+    infusion: Vec<i32>,
     write: Function,
 ) -> std::result::Result<String, JsValue> {
     let open = |k: usize| -> Result<Index<JsReader>> {
@@ -41,11 +41,12 @@ pub fn interp_build(
         read: table_read,
         k: 0,
     };
-    let mut inf = if infusion >= 0 {
-        Some(open(infusion as usize).map_err(js_err)?)
-    } else {
-        None
-    };
+    let mut inf = infusion
+        .iter()
+        .filter(|&&k| k >= 0)
+        .map(|&k| open(k as usize))
+        .collect::<Result<Vec<_>>>()
+        .map_err(js_err)?;
     to_sink(write, |sink| {
         run_to(
             &mut table,
@@ -54,7 +55,7 @@ pub fn interp_build(
             registry,
             polarity.signum() as i8,
             &mut |k| open(k),
-            inf.as_mut(),
+            &mut inf,
             sink,
         )
     })
@@ -88,7 +89,7 @@ pub fn tp_link_interp(
     params: &str,
     index_read: Function,
     index_sizes: Vec<f64>,
-    infusion: i32,
+    infusion: Vec<i32>,
     write: Function,
 ) -> std::result::Result<String, JsValue> {
     let set = mzlab_core::json::parse(params.as_bytes()).map_err(js_err)?;
@@ -105,11 +106,12 @@ pub fn tp_link_interp(
             size as u64,
         )
     };
-    let mut inf = if infusion >= 0 {
-        Some(open(infusion as usize).map_err(js_err)?)
-    } else {
-        None
-    };
+    let mut inf = infusion
+        .iter()
+        .filter(|&&k| k >= 0)
+        .map(|&k| open(k as usize))
+        .collect::<Result<Vec<_>>>()
+        .map_err(js_err)?;
     // what the hypothesis sidecar is made from, told to the caller: the structures are in another .wasm (`molkit` `tp_hypotheses`)
     let mut sidecar = String::new();
     let mut names = Vec::new();
@@ -123,7 +125,7 @@ pub fn tp_link_interp(
             (parent, registry, polarity.signum() as i8),
             &link,
             &mut |k| open(k),
-            inf.as_mut(),
+            &mut inf,
             sink,
             |input, output| {
                 sidecar = mzlab_feat::row::hypotheses::request(input, output, &mut names)?

@@ -214,6 +214,7 @@ embed!(
     "param-proposal-1.json",
     "parent-1.json",
     "parentms2-1.json",
+    "parentmsn-1.json",
     "peak-auto-1.json",
     "peak-auto-lr-1.json",
     "peak-table-auto-1.json",

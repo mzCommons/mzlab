@@ -113,6 +113,35 @@
     }
    }
   },
+  "ions": {
+   "description": "the ions the table groups under the parent and under each accepted product with more than one ion (isotopologues, adducts, in-source fragments), reference ion first; absent when no row has more than one. Shown, never scored. The area of the reference ion is the one of the row, the area of another ion is read in the table of the same files per ion (absent when no row of it is found)",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["row", "list"],
+    "additionalProperties": false,
+    "properties": {
+     "row": {"type": "integer", "minimum": 1, "description": "row of the table, from 1"},
+     "list": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+       "type": "object",
+       "required": ["mz", "rt", "role", "main"],
+       "additionalProperties": false,
+       "properties": {
+        "mz": {"type": "number"},
+        "rt": {"type": "number", "description": "minutes"},
+        "role": {"enum": ["M", "isotope", "adduct", "isf", "dimer", "undetermined", ""], "description": "the role of the ion in the family of the row"},
+        "adduct": {"type": "string", "description": "the adduct the m/z step to the reference ion names (`[M+Na]+`); written for an ion of role adduct and for the reference ion it is read against"},
+        "area": {"type": "number", "description": "largest area of the ion over the files, counts x seconds"},
+        "main": {"type": "boolean", "description": "the ion that stands for the row: the reference ion, or for a parent that is a member of its row the ion at `parent_mz`"}
+       }
+      }
+     }
+    }
+   }
+  },
   "fit_candidates": {
    "description": "formula candidates of the rows formed and not explained (high resolution only): at most 3 per row, sorted by total, a lead and never a verdict",
    "type": "array",
@@ -243,6 +272,11 @@
          "type": "string",
          "enum": ["glucuronide", "sulfate", "HNO3", "NO2", "HNO2", "NO"],
          "description": "the MS2 of the row shows the neutral loss of this group from the precursor; evidence only, no weight in the score. HNO3, NO2, HNO2 and NO are written only for a formula with at least one N and two O more than the parent; what they mean is from the literature, not measured: NO2 or HNO2 fits a nitro group, NO2 or HNO3 a nitrate ester, NO both a nitro group and a nitrite ester."
+        },
+        "adduct": {
+         "type": "string",
+         "enum": ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-"],
+         "description": "the adduct the row was read as, written only when it is not the plain ion of the polarity (the neutral formula and the ion formula come from it); the parent shows this adduct in the files at its own retention time. The fragments and the losses of the MS2 are not compared with the parent for such a row"
         }
        }
       }

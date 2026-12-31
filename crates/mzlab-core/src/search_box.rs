@@ -350,8 +350,15 @@ pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
             out.groups.extend(table_rows(q, out.hr, &ask, ""));
         }
         _ if smiles_done => {}
-        Kind::Word => names::for_word(q, &mut out)?,
-        Kind::Formula => formula::for_formula(q, &mut out),
+        Kind::Word => names::for_word(q, false, &mut out)?,
+        Kind::Formula => {
+            formula::for_formula(q, &mut out);
+            // a short name has the letters of a formula (`DEGDMA`, `COC`, `EE2`); a formula with numbers in it that reads as one is not looked up
+            let read = !out.groups.is_empty();
+            if !read || !q.text.contains(|c: char| c.is_ascii_digit()) {
+                names::for_word(q, read, &mut out)?;
+            }
+        }
         Kind::Empty | Kind::Calc => {}
     }
     if matches!(kind, Kind::Word | Kind::Formula) {
