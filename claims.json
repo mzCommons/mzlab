@@ -62,18 +62,5 @@
       "tools/pytest_night.txt"
     ],
     "seen": 1798688742
-  },
-  "SHIMADZU-9956": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798688319,
-    "expires": 1798695519,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs"
-    ],
-    "seen": 1798688319
   }
 }
