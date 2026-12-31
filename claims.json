@@ -11,23 +11,5 @@
       "crates/mzlab-cli/src/convert_tests_centroids.rs"
     ],
     "seen": 1798686032
-  },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-stable-31dec",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798685895,
-    "expires": 1798689495,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "flow/js/flow-tool.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/bug-report.js",
-      "mzlab/web/lang/en/settings.js",
-      "tests_e2e/e2e_flow_load_order.py",
-      "tools/ci_night_plan.py",
-      "tools/pytest_night.txt"
-    ],
-    "seen": 1798685895
   }
 }
