@@ -25,6 +25,7 @@
   },
   "CLI-PEAKS-HELP": {
     "branch": "claude/ref-peaks-help",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798689319,
     "expires": 1798696519,
     "lease": 7200,
