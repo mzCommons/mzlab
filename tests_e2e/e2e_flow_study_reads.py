@@ -50,8 +50,8 @@ def check(browser):
         tables.set_input_files(str(files["latest.csv"]))
         dialog.get_by_label("flow.study.sheet").set_input_files(str(files["samples.csv"]))
         expect(run).to_be_enabled()
-        page.evaluate("release['old.csv']()")
-        page.wait_for_timeout(100)
+        # the old read ends and its continuation has run (a macrotask later) before the request
+        page.evaluate("async () => { await release['old.csv'](); await new Promise(done => setTimeout(done)); }")
         run.click()
         page.wait_for_function("() => asked.length === 1")
         sent = page.evaluate("asked[0]")
