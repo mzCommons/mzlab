@@ -1,5 +1,6 @@
 """Block 1.3 (prompt 3): profile files (line, one peak per nominal mass, line/sticks switch), centroid merge setting, mixed-format note.
 Synthetic profile files from tools/dati_sintetici.py (the real profile files are used by tests/test_peaks.py)."""
+# covers: mzlab/web/spettro.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

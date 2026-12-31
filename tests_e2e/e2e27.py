@@ -1,4 +1,5 @@
 """XIC window (synthetic data): new text, one m/z field or neutral formula, unit window [n-0.2, n+0.8], the cell of the spectrum peak that holds the m/z, one decimal, clicked or typed alike, no '+ XIC' button."""
+# covers: mzlab/web/xic-nomi.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth

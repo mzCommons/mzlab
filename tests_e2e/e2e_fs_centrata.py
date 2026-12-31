@@ -1,4 +1,5 @@
 """The full-screen / exit arrow is centred in its button, in both states and in both themes."""
+# covers: mzlab/web/app-panels.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

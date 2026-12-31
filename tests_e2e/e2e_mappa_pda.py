@@ -1,5 +1,6 @@
 """RT x m/z map: the MS / PDA selector appears only for a file that has a PDA matrix. A file with just a PDA trace (the synthetic ones) and the browser engine
 have none, so the map shows the plain MS level and the PDA trace stays in the chromatogram."""
+# covers: mzlab/web/mappa-caldo.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

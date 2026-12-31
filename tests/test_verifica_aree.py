@@ -41,6 +41,15 @@ def test_the_guided_flow_runs_on_its_own_files():
         assert "e2e_flow_button" in verifica.changed_tests({f})[0], f
 
 
+def test_a_browser_test_names_its_files_or_says_why_it_runs_only_at_night():
+    """A test with no `# covers:` line never runs on a pull request: the defect it catches is on main before the night finds it (#10288)."""
+    import ci_e2e_cambiati as ci
+    named = {n for _, n in verifica.covers()} | set(verifica.SMOKE) | set(verifica.SMOKE_CHROMIUM_LINUX)
+    silent = [f.stem for f in sorted(verifica_aree.E2E.glob("e2e*.py")) if f.stem not in named and not ci.needs(f.stem) & ci.ELSEWHERE
+              and not any(line.startswith("# night only: ") for line in f.read_text(encoding="utf-8").split("\n")[:40])]
+    assert not silent, f"add `# covers: <files>` or `# night only: <why>` in the first 40 lines of {silent}"
+
+
 def test_every_declared_prefix_matches_a_tracked_file():
     table = verifica.covers()
     assert len(table) > 100

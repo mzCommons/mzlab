@@ -1,4 +1,5 @@
 """Keyboard and tablet navigation in the Libraries dialog on the built site."""
+# covers: mzlab/web/libreria-corpo.js, mzlab/web/libreria-tip.js
 from lib import Run, free_port, sync_playwright
 
 r = Run(port=free_port(), wd="/tmp/wd_library_hub")

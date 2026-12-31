@@ -2,6 +2,7 @@
 (2) the sight button shows the real state (aria-pressed + class «on»), at once, after a click and after the M key; (3) there is no «⋯» button next to it;
 (4) the shape of a marker is decided when it is created and does not change when others are added (same RT = same shape, a new RT takes the next shape);
 (5) the notice «the files stay in the browser» goes away by itself after 20 s, stops while the pointer is on it and closes with its X; (6) the toolbar labels have no option."""
+# covers: mzlab/web/mirino.js, mzlab/web/mappa-tabella.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

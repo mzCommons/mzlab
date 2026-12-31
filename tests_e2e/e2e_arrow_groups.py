@@ -1,4 +1,5 @@
 """File list: the arrows that open and close a group («FULL SCAN») and the precursors of a file are clear icons: at least 14 px drawn, text colour (not muted), target of at least 24 px, aria-expanded that follows the state, keyboard; light and dark."""
+# covers: mzlab/web/groups.js, mzlab/web/app-sidebar.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

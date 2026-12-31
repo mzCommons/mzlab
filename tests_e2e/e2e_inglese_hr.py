@@ -1,5 +1,6 @@
 """English mode, part D (high resolution): the bench (toolbar, filters, stacked charts, information bar with its 9 tabs), the formulas window, the libraries
 windows, the right-click menus and the DDA lists, with all the visible text read at every step (Italian words fail the test). Synthetic Orbitrap DDA file."""
+# covers: mzlab/web/composizione.js, mzlab/web/elementare-pannello.js
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *
 from lib_hr import synth

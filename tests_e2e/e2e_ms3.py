@@ -1,3 +1,4 @@
+# covers: mzlab/web/panel-names.js
 # e2e_ms3: a file of MS3 scans only (synthetic, tools/synthetic_data_msn.ms3) opens in the product-ion tab at level 3: the precursor chromatogram is drawn
 # (never empty for lack of MS2 scans), titled «TIC · MS³», its spectrum is «MS³ of 194.1» with the MS3 product ions, the level menu offers MS3,
 # the scan list holds the MS3 scans and the precursor table lists 194.1; IT and EN. The MS3 spectrum behaves as an MS2 one: the axis fits its own peaks and

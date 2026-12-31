@@ -1,3 +1,4 @@
+# covers: mzlab/web/cache-dati.js, mzlab/web/sim-ui.js
 # e2e_mrm_cache_aggiunte: a list of MRM files opens file by file, and every file appended to the session must keep the answers already fetched for the open ones
 # (bootSession0, explore.js: answers keyed by file index k stay valid when files are only appended). Before, each step cleared the memo cache and the shown
 # file asked api/mrm again at every new file (N files, N² requests). Synthetic files (tools/dati_sintetici.py). Needs the site and the .wasm: python3 tools/prepara_sito.py

@@ -1,6 +1,7 @@
 """Libraries tab, no candidates: the next steps are offered as buttons (Analog search, doubled tolerance, other adducts), each with its parameter in the tooltip, none runs
 by itself. A library that only holds [M+H]+ is found from a [M+Na]+ ion once the user reads it as that adduct; the note above the table says what was searched. A hit that only
 matches the mass (one faint shared peak) is not listed: the tab and the «What is it?» window say «No valid match». Synthetic data."""
+# covers: mzlab/web/ident-pannello.js, mzlab/web/libreria-revisione.js
 
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

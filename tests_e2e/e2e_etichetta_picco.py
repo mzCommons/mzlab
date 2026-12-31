@@ -1,4 +1,5 @@
 """Mass-spectrum peak labels never sit under a bar: for every label, no bar inside its horizontal span rises above the text (also when a taller bar is cut by the y zoom)."""
+# covers: mzlab/web/etichette-picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

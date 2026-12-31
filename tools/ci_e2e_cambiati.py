@@ -69,6 +69,12 @@ def write_green(reports: list[Path]) -> int:
     return len(green)
 
 
+def night_only(name: str) -> bool:
+    """A test with `# night only: <why>` (too long for this job's cap, or a measure that needs the machine to itself) is left to notte.yml, also when the pull request changes it."""
+    f = verifica.E2E / f"{name}.py"
+    return f.exists() and any(line.startswith("# night only: ") for line in f.read_text(encoding="utf-8").split("\n")[:40])
+
+
 def pick(files: set[str]) -> tuple[list[str], str]:
     """(tests to run, sorted; the plain reason) for the changed files."""
     sel, why = verifica.changed_tests(files)
@@ -76,13 +82,13 @@ def pick(files: set[str]) -> tuple[list[str], str]:
     if sel is None:
         safety, note = core_set()
         named = verifica.named_tests(files)[0]
-        own = sorted(n for n in named if n not in smoke and not needs(n) & ELSEWHERE and (verifica.E2E / f"{n}.py").exists())
+        own = sorted(n for n in named if n not in smoke and not needs(n) & ELSEWHERE and not night_only(n) and (verifica.E2E / f"{n}.py").exists())
         tests = sorted(set(safety) | set(own))
         return tests, (f"{why}: the complete round is notte.yml's; this job runs the {len(own)} e2e the changed files name ({len(named) - len(own)} more run in the smoke round, sito-e2e or the night)"
                        f" and a safety set of {len(safety)} e2e ({note}): running {len(tests)}")
     if sel == {"-"}:
         return [], why
-    left = sorted(n for n in sel if n not in smoke and not needs(n) & ELSEWHERE)
+    left = sorted(n for n in sel if n not in smoke and not needs(n) & ELSEWHERE and not night_only(n))
     gone = len(sel) - len(left)
     note = f"{len(sel)} e2e cover the changed files, {gone} of them run in the smoke round, sito-e2e or the night"
     return left, (note + (f": running {len(left)}" if left else ": nothing left to run"))

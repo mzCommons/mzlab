@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-header.css
 # e2e_focus_intestazione: header buttons ((i), Search, toolbar) show no ring after a mouse click or after closing the search; from the keyboard the ring is 2 px and INSIDE the button (never clipped)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

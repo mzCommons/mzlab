@@ -2,6 +2,7 @@
 the empty MS2 panel says so, the «N MS²» list names each window («window m/z lo–hi»), a click on a peak opens the MS2 of the window that holds it
 (its band over the Full Scan, no precursor line on the MS2) with the peak in view, and the list closes on a pointerdown outside it (an iPad tap gives no mousedown).
 In an MSe file, without isolation windows, the same click opens the MS2 of the same cycle."""
+# covers: mzlab/web/dda.js, mzlab/web/dda-elenco.js, mzlab/web/xic-lente.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load

@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use crate::facts::FileFacts;
 use crate::kin_block::KinBlock;
 pub use crate::store_base::Want;
-use crate::store_base::{bad, Origin, ALIGN, MAGIC, PIECE};
+use crate::store_base::{bad, AnySource, Origin, ALIGN, MAGIC, PIECE};
 use crate::table::{Aligned, FileFeatures, IsoBlock, MobBand, RowIdent, RowMeta};
 use crate::tp_block::TpBlock;
 
@@ -305,6 +305,10 @@ pub fn read_file(bytes: &[u8]) -> Result<(FileFeatures, Value)> {
 
 /// Reads a `.mzfeat` by offsets: the table and its meta.
 pub fn read_table_from<R: ReadAt>(r: &mut R, size: u64) -> Result<(Aligned, Value)> {
+    table_from(&mut AnySource(r), size)
+}
+
+fn table_from(r: &mut AnySource<'_>, size: u64) -> Result<(Aligned, Value)> {
     let o = open(r, size, "table")?;
     let n_files = usize::try_from(whole(&o.meta, "files")?).map_err(|_| bad())?;
     let rows = None;

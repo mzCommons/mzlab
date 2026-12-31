@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-panels.css
 # e2e_schermo_intero: full screen button (icon, title, aria-pressed follow fullscreenchange) and the safety margin above the header
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

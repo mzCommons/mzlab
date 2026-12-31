@@ -4,6 +4,7 @@ to the start screen and loaded while the renderer PSS and the WebAssembly memory
 the OPFS usage, whether the 192 MB budget held (error.memoryBudget), and what broke. No threshold is asserted and no time is printed.
 Run: MZLAB_ENORMI_GB=1,2 python3 tests_e2e/e2e_file_enormi.py   (the site must be built, as for e2e_memoria_misure.py; the disk needs ~3 x the size)
 """
+# night only: a measurement of huge files
 import json, os, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

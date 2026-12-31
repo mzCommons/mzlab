@@ -1,5 +1,6 @@
 """Text size in Settings: four sizes, kept between visits, applied to the whole interface and to the chart labels, the pointer still lands
 on the right sample at the largest size, no horizontal overflow, saved figures keep their size. Synthetic data."""
+# covers: mzlab/web/settings.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth

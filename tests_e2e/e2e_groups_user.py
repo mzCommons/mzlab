@@ -1,5 +1,6 @@
 """User groups of the side file list: three ticked files, right click, «Group files» -> header «Group 1» at once; rename from the header (double click),
 Shift+F10 opens the header menu, ungroup, undo, a reload restores the group; «Remove group from session» takes its files away with one undo."""
+# covers: mzlab/web/groups.js, mzlab/web/lista-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import re

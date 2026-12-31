@@ -1,4 +1,5 @@
 """Disegno loading: once the editor is visible its bars never move (no native-Ketcher flash followed by a jump), and the side panels stay shown."""
+# covers: mzlab/web/disegno-avvio.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8933, wd="/tmp/wd_dcarica")

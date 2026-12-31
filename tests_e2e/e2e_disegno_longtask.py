@@ -1,5 +1,6 @@
 """Disegno opens and stays responsive at CPU x4: the longest main-thread long task (Ketcher's iframe shares the page thread) stays under a ceiling.
 The ceiling only goes down: every Ketcher start-up improvement lowers it toward 200 ms (from 4.1 s: the inline worker removed, then the monomer library)."""
+# night only: it measures times with a slow CPU
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 CEILING_MS = 3600          # CI headroom over the measured ~2.2 s (module evaluation); lower it with each step

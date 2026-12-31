@@ -29,7 +29,7 @@ fn values(samples: &[Sample], f: impl Fn(f64) -> f64) -> Vec<Option<f64>> {
 }
 
 fn run(samples: &[Sample], y: &[Option<f64>]) -> Report {
-    compare(samples, "pH", "", &[Response { id: "a", values: y }])
+    compare(samples, "pH", "", true, &[Response { id: "a", values: y }])
 }
 
 #[test]
@@ -147,3 +147,32 @@ fn a_variable_that_moves_inside_a_unit_is_not_a_covariate_of_units() {
     assert_eq!(report.results[0].points.len(), 5);
     assert_eq!(report.excluded.len(), 2);
 }
+
+#[test]
+fn a_text_variable_compares_its_categories() {
+    let mut samples = reactors();
+    for (i, s) in samples.iter_mut().enumerate() {
+        // two samples per reactor: the first three reactors use one lamp
+        let lamp = if i < 6 { "led" } else { "uv" };
+        s.set_extra("lamp", Cell::Text(lamp.into()));
+    }
+    let y: Vec<Option<f64>> = (0..samples.len()).map(|i| Some(i as f64)).collect();
+    let responses = [Response {
+        id: "1",
+        values: &y,
+    }];
+    let report = compare(&samples, "lamp", "", true, &responses);
+    assert_eq!(report.categories, ["led", "uv"]);
+    let r = &report.results[0];
+    // two separated groups of three: H = 27/7 with 5 degrees of the ranks, exact p = 2 / 20
+    assert!(
+        (r.effect.unwrap() - 27. / 35.).abs() < 1e-12,
+        "{:?}",
+        r.effect
+    );
+    assert!((r.p.unwrap() - 0.1).abs() < 1e-12, "{:?}", r.p);
+    assert!(r.rho.is_none() && r.interval.is_none());
+}
+
+#[path = "covariate_design_tests.rs"]
+mod design_tests;

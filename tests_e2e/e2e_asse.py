@@ -1,3 +1,4 @@
+# covers: mzlab/web/asse.js
 # e2e_asse: axis lock of the map gestures (Shift held, Ctrl/Cmd + Shift for a pan, or the latch X / Y): pan, zoom box, marked point, arrows (asse.js)
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

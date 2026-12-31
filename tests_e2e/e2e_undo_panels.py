@@ -1,5 +1,6 @@
 """Undo and redo when panels close and open again (history.js idNow, pannelli.js placesNow): a panel that comes back has a new id, and every older step must still find it.
 No second copy of a panel, the same rows as before, the live spectrum linked again, and a redo that is not emptied by a panel that closes on its own."""
+# covers: mzlab/web/panels-undo.js, mzlab/web/history.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

@@ -1,3 +1,4 @@
+# covers: mzlab/web/nb-pendiente.js
 # e2e_chiusura_rapida: a page closed right after a file opened, before the engine stored the notebook, keeps its last notebook in localStorage (nb-pendiente.js);
 # at the next visit the engine boot (lr.js) reopens the files of that copy, not only those of the older one the engine holds (the sample table showed every row ticked
 # while only some files opened, and adding them again did nothing). The lost write is made certain by dropping the POSTs of api/notebook after the first file is stored.

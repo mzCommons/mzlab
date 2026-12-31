@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-header.css
 # e2e_pannelli_accanto: the panels button (#sb-toggle) is the first control of the header, left of the first tab (only the logo between) at every width (also when the header wraps), the header never overflows, and the Flow tab icon is whole and centred in its box
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

@@ -1,5 +1,6 @@
 """Single view (low-resolution world): only the block of the first file at the start; a click on a closed file adds the block of its type on the same page, one experiment type per panel; no tabs, no overview button,
 no switch; a click on a file of another group makes its type the current one and goes to its block."""
+# covers: mzlab/web/tabs.js, mzlab/web/hidden-panels.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

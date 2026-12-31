@@ -1,6 +1,7 @@
 """Identification tab of the information bar: no explanatory texts and no «identify all» button, «Search» enabled only with a spectrum and a library on,
 libraries as switches set by polarity and level, the «Libraries ▾» menu (download links only: the CSP does not allow fetching from the sources, open file / folder),
 the candidates with entropy and cosine, the mirror of the chosen one and the list folded after a search. Synthetic libraries; no request leaves the site."""
+# covers: mzlab/web/ident-pannello.js, mzlab/web/ident-specchio.js, mzlab/web/ident-catalogo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

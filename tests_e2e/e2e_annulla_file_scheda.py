@@ -2,6 +2,7 @@
 files; no laboratory data): the list shows the files of every tab, so Ctrl/Cmd+Z and the Undo button take that file back at once, from the tab on screen,
 and Ctrl+Y takes it out again (history.js: a removed file is an entry of no tab).
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_annulla_file_scheda.py"""
+# covers: mzlab/web/history.js, mzlab/web/lista-file.js
 import subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

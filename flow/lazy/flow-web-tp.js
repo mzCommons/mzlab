@@ -40,6 +40,19 @@
     return { ...e, text, structure: smiles ? (e.molkit ? e.molkit.analyse(smiles) : (() => { throw fail("error.featFailed"); })()) : "" };
   };
 
+  /** the m/z of the parent ion of the parent the plan holds (`tp.fragscan`): its formula (from the structure when the file gives a SMILES) with its adduct, in the Rust the app and the CLI call @param {any} S @param {any} inst */
+  const parentIon = async (S, inst) => {
+    const { hr, text, structure } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text)), formula = pf.formula || (structure && JSON.parse(structure).formula) || "";
+    if (!formula) throw fail("error.hypo.noParent");
+    try { return hr.tp_parent_mz(pf.smiles || "", formula, pf.adduct || "[M+H]+"); } catch (e) { throw asError(e); }
+  };
+
+  /** the SMILES of the parent of `inst` and whether its ion is positive, for the drawing; an empty text when the parent is a formula @param {any} S @param {any} inst @returns {Promise<{ smiles: string, positive: boolean }>} */
+  const parentDrawn = async (S, inst) => {
+    const { hr, text } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
+    return { smiles: pf.smiles || "", positive: !/-$/.test(String(pf.adduct || "[M+H]+")) };
+  };
+
   /** the indexes of the series of the live session `x`, in the order of its items (the centroids of a profile file when the plan centroids) @param {any} x @returns {string[]} */
   const indexPaths = x => x.items.map((/** @type {any} */ it) => x.source(it)).filter(Boolean).map((/** @type {any} */ s) => s.path);
 
@@ -181,5 +194,5 @@
     ? [{ port: "chains", name: inst.id + ".json", text: bundle.chains }]
     : [{ port: "figure", name: inst.id + ".svg", text: bundle.figure }, { port: "evidence", name: inst.id + ".json", text: bundle.evidence }];
 
-  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post };
+  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post, parentIon, parentDrawn };
 })();

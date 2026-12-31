@@ -1,5 +1,6 @@
 """Rounded accents on panels, the shared toolbar and the current file leave
 header geometry and pointer interaction intact in both themes."""
+# covers: mzlab/web/app-panels.css
 import os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

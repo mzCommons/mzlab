@@ -1,4 +1,5 @@
 """Overlaid chromatograms: ticking another file must not move the axes or the trace of a file already shown (same x of the peak, same plot edges, same left margin)."""
+# covers: mzlab/web/grafici.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

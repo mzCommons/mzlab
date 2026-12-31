@@ -37,6 +37,8 @@ struct Request {
     hypothesis: bool,
     loss_groups: bool,
     where_changed: bool,
+    /// `ions` of the request: (parent m/z, kept, 0) for each ion a scan of a run holds, with no product to tie it to.
+    ions: Option<Vec<(f64, bool, u32)>>,
     ion_evidence: Option<ion_evidence::Request>,
     detail: bool,
     from_change: bool,
@@ -79,6 +81,27 @@ fn parse_parent(smiles: &str) -> Result<(Record, Mol)> {
     Ok((parent, graph))
 }
 
+/// `[{"ion": parent m/z, "kind": "kept"|"shifted"}, ...]` (the `ions` of a row of `raw-ms2/1`); a missing list is none.
+fn read_ions(v: Option<&Value>) -> Result<Option<Vec<(f64, bool, u32)>>> {
+    let Some(v) = v.filter(|v| !v.is_null()) else {
+        return Ok(None);
+    };
+    let Value::Arr(list) = v else {
+        return Err(bad());
+    };
+    list.iter()
+        .map(|x| {
+            let mz = x.get("ion").and_then(Value::f64).filter(|m| *m > 0.0);
+            match (mz, x.get("kind").and_then(Value::str)) {
+                (Some(m), Some("kept")) => Ok((m, true, 0)),
+                (Some(m), Some("shifted")) => Ok((m, false, 0)),
+                _ => Err(bad()),
+            }
+        })
+        .collect::<Result<Vec<_>>>()
+        .map(Some)
+}
+
 /// The request (see `structures_json`). The product is given by its change («+O», «-CH2», «Cl→H») or by its formula.
 fn request(text: &str) -> Result<Request> {
     let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
@@ -92,7 +115,10 @@ fn request(text: &str) -> Result<Request> {
     };
     let smiles = word("smiles")?;
     let (parent, graph) = parse_parent(smiles)?;
+    let ions = read_ions(v.get("ions"))?;
     let product = match (word("change")?, word("product")?) {
+        // ions with no product: the zones of a run's scan, not an answer about one product (the answer is then none)
+        ("", "") if ions.is_some() => graph.formula(),
         ("", "") => return Err(bad()),
         (d, "") => apply_delta(&graph.formula(), &parse_delta(d)?)?,
         ("", f) => elements::parse_formula(f)?,
@@ -108,7 +134,8 @@ fn request(text: &str) -> Result<Request> {
         loss_groups: flag("loss_groups", false)?,
         detail: flag("detail", false)?,
         from_change: !word("change")?.is_empty(),
-        where_changed: flag("where", false)?,
+        where_changed: flag("where", false)? || ions.is_some(),
+        ions,
         ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
@@ -151,6 +178,11 @@ fn where_changed(o: &mut Out, r: &Request) {
     } else {
         None
     };
+    if let Some(ions) = &r.ions {
+        o.raw(",\"where\":{");
+        tp_where::write_seen(o, &r.graph, ions, &parent, &r.product, r.positive);
+        return;
+    }
     let seen = ion_evidence::outcomes(
         asked,
         &r.parent_ms2,

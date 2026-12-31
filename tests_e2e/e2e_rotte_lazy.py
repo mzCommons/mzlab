@@ -1,6 +1,7 @@
 """The module `rotte` (crates/mzlab-rotte-wasm: statistics, molecules, Data and Flow routes) is requested by the app on first use, independently of the offline cache.
 the routes answer in it (a first and a second use), a failed fetch of the module is an error that the next request retries, MZLAB_LR_MISS stays empty (the cap of the .wasm is the gate of tools/wasm_opt.sh).
 Needs the built site (tools/prepara_sito.py). Run from the repo root."""
+# covers: mzlab/web/figure-preview.js
 import json
 from urllib.parse import urlsplit
 

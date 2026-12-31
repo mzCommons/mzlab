@@ -1,5 +1,6 @@
 """H2: scan-by-scan navigation on a high-resolution file reads the scans from the binary block (api/scanbin), never from the JSON of api/spectra;
 the spectrum follows the arrows; a low-resolution file keeps the JSON; a file with some MS1 scans in profile never asks for a block it cannot have."""
+# covers: mzlab/web/rust-scans.js, mzlab/web/scroll.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

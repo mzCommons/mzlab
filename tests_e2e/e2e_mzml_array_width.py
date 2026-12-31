@@ -1,3 +1,4 @@
+# covers: mzlab/web/conversione.js
 # e2e_mzml_array_width: an mzML whose arrays are labelled 32-bit but hold 64-bit values (an old 0.99 draft) opens on the site with a calm notice
 # (conv.row.arrayWidth, not a partial read); the same file with consistent labels shows nothing. Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data.
 import base64, re, zlib, os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -2,6 +2,7 @@
 (T on the focused chart still opens the table), a CSV next to every Excel of a panel (UTF-8 with BOM, comma, provenance line first), the range button keeps its note
 as a tooltip, the correction menu has no subtitle under «None» and «Subtract file».
 Run from the repo root: python3 tests_e2e/e2e_pannelli_vuoto_csv.py"""
+# covers: mzlab/web/tdati.js, mzlab/web/tdati-pannelli.js
 import sys, os, pathlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

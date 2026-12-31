@@ -1,4 +1,5 @@
 """«Extract ions (XIC)» window: label | m/z-formula | adduct | X sit on one grid, so every row lines up (left/width), also on a phone; no intro paragraph."""
+# covers: mzlab/web/xic-nomi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

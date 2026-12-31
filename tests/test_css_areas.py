@@ -46,7 +46,7 @@ def test_a_test_that_covers_app_css_covers_its_parts():
     sys.path.insert(0, str(WEB.parent.parent / "tools"))
     import verifica_aree
     whole = verifica_aree.named_tests({"mzlab/web/app.css"})[0]
-    assert whole and verifica_aree.named_tests({"mzlab/web/app-draw.css"})[0] == whole
+    assert whole and verifica_aree.named_tests({"mzlab/web/app-draw.css"})[0] >= whole      # a test can also name one part alone
 
 
 def test_the_built_site_serves_one_app_css(tmp_path):

@@ -1,4 +1,5 @@
 """Draw: Ketcher's clipboard textarea is not focused before the first gesture in the frame (Chromium reports that as a policy violation), and is after it. A direct #/draw address starts the frame before draw.js exists: the guard must already be there (first-paint.js)."""
+# covers: mzlab/web/disegno-avvio.js, mzlab/web/disegno-barra.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8997, wd="/tmp/wd_disegno_focus")

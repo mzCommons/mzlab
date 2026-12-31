@@ -71,8 +71,7 @@
    * @param {string} name the parameter @param {string} id */
   const columnList = (name, id) => {
     const cols = (F.sampleLists ? F.sampleLists() : []).flatMap((/** @type {any} */ d) => (d && d.columns) || []);
-    const own = name === "variable" ? cols.filter((/** @type {any} */ c) => c.kind === "number") : cols;
-    const names = [...new Set([...(name === "variable" ? ["concentration"] : ["reactor_id", "sample_id"]), ...own.map((/** @type {any} */ c) => c.name)])];
+    const names = [...new Set([...(name === "variable" ? ["concentration"] : ["reactor_id", "sample_id"]), ...cols.map((/** @type {any} */ c) => c.name)])];
     return F.el("datalist", { id }, ...names.map((/** @type {string} */ value) => F.el("option", { value })));
   };
 

@@ -2,6 +2,7 @@
 that reach it with their reason and their sources as DOI links, the filter «only losses with a rule» works with the keyboard, the data table has the columns rule, source and
 priority, the thresholds say «to be calibrated», axe. The engine answer is the one of tests_e2e/fixtures/msngrafo_esempio.json plus the key `rules` of
 fixtures/msngrafo_regole.json (synthetic: no real data, no real compounds)."""
+# covers: mzlab/web/infusione-grafo-regole.js, mzlab/web/infusione-grafo.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth

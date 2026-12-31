@@ -16,7 +16,7 @@ def stratum(name, n, rho, p, why=None):
                 points=[[f"u{i}", 2 + i, 10 * (i + 1)] for i in range(n)])
 
 
-DOC = json.dumps(dict(schema="covariate/1", table="t.csv", table_sha256="a" * 64, samples_sha256="b" * 64, variable="ph", unit="pH", quantity="area", samples=6,
+DOC = json.dumps(dict(schema="covariate/1", table="t.csv", table_sha256="a" * 64, samples_sha256="b" * 64, variable="pH", unit="reactor_id", quantity="area", samples=6,
                       excluded=[dict(file="blank.mzML", reason="control")], unmatched=["extra.mzML"], choices=[dict(key="min_units", value=4, reason="default")],
                       rows=[dict(id="1", mz=100.5, rt_min=1.5, rank=1, strata=[stratum("low|light", 4, 0.9, 0.0001)]),
                             dict(id="2", mz=200.5, rt_min=2.5, rank=2, strata=[stratum("low|light", 2, None, None, "few_units")]),
@@ -44,7 +44,7 @@ try:
             pg.wait_for_selector(".flx-res [data-covariate=rows]", timeout=20000)
             assert pg.evaluate(ROWS) == ["1", "2", "3"]
             counts = pg.locator("[data-covariate=counts]").inner_text()
-            assert counts == "Variable ph (pH): 6 sample columns, 1 left out, 1 not in the samples file.", counts
+            assert counts == "Variable pH, independent unit reactor_id: 6 sample columns, 1 left out, 1 not in the samples file.", counts
             pg.click("[data-covariate=left] summary")
             assert pg.locator("[data-covariate=left] li").all_inner_texts() == ["blank.mzML: a control", "extra.mzML: no row in the samples file"]
             assert "descriptive: too few independent units" in pg.locator("tr[data-id='2']").inner_text()
@@ -66,8 +66,47 @@ try:
             assert pg.locator("tr[data-id='1'] details").get_attribute("open") is not None
         step("the points of a line open with the keyboard and stay open after a sort", points)
 
+        def category():
+            doc = json.loads(DOC)
+            doc.update(variable="lamp", categories=["led", "uv"])
+            line = doc["rows"][0]["strata"][0]
+            line.update(rho=None, interval=None, effect=0.77, points=[["u0", 0, 10], ["u1", 0, 11], ["u2", 1, 30], ["u3", 1, 31]])
+            doc["rows"] = doc["rows"][:1]
+            pg.evaluate("async text => { await FLOW.openResult({ type: 'report', label: 'lamp.json', text: async () => text }); }", json.dumps(doc))
+            host = pg.locator(".flx-res [data-covariate=rows]").last
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('0.77')")
+            assert "Effect (0 to 1)" in host.inner_text() and "Interval" not in host.inner_text()
+            host.locator("summary").first.click()
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('uv')")
+        step("a text variable shows its effect and the category of each point", category)
+
+        def paths():
+            doc = json.loads(DOC)
+            line = doc["rows"][0]["strata"][0]
+            line.update(n_units=3, n_observations=12, variable_time_rho=-0.1, points=[[f"a|r{u}", 4 + [1, 3, 0, 2][t] + u / 10, 20 * u + 10 * [1, 3, 0, 2][t] + 5, 5 * t] for u in range(3) for t in range(4)])
+            flat = stratum("low|light|positive", 3, None, None, "follows_time")
+            flat.update(n_observations=12, variable_time_rho=0.99)
+            doc["rows"] = [doc["rows"][0], dict(id="9", mz=1.5, rt_min=1, rank=2, strata=[flat])]
+            doc.update(design="within", choices=[dict(key="polarities", value="apart", reason="never pooled")])
+            pg.evaluate("async text => { await FLOW.openResult({ type: 'report', label: 'within.json', text: async () => text }); }", json.dumps(doc))
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('Rho inside units')")
+            host = pg.locator(".flx-res [data-covariate=rows]").last
+            said = host.inner_text()
+            assert "Group" in said and "descriptive: the variable follows time (0.99)" in said and "low, light, positive" in said, said
+            box = host.locator("tr[data-id='1'] summary"); box.focus(); box.press("Enter")
+            figure = host.locator("tr[data-id='1'] [data-covariate=paths]")
+            figure.wait_for()
+            assert figure.locator("polyline").count() == 3 and figure.locator("circle").count() == 12
+            assert figure.locator("[data-covariate=keys] li").all_inner_texts() == ["a, r0", "a, r1", "a, r2"]
+            assert "3 units" in figure.locator("svg[role=img]").get_attribute("aria-label")
+            dashes = figure.locator("polyline").evaluate_all("all => all.map(e => e.getAttribute('stroke-dasharray'))")
+            assert len(set(dashes)) == 3, dashes
+            assert host.locator("tr[data-id='1'] details table thead th").all_inner_texts()[1] == "Time (min)"
+            figure.scroll_into_view_if_needed(); pg.screenshot(path="/tmp/covariate-paths.png")
+        step("a variable measured inside the units: one path per unit, told apart by dashes, and its points with their time", paths)
+
         def choose():
-            # the step's settings offer the columns of the sample list, by kind
+            # the step's settings offer the columns of the sample list
             got = pg.evaluate("""() => {
                 FLOW.sampleLists = () => [{ columns: [{ name: "ph", kind: "number" }, { name: "vessel", kind: "category" }] }];
                 const step = { id: "table.covariate", params: { type: "object", properties: {
@@ -76,13 +115,13 @@ try:
                 const form = FLOW.form({ id: "c", step: "table.covariate@1", params: {} }, step, () => {});
                 return [...form.querySelectorAll("input[list]")].map(i => [...form.querySelector("#" + i.getAttribute("list")).options].map(o => o.value));
             }""")
-            assert got == [["concentration", "ph"], ["reactor_id", "sample_id", "ph", "vessel"]], got
+            assert got == [["concentration", "ph", "vessel"], ["reactor_id", "sample_id", "ph", "vessel"]], got
         step("the variable and the unit are offered from the sample columns", choose)
 
         def axe():
             if not AXE: return
             pg.add_script_tag(path=AXE)
-            found = pg.evaluate("async () => (await axe.run(document.querySelector('.flx-res'))).violations.map(v => v.id)")
+            found = pg.evaluate("async () => (await axe.run(document.querySelector('.flx-res').parentElement)).violations.map(v => v.id)")
             assert not found, found
         step("no axe violation", axe)
         pg.screenshot(path="/tmp/covariate.png")

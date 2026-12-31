@@ -1,5 +1,6 @@
 """Every control of the Settings panel (and of its bug-report form) has a short tooltip of its own, with no file, with a low-resolution
 file and with a high-resolution one: the mouse shows it after the rest delay, a long touch press shows it too, and Tab reaches every control with a visible focus ring."""
+# covers: mzlab/web/settings.js, mzlab/web/impostazioni-comp.js, mzlab/web/bug-report.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

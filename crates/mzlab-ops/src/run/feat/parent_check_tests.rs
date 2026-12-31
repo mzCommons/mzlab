@@ -344,3 +344,114 @@ fn a_hidden_member_is_found_and_never_judged_by_the_row_of_another_ion() {
     assert_eq!((c.rt, c.others), (5.5, vec![]));
     assert!((c.mass.unwrap().ppm - 1.0).abs() < 1e-6);
 }
+
+/// An mzML of 20 scans whose peaks are the `ions`, and the index of it.
+fn index_with(ions: &[f64]) -> mzlab_core::idxread::Index<Vec<u8>> {
+    let b64 = |data: &[u8]| {
+        const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        data.chunks(3)
+            .flat_map(|c| {
+                let n = (u32::from(c[0]) << 16)
+                    | (u32::from(*c.get(1).unwrap_or(&0)) << 8)
+                    | u32::from(*c.get(2).unwrap_or(&0));
+                (0..4).map(move |i| {
+                    if i <= c.len() {
+                        T[(n >> (18 - 6 * i) & 63) as usize] as char
+                    } else {
+                        '='
+                    }
+                })
+            })
+            .collect::<String>()
+    };
+    let array = |acc: &str, v: &[f64]| {
+        let raw: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+        format!(
+            r#"<binaryDataArray encodedLength="0"><cvParam cvRef="MS" accession="MS:1000523" name="64-bit float"/><cvParam cvRef="MS" accession="MS:1000576" name="no compression"/><cvParam cvRef="MS" accession="{acc}" name=""/><binary>{}</binary></binaryDataArray>"#,
+            b64(&raw)
+        )
+    };
+    let mut x = String::from(
+        r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="20">"#,
+    );
+    for i in 0..20 {
+        let rt = 1.0 + f64::from(i) * 0.1;
+        let y = vec![1e6; ions.len()];
+        x += &format!(
+            r#"<spectrum index="{i}" id="scan={}" defaultArrayLength="{}"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/><cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/><cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="FTMS + p ESI Full ms [50.00-1000.00]"/><scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{rt}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
+            i + 1,
+            ions.len(),
+            array("MS:1000514", ions),
+            array("MS:1000515", &y)
+        );
+    }
+    x += "</spectrumList></run></mzML>";
+    let mzml = x.into_bytes();
+    let mut src = mzml.clone();
+    let p = mzlab_core::upload::prepare(&mut src, mzml.len() as u64, "x.mzML").unwrap();
+    let bytes = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &mzml, 64 << 20)
+        .unwrap()
+        .0;
+    let n = bytes.len() as u64;
+    mzlab_core::idxread::Index::open(bytes, n).unwrap()
+}
+
+/// The ions of an invented list of lab background, and the list as `contaminanti.json` writes it.
+const LAB: [f64; 8] = [
+    149.0233, 279.1591, 391.2843, 445.12, 579.181, 683.4642, 797.5278, 881.2105,
+];
+fn lab_list() -> Vec<u8> {
+    let items: Vec<String> = LAB
+        .iter()
+        .map(|m| format!(r#"{{"name":"x","z":1,"adduct":"","pol":1,"mz":{m}}}"#))
+        .collect();
+    format!(r#"{{"lists":[{{"items":[{}]}}]}}"#, items.join(",")).into_bytes()
+}
+
+#[test]
+fn the_calibration_of_the_files_gives_the_uncertainty_when_the_step_gives_none() {
+    let rows = [
+        (off(4.0), 5.0, [1000., 1.0, 100.]),
+        (off(0.5), 7.5, [300., 1.0, 100.]),
+    ];
+    let (t, r) = study(&rows);
+    let bytes = bytes_of(t);
+    let seen: Vec<f64> = LAB.iter().map(|m| m * (1.0 + 0.4e-6)).collect();
+    let ask = |lists: &[u8], given: Option<f64>, ions: &[f64]| {
+        let mut open = |_: usize| Ok(index_with(ions));
+        super::resolve_in(&bytes, ION, None, &r, (given, lists), (3, &mut open)).map_err(|e| e.key)
+    };
+    let list = lab_list();
+    // no list: the strongest row, as without the check
+    assert_eq!(ask(&[], None, &seen).unwrap().rt, 5.0);
+    // files good to 1 ppm: the row that fits it, said to come from the calibration
+    let c = ask(&list, None, &seen).unwrap();
+    assert_eq!((c.rt, c.others), (7.5, vec![5.0]));
+    let m = c.mass.unwrap();
+    assert_eq!((m.from, m.unc), ("calibration", 1.0));
+    // a value of the step wins, and the check is not made
+    let c = ask(&list, Some(6.0), &seen).unwrap();
+    assert_eq!(c.rt, 5.0);
+    assert_eq!(c.mass.unwrap().from, "given");
+    // files without the reference ions say nothing: the answer of today
+    let c = ask(&list, None, &[300.0, 301.0]).unwrap();
+    assert_eq!((c.rt, c.mass), (5.0, None));
+}
+
+#[test]
+fn a_calibration_that_finds_the_parent_widens_the_window_and_one_that_fails_changes_nothing() {
+    let (t, r) = study(&[(off(8.0), 5.0, [1000., 1.0, 100.])]);
+    let bytes = bytes_of(t);
+    let list = lab_list();
+    // the files are 8 ppm high: the parent is 8 ppm off and the window has to follow
+    let high: Vec<f64> = LAB.iter().map(|m| m * (1.0 + 8e-6)).collect();
+    let mut open = |_: usize| Ok(index_with(&high));
+    let c = super::resolve_in(&bytes, ION, None, &r, (None, &list), (3, &mut open)).unwrap();
+    assert!(c.mass.unwrap().unc >= 8.0);
+    // an index that cannot be read leaves the error of today
+    let mut broken = |_: usize| -> mzlab_core::error::Result<mzlab_core::idxread::Index<Vec<u8>>> {
+        Err(Error::new("error.badIndex"))
+    };
+    let e = super::resolve_in(&bytes, ION, None, &r, (None, &list), (3, &mut broken)).unwrap_err();
+    assert_eq!(e.key, "err.flow.link.parent");
+}

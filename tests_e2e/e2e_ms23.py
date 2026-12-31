@@ -1,3 +1,4 @@
+# covers: mzlab/web/tabs.js
 # e2e_ms23: one file with MS2 and MS3 scans in turn (synthetic, tools/synthetic_data_msn.ms2_ms3) opens as two items, «· MS2» at level 2 and «· MS3» at
 # level 3, in one group named «MSn» (the acquisition mode of the engine); switching the precursor to 194.1 draws the MS3 chromatogram titled «MS³» and its MS3 spectrum,
 # back to 237.1 the MS2 ones; scan lists and precursor tables are per level; IT and EN.

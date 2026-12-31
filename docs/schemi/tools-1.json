@@ -3424,7 +3424,7 @@
           {
             "properties":{
               "step":{"const":"table.covariate@1"},
-              "name":{"enum":["variable","unit","quantity"]},
+              "name":{"enum":["variable","unit","methods","quantity"]},
               "value":{
                 "anyOf":[
                   {
@@ -3436,6 +3436,11 @@
                     "type":"string",
                     "default":"reactor_id",
                     "description":"Column that names the independent sample; its repeats and times count once"
+                  },
+                  {
+                    "enum":["apart","together"],
+                    "default":"apart",
+                    "description":"apart or together: whether files of different LC-MS methods are pooled; polarities never are"
                   },
                   {
                     "enum":["area","height"],
@@ -4530,7 +4535,7 @@
                   {
                     "type":"number",
                     "minimum":0,
-                    "description":"Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: a 5 ppm window, no ranking by mass"
+                    "description":"Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: the quality check of the run measures it when the parent choice depends on it and enough reference ions are found, else a 5 ppm window with no ranking by mass; a value you write always wins"
                   },
                   {
                     "type":"number",

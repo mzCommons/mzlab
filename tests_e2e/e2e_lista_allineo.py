@@ -1,5 +1,6 @@
 """File list rows: checkbox, colour swatch, name, time and × share one vertical centre (within 1 px) in every row type (single, grouped, user group
 header, plain and hovered). Runs in the browser chosen by MZLAB_BROWSER (chromium, firefox, webkit). Synthetic files only."""
+# covers: mzlab/web/lista-file.js, mzlab/web/app-sidebar.css
 import sys, os, importlib.util; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 _s = importlib.util.spec_from_file_location("misura_lista_molti", str(Path(__file__).with_name("misura_lista_molti.py"))); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)

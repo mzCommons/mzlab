@@ -1,4 +1,5 @@
 """Side panel: leaving Data for Drawing and coming back gives the panel as it was left (open or shut, width, scroll)."""
+# covers: mzlab/web/transizioni.js, mzlab/web/barra.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

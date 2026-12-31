@@ -1,5 +1,6 @@
 """Spectrum menu of an MS2 spectrum: no download, no «Add to lab contaminants», «Options…» with a gear (scan markers, contaminants and lists live there),
 isotope entries only with a pattern drawn; the downloads are in the button of the panel; unavailable entries are not shown and no separator is left first, last or doubled."""
+# covers: mzlab/web/visualizza.js, mzlab/web/spettro.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

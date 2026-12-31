@@ -1,6 +1,6 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; from lib_steps import Steps; import lib_flow_page   # noqa: F401 (step() of the tests, lib_steps.py; the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
+from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; from lib_steps import Steps; import lib_flow_page, lib_add   # noqa: F401 (step() of the tests, lib_steps.py; the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
 import lib_stuck, lib_resize   # noqa: F401 (where the test waits, when its time is up; a new page size, laid out)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
@@ -20,7 +20,7 @@ _Page.wait_for_function = _wff
 # instead of a fixed pause (the fixed pauses were more than half of the time of the e2e).
 # A page that replaces window.fetch (browser.js answers `api/...` itself, with the Rust engine) is counted too: the assignment goes through a setter that wraps it.
 _TRACK = ("(()=>{if(window.__qqF!==undefined)return;window.__qqF=0;window.__qqT=Date.now();"
-          "const wrap=f=>function(...a){window.__qqF++;(window.__qqU=window.__qqU||[]).push(String((a[0]&&a[0].url)||a[0]));window.__qqT=Date.now();const done=()=>{window.__qqF--;window.__qqT=Date.now()};"
+          "const wrap=f=>function(...a){const u=String((a[0]&&a[0].url)||a[0]),k={u};window.__qqF++;(window.__qqU=window.__qqU||[]).push(u);(window.__qqL=window.__qqL||new Set()).add(k);window.__qqT=Date.now();const done=()=>{window.__qqF--;window.__qqL.delete(k);window.__qqT=Date.now()};"
           "return f.apply(this,a).then(r=>{done();return r},e=>{done();throw e})};let cur=wrap(window.fetch);"
           "Object.defineProperty(window,'fetch',{configurable:true,get:()=>cur,set:f=>{cur=wrap(f)}})})()")
 # The URL of every fetch is kept in window.__qqU (the Rust engine answers `api/...` in the page, so Playwright's request events never see those calls).
@@ -124,6 +124,7 @@ _real_click = _Page.click
 def _click(self, selector, *a, **k):
     # «Load data» is gone: the files are open already, the click is the first click on a file
     if isinstance(selector, str) and (selector == "#opbtn" or "Load data" in selector): return open_first(self)
+    if selector in lib_add.ADD and not a and not k: return lib_add.click(_real_click, self, selector)
     return lib_flow_page.click(_real_click, self, selector, *a, **k)
 _Page.click = _click
 _real_wfs = _Page.wait_for_selector
@@ -263,6 +264,9 @@ from lib_saved import saved      # noqa: E402,F401  (kept here for `from lib imp
 def ctrl_wheel(pg, dx, dy):
     """Ctrl/⌘ + wheel (the pinch of the trackpad): the zoom of the charts; the wheel alone scrolls the page."""
     pg.keyboard.down("Control"); pg.mouse.wheel(dx, dy); pg.keyboard.up("Control")
+def waits_for(pg):
+    """What a page that never gets quiet is waiting for, for the message of a failed test."""
+    return pg.evaluate("() => JSON.stringify({ loading: document.querySelector('#loading')?.hidden === false, start: window.qqStep, fetches: [...(window.__qqL || [])].map(k => k.u.slice(-80)), pending: typeof E === 'undefined' ? null : E.pending?.length, unread: typeof E === 'undefined' ? null : E.files.filter(f => f._pre).length })")
 def ready(pg, timeout=90000, settle=400):
     """Wait until the page is quiet: no loading screen, no file shown before its index, no request to the server in flight, nothing started or ended for `settle` ms."""
     import time as _t
@@ -273,7 +277,7 @@ def ready(pg, timeout=90000, settle=400):
             bad = pg.evaluate("() => (typeof STATO === 'undefined' ? [] : STATO.verifica())")
             if bad: raise AssertionError("page state invariants broken: " + "; ".join(bad))
             return
-        if _t.time() - t0 > timeout / 1000: raise TimeoutError("ready: the page is still loading")
+        if _t.time() - t0 > timeout / 1000: raise TimeoutError("ready: the page is still loading: " + waits_for(pg))
         pg.wait_for_timeout(50)
 def drawer(pg, tab="file", pin=True):
     """Open a tool of the toolbar drawer (the file list by default). Docked next to the charts. `pin` is kept for old callers."""
@@ -411,7 +415,7 @@ def build_feat(static, env=None):
 # because a few tests share the fixed ones (they were written to run one after the other)
 PARALLEL = get_env("E2E_PARALLEL") == "1"
 class Run:
-    def __init__(s, port=8811, wd="/tmp/wd1", fresh=True):
+    def __init__(s, port=8811, wd="/tmp/wd1", fresh=True, site=None):
         s._hold = None
         if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
             import socket
@@ -423,7 +427,7 @@ class Run:
         s.port, s.wd, s.errs, s.sw, s.navs = port, wd, [], [], []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
-        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
+        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(site or ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
                                  stdout=s._log, stderr=subprocess.STDOUT, text=True, **({"pass_fds": (s._hold.fileno(),)} if s._hold else {}))
         # ready as soon as the server answers (it was a fixed 2 s wait)
         import urllib.request

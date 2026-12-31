@@ -1,4 +1,5 @@
 """The arrow of every drop-down menu (select) leaves room to the text: right padding for the arrow, ellipsis for long names; light and dark theme, 1280 and 390 px, long file names."""
+# covers: mzlab/web/app-base.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

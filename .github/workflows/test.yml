@@ -588,9 +588,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: browser-site
+    needs: [browser-site, prebuilt]   # `prebuilt` ends before `browser-site`: no wait more
     # only the parts that have a test start (`parti` of browser-site): one part for a short choice, none for documents only
-    if: github.event_name == 'pull_request' && needs.browser-site.outputs.parti != '[]'
+    if: ${{ !cancelled() && needs.browser-site.result == 'success' && github.event_name == 'pull_request' && needs.browser-site.outputs.parti != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -663,6 +663,18 @@ jobs:
       - name: The site with the .wasm of browser-site
         if: steps.scelta.outputs.e2e != '' && steps.wasm.outcome == 'success'
         run: tools/ci_sito_wasm.sh site-wasm
+      # a test that starts mzlab-cli or an example takes the program of the `prebuilt` job, as in notte.yml: compiling them here took about 15 minutes. Not there (failed, or not built for this change): cargo builds it
+      - id: prebuilt
+        if: steps.scelta.outputs.e2e != '' && needs.prebuilt.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prebuilt-native
+          path: ${{ runner.temp }}/prebuilt
+      - if: steps.prebuilt.outcome == 'success'
+        run: |
+          echo "MZLAB_PREBUILT=$RUNNER_TEMP/prebuilt" >> "$GITHUB_ENV"
+          echo "$PWD/tools/ci_cargo" >> "$GITHUB_PATH"
       - name: e2e of the changed files
         id: executed
         if: steps.scelta.outputs.e2e != ''

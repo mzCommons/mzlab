@@ -1,4 +1,5 @@
 """Data sub-tabs: Full Scan / MS2 / MRM never share a graph; MS2 strip + panel per precursor; MRM Quant/Qual; overview matrix."""
+# covers: mzlab/web/tabs.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,4 +1,5 @@
 """Raw (unsmoothed) chromatograms: a dense trace is a thin line of column peaks, never a solid band; smoothing keeps its drawing; a zoom shows the true points."""
+# covers: mzlab/web/decima.js, mzlab/web/smooth-punti.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

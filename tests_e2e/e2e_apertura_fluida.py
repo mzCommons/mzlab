@@ -1,5 +1,6 @@
 """Opening is smooth: from the opening of the first file (the first click on it in the side list, soloFile) to the settled work area nothing jumps. Records the layout shifts (PerformanceObserver) and the boxes of the main regions at every
 frame of the opening (synthetic mzML only), then asserts a cumulative layout shift under the threshold, the same boxes from the landing to the settled area, and the fade-in."""
+# covers: mzlab/web/transizioni.css, mzlab/web/area-lavoro.js
 import json, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
