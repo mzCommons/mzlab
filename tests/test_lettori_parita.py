@@ -253,12 +253,13 @@ def test_waters_index_marks_equal_the_cli(tools, line):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_waters_lock_mass_equals_the_cli(tools):
-    """Continuum scans stored as measured with their lock spray reference (`waters_sintetico.write_lockmass`): both faces correct them alike, byte for byte."""
+@pytest.mark.parametrize("writer, said", [("write_lockmass", b"lock mass correction"), ("write_sir", b"SIC 163")])
+def test_waters_lock_mass_and_sir_equal_the_cli(tools, writer, said):
+    """Continuum scans stored as measured with their lock spray reference, and a SIR function (`waters_sintetico`): both faces write them alike, byte for byte."""
     import waters_sintetico
-    ds = waters_sintetico.write_lockmass(tools["tmp"] / "in_waters_lock")
-    cli, wasm = da_cli(tools, "waters_lock", ds), da_wasm(tools, "waters", ds)
-    assert b"lock mass correction" in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    ds = getattr(waters_sintetico, writer)(tools["tmp"] / f"in_waters_{writer}")
+    cli, wasm = da_cli(tools, f"waters_{writer}", ds), da_wasm(tools, "waters", ds)
+    assert said in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):

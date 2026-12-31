@@ -92,7 +92,10 @@ fn channel_notes(f: &Fun) -> Vec<String> {
     // a blank end of the record: every transition has a product
     // the Q3 slot of a SIR function means nothing
     let sir = f.f.sir();
-    let no_q3 = chans.iter().filter(|c| !sir && c.0 > 0.0 && c.1 == 0.0).count();
+    let no_q3 = chans
+        .iter()
+        .filter(|c| !sir && c.0 > 0.0 && c.1 == 0.0)
+        .count();
     if no_q3 > 0 && n > 0 {
         v.push(format!(
             "function {k}: {no_q3} channels without Q3 in _FUNCTNS.INF"
