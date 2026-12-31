@@ -25,6 +25,7 @@
   },
   "FLOW-TP-ADDUCT-PRODUCTS": {
     "branch": "claude/project-thread-2lvlld",
+    "checkout": "a962630b5f6d4762a09785e25d690e87",
     "created": 1798688002,
     "expires": 1798702402,
     "lease": 14400,
