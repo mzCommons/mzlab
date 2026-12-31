@@ -1,6 +1,6 @@
 """Arrows ◀ ▶ next to the file menu of the 2D map: the previous / next file of the list, the same reference (difference) and the same window; disabled (not hidden)
 when there is no file before / after; the reference is jumped. Three files (the third is a copy of the first under another name)."""
-# covers: mzlab/web/mappa-vicino.js
+# covers: mzlab/web/mappa-vicino.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -47,6 +47,14 @@ try:
             assert not pg.is_disabled(prev), "without a reference t0 is a normal neighbour"
             pg.click(prev); wait_for_js(pg, "E.files[E.cur].label==='FullScan-0min'"); ready(pg); assert lab() == "FullScan-0min", lab()
         step("without a reference the previous file is t0", no_ref)
+        def shortcuts():
+            pg.evaluate(f"{M}.cv.focus()")
+            pg.keyboard.press("+"); frames(pg, 4)
+            for key, name in [("Right", "FullScan-5min"), ("Left", "FullScan-0min")]:
+                assert pg.evaluate(f"document.activeElement === {M}.cv")
+                pg.keyboard.press("Alt+Arrow" + key)
+                wait_for_js(pg, f"E.files[E.cur].label === '{name}'"); ready(pg)
+        step("Alt+Right and Alt+Left switch files on the focused zoomed map", shortcuts)
         b.close()
     r.close()
 except Exception as e:

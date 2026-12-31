@@ -101,3 +101,43 @@ fn names_come_from_the_utf16_list() {
     let mut r = open("a.lcd", ole(&s));
     assert_eq!(traces(&mut *r).last().unwrap().id, "\u{67f1}\u{6e29}");
 }
+
+/// A cut copy of the list hides no channel: the other one is read, and the file says so.
+#[test]
+fn a_cut_utf16_list_hides_no_channel() {
+    let ids = |b| -> Vec<String> {
+        let mut r = open("a.lcd", b);
+        traces(&mut *r).into_iter().map(|t| t.id).collect()
+    };
+    let mut s = signals();
+    let whole = ids(ole(&s));
+    let list = String::from_utf8(s[0].1.clone()).unwrap();
+    let wide: Vec<u8> = list.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let first = list.find("</DII>").unwrap() + "</DII>".len();
+    let cut = wide[..2 * list[..first].encode_utf16().count() + 40].to_vec();
+    s.push(("LSS Raw Data/2D Data Item U", cut));
+    assert_eq!(ids(ole(&s)), whole);
+    let method = open("a.lcd", ole(&s)).method(0).unwrap();
+    assert!(method.contains("lists of channels"), "{method}");
+}
+
+/// Older files write `<DII>` with no attribute and names in the code page of the computer only.
+#[test]
+fn channels_of_older_lists_are_read() {
+    let mut s = signals();
+    let mut list = String::from_utf8(s[0].1.clone()).unwrap();
+    for n in 0..20 {
+        list = list.replace(&format!("<DII ID=\"{n}\">"), "<DII>");
+    }
+    let mut bytes = list.into_bytes();
+    let at = bytes
+        .windows(16)
+        .position(|w| w == b"Oven Temperature")
+        .unwrap();
+    bytes[at..at + 16].copy_from_slice(&[0x83; 16]);
+    s[0].1 = bytes;
+    let mut r = open("a.lcd", ole(&s));
+    let ids: Vec<String> = traces(&mut *r).into_iter().map(|t| t.id).collect();
+    assert!(ids.iter().any(|i| i == "channel 2"), "{ids:?}");
+    assert!(ids.iter().all(|i| !i.contains('\u{fffd}')), "{ids:?}");
+}

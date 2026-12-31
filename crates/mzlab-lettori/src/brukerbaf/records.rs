@@ -22,7 +22,7 @@ const DEFINITIONS: u32 = BASE | 0x3002;
 const STRINGS: u32 = BASE | 0x3003;
 const VARIABLES: u32 = BASE | 0x0001;
 const PRECURSORS: u32 = BASE | 0x0005;
-const CALIBRATION: u32 = BASE | 0x0006;
+pub const CALIBRATION: u32 = BASE | 0x0006;
 const SEGMENT_VARIABLES: u32 = BASE | 0x000D;
 
 /// The bytes read ahead at a record: the records of a spectrum follow one another, so one read serves several heads.
@@ -267,27 +267,58 @@ fn strings(rec: &[u8]) -> Vec<String> {
 fn definitions(rec: &[u8]) -> BTreeMap<u16, Definition> {
     let mut out = BTreeMap::new();
     let mut p = usize::from(u16_at(rec, 8).unwrap_or(0)).max(10);
-    while let (Some(len), Some(id)) = (u16_at(rec, p), u16_at(rec, p + 2)) {
-        let Some(e) = rec.get(p..p + usize::from(len)).filter(|e| e.len() >= 20) else {
-            break;
-        };
-        let s = |k: usize| match u16_at(e, 6 + 2 * k) {
-            Some(o) if o > 0 => text(e, usize::from(o)),
-            _ => String::new(),
-        };
-        out.insert(
-            id,
-            Definition {
-                name: s(1),
-                label: s(3),
-                values: s(4),
-                unit: s(6),
-                kind: e[4],
-            },
-        );
-        p += e.len();
+    while let Some((id, d, len)) = definition(rec, p) {
+        out.insert(id, d);
+        p += len;
     }
     out
+}
+
+/// The variable defined at byte `p`: its id, itself and the length of the entry.
+fn definition(rec: &[u8], p: usize) -> Option<(u16, Definition, usize)> {
+    let (len, id) = (u16_at(rec, p)?, u16_at(rec, p + 2)?);
+    let e = rec.get(p..p + usize::from(len)).filter(|e| e.len() >= 20)?;
+    let s = |k: usize| match u16_at(e, 6 + 2 * k) {
+        Some(o) if o > 0 => text(e, usize::from(o)),
+        _ => String::new(),
+    };
+    let d = Definition {
+        name: s(1),
+        label: s(3),
+        values: s(4),
+        unit: s(6),
+        kind: e[4],
+    };
+    Some((id, d, e.len()))
+}
+
+/// An entry is a few short strings; a longer one found in damaged bytes is chance.
+const LONGEST: usize = 4096;
+
+/// The most entries with a name that run exactly to the end of `b` (a header whose start is lost); `None` when none does.
+pub fn definitions_filling(b: &[u8]) -> Option<BTreeMap<u16, Definition>> {
+    // how many entries run from each byte to the end
+    let mut count = vec![None; b.len() + 1];
+    count[b.len()] = Some(0u32);
+    for p in (0..b.len()).rev() {
+        count[p] = definition(b, p)
+            .filter(|(_, d, len)| {
+                *len <= LONGEST
+                    && !d.name.is_empty()
+                    && d.name.bytes().all(|c| c.is_ascii_graphic())
+            })
+            .and_then(|(_, _, len)| count.get(p + len).copied().flatten())
+            .map(|n| n + 1);
+    }
+    let start = (0..b.len()).rev().max_by_key(|&p| count[p])?;
+    count[start]?;
+    let mut out = BTreeMap::new();
+    let mut p = start;
+    while let Some((id, d, len)) = definition(b, p) {
+        out.insert(id, d);
+        p += len;
+    }
+    Some(out)
 }
 
 pub fn acquisition(rec: &[u8]) -> Result<Acquisition> {

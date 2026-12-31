@@ -96,9 +96,10 @@ impl AgilentD {
         on: &mut dyn FnMut(Spectrum) -> Result<()>,
     ) -> Result<Vec<Chromatogram>> {
         let mut sic: BTreeMap<i64, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
+        let quad_sim = self.quad_sim();
         for (n, r) in self.records.iter().filter(|r| self.listed(r)).enumerate() {
             let (mz, it) = self.points_of(peak, r)?;
-            if r.scan_type == SCAN_SIM {
+            if r.scan_type == SCAN_SIM && !quad_sim {
                 add_sic(&mut sic, r.time_min, &mz, &it);
             }
             on(self.spectrum_of(n, r, mz, it))?;
@@ -175,6 +176,19 @@ impl AgilentD {
         })
     }
 
+    /// The source of an LC run when every scan names the same one; a mixed (1) or unknown mode names none.
+    fn lc_source(&self) -> Option<(&'static str, &'static str)> {
+        let first = self.records.first()?.ion_mode;
+        if self.records.iter().any(|r| r.ion_mode != first) {
+            return None;
+        }
+        match first {
+            32 => Some(("MS:1000070", "atmospheric pressure chemical ionization")),
+            64 => Some(("MS:1000073", "electrospray ionization")),
+            _ => None,
+        }
+    }
+
     /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
     fn content(&self) -> Vec<(String, String)> {
         if self.records.is_empty() {
@@ -198,23 +212,21 @@ impl AgilentD {
         content
     }
 
-    pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
-        let base = self
-            .name
-            .strip_suffix(".D")
-            .or_else(|| self.name.strip_suffix(".d"))
-            .unwrap_or(&self.name);
-        let dev = self.device.as_ref();
-        let name = dev.map_or("Agilent instrument model".to_string(), |d| {
-            format!("Agilent {} {}", d.model, d.name).trim().to_string()
-        });
-        let low = dev.map(|d| d.name.to_ascii_lowercase()).unwrap_or_default();
+    /// The source, analyzers and detector of the `instrumentConfiguration`.
+    fn components(&self) -> Vec<(String, String, String)> {
+        let low = self
+            .device
+            .as_ref()
+            .map(|d| d.name.to_ascii_lowercase())
+            .unwrap_or_default();
         let mut components = Vec::new();
         let mut add = |kind: &str, acc: &str, n: &str| {
             components.push((kind.to_string(), acc.to_string(), n.to_string()))
         };
         if self.is_gc() {
             add("source", "MS:1000389", "electron ionization");
+        } else if let Some((acc, n)) = self.lc_source() {
+            add("source", acc, n);
         }
         // `TOF`, `QTOF`, and `QuadrupoleTimeOfFlight` of a GC Q-TOF
         let tof = low.contains("tof") || low.contains("timeofflight");
@@ -233,6 +245,19 @@ impl AgilentD {
         if self.is_gc() && low.contains("quad") && !tof {
             add("detector", "MS:1000253", "electron multiplier");
         }
+        components
+    }
+
+    pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
+        let base = self
+            .name
+            .strip_suffix(".D")
+            .or_else(|| self.name.strip_suffix(".d"))
+            .unwrap_or(&self.name);
+        let dev = self.device.as_ref();
+        let name = dev.map_or("Agilent instrument model".to_string(), |d| {
+            format!("Agilent {} {}", d.model, d.name).trim().to_string()
+        });
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
         if self.of_data_file() {
             // an OpenLab run has the files of its scans beside it, under its own name
@@ -273,7 +298,7 @@ impl AgilentD {
                 .chain((!document.is_empty()).then(|| (method::USERPARAM.to_string(), document)))
                 .collect(),
             instrument: Some(("MS:1000490".into(), name)),
-            components,
+            components: self.components(),
             software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
             centroided: false,
             ..Header::default()

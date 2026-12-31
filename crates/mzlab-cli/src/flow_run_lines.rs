@@ -7,7 +7,7 @@ use crate::flow_json::JSONL_MARK;
 /// The progress line of one job: `[3/9] features.table (feat) ... done in 12.4 s` (`item 2` for a per-file step), `... reused` when it came from
 /// the cache, or the error; a second line when the job says what it dropped (`lobes_line`).
 pub(crate) fn progress_line(
-    order: &[String],
+    (order, file): (&[String], Option<&std::path::Path>),
     job: &Job,
     ms: f64,
     cached: bool,
@@ -18,7 +18,7 @@ pub(crate) fn progress_line(
         lobes_line(m.file.as_ref()) + &rt_warp_line(m.file.as_ref())
     });
     if order.last().is_some_and(|x| x == JSONL_MARK) {
-        return crate::flow_json::progress_jsonl(order, job, ms, cached, err);
+        return crate::flow_json::progress_jsonl((order, file), job, ms, cached, err);
     }
     let n = order
         .iter()

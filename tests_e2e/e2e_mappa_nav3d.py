@@ -99,6 +99,37 @@ try:
             assert "3D" in pg.inner_text("#bigtt"); pg.keyboard.press("Escape"); wait_for_js(pg, BIG_SHUT)
             assert pg.evaluate("!!document.querySelector('dialog.m3d[open]')"), "Esc closes the sheet and not the viewer"
         step("3D: bar (reset, +, −, padlock, gestures), the sheet over the viewer", bar)
+        def keyboard_controls():
+            more = pg.locator(".m3d-side [data-m=more] summary")
+            more.click()
+            cursor = "[window.__m3d.V.cur.i, window.__m3d.V.cur.j]"
+            cell = pg.evaluate(cursor)
+            for name in ("ex", "asp", "sig"):
+                slider = pg.locator(f".m3d-side input[data-m={name}]")
+                before = float(slider.input_value())
+                slider.press("ArrowRight")
+                assert float(slider.input_value()) > before and pg.evaluate(cursor) == cell, name
+                slider.press("ArrowLeft")
+                assert float(slider.input_value()) == before and pg.evaluate(cursor) == cell, name
+            more.click()
+            canvas = pg.locator(".m3d-gl")
+            canvas.focus()
+            distance = "window.__m3d.V.cam.d"
+            d = pg.evaluate(distance)
+            for modifier in ("Control", "Meta"):
+                pg.keyboard.down(modifier)
+                try:
+                    for key in ("=", "-"):
+                        pg.evaluate("window.zoomPrevented = null; window.addEventListener('keydown', e => window.zoomPrevented = e.defaultPrevented, {once:true})")
+                        pg.keyboard.press(key)
+                        assert pg.evaluate("window.zoomPrevented") is False and pg.evaluate(distance) == d, (modifier, key)
+                finally:
+                    pg.keyboard.up(modifier)
+            pg.keyboard.press("=")
+            assert pg.evaluate(distance) < d
+            pg.keyboard.press("-")
+            assert abs(pg.evaluate(distance) - d) < 1e-9
+        step("3D: sliders keep arrow keys, browser zoom stays available, plain keys zoom the map", keyboard_controls)
         def longpress():
             cdp = ctx.new_cdp_session(pg); pt = spot()
             cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": pt[0], "y": pt[1], "id": 0}]}); pg.wait_for_function("!document.getElementById('ctx').hidden", timeout=4000)            # polling keeps the page awake; the menu opens while the finger is down

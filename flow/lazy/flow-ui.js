@@ -100,7 +100,7 @@
       "err.flow.port.missing": `Input ${q.port} is not connected.`,
       "err.flow.lineage": `${q.step} needs a table aligned by features.align in this plan.`,
       "err.flow.input.unknown": `The plan has no input file ${q.ref}.`,
-      "err.flow.ref.unknown": `No step ${q.ref}.`,
+      "err.flow.ref.unknown": `Step ${String(q.ref).replace(/\.[^.]+$/, "")} is missing. Reconnect ${p.port ? "input " + p.port : "this input"} to an existing step.`,
       "err.flow.type": `A ${q.from} cannot go into a ${q.to} input.`,
       "err.flow.cardinality": q.count === "many" ? `Input ${q.port} takes one item, the source gives a list.` : `Input ${q.port} takes one source, ${q.count} are connected.`,
       "err.flow.facet": F.facetText(q, p.port || ""),

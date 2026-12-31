@@ -58,13 +58,16 @@ IDS = ("qa", "qh")
 from synthetic_data_calibration import calibration_series
 KIN = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "kinetics"
 KIN_PARAMS = {"ids": "parent;ghost"}   # the parameters of the golden file (flow_kinetics_tests.rs)
+# quant.competition: rate = 3 C / (C + K) with invented K for blank and sample
+COMP_RUNS = "run,matrix,concentration,time,area\n" + "".join(f"{m}-{c},{m},{c},{t},{1000 * np.exp(-3 / (c + k) * t)}\n" for m, k in (("blank", 8), ("sample", 20)) for c in (2, 5, 10, 20, 50) for t in (0, 1, 2, 4, 6, 8))
+COMP_PARAMS = {"probe_k": 2e9, "probe_source": "invented", "maximum": "shared"}
 CURVE_PARAMS = {"istd": "IS", "exclude": "B|std8|saturated detector"}   # the parameters of the golden files (flow_curve_tests.rs)
 
 def plan():
     """The plan: index → detect → align → gap filling, then the curves applied to the area and to the height."""
     inputs = [{"name": n + ".mzML", "sha256": "", "type": "mzml"} for n in NAMES] + [{"name": "samples.json", "sha256": "", "type": "samples"}, {"name": "curves.csv", "sha256": "", "type": "report"}]
     inputs += [{"name": "responses.csv", "sha256": "", "type": "report"}, {"name": "standards.csv", "sha256": "", "type": "report"}]
-    inputs += [{"name": "kin_areas.csv", "sha256": "", "type": "report"}, {"name": "kin_samples.json", "sha256": "", "type": "samples"}, {"name": "kin_uv.csv", "sha256": "", "type": "peaks"}]
+    inputs += [{"name": "kin_areas.csv", "sha256": "", "type": "report"}, {"name": "kin_samples.json", "sha256": "", "type": "samples"}, {"name": "kin_uv.csv", "sha256": "", "type": "peaks"}, {"name": "comp_runs.csv", "sha256": "", "type": "report"}]
     st = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
           {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
           {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
@@ -76,7 +79,8 @@ def plan():
            # wired to the second port of cu: the browser must pass the concentrations CSV (read here as a standards table), as native does with Made.extra
            {"id": "cu2", "step": "quant.curve@1", "in": {"responses": "file:responses.csv", "standards": "cu.concentrations"}, "params": CURVE_PARAMS},
            # quant.kinetics (module flowcal) on the committed synthetic series of flow_kinetics_tests.rs: a known k, with the UV injection check
-           {"id": "kn", "step": "quant.kinetics@1", "in": {"areas": "file:kin_areas.csv", "samples": "file:kin_samples.json", "uv": "file:kin_uv.csv"}, "params": KIN_PARAMS}]
+           {"id": "kn", "step": "quant.kinetics@1", "in": {"areas": "file:kin_areas.csv", "samples": "file:kin_samples.json", "uv": "file:kin_uv.csv"}, "params": KIN_PARAMS},
+           {"id": "co", "step": "quant.competition@1", "in": {"runs": "file:comp_runs.csv"}, "params": COMP_PARAMS}]
     return {"format": "mzflow/2", "inputs": inputs, "steps": st}
 
 tmp = Path(tempfile.mkdtemp(prefix="flow_quant_"))
@@ -88,10 +92,11 @@ run = tmp / "run"; run.mkdir()
 for i, f in enumerate(FILES): write_mzml(run / (f["name"] + ".mzML"), f["gain"], 100 + i)
 (run / "samples.json").write_text(SAMPLES); (run / "curves.csv").write_text(CURVES)
 for n in ("areas.csv", "samples.json", "uv.csv"): shutil.copy2(KIN / n, run / ("kin_" + n))
+(run / "comp_runs.csv").write_text(COMP_RUNS)
 (run / "quant.json").write_text(json.dumps(plan()))
 calibration_series(run)
 RESP, STDS = (run / "responses.csv").read_text(), (run / "standards.csv").read_text()
-KINFILES = {"kin_" + n: (KIN / n).read_text() for n in ("areas.csv", "samples.json", "uv.csv")}
+KINFILES = {"kin_" + n: (KIN / n).read_text() for n in ("areas.csv", "samples.json", "uv.csv")} | {"comp_runs.csv": COMP_RUNS}
 out = run / "out"
 nat_run = subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(run / "quant.json"), "--in", str(run), "--out", str(out)], cwd=ROOT, capture_output=True, text=True)
 assert nat_run.returncode == 0, nat_run.stderr[-1500:]
@@ -100,6 +105,7 @@ for n in NAMES: shutil.copy2(next(out.glob("*-" + n + ".mzidx")), data / (n + ".
 NATIVE = {i: (out / (i + ".csv")).read_bytes() for i in IDS}
 NATIVE_CURVE = {n: (out / n).read_bytes() for n in ("cu.json", "cu.csv", "cu2.json", "cu2.csv")}
 NATIVE_KIN = (out / "kn.json").read_bytes()
+NATIVE_COMP = (out / "co.json").read_bytes()
 assert NATIVE_KIN == (KIN / "golden.json").read_bytes(), "the native flow run is not the golden file of the kinetics step"
 
 PUT = """async (names) => {
@@ -183,11 +189,18 @@ try:
             assert web.startswith('{"format":"kinetics-series/1"') and '"k":0.0399' in web, web[:300]
         step("quant.kinetics gives the kinetics-series/1 JSON of the native flow run, byte for byte, with the k of the synthetic series", kinetics)
 
+        def competition():
+            assert any(e["passo"] == "co" and e["stato"] in ("done", "reused") and e["via"] == "browser" for e in seen), ("co", seen[-6:])
+            web = pg.evaluate(KEPT).get("co.json"); assert web is not None
+            assert web.encode() == NATIVE_COMP, (NATIVE_COMP[:300], web[:300])
+            assert web.startswith('{"format":"competition/1"') and '"difference":' in web, web[:300]
+        step("quant.competition gives the competition/1 JSON of the native flow run, byte for byte", competition)
+
         def again():
             before = len(asked)
             r = pg.evaluate(RUN, [plan(), SAMPLES, CURVES, RESP, STDS, KINFILES]); assert not r.get("err"), r
-            assert not [e for e in r["ev"] if e["passo"] in IDS + ("cu", "cu2", "kn") and e["stato"] == "running"], r["ev"]
-            for i in IDS + ("cu", "cu2", "kn"): assert any(e["passo"] == i and e["stato"] in ("done", "reused") and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
+            assert not [e for e in r["ev"] if e["passo"] in IDS + ("cu", "cu2", "kn", "co") and e["stato"] == "running"], r["ev"]
+            for i in IDS + ("cu", "cu2", "kn", "co"): assert any(e["passo"] == i and e["stato"] in ("done", "reused") and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             assert len(asked) == before, "the second run fetched the module again"
         step("a second run takes the texts from OPFS", again)
 

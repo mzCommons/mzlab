@@ -41,5 +41,6 @@
   "flow.cal.why.blankHigh": "Reason in the log of a calibration, for a blank. A percentage of the lowest standard follows.",
   "flow.cal.why.ionRatio": "Reason in the log of a calibration. The measured and the expected ratio follow.",
   "flow.cal.why.noRecovery": "Reason in the log of a calibration, for a spiked sample. A code for the cause follows.",
-  "flow.cal.why.spikeOutside": "Reason in the log of a calibration. The amount found in the spiked sample follows."
+  "flow.cal.why.spikeOutside": "Reason in the log of a calibration. The amount found in the spiked sample follows.",
+  "flow.cal.matrix": "Caption of the table of matrix effects of the calibration view; {label} = file name of the calibration document."
 }

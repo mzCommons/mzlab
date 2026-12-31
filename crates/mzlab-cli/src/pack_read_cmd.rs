@@ -46,7 +46,12 @@ impl PartSource for DirParts {
 /// Files written under a folder through a temporary name, renamed only when the SHA-256 matched.
 pub(crate) struct DirFiles {
     pub(crate) root: PathBuf,
-    pub(crate) cur: Option<(PathBuf, PathBuf, BufWriter<File>)>,
+    pub(crate) cur: Option<(
+        PathBuf,
+        PathBuf,
+        BufWriter<File>,
+        mzlab_core::partial::Partial,
+    )>,
 }
 
 impl FileSink for DirFiles {
@@ -58,29 +63,44 @@ impl FileSink for DirFiles {
         if let Some(d) = to.parent() {
             fs::create_dir_all(d).map_err(|e| out_err(format!("{}: {e}", d.display())))?;
         }
-        let tmp = to.with_file_name(format!(
-            ".{}.mzpack-tmp",
-            to.file_name().and_then(|n| n.to_str()).unwrap_or("f")
-        ));
-        let f = File::create(&tmp).map_err(|e| out_err(format!("{}: {e}", tmp.display())))?;
-        self.cur = Some((tmp, to, BufWriter::with_capacity(1 << 20, f)));
-        Ok(())
+        // A previous run or another file in the same pack can own this name, even with --force.
+        let name = to.file_name().and_then(|n| n.to_str()).unwrap_or("f");
+        for attempt in 0..100 {
+            let tmp = if attempt == 0 {
+                to.with_file_name(format!(".{name}.mzpack-tmp"))
+            } else {
+                to.with_file_name(format!(".{name}.{attempt}.mzpack-tmp"))
+            };
+            match File::create_new(&tmp) {
+                Ok(f) => {
+                    let held = mzlab_core::partial::track(&tmp);
+                    self.cur = Some((tmp, to, BufWriter::with_capacity(1 << 20, f), held));
+                    return Ok(());
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(out_err(format!("{}: {e}", tmp.display()))),
+            }
+        }
+        Err(out_err(format!("{}: no free temporary name", to.display())))
     }
     fn write(&mut self, bytes: &[u8]) -> Result<(), Error> {
         match self.cur.as_mut() {
-            Some((_, _, w)) => w.write_all(bytes).map_err(out_err),
+            Some((_, _, w, _)) => w.write_all(bytes).map_err(out_err),
             None => Ok(()),
         }
     }
     fn end(&mut self, keep: bool) -> Result<(), Error> {
-        let Some((tmp, to, mut w)) = self.cur.take() else {
+        let Some((tmp, to, mut w, _held)) = self.cur.take() else {
             return Ok(());
         };
         let flushed = w.flush();
         drop(w);
         if keep && flushed.is_ok() {
             // `--force` replaces on purpose; rename over a file is the replacement
-            fs::rename(&tmp, &to).map_err(|e| out_err(format!("{}: {e}", to.display())))
+            fs::rename(&tmp, &to).map_err(|e| {
+                let _ = fs::remove_file(&tmp);
+                out_err(format!("{}: {e}", to.display()))
+            })
         } else {
             let _ = fs::remove_file(&tmp);
             flushed.map_err(out_err)
@@ -88,6 +108,12 @@ impl FileSink for DirFiles {
     }
     fn room(&mut self, need: u64) -> Result<(), Error> {
         mzlab_lettori::open::room(&self.root, need)
+    }
+}
+
+impl Drop for DirFiles {
+    fn drop(&mut self) {
+        let _ = self.end(false);
     }
 }
 
@@ -234,3 +260,7 @@ pub fn unpack_run(args: Vec<String>) -> Outcome {
     o.code = code_of(&parts, &files);
     with_log(o, log)
 }
+
+#[cfg(test)]
+#[path = "pack_read_temp_tests.rs"]
+mod temp_tests;

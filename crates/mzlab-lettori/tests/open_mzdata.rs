@@ -300,3 +300,30 @@ fn a_file_that_states_no_time_says_so() {
         assert_eq!(!out.contains("MS:1000016"), untimed);
     }
 }
+
+/// A `<data>` cut inside a value, or not there at all, leaves the spectrum out and counts it: no lost point and no sum of 0 goes unsaid.
+#[test]
+fn a_damaged_array_costs_its_spectrum_and_is_counted() {
+    let good = String::from_utf8(file(false, false)).unwrap();
+    let at = good.rfind("<intenArrayBinary>").unwrap() + "<intenArrayBinary>".len();
+    let end = at + good[at..].find("</intenArrayBinary>").unwrap();
+    let text = at + good[at..].find('>').unwrap() + 1;
+    let data_end = at + good[at..].find("</data>").unwrap();
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(&good[text..data_end])
+        .unwrap();
+    let cut = base64::engine::general_purpose::STANDARD.encode(&raw[..raw.len() - 1]);
+    let head = good[at..text].replace(" length=\"3\"", "");
+    let cut = format!("{}{head}{cut}</data>{}", &good[..at], &good[end..]);
+    let none = format!("{}{}", &good[..at], &good[end..]);
+    for bytes in [cut, none] {
+        let mut l = open("x.xml", bytes.into_bytes()).unwrap();
+        let index = l.index(0).unwrap().to_vec();
+        assert_eq!(index.len(), 2);
+        assert!(l.scan(0, 0).is_ok());
+        assert!(l.scan(0, 1).is_err());
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.declared, lost.read), (2, 1));
+        assert_eq!(l.chromatogram(0, "TIC").unwrap().intensity, [60.0]);
+    }
+}

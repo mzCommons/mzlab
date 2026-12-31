@@ -56,3 +56,19 @@ pub fn file_of([delay, step, c0, c1]: [f64; 4], shifts: &[f64], frames: i64) -> 
         ("TimsCalibrationMapping", RAMP_OF, f),
     ])
 }
+
+/// One FT-ICR state: a law of `mode` with `[c1, c2, c3]` for the frames `1..=frames`, and no digitizer constants, as DataAnalysis writes it.
+pub fn file_ft(mode: i64, [c1, c2, c3]: [f64; 3], frames: i64) -> Vec<u8> {
+    let (i, r) = (V::I, V::R);
+    let state = vec![V::N, V::T("k"), V::T("2026-02-03"), V::T("Invented"), i(1)];
+    let mut row = vec![i(1), i(1), i(mode)];
+    row.extend([mode as f64, c1, c2, c3, 7e4, 1e6, 4e6].map(r));
+    row.extend([V::N, V::N, V::N, V::N]);
+    let of_frames = (1..=frames).map(|f| vec![i(1), i(f), i(1)]).collect();
+    db_rows(&[
+        ("CalibrationState", STATES, vec![state]),
+        ("DigitizerConstants", CLOCK, vec![]),
+        ("FrameMzCalibration", LAWS, vec![row]),
+        ("FrameMzCalibrationMapping", OF_FRAMES, of_frames),
+    ])
+}

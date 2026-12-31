@@ -17,6 +17,10 @@ mod stop;
 pub use stop::run_stoppable;
 #[path = "convert_delay.rs"]
 pub(crate) mod delay;
+#[path = "convert_lock.rs"]
+mod lock;
+#[path = "msconvert.rs"]
+mod msconvert;
 use crate::convert_report::fail;
 use crate::convert_report::{compression_sets, head_of, summary, write_report, Info, Item};
 use crate::flow::{steps, DoneFn, FileRunner};
@@ -42,6 +46,8 @@ pub(crate) struct Args {
     dry_run: bool,
     /// `--name sample`: the mzML is called after the sample, not after its file
     name_by_sample: bool,
+    /// `--msconvert`: the converter of ProteoWizard for a `.wiff2`
+    msconvert: Option<PathBuf>,
 }
 
 fn value(it: &mut impl Iterator<Item = String>, name: &str) -> Result<String, String> {
@@ -55,6 +61,7 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
         match x.as_str() {
             "--help" | "-h" => return Ok(None),
             "--out" => a.out = Some(value(&mut it, &x)?.into()),
+            "--msconvert" => a.msconvert = Some(value(&mut it, &x)?.into()),
             "--report" => a.report = Some(value(&mut it, &x)?.into()),
             "--zlib" => a
                 .sets
@@ -361,34 +368,6 @@ fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Optio
     })
 }
 
-/// The folders of a run: dropped, the work folder goes when it is still empty (a run refused before its first conversion), and so does an output
-/// folder that this run made. `remove_dir` never takes a folder that holds something.
-struct Folders {
-    work: PathBuf,
-    made_out: Option<PathBuf>,
-}
-
-impl Drop for Folders {
-    fn drop(&mut self) {
-        if std::fs::remove_dir(&self.work).is_ok()
-            && let Some(out) = &self.made_out
-        {
-            let _ = std::fs::remove_dir(out);
-        }
-    }
-}
-
-/// The work folder `work` (inside `out`), or the usage failure that says `out` cannot be written.
-fn make_work(work: &Path, out: &Path) -> Result<Folders, Outcome> {
-    let made_out = (!out.exists()).then(|| out.to_path_buf());
-    std::fs::create_dir_all(work)
-        .map_err(|e| Outcome::fail_error(&crate::emit::output_error(out, e)))?;
-    Ok(Folders {
-        work: work.to_path_buf(),
-        made_out,
-    })
-}
-
 /// `mzlab-cli file convert ARGS...` (the arguments after `convert`).
 /// The mzML files to make from the `units`, or the outcome that refuses them (an mzML named as input, a sample selection the datasets do not satisfy).
 fn listed(a: &Args, units: &[PathBuf]) -> Result<Vec<Entry>, Outcome> {
@@ -414,7 +393,7 @@ fn peaks_given(a: &Args) -> bool {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let a = match parse_args(args) {
+    let mut a = match parse_args(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return fail(2, &e, "mzlab-cli file convert --help"),
@@ -431,7 +410,10 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     let work = out.join(".convert");
     // a dry run writes nothing: not even the work folder
-    let _folders = match (!a.dry_run).then(|| make_work(&work, &out)).transpose() {
+    let _folders = match (!a.dry_run)
+        .then(|| lock::make_work(&work, &out))
+        .transpose()
+    {
         Ok(f) => f,
         Err(o) => return o,
     };
@@ -440,10 +422,11 @@ pub fn run(args: Vec<String>) -> Outcome {
         .canonicalize()
         .or_else(|_| std::path::absolute(&out))
         .unwrap_or(out);
-    let (units, left) = match datasets(&a, &out) {
-        Ok(u) => u,
-        Err(o) => return o,
-    };
+    let (units, left) =
+        match msconvert::instead(&mut a, &out, &work).map_or_else(|| datasets(&a, &out), Err) {
+            Ok(u) => u,
+            Err(o) => return o,
+        };
     if units.is_empty() {
         let flags = (a.report.as_deref(), a.json, a.dry_run);
         return crate::convert_scan::only_left(&left, &out, flags);

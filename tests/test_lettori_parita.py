@@ -75,6 +75,8 @@ def members(p: Path):
         out.append((p.name + ".scan", p.parent / (p.name + ".scan")))
     if p.suffix.lower() == ".imzml":
         out.append((p.stem + ".ibd", p.with_suffix(".ibd")))
+    if p.suffix == ".dat":
+        out += [(q.name, q) for q in (p.with_suffix(e) for e in (".scn", ".exp", ".env")) if q.is_file()]
     if p.suffix == ".run":
         out += [(p.stem + e, p.with_suffix(e)) for e in (".raw", ".cal")]
     if p.suffix == ".FFC":
@@ -87,7 +89,7 @@ def sha(b: bytes) -> str:
 
 
 # the open formats are one module of the page, the Bruker runs, UIMF and T2D another
-MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "hiden": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
 
 
 def da_wasm(tools, fam, ds: Path, zstd: bool = False, **more) -> bytes:
@@ -182,8 +184,7 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
 
 @pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb", "synth_zstd.mzMLb", "synth.mz5", "synth_plain.mz5"])
 def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
-    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `aperti`
-    module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
     cli = da_cli(tools, f"hdf5_{ds.stem}_{ds.suffix[1:]}", ds)
     wasm = da_wasm(tools, "hdf5", ds, zstd=name == "synth_zstd.mzMLb")   # the zstd chunks go to the module `zstd`, as the page loads it
@@ -193,8 +194,7 @@ def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
 
 @pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak", "synth_grid.mzpeak", "synth_mobility.mzpeak", "synth_aux.mzpeak"])
 def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
-    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the
-    same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak" / name
     cli = da_cli(tools, f"mzpeak_{ds.stem}", ds)
     wasm = da_wasm(tools, "mzpeak", ds, zstd=name == "synth_zstd.mzpeak")
@@ -215,8 +215,7 @@ METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration
 
 
 def test_a_meth_with_a_fusion_summary_gives_the_same_method_in_the_module_and_the_cli(tools):
-    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1`
-    in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
+    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1` in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
     import meth_sintetico
     ds = meth_sintetico.write(tools["tmp"] / "in_meth" / "fusion.meth")
     cli = da_cli(tools, "meth", ds)
@@ -242,8 +241,7 @@ def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_write
 
 @pytest.mark.parametrize("line", ["", "$$ Cal Modification 1: -0.02,1.0,T0\r\n"])
 def test_waters_index_marks_equal_the_cli(tools, line):
-    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count),
-    also with the calibration changed after the run (`Cal Modification`; the numbers are in `waters_flags.rs`): the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
+    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count), also with the calibration changed after the run (`Cal Modification`; the numbers are in `waters_flags.rs`): the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / f"in_waters_flags_{len(line)}")
     with (ds / "_HEADER.TXT").open("ab") as f:
@@ -254,9 +252,17 @@ def test_waters_index_marks_equal_the_cli(tools, line):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+@pytest.mark.parametrize("writer, said", [("write_lockmass", b"lock mass correction"), ("write_sir", b"SIC 163")])
+def test_waters_lock_mass_and_sir_equal_the_cli(tools, writer, said):
+    """Continuum scans stored as measured with their lock spray reference, and a SIR function (`waters_sintetico`): both faces write them alike, byte for byte."""
+    import waters_sintetico
+    ds = getattr(waters_sintetico, writer)(tools["tmp"] / f"in_waters_{writer}")
+    cli, wasm = da_cli(tools, f"waters_{writer}", ds), da_wasm(tools, "waters", ds)
+    assert said in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
-    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
-    both faces write the 30 scans (never 0) with the notice, byte for byte."""
+    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so both faces write the 30 scans (never 0) with the notice, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_ambiguous", n=15)
     for f in ("_FUNC001.IDX", "_FUNC002.IDX"):
@@ -272,8 +278,7 @@ def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
 
 
 def test_waters_function_without_its_dat_equals_the_cli(tools):
-    """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the
-    key of the missing member (`Reader::losses` of the Waters reader)."""
+    """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the key of the missing member (`Reader::losses` of the Waters reader)."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_senza_dat")
     (ds / "_FUNC002.DAT").unlink()
@@ -300,7 +305,8 @@ def _waters_damaged(ds, part):
         (ds / "_FUNCTNS.INF").write_bytes((ds / "_FUNCTNS.INF").read_bytes()[:416])
     else:
         head = (ds / "_HEADER.TXT").read_bytes()
-        (ds / "_HEADER.TXT").write_bytes(head[: head.index(b"Cal Function 2") + 22])
+        # the line of function 1, whose scans are stored uncalibrated; function 2 is stored calibrated and needs none
+        (ds / "_HEADER.TXT").write_bytes(head[: head.index(b"Cal Function 1") + 22])
     return 20, b"warn.waters.damaged"
 
 

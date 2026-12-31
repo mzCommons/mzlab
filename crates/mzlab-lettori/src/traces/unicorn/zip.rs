@@ -128,7 +128,7 @@ impl Export {
         whole &= zip.listed;
         let mut get = |name: &str| {
             let e = zip.entries.iter().find(|e| e.name == name).cloned();
-            let (b, all) = zip.read(&e?).ok()?;
+            let (b, all) = zip.read_sound(&e?).ok()?;
             let (v, n) = numbers(&b);
             Some((v, all && n))
         };

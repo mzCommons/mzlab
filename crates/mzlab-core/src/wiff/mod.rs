@@ -108,7 +108,7 @@ impl Wiff {
     /// The method says experiment `e` acquires scans: a block of it that is not a readable scan is not an MRM block.
     pub(crate) fn scan_experiment(&self, e: usize) -> bool {
         let code = self.experiments.get(e).and_then(|x| x.code);
-        (modes::nativo(code) || code == Some(modes::CODE_ER))
+        (modes::nativo(code) || matches!(code, Some(modes::CODE_ER | modes::CODE_EMC)))
             && code
                 .and_then(modes::mode)
                 .is_some_and(|m| m.output == Output::Spettro)
@@ -208,9 +208,11 @@ impl Record {
         };
         !head && points && !(self.size == 0 && self.tic == 0.0)
     }
-    /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
+    /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block. A row with no length and no ion
+    /// current has no block: the bytes there are the next one's (a damaged skipped row would read them as its own scan).
     pub fn data_end(&self) -> u64 {
         match self.size {
+            0 if self.tic == 0.0 => self.at,
             0 => self.end,
             n => self.end.min(self.at.saturating_add(u64::from(n))),
         }

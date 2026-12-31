@@ -1,5 +1,6 @@
 //! Initial disappearance rate of a probe with a known starting concentration.
 
+pub mod chain;
 pub mod contrast;
 pub mod curve;
 

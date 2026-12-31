@@ -5,6 +5,8 @@
 
 mod evidence;
 pub use evidence::evidence_json;
+#[cfg(feature = "record")]
+pub use evidence::evidence_json_structures;
 
 use std::collections::HashMap;
 

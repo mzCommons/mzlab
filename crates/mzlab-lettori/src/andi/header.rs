@@ -34,6 +34,7 @@ impl AndiHeader {
             let c = map(&a.name).map_or(c, |m| Field::new("andi:global", &a.name, &v).map(m));
             t.fields.push(if identity(&a.name) { c.id() } else { c });
         }
+        t.peaks = super::peaks::read(cdf, data, limits);
         // the second name is the one of a chromatography file, which has no experiment
         let either = |a: &str, b: &str| cdf.text(a).or_else(|| cdf.text(b)).map(str::to_string);
         t.title = either("experiment_title", "sample_name");
@@ -113,6 +114,8 @@ impl AndiHeader {
                 "ms",
                 obj(vec![("source", obj(vec![("type", s(&self.ionizzazione))]))]),
             ),
+            ("vendor_peaks", self.peaks.table.clone()),
+            ("warnings", Some(V::Arr(self.peaks.warnings.clone()))),
             (
                 "fields",
                 Some(V::Arr(self.fields.iter().filter_map(Field::json).collect())),
@@ -165,6 +168,7 @@ pub(super) struct AndiHeader {
     pub(super) firmware: Option<String>,
     pub(super) ionizzazione: Option<String>,
     pub(super) detector: Option<String>,
+    pub(super) peaks: super::peaks::Peaks,
 }
 
 /// The attribute names that identify a person, a computer or a path of the acquisition.
@@ -200,6 +204,10 @@ fn iso(t: &str) -> Option<String> {
         0 => String::new(),
         5 if z[1..].bytes().all(|c| c.is_ascii_digit()) => {
             format!("{}{}:{}", &z[..1], &z[1..3], &z[3..])
+        }
+        // some write the hours with one digit
+        4 if z[1..].bytes().all(|c| c.is_ascii_digit()) => {
+            format!("{}0{}:{}", &z[..1], &z[1..2], &z[2..])
         }
         _ => return None,
     };

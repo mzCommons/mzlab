@@ -124,7 +124,7 @@ mzlab-cli lib manifest ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--pol` | pos\|neg | pos or neg |
-| `--against` | path | sources |
+| `--against` | path | against |
 | `--out` | path | output |
 
 Output: JSON, schema `lib-manifest/1`.

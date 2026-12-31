@@ -75,7 +75,7 @@ pub(crate) fn scheme_job(r: &FileRunner, job: &Job) -> Result<Made> {
         RULES,
         structure.as_deref().map(str::as_bytes),
     )?;
-    let evidence = mzlab_feat::flow_scheme::evidence_json(&tp.1)?;
+    let evidence = mzlab_feat::flow_scheme::evidence_json_structures(&tp.1)?;
     let keep = |end: &str, text: String| {
         let out = r.work.join(format!("{}.{end}", job.instance.id));
         crate::flow_out::lock::put(&out, text)?;

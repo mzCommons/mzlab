@@ -222,6 +222,16 @@ fn input_out(o: &mut Out, drawn: &Drawn, spec: &str, kept: Option<&keep::Kept>) 
     o.str(short).raw("}");
 }
 
+/// In a raw molfile even an empty title occupies the first header line.
+fn trim_spec(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    if !trimmed.starts_with("molfile:") && super::draw::kind_of(raw) == "molfile" {
+        raw
+    } else {
+        trimmed
+    }
+}
+
 /// `parent/1` of a request `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan", "sample"}}`, only `spec` required (the forms of `mol draw`;
 /// an InChI string alone is read from its main layer as there). `adduct` is the ion the steps use (default `[M+H]+`, one of the seven of `ion mz`); `rt` in minutes.
 /// Every automatic choice is listed in `choices`, every doubt in `warnings`. `card`, a stored `parent/1`, takes the place of `spec` and `db`: the
@@ -239,7 +249,12 @@ pub fn parent_json(request: &str) -> Result<String> {
     let from_card = kept.as_ref().map(|k| format!("smiles:{}", k.smiles));
     let spec = match &from_card {
         Some(s) => s.as_str(),
-        None => text("spec").ok_or_else(|| request_err("spec is required"))?,
+        None => v
+            .get("spec")
+            .and_then(Value::str)
+            .map(trim_spec)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| request_err("spec is required"))?,
     };
     let (rt, ms2) = checked(&v)?;
     let adduct = text("adduct");

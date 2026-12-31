@@ -67,6 +67,8 @@ pub struct Output {
     pub entries: Vec<LibNode>,
     pub n_files: usize,
     pub link: LinkParams,
+    /// The MS2 of the parent pooled over the files (empty without a DDA scan of it); the meta of the block keeps it for `tp-evidence/1`.
+    pub parent_ms2: Consensus,
 }
 
 /// A row worth interpreting and where its peak lies in each file.
@@ -288,6 +290,7 @@ pub fn build<R: ReadAt>(
         entries,
         n_files: t.n_files,
         link: inp.link.clone(),
+        parent_ms2: dda,
     })
 }
 

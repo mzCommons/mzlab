@@ -4,3 +4,4 @@ mod chromato;
 mod header;
 pub mod ms;
 mod netcdf;
+mod peaks;

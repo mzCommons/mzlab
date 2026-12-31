@@ -139,6 +139,26 @@ pub(crate) fn file_content(
 #[path = "content_tests.rs"]
 mod tests;
 
+/// The same for a spectrum, changing `id` in place. A run can have hundreds of thousands of spectra: `seen` keeps only a hash of each id.
+pub(super) fn unique_spectrum_id(seen: &mut std::collections::HashSet<u64>, id: &mut String) {
+    let hash = |s: &str| {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        s.hash(&mut h);
+        h.finish()
+    };
+    if seen.insert(hash(id)) {
+        return;
+    }
+    let base = std::mem::take(id);
+    for n in 2u64.. {
+        *id = format!("{base} ({n})");
+        if seen.insert(hash(id)) {
+            break;
+        }
+    }
+}
+
 /// The id to write: an mzML id must be unique, and vendor files repeat SRM names, so a repeat gets " (2)", " (3)". `seen` stays sorted.
 pub(super) fn unique_id(seen: &mut Vec<String>, id: &str) -> String {
     let (mut name, mut n) = (id.to_string(), 1);

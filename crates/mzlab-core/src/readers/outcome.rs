@@ -166,7 +166,7 @@ impl Losses {
             ..self
         }
     }
-    /// The same read with `n` spectra read at the width their bytes prove.
+    /// `n` spectra read at the width their bytes prove.
     pub fn with_rewidth(self, n: usize) -> Losses {
         Losses { rewidth: n, ..self }
     }
@@ -379,7 +379,6 @@ pub const DAMAGED: &str = "warn.wiff.damaged";
 
 /// Cause of the parts of a `.wiff` its own damaged directory hides (`Ole::damaged_entries`): traces, methods or samples that cannot be found.
 pub const WIFF_DIRECTORY: &str = "warn.wiff.directory";
-
 /// Cause of the MRM traces of a `.wiff` whose method is missing or damaged: read whole, with no Q1 and Q3.
 pub const WIFF_NO_MASSES: &str = "warn.wiff.noMasses";
 
@@ -413,8 +412,7 @@ pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 /// Cause of the spectra of a Bruker `.d` whose frame has no usable `MzCalibration`: their m/z cannot be computed, so they are left out.
 pub const BRUKER_NO_CALIBRATION: &str = "warn.bruker.noCalibration";
 
-/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with
-/// the m/z of the acquisition calibration.
+/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with the m/z of the acquisition calibration.
 pub const BRUKER_RECALIBRATION: &str = "warn.bruker.recalibration";
 
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
@@ -429,14 +427,13 @@ pub const MEMBER_MISSING: &str = "warn.file.memberMissing";
 /// Cause of the scans of a Waters function whose DAT record width is none of the decoded ones.
 pub const RECORD_WIDTH: &str = "warn.file.recordWidth";
 
-/// Cause of the Waters scans left out as damaged: a record no acquisition writes, an index that does not match its DAT, a function the list or the
-/// calibration lines of `_HEADER.TXT` lost.
+/// Cause of the Waters scans left out as damaged: a record no acquisition writes, an index that does not match its DAT, a function the list or the calibration lines of `_HEADER.TXT` lost.
 pub const WATERS_DAMAGED: &str = "warn.waters.damaged";
 
 /// Cause of the profile scans of a Shimadzu single quadrupole: whole in the file, left out because their records do not say the m/z of the samples.
 pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
 
-/// The cause keys a reader may give: a key that crosses a boundary as text (the readers module of the site) is given back as its constant.
+/// The cause keys a reader may give: a key crossing a boundary as text (the readers module of the site) is given back as its constant.
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
@@ -459,6 +456,9 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
         super::shown::SETTINGS_CUT,
+        super::shown::START_DAMAGED,
+        super::shown::TRAILER_LOST,
+        super::shown::NO_INDEX,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,

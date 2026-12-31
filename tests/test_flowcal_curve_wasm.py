@@ -80,6 +80,24 @@ def test_a_line_for_each_batch_is_the_same(pkg, tmp_path):
 
 
 @needs
+def test_the_matrix_effect_is_the_same(pkg, tmp_path):
+    """An invented solvent series and a matrix series with a slope 20 % lower: the same bytes, the effect and its uncertainty."""
+    resp, stds = "sample,name,area\n", "sample,concentration,unit,role,matrix\n"
+    for name, k, matrix in (("s", (101, 97, 104, 99, 100.5, 98.5), ""), ("p", (81, 79, 80.5, 79.5, 80.2, 79.8), "plasma")):
+        for i, slope in enumerate(k):
+            x = 2 ** i
+            resp += f"{name}{x},A,{slope * x}\n"
+            stds += f"{name}{x},{x},ng/mL,standard,{matrix}\n"
+    (tmp_path / "responses.csv").write_text(resp, encoding="utf-8")
+    (tmp_path / "standards.csv").write_text(stds, encoding="utf-8")
+    got = wasm(pkg, {}, tmp_path / "responses.csv", tmp_path / "standards.csv")
+    assert (got["calibration"], got["concentrations"]) == native(tmp_path, {}, tmp_path)
+    effect = json.loads(got["calibration"])["curves"][0]["matrix_effect"][0]
+    assert effect["matrix"] == "plasma" and -22 < effect["pct"] < -18 and 0 < effect["u_pct"] < 3
+    assert "matrix_standard" in got["concentrations"]
+
+
+@needs
 def test_an_error_is_the_same_key(pkg):
     with pytest.raises(Exception) as e:
         wasm(pkg, {"weight": "1/x3"})

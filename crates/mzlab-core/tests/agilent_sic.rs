@@ -57,6 +57,38 @@ fn sim_scans_give_one_sic_per_ion_and_it_is_written() {
         .any(|c| c.kind == mzml::ChromKind::Tic));
 }
 
+#[test]
+fn a_triple_quad_sim_run_writes_one_trace_per_set_ion() {
+    // one point per scan at a moving m/z; the set ion of the records (300) names the trace
+    let (mut records, mut peak) = (Vec::new(), vec![0u8; 68]);
+    for k in 0..3 {
+        records.push(lc::record(k + 1, 2, 3, peak.len() as i64, 8, 1, 8));
+        peak.extend((299.96f32 + k as f32 * 0.02).to_le_bytes());
+        peak.extend((100 * (k + 1)).to_le_bytes());
+    }
+    let (idx, xsd) = (lc::index(&records), lc::xsd("DataDependentScanParamType"));
+    let out = conv_help::mzml(FileSet {
+        members: vec![
+            conv_help::member("x.D/AcqData/MSScan.bin", &idx),
+            conv_help::member("x.D/AcqData/MSScan.xsd", &xsd),
+            conv_help::member("x.D/AcqData/MSPeak.bin", &peak),
+        ],
+    });
+    let back = mzml::read(&out[..]).unwrap();
+    let sim: Vec<_> = back
+        .chromatograms
+        .iter()
+        .filter(|c| c.kind == mzml::ChromKind::Sic)
+        .collect();
+    assert_eq!(sim.len(), 1);
+    assert_eq!(
+        (sim[0].id.as_str(), sim[0].q1),
+        ("SIM SIC Q1=300 polarity=positive", Some(300.0))
+    );
+    assert_eq!(sim[0].intensity, vec![100.0, 200.0, 300.0]);
+    assert_eq!(back.spectra.len(), 3);
+}
+
 impl Scan {
     fn at(self, time: f64) -> Scan {
         Scan { time, ..self }

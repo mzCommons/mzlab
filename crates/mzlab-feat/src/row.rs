@@ -19,7 +19,7 @@ pub use crate::rowlook::{look, Look};
 use crate::samples::Sample;
 use crate::table::RowQ;
 
-#[cfg(all(feature = "record", feature = "interp"))]
+#[cfg(feature = "interp")]
 pub mod hypotheses;
 #[path = "row/ms2.rs"]
 mod ms2;
@@ -464,7 +464,15 @@ pub(crate) fn traces_in<R: ReadAt>(
     }
     o.raw(",\"ms2\":");
     match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
-        Some(_) => ms2::write(&mut o, ms2::of(idx, t, r, pol.unwrap_or(1))?, s),
+        Some(_) => {
+            let pol = pol.unwrap_or(1);
+            let main = ms2::of(idx, t, r, pol)?;
+            let more = match &main {
+                Some(m) if m.own() => ms2::others(idx, t, r, pol, m.file())?,
+                _ => Vec::new(),
+            };
+            ms2::write(&mut o, main, &more, s);
+        }
         None => {
             o.raw("null");
         }
