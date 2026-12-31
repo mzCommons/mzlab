@@ -95,5 +95,23 @@
       "crates/mzlab-lettori/tests/mzpeak_write_rules.rs"
     ],
     "seen": 1798680576
+  },
+  "WATERS-SIR": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798680760,
+    "expires": 1798695160,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/functions.rs",
+      "crates/mzlab-lettori/tests/waters_sir.rs",
+      "docs/agenti/waters.md",
+      "tests/test_lettori_parita.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798680760
   }
 }
