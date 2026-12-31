@@ -24,10 +24,12 @@ NAME = "HR_DDA-Exploris-t30.mzML"
 # five ions of the MS2 scan of the precursor 305.0699 of the synthetic file (invented numbers): the parent is the invented C14H13F4N3O2S, so that precursor is a product that keeps them all
 IONS = "127.276,173.2541,202.823,239.137,269.2857"
 PARENT = json.dumps({"formula": "C14H13F4N3O2S", "adduct": "[M+H]+"})
-def plan(extra=None):
+def plan(extra=None, ions=IONS):
     ins = {"source": ["file:" + NAME], "parent": "file:parent.json", **(extra or {})}
-    inputs = [{"name": NAME, "sha256": "", "type": "mzml"}, {"name": "parent.json", "sha256": "", "type": "structure"}] + ([{"name": "before.mzML", "sha256": "", "type": "mzml"}] if extra else [])
-    return {"format": "mzflow/2", "inputs": inputs, "steps": [{"id": "fs", "step": "tp.fragscan@1", "in": ins, "params": {"ions": IONS}}]}
+    inputs = [{"name": NAME, "sha256": "", "type": "mzml"}, {"name": "parent.json", "sha256": "", "type": "structure"}]
+    if extra and "reference" in extra: inputs.append({"name": "before.mzML", "sha256": "", "type": "mzml"})
+    if extra and "table" in extra: inputs.append({"name": "infusion.mzfeat", "sha256": "", "type": "table"})
+    return {"format": "mzflow/2", "inputs": inputs, "steps": [{"id": "fs", "step": "tp.fragscan@1", "in": ins, "params": {"ions": ions}}]}
 SET = """([plan, parent]) => { const S = document.querySelector('.flx-list').__flow; S.plan.inputs = plan.inputs; S.plan.steps = plan.steps; S.parents = Object.assign(S.parents || {}, { 'parent.json': parent }); S.redraw(); }"""
 RUN = """async () => {
   const S = document.querySelector('.flx-list').__flow, ev = [];
@@ -80,6 +82,22 @@ try:
             s = d["summary"][0]
             assert d["rows"] == [] and s["n_skipped_reference"] >= 100 and s["n_searched"] == 0, s
         step("the scans of the run before the treatment are taken out of the search", reference)
+        def infusion():
+            # no ions written and a table wired: the ions are the peaks of the MS2 of the parent in an invented infusion (the table of a tp.link is stood in for by a file with that block; the .wasm reads it for real)
+            import base64
+            b64 = base64.b64encode((ROOT / "tests" / "data" / "fragscan" / "infusion.mzfeat").read_bytes()).decode()
+            pg.evaluate("b64 => { FLOW.webTp.tableOf = async () => ({ bytes: Uint8Array.from(atob(b64), c => c.charCodeAt(0)), key: 'infusion-table' }); }", b64)
+            pg.evaluate(SET, [plan({"table": "file:infusion.mzfeat"}, ""), PARENT])
+            x = pg.evaluate(RUN)
+            assert x.get("err") is None and x["ev"][-1][1] == "done", x
+            d = json.loads(dict(x["files"])["fs.json"])
+            assert d["query"]["ions"] == IONS, d["query"]
+            assert len(d["rows"]) == len(got["doc"]["rows"]) >= 1, d["rows"]
+            pg.wait_for_function("document.querySelector('.fl-fragscan') && /Ions taken from the MS2 of the parent in its infusion/.test(document.querySelector('.fl-fragscan').innerText)", timeout=30000)
+            # the plan with the ions written does not say it
+            pg.evaluate(SET, [plan(), PARENT]); pg.evaluate(RUN)
+            pg.wait_for_function("document.querySelector('.fl-fragscan') && !/in its infusion/.test(document.querySelector('.fl-fragscan').innerText)", timeout=30000)
+        step("with no ions written the step takes them from the infusion and the card says so", infusion)
         def where():
             # the drawing of a group: the parent with the zones its ions place (a SMILES whose pieces the ions below are; the engine of the Structure column)
             doc = {"rows": [{"rt": 8.8, "precursor_mz": 150.1, "delta": -14.0157, "ions": [{"ion": 58.0651, "kind": "shifted"}, {"ion": 77.0386, "kind": "kept"}, {"ion": 91.0542, "kind": "kept"}, {"ion": 105.0699, "kind": "kept"}]}]}

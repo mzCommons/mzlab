@@ -11,7 +11,7 @@
   const MAX_DRAWN = 6;
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
-  const RULE = "\nroute-per-open-file,reference-seen";
+  const RULE = "\nroute-per-open-file,reference-seen,ions-of-the-table";
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
 
   /** the position in Data of each file the port names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app (null) @param {any} S @param {any} inst @param {string} [port] */
@@ -60,14 +60,16 @@
     const list = sources(x.S, inst);
     // the run before the treatment is the first file of its port, as in the app; a source or a reference that another step makes stays with the app
     const before = list && sources(x.S, inst, "reference");
-    if (!list || !before) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "")), hit = await J().recall(p, key, inst.id);
+    // no ions written and a table wired: the ions are the strongest peaks of the MS2 of the parent in the infusion of that table (a tp.link of the plan); another table stays with the app
+    const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, written = typeof set.ions === "string" ? set.ions.trim() : "";
+    const tableWired = F.refs(inst, "table").length > 0, table = !written && tableWired ? await F.webTp.tableOf(x, p, inst, "table") : null;
+    if (!list || !before || (!written && tableWired && !table)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "") + "\n" + (table ? table.key : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
-      const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, ions = typeof set.ions === "string" ? set.ions : "";
-      const mz = await F.webTp.parentIon(x.S, inst);
+      const mz = await F.webTp.parentIon(x.S, inst), ions = table ? await F.webTp.msnIons(x.S, inst, table.bytes, mz) : written;
       // the scans the run before the treatment already fragmented: `P:T` of each, as the route gives them (nothing rounded)
       const seen = before[0] ? (await ask("api/rawms2?" + new URLSearchParams({ k: String(before[0].k), op: "seen" }))).rows.map((/** @type {number[]} */ r) => r[0] + ":" + r[1]).join(",") : "";
       const got = [];
@@ -88,11 +90,13 @@
 
   const fmt = (/** @type {number} */ v, /** @type {number} */ d) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : "");
 
-  /** the lines and the table of a finished run: one line of chance level per file, then the groups (the best scan of each); the file is a column only with more than one @param {any} doc @param {HTMLElement} host */
-  const draw = (doc, host) => {
+  /** the lines and the table of a finished run: where the ions come from when the plan wrote none, one line of chance level per file, then the groups (the best scan of each); the file is a column only with more than one
+   * @param {any} doc @param {HTMLElement} host @param {boolean} [infusion] the ions are the peaks of the MS2 of the parent in its infusion */
+  const draw = (doc, host, infusion = false) => {
     const { el } = F, files = /** @type {any[]} */ (doc.files || []), rows = /** @type {any[]} */ (doc.rows || []), sums = /** @type {any[]} */ (doc.summary || []), several = files.length > 1;
     const n = doc.query?.ions ? String(doc.query.ions).split(",").length : 0;
     host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group holds" : "groups hold"} ${n ? "the " + n : "the"} ions of the parent. Evidence only: read it against the chance level of the run.` }));
+    if (infusion) host.append(el("p", { class: "fl-note", text: "Ions taken from the MS2 of the parent in its infusion." }));
     for (const [i, f] of files.entries()) {
       const c = f.control || {}, found = sums[i] ? sums[i].n_groups_found : rows.filter(r => r.file === f.file).length;
       host.append(el("p", { class: "fl-note", text: `${several ? f.file + ": " : ""}${found} found. With the ions moved, chance gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));
@@ -138,9 +142,10 @@
       host.dataset.key = f.name + f.text.length;
       try {
         const doc = JSON.parse(f.text);
-        draw(doc, host);
+        const inst = F.instanceOf(S.plan, ids[0]), set = { ...F.defaults(inst, F.stepOf(S.reg, inst), true), ...(inst.params || {}) };
+        draw(doc, host, !String(set.ions ?? "").trim() && F.refs(inst, "table").length > 0);
         // the drawing waits for the engine and never holds the table back; the parent as a formula has none
-        F.webTp.parentDrawn(S, F.instanceOf(S.plan, ids[0])).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
+        F.webTp.parentDrawn(S, inst).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
       } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
     };
     kept.set(host, paint); paint();
