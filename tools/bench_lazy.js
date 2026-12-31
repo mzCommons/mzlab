@@ -58,7 +58,7 @@ function interp() {
   const idx = names.map(n => read(path.join("work", "idx-" + n + ".mzidx")));
   const peaks = names.map(n => new Uint8Array(read(path.join("work", "det-" + n + ".mzfeatf"))));
   const indexRead = (k, off, len) => new Uint8Array(idx[k].subarray(off, off + len)), sizes = Float64Array.from(idx, b => b.length);
-  const ev = hr.tp_link_evidence(rules, parent, "", registry, read(path.join("work", "gap.mzfeat")), str("samples.json"), JSON.stringify({ layers: [] }), NaN, NaN, NaN, NaN, 0, peaks, indexRead, sizes);
+  const ev = hr.tp_link_evidence(rules, parent, "", registry, read(path.join("work", "gap.mzfeat")), str("samples.json"), JSON.stringify({ layers: [] }), NaN, NaN, NaN, NaN, new Uint8Array(0), 0, peaks, indexRead, sizes);
   const [table, par, reg, pol, inf, qc] = [ev.table(), ev.parent(), ev.registry(), ev.polarity(), ev.infusion(), ev.qc()];
   let tp;
   const link = () => { const out = sink(); ip.tp_link_interp(table, par, reg, pol, "{}", indexRead, sizes, inf, qc, out.write); tp = Buffer.from(out.bytes()); return [tp]; };

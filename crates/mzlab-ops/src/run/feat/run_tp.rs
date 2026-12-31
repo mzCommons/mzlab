@@ -239,6 +239,8 @@ pub struct Series<'a, I: ReadAt> {
     pub peaks: &'a mut dyn Stored,
     pub peaks_again: &'a mut dyn Stored,
     pub open: &'a mut dyn FnMut(usize) -> Result<Index<I>>,
+    /// `contaminanti.json`, the reference ions of the calibration check that gives the mass uncertainty when the plan sets none; empty: no check.
+    pub lists: &'a [u8],
 }
 
 /// The polarity of the link: the one the plan sets, else the one of the detection (a detection that took both polarities, 0, or none is read as
@@ -250,31 +252,6 @@ pub fn polarity_of(given: Option<f64>, recipe: &Recipe) -> i8 {
     }
 }
 
-/// The parent as the interpretation reads it (`series_parent::parent`): the SMILES or the neutral formula, the adduct of its products and the time.
-pub fn parent_json(p: &LinkParent, adduct: &str, rt: f64) -> String {
-    let mut o = Out::default();
-    o.raw("{");
-    if p.smiles.is_empty() {
-        o.raw("\"neutral\":").str(p.formula);
-    } else {
-        o.raw("\"smiles\":").str(p.smiles);
-    }
-    o.raw(",\"adduct\":").str(adduct);
-    o.raw(",\"rt\":").num(rt);
-    if !p.profile.is_empty() {
-        o.raw(",\"profile\":").str(p.profile);
-    }
-    o.raw("}");
-    o.0
-}
-
-/// The m/z of the ion of the parent.
-fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
-    let parent = series_parent::parent(&parent_json(p, adduct, 0.0))
-        .map_err(|e| Error::new("error.interp.failed").with("detail", e))?;
-    Ok(parent.mz)
-}
-
 #[path = "parent_check.rs"]
 mod parent_check;
 #[path = "parent_choice.rs"]
@@ -282,8 +259,8 @@ mod parent_choice;
 pub use parent_choice::pairing_of;
 #[path = "run_tp_parts.rs"]
 mod parts;
-pub use parts::biot_text;
-use parts::link_polarity;
+pub use parts::{biot_text, parent_json};
+use parts::{chosen_parent, link_polarity, parent_ion};
 
 /// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
 pub fn base_params(r: &Recipe) -> HypoParams {
@@ -445,7 +422,7 @@ pub fn link_evidence<I: ReadAt>(
     roles: &TpRoles,
     recipe: &mut Recipe,
     (given, min_score): (Option<f64>, Option<f64>),
-    series_of: Series<I>,
+    mut series_of: Series<I>,
     budget: &MemBudget,
     lap: &mut dyn FnMut(&str),
 ) -> Result<LinkRun> {
@@ -453,11 +430,8 @@ pub fn link_evidence<I: ReadAt>(
     let polarity = link_polarity(given, recipe, series_of.indexes);
     let (hp, imported) = registry_params(rules, p, hypotheses, recipe)
         .ok_or_else(|| Error::new("err.flow.link.hypotheses").with("parent", p.formula))?;
-    let adduct = hp
-        .adduct
-        .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
-    let mz = parent_mz(p, adduct)?;
-    let chosen = parent_check::resolve(table, mz, p.rt, roles, p.mass_unc)?;
+    let (adduct, mz) = parent_ion(p, &hp, polarity)?;
+    let chosen = chosen_parent(table, mz, p, roles, &mut series_of)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,

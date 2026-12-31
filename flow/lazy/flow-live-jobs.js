@@ -445,6 +445,10 @@
     });
   };
 
+  /** the lab list of background ions the calibration check of `tp.link` reads, as the site serves it; empty when it cannot be had (the run then goes without that check) @type {Promise<Uint8Array> | null} */
+  let listsP = null;
+  const lists = () => listsP || (listsP = fetch(new URL("static/contaminanti.json", document.baseURI)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("contaminanti.json")))).then(b => new Uint8Array(b)).catch(() => new Uint8Array(0)));
+
   /** tp.link@2 (flow-web-tp.js): the hypotheses searched in the series, the proofs on the table of the alignment and the interpretation of the rows, in two calls to the pool (the same Rust as `flow run`); the `.mzfeat`
    * is kept in OPFS under the plan_key of the job. A file of hypotheses or a table that is not this plan's stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tpLink = async (x, spec, inst) => {
@@ -463,7 +467,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const made = await p.link({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, parentRt: inst.params?.parent_rt ?? NaN, massUnc: inst.params?.mass_unc ?? NaN, budgetMb: safeMb(), peaks, paths },
+      const made = await p.link({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, parentRt: inst.params?.parent_rt ?? NaN, massUnc: inst.params?.mass_unc ?? NaN, contaminants: inst.params?.mass_unc == null ? await lists() : new Uint8Array(0), budgetMb: safeMb(), peaks, paths },
         JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); });
       await p.fs.write(path, made.table.slice());
       await p.fs.write(notes, new TextEncoder().encode(made.pairing));

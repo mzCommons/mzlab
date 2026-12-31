@@ -70,8 +70,8 @@ pub(super) fn link() -> Step {
             Param::number("mass_unc", "Mass calibration uncertainty")
                 .min(0.0)
                 .unit("ppm")
-                .doc("Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: a 5 ppm window, no ranking by mass")
-                .tip("Mass calibration uncertainty; empty keeps the 5 ppm window."),
+                .doc("Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: the quality check of the run measures it when the parent choice depends on it and enough reference ions are found, else a 5 ppm window with no ranking by mass; a value you write always wins")
+                .tip("Empty: measured from the run when it helps; a value you give wins."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),

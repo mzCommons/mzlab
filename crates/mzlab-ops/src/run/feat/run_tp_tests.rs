@@ -2,6 +2,7 @@
 //! BioTransformer output `tests/dati/biotransformer_output.csv` is accepted under its own parameters and its compounds keep their provenance; a registry
 //! no run could make (a rule hypothesis taken out) is still refused.
 
+use super::parts::parent_mz;
 use super::*;
 
 const RULES: &[u8] = include_bytes!("../../../../../TP_Mine/data/regole_tp_3.json");
