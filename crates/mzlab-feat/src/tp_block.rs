@@ -118,6 +118,9 @@ impl Default for TpParams {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RoleCounts {
     pub by_blank: usize,
+    /// The rows a reference took out only through the flat-signal cells that gap filling made in the references (#9380, `Aligned::flat_cell`): before those
+    /// cells they would have passed gate 1. `tp::score` scores them and counts them in the share of the best rows, and never shows them.
+    pub flat_rows: Vec<u32>,
     pub by_t0: usize,
     pub by_dark: usize,
     pub no_t0: bool,
