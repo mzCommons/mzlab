@@ -23,6 +23,18 @@
     ],
     "seen": 1798687653
   },
+  "FLOW-INFUSION-POOLED-10216": {
+    "branch": "claude/project-thread-tfb0ns",
+    "created": 1798695763,
+    "expires": 1798782163,
+    "lease": 86400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/interp/parent_msn.rs",
+      "crates/mzlab-feat/src/interp/parent_msn_tests.rs"
+    ],
+    "seen": 1798695763
+  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "created": 1798695071,
