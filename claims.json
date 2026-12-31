@@ -122,6 +122,7 @@
   },
   "WASM-CAPS-LOG-MERGE": {
     "branch": "claude/project-thread-i6ka2f",
+    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
     "created": 1798681193,
     "expires": 1798695593,
     "lease": 14400,
