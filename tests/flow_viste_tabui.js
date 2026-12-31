@@ -26,6 +26,10 @@ eq([gr.matrix.head.slice(4), gr.matrix.rows[0].slice(4), gr.sets.rows, gr.parent
 const ip = F.readInterp({ id: 5, change: { delta: "+O", ion_formula: "C8H10O", ppm: 1.234 }, ms2: { scans: [{ chimeric: true }, {}], files_with_ms2: 1 }, vs_parent: { cos_mod: 0.81234 }, site: { transform: "+O", classes: [{ id: 1, kind: "ring", status: "open", support: 0.6 }] } });
 eq(ip.summary.rows.filter(r => ["Change", "MS2 scans", "Mixed spectra left out", "Modified cosine to the parent"].includes(r[0])), [["Change", "+O"], ["MS2 scans", "2"], ["Mixed spectra left out", "1"], ["Modified cosine to the parent", "0.812"]]);
 eq(ip.classes.rows, [["1", "ring", "open", "", "0.6", "", ""]]);
+// pooled and QC files: what they say of the row, apart from the series, and nothing when the run had none
+const qcRows = j => F.readInterp({ id: 7, ...j }).summary.rows.filter(r => r[0].startsWith("Pooled and QC") || r[0].startsWith("MS2 scans in"));
+eq(qcRows({ qc: { files: [{ file: 4, peak: true, scans: 3 }, { file: 5, peak: false, scans: 0 }], vs_parent: { cos_mod: 0.5 } } }), [["Pooled and QC files with a peak", "1 of 2"], ["MS2 scans in pooled and QC files", "3"], ["Pooled and QC: modified cosine to the parent", "0.5"]]);
+eq(qcRows({}), []);
 // #8984: a position the engine could not give says why, and a zone is named; the excluded class and the counts against stay in the table
 const ipSite = site => F.readInterp({ id: 6, site }).summary.rows.filter(r => r[0].startsWith("Site:"));
 eq(ipSite({ transform: "+O", confidence: "cannot_say", reasons: ["no_ms2", "no_reference"], classes: [] }).map(r => r.join("=")), ["Site: change=+O", "Site: confidence=cannot_say", "Site: reasons=no_ms2, no_reference"]);
