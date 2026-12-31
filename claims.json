@@ -40,6 +40,23 @@
     ],
     "seen": 1798676166
   },
+  "WASM-CAPS-LOG-MERGE": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798676196,
+    "expires": 1798690596,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/wasm-caps-log-2026-12c.md",
+      "docs/agenti/wasm-caps-log-2026-12c.md",
+      "docs/agenti/wasm-caps-log.d/README.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tests/test_wasm_caps_log.py",
+      "tools/pre_pr.py",
+      "tools/wasm_caps_log.py"
+    ],
+    "seen": 1798676196
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
     "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
