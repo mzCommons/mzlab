@@ -66,7 +66,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   const doc = (/** @type {any[]} */ files) => ({ schema: "samples/1", samples: session(files).map(({ rep, nrep, oldId, ...e }) => e) });
   /** the fields of E.files an entry gives */
   function fields(/** @type {any} */ e) {
-    // `t0` = a sample at 0 minutes
+    // `t0` = a sample at 0 minutes; a blank subtype (wash, solvent) is kept only when a table stated the role: an older project drops it
     const k = e.kind === "calibration" ? "std" : e.kind === "t0" ? "sample" : e.kind;
     const tm = e.kind === "t0" ? 0 : TIMED.has(k) ? e.time_min ?? null : null;
     const c = concRead(e.concentration, e.concentration_unit);
@@ -80,7 +80,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const source = tm != null && typeof e.time === "number" && e.time_unit !== "min" && Object.hasOwn(TIME_UNITS, e.time_unit)
       ? { sourceTime: k === "dark" ? darkTime(e.time) : e.time, sourceUnit: e.time_unit, phaseInfo } : { phaseInfo };
     return { role: k, type: BASE[k] || "sample", time: k === "dark" ? darkTime(tm) : tm, tconf: tm == null || e.kind === "t0" || e.time_confirmed !== false,
-      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { ...identity(e), blank_kind: e.blank_kind || undefined, istd: e.istd, note: e.note, compound: e.compound, series: e.series, matrix: e.matrix, nrep: e.nrep, ...source } };
+      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { ...identity(e), blank_kind: e.provenance?.kind ? e.blank_kind || undefined : undefined, istd: e.istd, note: e.note, compound: e.compound, series: e.series, matrix: e.matrix, nrep: e.nrep, ...source } };
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }

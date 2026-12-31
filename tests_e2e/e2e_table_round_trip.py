@@ -12,10 +12,10 @@ tmp = Path(tempfile.mkdtemp(prefix="table_"))
 paths = []
 for k, n in enumerate(NAMES):
     p = tmp / f"{n}.mzML"; synth.write_full(p, 5 * k, seed=k); paths.append(str(p))
-TABLE = ("filename;time;time_unit;concentration;concentration_unit;replicate_group;Lamp power (W)\n"
-         "T_t000min.mzML;0;min;NA;;A;15,5\n"
-         "T_t030min.mzML;30;min;2;mg/L;B;\n"
-         "Blank_1.mzML;30;min;;;;\n")
+TABLE = ("filename;sample_type;time;time_unit;concentration;concentration_unit;replicate_group;Lamp power (W)\n"
+         "T_t000min.mzML;;0;min;NA;;A;15,5\n"
+         "T_t030min.mzML;;30;min;2;mg/L;B;\n"
+         "Blank_1.mzML;solvent;30;min;;;;\n")
 STATE = "SAMPLES.files().map(f => [f.file, f.time ?? null, f.conc ?? null, f.rep ?? null, f.cx?.missing?.concentration ?? null])"
 r = Run(port=9861, wd="/tmp/wd_table")
 try:
@@ -51,6 +51,7 @@ try:
             head = rows["filename"]
             at = lambda file, column: rows[file][head.index(column)]
             assert at("T_t000min.mzML", "concentration") == "NA" and at("T_t000min.mzML", "Lamp power (W)") == "15,5", text
+            assert at("Blank_1.mzML", "blank_kind") == "solvent", text
             assert at("Blank_1.mzML", "time") == "30" and at("T_t030min.mzML", "replicate_group") == "B", text
             before.update(text=text)
             review(text, "t.tsv")
