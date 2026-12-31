@@ -87,7 +87,8 @@ try:
                 pg.click('#stbar [data-cmd="addloss"]'); frames(pg, 3)
                 pg.click('#stbar [data-cmd="ptable"]'); frames(pg, 3)      # the periodic table is a window: the side column keeps its panel
                 s = state(pg); assert s["open"] and s["tab"] == "addloss", ("Tavola leaves the side column alone", s)
-                pg.keyboard.press("Escape"); frames(pg, 3)
+                # the table is loaded at the first opening: an Escape before it is there closes nothing, and the window then stays over the bar
+                pg.wait_for_selector("#refdlg[open]"); pg.keyboard.press("Escape"); pg.wait_for_selector("#refdlg:not([open])", state="attached")
                 click(pg, "file", True); s = state(pg); assert s["open"] and s["tab"] == "file", s
             else:
                 click(pg, "file", True); s = state(pg)      # with a file a second click goes back to the previous tool (docs: data-bar.md)
