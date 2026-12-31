@@ -138,3 +138,35 @@ fn only_a_plain_loss_gives_a_formula() {
     );
     assert_eq!(lost(&f("C10H15N"), &f("C10H15N")), None);
 }
+
+#[test]
+fn the_ions_of_a_scan_place_the_same_zones_with_no_product_to_name() {
+    // the ions a group of scans holds (`ions` of a `raw-ms2/1` row), kept or moved: no spectra, no product, only where
+    let by_ions = |ions: &str| {
+        let text = format!(r#"{{"smiles":"CN(C)CCc1ccccc1","ions":{ions},"positive":true}}"#);
+        parse(structures_json(&text).unwrap().as_bytes()).unwrap()
+    };
+    let v = by_ions(
+        r#"[{"ion":58.0651,"kind":"shifted"},{"ion":77.0386,"kind":"kept"},{"ion":91.0542,"kind":"kept"},{"ion":105.0699,"kind":"kept"}]"#,
+    );
+    let (stays, changes, same) = placed(&[
+        moved(58.0651),
+        kept(77.0386, 0),
+        kept(91.0542, 0),
+        kept(105.0699, 0),
+    ]);
+    let w = v.get("where").unwrap();
+    assert_eq!(w.get("skipped").unwrap().str(), None, "{v:?}");
+    assert_eq!(list(&v, "stays"), stays);
+    assert_eq!(list(&v, "changes"), changes);
+    assert_eq!(
+        w.get("ions").unwrap().arr().len(),
+        same.get("where").unwrap().get("ions").unwrap().arr().len()
+    );
+    assert!(
+        w.get("lost").unwrap().str().is_none(),
+        "no product: nothing lost is said"
+    );
+    // a list with something that is not an ion is a bad request
+    assert!(structures_json(r#"{"smiles":"CCO","ions":[{"ion":1,"kind":"x"}]}"#).is_err());
+}

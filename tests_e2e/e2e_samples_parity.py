@@ -32,10 +32,7 @@ try:
             facts, entries = table(pg)
             assert facts == case.CASE["samples"], facts
             assert case.replicate_sets(facts) == case.replicate_sets(case.CASE["samples"])
-            # the replicates of one set have different numbers
-            found = case.by_path(entries, files)
-            for members in case.replicate_sets(facts).values():
-                assert len({found[m]["replicate"] for m in members}) == len(members), {m: found[m]["replicate"] for m in members}
+            case.check_numbers(entries, files)
             answer = pg.evaluate(CHECK)
             assert case.findings(answer["check"]["warnings"], answer["samples"]["samples"], files) == case.CASE["checks"], answer["check"]["warnings"]
             assert all(sorted(e) == case.CASE["keys"] for e in answer["samples"]["samples"])
@@ -71,7 +68,7 @@ try:
             field.fill("30")
             field.press("Enter")
             wait_for_js(pg, DOC + ".some(e => e.time_min === 30)")
-            assert table(pg)[0]["one/ExpA_final.mzML"] == ["ExpA", "sample", 30]
+            assert table(pg)[0]["one/ExpA_final.mzML"] == ["ExpA", "sample", 30, "ExpA"]
             pg.evaluate("document.activeElement.blur()")
             pg.keyboard.press("Control+z")
             wait_for_js(pg, "!%s.some(e => e.time_min === 30)" % DOC)

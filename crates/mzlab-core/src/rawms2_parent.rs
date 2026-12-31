@@ -40,7 +40,8 @@ pub struct Parent {
     pub alpha: f64,
     pub min_rel: f64,
     pub limit: usize,
-    /// `(precursor, rt)` of the MS2 scans of a reference run: a scan that has one is not searched (it is not new). Set by the CLI, never by the route.
+    /// `(precursor, rt)` of the MS2 scans of a reference run: a scan that has one is not searched (it is not new). Set by the CLI from `--reference`, and by the
+    /// route from `seen=` (the list `op=seen` gives for the reference run).
     pub seen: Vec<(f64, f64)>,
 }
 
@@ -85,7 +86,9 @@ impl Parent {
             alpha: num("alpha", 1e-12, 1.0)?.unwrap_or(ALPHA),
             min_rel: num("min_rel", 0.0, 100.0)?.unwrap_or(MIN_REL),
             limit,
-            seen: Vec::new(),
+            seen: q
+                .some("seen")
+                .map_or(Ok(Vec::new()), crate::rawms2_seen::parse_seen)?,
         })
     }
 }

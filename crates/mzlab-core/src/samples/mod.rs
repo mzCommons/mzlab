@@ -256,20 +256,45 @@ impl Sample {
 
 /// The replicates counted again: 1-based among the files of one experiment with the same series, role, minutes, concentration with its unit, polarity and matrix.
 pub fn number_replicates(cs: &mut [Sample]) {
+    number_replicates_keeping(cs, &[]);
+}
+
+/// As `number_replicates`, but a number written for a file (`written`, by position) stays, and the others take the lowest numbers no file of their set
+/// writes or has, in the order of the files. Two files that write the same number keep it: the name may tell samples apart that the set does not.
+pub(super) fn number_replicates_keeping(cs: &mut [Sample], written: &[Option<u32>]) {
+    let sets = replicate_sets(cs);
+    let number = |i: usize| written.get(i).copied().flatten();
+    let taken: std::collections::HashSet<(usize, u32)> = (0..cs.len())
+        .filter_map(|i| number(i).map(|n| (sets[i], n)))
+        .collect();
+    // the last number tried in each set: it only goes up, so a set of thousands of files stays linear
+    let mut last = vec![0_u32; cs.len()];
+    for (i, c) in cs.iter_mut().enumerate() {
+        c.replicate = number(i).unwrap_or_else(|| {
+            let n = &mut last[sets[i]];
+            *n += 1;
+            while taken.contains(&(sets[i], *n)) {
+                *n += 1;
+            }
+            *n
+        });
+    }
+}
+
+/// The set of replicates of each file, numbered from 0 in the order the sets appear.
+fn replicate_sets(cs: &[Sample]) -> Vec<usize> {
     // NaN never equals itself, so those files keep the pairwise comparison
     if cs
         .iter()
         .any(|c| c.time_min.is_some_and(f64::is_nan) || c.conc.is_some_and(f64::is_nan))
     {
-        return number_replicates_pairwise(cs);
+        return replicate_sets_pairwise(cs);
     }
     // 0.0 and -0.0 are equal, hence the same key
     let bits = |x: Option<f64>| x.map(|v| if v == 0.0 { 0 } else { v.to_bits() });
-    let mut seen: std::collections::HashMap<NumberKey, u32> =
+    let mut seen: std::collections::HashMap<NumberKey, usize> =
         std::collections::HashMap::with_capacity(cs.len());
-    // the keys borrow the files: the counts are collected first and written after
-    let counts: Vec<u32> = cs
-        .iter()
+    cs.iter()
         .map(|c| {
             let key = (
                 c.series.as_str(),
@@ -281,34 +306,30 @@ pub fn number_replicates(cs: &mut [Sample]) {
                 c.matrix.as_str(),
                 c.experiment_id.as_str(),
             );
-            let n = seen.entry(key).or_insert(0);
-            *n += 1;
-            *n
+            let next = seen.len();
+            *seen.entry(key).or_insert(next)
         })
-        .collect();
-    for (c, n) in cs.iter_mut().zip(counts) {
-        c.replicate = n;
-    }
+        .collect()
 }
 
-fn number_replicates_pairwise(cs: &mut [Sample]) {
-    for i in 0..cs.len() {
-        let c = &cs[i];
-        let same = cs[..i]
-            .iter()
-            .filter(|o| {
-                o.series == c.series
-                    && o.role() == c.role()
-                    && o.time_min == c.time_min
-                    && o.conc == c.conc
-                    && o.conc_unit() == c.conc_unit()
-                    && o.polarity == c.polarity
-                    && o.matrix == c.matrix
-                    && o.experiment_id == c.experiment_id
-            })
-            .count();
-        cs[i].replicate = same as u32 + 1;
+fn replicate_sets_pairwise(cs: &[Sample]) -> Vec<usize> {
+    let mut sets: Vec<usize> = Vec::with_capacity(cs.len());
+    let mut next = 0;
+    for (i, c) in cs.iter().enumerate() {
+        let same = cs[..i].iter().position(|o| {
+            o.series == c.series
+                && o.role() == c.role()
+                && o.time_min == c.time_min
+                && o.conc == c.conc
+                && o.conc_unit() == c.conc_unit()
+                && o.polarity == c.polarity
+                && o.matrix == c.matrix
+                && o.experiment_id == c.experiment_id
+        });
+        sets.push(same.map_or(next, |j| sets[j]));
+        next += usize::from(same.is_none());
     }
+    sets
 }
 
 /// The bindings (a `samples/1` document is read by every operation that takes one; `route_all` adds `model`, `from_file`, `csv_read`, `csv_write`, `import`, `export` and `mzml_names`): `op` is

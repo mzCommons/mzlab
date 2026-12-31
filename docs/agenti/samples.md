@@ -24,7 +24,7 @@ Roles and times of a series of files, for Data and mzFinder: `crates/mzlab-core/
 - `C0`, `C2`, `C5` (`letter_times.rs`): minutes only if the set is a series (names equal but for the number, three or more, a zero, not 0, 1, 2). `propose` with `"alone":true` reads each name by itself.
 - The role words are searched in the name with the folders, like the roles of the model; the time in the name without folders or extension.
 - `series`: the prefix before the time (`X_TiO2_t005min` → `X_TiO2`); if the files with a time have a single non-empty prefix, all are `""`. A file without a time takes the longest series its name starts with, otherwise `""`.
-- Replicates numbered per series, role, minutes, concentration with unit, polarity and matrix (`number_replicates`; `propose` leaves polarity and matrix empty); one written in the name wins.
+- Replicates numbered per series, role, minutes, concentration with unit, polarity and matrix; one written in the name stays, the others take free numbers (`number_replicates_keeping`; the page too).
 - `table_kind_of_name(name)`: the role a name gets without the infusion words, for `mzlab-feat/src/samples.rs` (the table model has no infusion role; this is not a converter of another format).
 
 ## `validate(&[Sample]) -> Vec<Warning>`

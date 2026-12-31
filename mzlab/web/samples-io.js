@@ -177,6 +177,8 @@ window.SAMPLE_IO = (() => {
       const left = Object.fromEntries(Object.entries(f.cx[key]).filter(([n]) => n !== name));
       f.cx = { ...f.cx, [key]: Object.keys(left).length ? left : undefined };
     }
+    // a matrix typed or cleared by hand wins over the one a table or the name gave
+    if (name === "matrix" && f.cx?.matrix) f.cx = { ...f.cx, matrix: undefined };
     if (typeof uiSave === "function") uiSave();
   }
 

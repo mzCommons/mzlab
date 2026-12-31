@@ -133,7 +133,7 @@ window.COLS = (() => {
     if (Object.keys(mine).length) all[file] = mine; else delete all[file];
     NB.sampleEx = all; if (typeof nbSave === "function") nbSave();
     const f = live(file);      // what a table said of this cell (missing, origin) no longer holds
-    if (f?.cx?.missing || f?.cx?.provenance) loadScript("samples-io.js").then(() => /** @type {any} */ (window).SAMPLE_IO.edited(f, id));
+    if (f?.cx?.missing || f?.cx?.provenance || (id === "matrix" && f?.cx?.matrix)) loadScript("samples-io.js").then(() => /** @type {any} */ (window).SAMPLE_IO.edited(f, id));
   };
 
   // ---------------------------------------------------------------- the dialog

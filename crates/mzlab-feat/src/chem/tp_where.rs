@@ -121,7 +121,18 @@ pub fn write(
             .raw(",\"stays\":[],\"changes\":[],\"ions\":[],\"lost\":null}");
         return;
     }
-    let seen = seen_ions(outcomes);
+    write_seen(o, graph, &seen_ions(outcomes), parent, product, positive);
+}
+
+/// `write` for ions already read as (parent m/z, kept, competing ions): the ions of a scan of a run that is not tied to one product (`ions` of the request).
+pub(super) fn write_seen(
+    o: &mut Out,
+    graph: &Mol,
+    seen: &[(f64, bool, u32)],
+    parent: &Formula,
+    product: &Formula,
+    positive: bool,
+) {
     let Some(tree) = FragmentTree::from_mol(graph) else {
         o.raw("\"skipped\":\"no_pieces\",\"stays\":[],\"changes\":[],\"ions\":[],\"lost\":null}");
         return;
@@ -131,7 +142,7 @@ pub fn write(
     let (mut stays, mut moved): (BTreeSet<usize>, BTreeSet<usize>) =
         (BTreeSet::new(), BTreeSet::new());
     let mut placed = vec![];
-    for &(m, kept, competing) in &seen {
+    for &(m, kept, competing) in seen {
         // another ion of the product that fits as well: the ion may come from somewhere else, so it places nothing
         if kept && competing > 0 {
             continue;

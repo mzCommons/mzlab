@@ -1,5 +1,5 @@
 """`tp.fragscan` in the browser Flow (flow/lazy/flow-web-fragscan.js): one call of the route `api/rawms2?op=parent` per file of the plan that is open in Data, the m/z of the parent ion
-from the Rust of the app, no `reference` run (the route reads one run: that plan stays with the app), a file that is not open is an error to show, and the card lists the groups with the
+from the Rust of the app, the scans of the `reference` run given to every question (`op=seen`), a reference that another step makes stays with the app, a file that is not open is an error to show, and the card lists the groups with the
 chance level of their run. The route and the card are run in a browser by tests_e2e/. Needs node."""
 import json
 import shutil
@@ -39,8 +39,18 @@ def test_the_document_has_the_members_summary_and_rows_of_every_file():
     assert doc["query"]["ions"] == "171.1,193.0,211.1" and doc["query"]["parent"] == 236.12812
 
 
-def test_a_plan_with_a_reference_run_stays_with_the_app():
+def test_the_run_before_the_treatment_gives_its_scans_to_every_question():
     got = node("reference")
+    first, second = (dict(urllib.parse.parse_qsl(u.split("?", 1)[1])) for u in got["asked"])
+    assert first == {"k": "1", "op": "seen"}
+    assert second["k"] == "0" and second["op"] == "parent"
+    # the numbers are the route's, not rounded
+    assert second["seen"] == "200.1234:5.1,300.5:7.25"
+    assert [c[0] for c in got["calls"]] == ["started", "progress", "finished"]
+
+
+def test_a_reference_that_another_step_makes_stays_with_the_app():
+    got = node("otherstep")
     assert got["asked"] == [] and got["calls"] == [["block", "platform.computer"]]
 
 

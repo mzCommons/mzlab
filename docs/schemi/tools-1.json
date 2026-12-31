@@ -4630,7 +4630,7 @@
                   },
                   {
                     "type":"number",
-                    "description":"Crippen logP of the parent (as Drawing gives it): a row whose rules give no side, and whose structure has a predicted logP, is then read by the change of logP"
+                    "description":"Crippen logP of the parent (as Drawing gives it); empty takes the logP of the parent structure, none without one. A row whose rules give no side, and whose structure has a predicted logP, is read by the change of logP"
                   },
                   {
                     "type":"string",

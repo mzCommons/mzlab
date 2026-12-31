@@ -191,3 +191,39 @@ fn the_chance_is_exact() {
     assert!((tail(&[0.5, 0.5], 2) - 0.25).abs() < 1e-12);
     assert!(tail(&[0.1, 0.2, 0.3], 4).abs() < 1e-12);
 }
+
+#[test]
+fn the_scans_of_a_reference_run_are_not_searched_and_the_route_gives_the_same_list_as_the_command()
+{
+    // `op=seen` is what the command reads from `--reference`; `seen=` hands it back to `op=parent`
+    let seen = route("FTMS", "op=seen").unwrap();
+    let rows = seen.get("rows").unwrap().arr();
+    let direct = Routes::new(index("FTMS")).ms2_seen().unwrap();
+    assert_eq!(rows.len(), direct.len());
+    assert!(!rows.is_empty(), "{seen:?}");
+    let text: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            let a = r.arr();
+            format!("{}:{}", a[0].f64().unwrap(), a[1].f64().unwrap())
+        })
+        .collect();
+    for (t, d) in text.iter().zip(&direct) {
+        assert_eq!(
+            *t,
+            format!("{}:{}", d.0, d.1),
+            "the numbers are not rounded"
+        );
+    }
+    let v = route("FTMS", &q(&format!("&seen={}", text.join("%2C")))).unwrap();
+    let s = v.get("summary").unwrap();
+    assert_eq!(s.get("n_groups_found").unwrap().f64(), Some(0.0), "{v:?}");
+    assert!(
+        s.get("n_skipped_reference").unwrap().f64().unwrap() >= 1.0,
+        "{v:?}"
+    );
+    assert!(
+        route("FTMS", &q("&seen=12.5")).is_err(),
+        "a pair needs both numbers"
+    );
+}
