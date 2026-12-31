@@ -48,6 +48,17 @@ pub fn tp_parent_mz(
     mzlab_feat::parent_formula::parent_ion_mz(smiles, formula, adduct).map_err(crate::js_err)
 }
 
+/// The ions `tp.fragscan` looks for when the plan writes none (the comma list `raw ms2 parent --ions` reads): the strongest peaks of the MS2 of the parent in the
+/// infusion of the table `table` (the bytes of a `.mzfeat` that `tp.link` wrote), for the parent ion `parent_mz`; an error is `{error_key, params}`.
+#[cfg(feature = "proofs")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn tp_msn_ions(
+    table: &[u8],
+    parent_mz: f64,
+) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    mzlab_feat::parent_ions::ions_text_of_table(table, parent_mz).map_err(crate::js_err)
+}
+
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
 /// under the parameters `params` (JSON object of the step, `{}` for the defaults) and the rules; `imported` is the text of each file of the `imported` input
 /// (BioTransformer CSV or `imported/1`), none without one; `isotopes` is the text of the `raw-isotopes/1` record whose M+2/M is `m2_ref` (none or one).

@@ -11,7 +11,7 @@
   const MAX_DRAWN = 6;
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
-  const RULE = "\nroute-per-open-file,reference-seen";
+  const RULE = "\nroute-per-open-file,reference-seen,ions-of-the-table";
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
 
   /** the position in Data of each file the port names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app (null) @param {any} S @param {any} inst @param {string} [port] */
@@ -60,14 +60,16 @@
     const list = sources(x.S, inst);
     // the run before the treatment is the first file of its port, as in the app; a source or a reference that another step makes stays with the app
     const before = list && sources(x.S, inst, "reference");
-    if (!list || !before) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "")), hit = await J().recall(p, key, inst.id);
+    // no ions written and a table wired: the ions are the strongest peaks of the MS2 of the parent in the infusion of that table (a tp.link of the plan); another table stays with the app
+    const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, written = typeof set.ions === "string" ? set.ions.trim() : "";
+    const tableWired = F.refs(inst, "table").length > 0, table = !written && tableWired ? await F.webTp.tableOf(x, p, inst, "table") : null;
+    if (!list || !before || (!written && tableWired && !table)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "") + "\n" + (table ? table.key : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
-      const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, ions = typeof set.ions === "string" ? set.ions : "";
-      const mz = await F.webTp.parentIon(x.S, inst);
+      const mz = await F.webTp.parentIon(x.S, inst), ions = table ? await F.webTp.msnIons(x.S, inst, table.bytes, mz) : written;
       // the scans the run before the treatment already fragmented: `P:T` of each, as the route gives them (nothing rounded)
       const seen = before[0] ? (await ask("api/rawms2?" + new URLSearchParams({ k: String(before[0].k), op: "seen" }))).rows.map((/** @type {number[]} */ r) => r[0] + ":" + r[1]).join(",") : "";
       const got = [];

@@ -11,7 +11,7 @@ const F = globalThis.FLOW = {
   refs: (inst, port) => [].concat((inst.in || {})[port] || []),
   defaults: () => ({ alpha: 1e-6, min_rel: 2 }), stepOf: () => ({}), fileOf: f => f.name, diskOf: n => n,
   instanceOf: (plan, id) => plan.steps.find(i => i.id === id),
-  runners: { web: { kit: { getPool: async () => ({}) } } }, webMsn: { keep: async () => {} }, webTp: { parentIon: async () => 236.12812 },
+  runners: { web: { kit: { getPool: async () => ({}) } } }, webMsn: { keep: async () => {} }, webTp: { parentIon: async () => 236.12812, tableOf: async () => (process.argv[2] === "notable" ? null : { bytes: new Uint8Array([1]), key: "k1" }), msnIons: async () => "100.5,120.25,130.75" },
   liveJobs: { job: s => s.job, sha: async s => s, recall: async () => null, remember: async () => {}, detached: async (x, spec, inst, fn) => { await fn(); return {}; } },
   el: node, drawTable: (host, t) => host.append(node("table", { head: t.head, rows: t.rows })),
 };
@@ -21,7 +21,7 @@ globalThis.fetch = async url => { asked.push(String(url)); if (/op=seen/.test(St
 new Function(fs.readFileSync(path.join(__dirname, "..", "flow/lazy/flow-web-fragscan.js"), "utf8")).call(globalThis);
 const M = F.webFragscan, text = n => [n.text, ...(n.kids || []).map(k => (typeof k === "string" ? k : text(k)))].filter(Boolean).join(" | ");
 const step = (inst) => ({ S: { reg: {} }, plan: { steps: [inst] }, files: new Map(), errors: new Map(), call: async (name, a) => { calls.push([name, a.by || ""]); return {}; } });
-const inst = (ins) => ({ id: "fs", step: "tp.fragscan@1", in: ins, params: { ions: "171.1,193.0,211.1" } });
+const inst = (ins, ions = "171.1,193.0,211.1") => ({ id: "fs", step: "tp.fragscan@1", in: ins, params: { ions } });
 (async () => {
   const which = process.argv[2];
   if (which === "run") {
@@ -30,6 +30,10 @@ const inst = (ins) => ({ id: "fs", step: "tp.fragscan@1", in: ins, params: { ion
     process.stdout.write(JSON.stringify({ asked, calls, doc: JSON.parse(x.files.get("fs").text), name: x.files.get("fs").name }));
   } else if (which === "reference") {
     const i = inst({ source: ["file:a.mzML"], parent: "file:p.json", reference: "file:b.mzML" });
+    await M.run(step(i), { job: { instance: "fs", item: "" }, key: "k" }, i);
+    process.stdout.write(JSON.stringify({ asked, calls }));
+  } else if (which === "table" || which === "notable" || which === "tablewritten") {
+    const i = inst({ source: ["file:a.mzML"], parent: "file:p.json", table: "lnk.tp" }, which === "tablewritten" ? "171.1,193.0,211.1" : "");
     await M.run(step(i), { job: { instance: "fs", item: "" }, key: "k" }, i);
     process.stdout.write(JSON.stringify({ asked, calls }));
   } else if (which === "otherstep") {

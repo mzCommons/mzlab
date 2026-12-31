@@ -47,6 +47,19 @@
     try { return hr.tp_parent_mz(pf.smiles || "", formula, pf.adduct || "[M+H]+"); } catch (e) { throw asError(e); }
   };
 
+  /** the `.mzfeat` the `port` of `inst` takes from a tp.link of the plan, with the key of that job; null when it is another step or the file is not held @param {any} x @param {any} p @param {any} inst @param {string} port */
+  const tableOf = async (x, p, inst, port) => {
+    const up = x.inst(String(F.refs(inst, port)[0] || "").split(".")[0]), key = up && step(up) === "tp.link" && x.keys.get(x.jk({ instance: up.id, item: null }));
+    const bytes = key && await p.fs.exists(F.liveJobs.DIR + key + ".tp.mzfeat") ? (await F.liveJobs.wholeRead(x, F.liveJobs.job({ instance: inst.id }), p, [F.liveJobs.DIR + key + ".tp.mzfeat"], false))[0] : null;
+    return bytes ? { bytes, key } : null;
+  };
+
+  /** the ions of the MS2 of the parent in the infusion of a table (`parent_ions` of the Rust crate, the list `raw ms2 parent --ions` reads) @param {any} S @param {any} inst @param {Uint8Array} table @param {number} mz */
+  const msnIons = async (S, inst, table, mz) => {
+    const { hr } = await parentOf(S, inst);
+    try { return hr.tp_msn_ions(table, mz); } catch (e) { throw asError(e); }
+  };
+
   /** the SMILES of the parent of `inst` and whether its ion is positive, for the drawing; an empty text when the parent is a formula @param {any} S @param {any} inst @returns {Promise<{ smiles: string, positive: boolean }>} */
   const parentDrawn = async (S, inst) => {
     const { hr, text } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
@@ -194,5 +207,5 @@
     ? [{ port: "chains", name: inst.id + ".json", text: bundle.chains }]
     : [{ port: "figure", name: inst.id + ".svg", text: bundle.figure }, { port: "evidence", name: inst.id + ".json", text: bundle.evidence }];
 
-  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post, parentIon, parentDrawn };
+  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post, parentIon, parentDrawn, tableOf, msnIons };
 })();

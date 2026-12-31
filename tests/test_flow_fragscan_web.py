@@ -49,6 +49,20 @@ def test_the_run_before_the_treatment_gives_its_scans_to_every_question():
     assert [c[0] for c in got["calls"]] == ["started", "progress", "finished"]
 
 
+def test_with_no_ions_written_the_ions_come_from_the_infusion_of_the_table():
+    got = node("table")
+    q = dict(urllib.parse.parse_qsl(got["asked"][0].split("?", 1)[1]))
+    assert q["op"] == "parent" and q["ions"] == "100.5,120.25,130.75"
+    # the ions a plan writes are the user's: the table is not read
+    q = dict(urllib.parse.parse_qsl(node("tablewritten")["asked"][0].split("?", 1)[1]))
+    assert q["ions"] == "171.1,193.0,211.1"
+
+
+def test_a_table_that_is_not_held_here_stays_with_the_app():
+    got = node("notable")
+    assert got["asked"] == [] and got["calls"] == [["block", "platform.computer"]]
+
+
 def test_a_reference_that_another_step_makes_stays_with_the_app():
     got = node("otherstep")
     assert got["asked"] == [] and got["calls"] == [["block", "platform.computer"]]

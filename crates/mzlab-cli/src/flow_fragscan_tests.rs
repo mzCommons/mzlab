@@ -122,3 +122,49 @@ fn a_parent_the_step_cannot_weigh_stops_it_with_its_name() {
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A table whose infusion holds the MS2 of the parent: the same four ions as `PARENT_IONS` (invented spectrum, the precursor is the parent ion).
+fn table_with_infusion(dir: &std::path::Path) {
+    let msn = r#"[{"id":"236@hcd30","level":2,"activation":"hcd","collision_energy":30,"precursor_mz":236.1281,"formula":null,"scans":3,"peaks":[[86.0969,100],[149.0237,64],[161.0594,22],[163.0753,41],[235.1,90],[170.0,1]],"formulas":[null,null,null,null,null,null]}]"#;
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../mzlab-feat/tests/data/polpair/pos.mzfeat");
+    let mut bytes = std::fs::read(src).unwrap();
+    let size = bytes.len() as u64;
+    let mut out = Vec::new();
+    let meta = format!("{{\"parent\":{{\"infusions\":1,\"msn\":{msn}}}}}");
+    mzlab_feat::interp::store::append(&mut bytes, size, &mut out, &meta, &[]).unwrap();
+    std::fs::write(dir.join("t.mzfeat"), out).unwrap();
+}
+
+#[test]
+fn with_no_ions_written_the_step_takes_them_from_the_infusion_of_the_table() {
+    let (d, _) = parent_run("fragscantable", "a.mzML", true);
+    std::fs::write(d.join("parent.json"), PARENT).unwrap();
+    table_with_infusion(&d);
+    let plan = |ions: &str, table: bool| {
+        let t = if table {
+            r#","table":"file:t.mzfeat""#
+        } else {
+            ""
+        };
+        format!(
+            r#"{{"format":"mzflow/2","inputs":[{{"name":"a.mzML","type":"mzml"}},{{"name":"parent.json","type":"structure"}},{{"name":"t.mzfeat","type":"table"}}],"steps":[
+            {{"id":"fs","step":"tp.fragscan@1","in":{{"source":"file:a.mzML","parent":"file:parent.json"{t}}},"params":{{"ions":"{ions}"}}}}]}}"#
+        )
+    };
+    let run = |name: &str, ions: &str, table: bool| {
+        let work = d.join(name);
+        std::fs::create_dir_all(&work).unwrap();
+        let (_, prov) =
+            crate::flow::run_plan(plan(ions, table).as_bytes(), &d, &work, 1, None).unwrap();
+        std::fs::read_to_string(work.join("fs.json")).unwrap_or_else(|e| format!("{e}: {prov}"))
+    };
+    // the peak at 235.1 is at the precursor and the one at 1 % is faint: the four ions are those written by hand
+    let by_hand = run("hand", PARENT_IONS, false);
+    let by_table = run("table", "", true);
+    assert!(by_hand.contains("\"schema\":\"raw-ms2/1\""), "{by_hand}");
+    assert_eq!(by_table, by_hand);
+    // ions written win over the table
+    assert_eq!(run("both", PARENT_IONS, true), by_hand);
+    let _ = std::fs::remove_dir_all(&d);
+}
