@@ -132,7 +132,22 @@ def check_saved(pg, area, data):
     pick = area.get_by_label("Open a saved report (JSON)")
     pick.set_input_files({"name": "other.json", "mimeType": "application/json", "buffer": b'{"schema":"attrib/1"}'})
     expect(area).to_contain_text("Not a saved report")
+    # Finish an older valid read after the latest choice. Its empty table must not replace the evidence.
+    pick.evaluate("""input => {
+        const transfer = new DataTransfer();
+        const slow = new File([], "slow.json");
+        slow.text = () => new Promise(resolve => {
+            window.finishOlder = () => resolve(JSON.stringify({
+                schema:"flow-reports/1", inputs:{rows:[],files:[]}, nodes:[]
+            }));
+        });
+        transfer.items.add(slow);
+        input.files = transfer.files;
+        window.olderRead = input.onchange();
+    }""")
     pick.set_input_files(file)
+    expect(area).to_contain_text("Saved report: again.json")
+    pg.evaluate("async () => { finishOlder(); await olderRead; }")
     expect(area).to_contain_text("Saved report: again.json")
     expect(area.locator("summary", has_text="Sample and blank areas")).to_be_visible()
     assert area.locator("section").all_inner_texts() == text

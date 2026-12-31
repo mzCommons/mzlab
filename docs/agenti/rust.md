@@ -66,7 +66,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 - Load time of a file: `cargo run --release --example load -- FILE.mzML`; other timing examples sit in `crates/mzlab-core/examples/*_tempi.rs`; WASM benches across browsers: `tools/banco_wasm.py` (`banco-wasm.yml`).
 
 ## Build and test
-- Native: `cargo test --release -p mzlab-core` (or `-p <crate>`); CI splits the workspace into `rust` (mzlab-feat), `rust-core` (core, lettori, lib, mol, target), `rust-misc-a` (Attributio, chem, llm), `rust-desktop` (the app), `rust-misc-b` (the rest).
+- Native: `cargo test --release -p mzlab-core` (or `-p <crate>`); CI splits the workspace into `rust` (mzlab-feat), `rust-core` (core, lettori, lib, mol, target), `rust-misc-a` (Attributio, chem, llm), `rust-desktop` (the app), `rust-cli` (`mzlab-cli`), `rust-misc-b` (the rest).
 - WASM: `cargo build --release --target wasm32-unknown-unknown -p mzlab-wasm`; check the graph with `cargo tree -e no-dev --target wasm32-unknown-unknown -p mzlab-wasm`.
 - Before pushing: `python3 tools/pre_pr.py`; full: `python3 tools/verifica.py` (`--no-e2e` without the browser).
 - The site with the real `.wasm`: `sito-rust.yml` (PRs touching `crates/`, the page or the build; by hand with `workflow_dispatch` and `solo=e2e_lr,e2e13,…`). It is not required, and it is the engine's test bench when the container cannot build the `.wasm`.

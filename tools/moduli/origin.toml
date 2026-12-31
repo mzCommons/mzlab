@@ -1,0 +1,8 @@
+uscita = "wasm-feat/origin"
+pacchetto = "mzlab-origin-wasm"
+chiavi = { origin = 45 }
+wasm_opt = "@motore"
+parte = "b"
+tetto = 389120
+misura = 353848
+nota = "`api/origin` out of the engine, which had no room for it (#9767): engine 2,296,121 -> 2,197,400 B (local, cap 2,236,000); loaded on the first request. No lazy module had room: `finder-lr` +57,480 B (over), `raw` +147,036 B (over). cap = measurement x 1.10 rounded to 4 KiB"

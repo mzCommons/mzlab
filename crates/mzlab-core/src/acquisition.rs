@@ -1,5 +1,5 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
-//! DIA: windows that cycle (a centre seen at least 3 times, most centres over half the run if the scans are tied to a survey) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
+//! DIA: windows that cycle (a centre seen at least 3 times, most centres over half the run if the scans are tied to a survey) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths) or come at a constant step (a file that states no width); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres or one in 20 scans, 5 scans per centre, each centre spread over half the run), or a list
 //! where each precursor has its own time window, when the Thermo filters say that no scan was picked from a survey scan (no flag `d`);
@@ -139,6 +139,16 @@ pub(crate) fn tied(sc: &[&Scan]) -> bool {
     cut * 2 < sc.len() && sc[cut..].iter().all(|s| s.parent.is_some())
 }
 
+/// Centres at a constant step, a DIA method apart: its windows, when the file does not state their width. A target list is never so regular.
+fn comb(uniq: &[f64]) -> bool {
+    if uniq.len() < TILED_CENTRES {
+        return false;
+    }
+    let mut steps: Vec<f64> = uniq.windows(2).map(|w| w[1] - w[0]).collect();
+    let step = crate::iteminfo::median(&mut steps).unwrap_or(0.0);
+    dia_wide(step) && steps.iter().all(|s| (s - step).abs() <= 0.1 * step)
+}
+
 /// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF) and the scans are not MSe.
 pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static str)> {
     let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
@@ -166,7 +176,7 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     if width >= ALL_IONS_WIDTH || dia_wide(width) && (tiled || cycle()) {
         return Some(("DIA", "wide_windows_cycling"));
     }
-    if per >= 3.0 && tiled {
+    if per >= 3.0 && (tiled || cycle() && comb(&uniq)) {
         return Some(("DIA", "tiled_windows_cycling"));
     }
     if linked {

@@ -298,3 +298,44 @@ fn a_data_file_with_another_name_opens_beside_its_index() {
     let alone = vec![renamed[0].clone(), renamed[2].clone()];
     assert!(mzlab_lettori::open(fileset(&alone), &Limits::desktop()).is_err());
 }
+
+/// The bytes of `every_kind` with the first `upto` bytes overwritten, opened: the losses and the m/z of an MS2 spectrum.
+fn overwritten(upto: impl Fn(&[u8]) -> usize) -> (Box<dyn Reader>, usize) {
+    let mut b = every_kind().bytes();
+    let n = upto(&b);
+    b[..n].fill(0xAA);
+    (open(&folder(b)), n)
+}
+
+#[test]
+fn a_run_whose_start_is_overwritten_is_read_and_says_so() {
+    let mut whole = open(&folder(every_kind().bytes()));
+    let at = |b: &[u8], s: &[u8]| b.windows(s.len()).position(|w| w == s).unwrap();
+    // up to the middle of the definitions of the variables, then the whole header
+    let inside = |b: &[u8]| at(b, b"Collision_Energy_Act");
+    let all = |b: &[u8]| at(b, &0xBFA0_2001u32.to_le_bytes()) - 4;
+    for upto in [&inside as &dyn Fn(&[u8]) -> usize, &all] {
+        let (mut l, n) = overwritten(upto);
+        assert!(n > 200);
+        assert_eq!(l.index(0).unwrap().len(), 8);
+        for k in [0, 5, 6] {
+            assert_eq!(l.scan(0, k).unwrap().mz, whole.scan(0, k).unwrap().mz);
+        }
+        let losses = l.losses(0).unwrap();
+        assert_eq!(losses.cause, "warn.bruker.startDamaged");
+    }
+    // damaged bytes that read as one entry up to the end of the header do not hide the variables after the damage
+    let mut b = every_kind().bytes();
+    let (n, end) = (inside(&b), all(&b));
+    b[..n].fill(0xAA);
+    let fake = n - 40;
+    b[fake..fake + 24].fill(0);
+    b[fake..fake + 2].copy_from_slice(&((end - fake) as u16).to_le_bytes());
+    b[fake + 8] = 20;
+    b[fake + 20] = b'x';
+    let mut l = open(&folder(b));
+    let kept = l.scan_header(0, 5).unwrap().len();
+    let (mut alone, _) = overwritten(inside);
+    assert_eq!(kept, alone.scan_header(0, 5).unwrap().len());
+    assert!(kept >= 2);
+}

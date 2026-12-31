@@ -56,7 +56,7 @@ pub(crate) fn app_entry(dir: &Path, path: &Path) -> Option<PathBuf> {
     let name = path.file_name()?.to_str()?;
     let index = dir.join(format!("{name}.mzidx"));
     let note = std::fs::read_to_string(dir.join(format!("{name}.keep"))).ok()?;
-    let mut f = note.trim_end_matches('\n').splitn(4, '\t');
+    let mut f = note.trim_end_matches('\n').splitn(5, '\t');
     let want = format!(
         "f{}-e{}-b",
         mzlab_core::idx_newer::VERSION_MAX,

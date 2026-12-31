@@ -38,6 +38,19 @@ export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf
   return mod[ANSWERS[m.path ?? ""] ?? "raw_info"](blob.size, readerFor(blob, ["idx", name + ".mzidx"]), polOf(m.slot), query, name + "|" + blob.size + "|" + (/** @type {any} */ (blob).lastModified || 0));
 }
 
+/**
+ * `api/origin` over the indexes of the session ("" = a file without index), in the .wasm `origin` (crates/mzlab-origin-wasm): the engine has no room for the report.
+ * A failure is thrown as the JSON string `{error_key, params}`.
+ * @param {{items: string, k: number, query: string}} m  `items` = `[{slot, label, time, full}]`
+ * @param {{nameOf: (slot: number) => string | undefined, polOf: (slot: number) => number, partOf: (slot: number) => string, readerFor: (blob: Blob, held?: string[]) => any}} env
+ */
+export async function originOf(m, { nameOf, polOf, partOf, readerFor }) {
+  const slots = /** @type {{ slot: number }[]} */ (JSON.parse(m.items)).map(i => i.slot), names = slots.map(s => nameOf(s));
+  const blobs = await Promise.all(names.map(n => (n ? ARCH.get("idx", n + ".mzidx") : null)));
+  const mod = await load("origin"), readers = blobs.map((b, i) => (b ? readerFor(b, ["idx", names[i] + ".mzidx"]) : null));
+  return mod.origin(m.items, m.k, m.query, readers, Float64Array.from(blobs, b => (b ? b.size : -1)), Int32Array.from(slots, polOf), slots.map(partOf));
+}
+
 /** the module once a request loaded it: it may hold an index open (`forget` of mzlab_core::routes_held) @type {any} */
 let raw = null;
 

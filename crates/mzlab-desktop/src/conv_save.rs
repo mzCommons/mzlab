@@ -90,6 +90,7 @@ fn publish(
     let mut part = tempfile::Builder::new()
         .suffix(".part")
         .tempfile_in(dest.parent().unwrap_or(Path::new(".")))?;
+    let _held = mzlab_core::partial::track(part.path());
     let n = std::io::copy(&mut input, part.as_file_mut())?;
     // A hard link can name the source. Windows may forbid replacing it while it is open.
     drop(input);
@@ -97,11 +98,13 @@ fn publish(
         return Err(std::io::Error::other("incomplete copy"));
     }
     part.as_file().sync_all()?;
-    if replace {
-        part.persist(dest)
-    } else {
-        part.persist_noclobber(dest)
-    }
+    mzlab_core::partial::settle(|| {
+        if replace {
+            part.persist(dest)
+        } else {
+            part.persist_noclobber(dest)
+        }
+    })
     .map_err(|e| e.error)?;
     Ok(n)
 }

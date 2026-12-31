@@ -35,12 +35,14 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
         "raw" if starts(p, b"PENX") => "TotalChrom run (PerkinElmer)",
+        "raw" if starts(p, b"SOFH") => "TOF-SIMS run (ULVAC-PHI)",
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if has("integrated.index") => "ICP-TOF run folder (Nu Instruments)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" | "gcd" => "Shimadzu LabSolutions (Shimadzu)",
         "ffc" | "fft" => "AccuTOF FastFlight run (JEOL)",
         "qmp" => "Quadera run (Pfeiffer Vacuum)",
+        "icp" => "ICP-MS ChemStation run (Agilent Technologies)",
         "jpf" | "jsp" => "JEOL MassCenter spectrum (JEOL)",
         "jdx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "spc" => "GRAMS spectrum (Thermo Galactic)",
@@ -57,7 +59,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dx" if text_of(p) => "JCAMP-DX spectrum (IUPAC, open format)",
         "dx" => "OpenLab CDS injection (Agilent Technologies)",
         "prm" => "Clarity chromatogram (DataApex)",
-        "dat" => "EZChrom Elite run (Agilent Technologies) or ELEMENT ICP-MS run (Thermo Fisher Scientific)",
+        "dat" => "EZChrom Elite run (Agilent Technologies), ELEMENT ICP-MS run (Thermo Fisher Scientific) or MASsoft run (Hiden Analytical)",
         "asc" => "EZChrom Elite run as text (Agilent Technologies)",
         "res" | "result" => "UNICORN result of an ÄKTA system (Cytiva)",
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
@@ -70,6 +72,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dxf" | "cf" | "did" | "caf" | "scn" => {
             "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
         }
+        "iarc" => "ionOS or IonVantage sequence of an isotope-ratio mass spectrometer (Elementar, Isoprime)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "itm" | "ita" | "itmx" | "itax" => "SurfaceLab SIMS file (IONTOF)",
         "epos" | "pos" => "atom probe ions",

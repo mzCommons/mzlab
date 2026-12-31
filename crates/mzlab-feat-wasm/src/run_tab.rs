@@ -293,8 +293,8 @@ impl ReportSession {
     }
 }
 
-/// `study sheet|join|links` in the browser (`mzlab_feat::study::route_packed`): `body` = the packed tables and, but for `sheet`, the sample sheet; the bytes of the command line.
+/// `study sheet|join` in the browser (`mzlab_feat::study::route_packed`): `body` = the packed tables and, but for `sheet`, the sample sheet; the bytes of the command line.
 #[wasm_bindgen]
-pub fn flow_study(op: &str, opts: &str, body: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
-    mzlab_feat::study::route_packed(op, opts, body).map_err(crate::js_err)
+pub fn flow_study(op: &str, body: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    mzlab_feat::study::route_packed(op, body).map_err(crate::js_err)
 }

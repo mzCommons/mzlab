@@ -976,15 +976,22 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
       if (its.length) its[e.key === "Home" ? 0 : its.length - 1].focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (its.length) its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Tab") {
+      e.preventDefault();
+      const back = e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey);
+      if (its.length) its[(i + (back ? -1 : 1) + its.length) % its.length].focus();
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); }
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus({ preventScroll: m._ret.classList.contains("pbmenu") }); }
   }); }
-  m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
+  // The file name itself is not keyboard focusable. Return to its row's checkbox.
+  const row = ev instanceof MouseEvent && ev.target instanceof Element && ev.target.closest("#flst .fl");
+  m._from = (row && row.querySelector("input[data-k]")) || document.activeElement;
+  m._ret = m._from; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
-  if (ev.kbd) { const f = m.querySelector('div[role^=menuitem]:not(.dim)'); if (f) f.focus(); }
+  m.querySelector('div[role^=menuitem]:not(.dim)')?.focus({ preventScroll: true });
 }
 document.addEventListener("pointerup", () => { const m = Q("#ctx"); if (m._lp && !m.hidden) m._up = Date.now(); }, true);
 // a long press opens the menu: the click that may follow the lifted finger must not close it

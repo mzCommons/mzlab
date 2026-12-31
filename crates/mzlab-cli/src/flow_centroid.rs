@@ -103,6 +103,7 @@ pub(crate) fn job_with(
     let src = read.path;
     let mut pace = Pace::new(step);
     let out = crate::flow_out::lock::part_of(&target);
+    let _held = mzlab_core::partial::track(&out);
     let written = File::create(&out)
         .map_err(|e| crate::emit::output_error(&target, e))
         .and_then(|f| {

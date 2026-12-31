@@ -102,6 +102,7 @@ fn contract_and_rows_of_python() {
             "observed_delta_mz",
             "formula_basis",
             "balance",
+            "nominal_changes",
         ];
         same_shape(&without(row, &keys), &g["row"], "row");
         for k in row["kinetics"].as_array().unwrap() {
@@ -166,6 +167,24 @@ fn a_candidate_says_the_measured_difference_and_what_its_formula_is() {
     for r in rows.iter().filter(|r| r["kind"] == "unexpected") {
         assert!(r["formula_basis"].is_null() && r["balance"].is_null());
         assert!(r["observed_delta_mz"].is_number());
+    }
+    // the parent has no proposed change; the other rows have the losses or gains that fit their nominal difference, or none
+    assert!(rows[0]["nominal_changes"].is_null());
+    let proposed: Vec<&Value> = rows
+        .iter()
+        .filter(|r| r["nominal_changes"].is_object())
+        .collect();
+    assert!(!proposed.is_empty());
+    for r in &proposed {
+        let c = &r["nominal_changes"];
+        let sign = if r["observed_delta_mz"].as_f64().unwrap() < 0.0 {
+            "loss"
+        } else {
+            "gain"
+        };
+        assert_eq!(c["kind"], sign);
+        assert!(c["total"].as_u64().unwrap() >= c["formulas"].as_array().unwrap().len() as u64);
+        assert!(!c["formulas"].as_array().unwrap().is_empty());
     }
 }
 

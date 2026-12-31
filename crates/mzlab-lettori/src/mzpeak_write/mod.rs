@@ -1,12 +1,12 @@
 //! Writes an mzML as an mzPeak archive (HUPO-PSI, draft 0.9.0; `docs/agenti/readers-mzpeak.md`): the site, the app and the CLI call `write` and get the same bytes.
 //! One pass over the XML makes the metadata tables, in memory and compressed, and notes where each binary array is; then the signal members are written from
 //! those places, one spectrum at a time. The archive goes out as a stream: nothing in it is written twice.
-mod arrays;
+pub(crate) mod arrays;
 mod columns;
-mod decode;
-mod dom;
+pub(crate) mod decode;
+pub(crate) mod dom;
 mod head;
-mod param;
+pub(crate) mod param;
 mod rows;
 mod zip_out;
 

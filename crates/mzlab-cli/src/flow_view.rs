@@ -80,6 +80,7 @@ fn table_artifact(r: &FileRunner, view: &str) -> Result<Artifact> {
         let table = std::fs::read(&at).map_err(io)?;
         let n = PART.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let part = out.with_extension(format!("{}-{n}.part", std::process::id()));
+        let _held = mzlab_core::partial::track(&part);
         crate::flow_out::lock::put(&part, table_of_view(&table, view)?)?;
         std::fs::rename(&part, &out).map_err(io)?;
     }

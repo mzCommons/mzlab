@@ -35,6 +35,11 @@ pub(super) struct Row {
 }
 
 impl Row {
+    /// A continuum scan stored as measured: no calibration and no lock mass correction of the acquisition.
+    pub(super) fn measured_profile(&self) -> bool {
+        self.mark & (CALIBRATED | CONTINUUM) == CONTINUUM
+    }
+
     pub(super) fn calibrated(&self) -> bool {
         self.mark & CALIBRATED != 0
     }

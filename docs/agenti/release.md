@@ -34,6 +34,9 @@
   3c-bis) **from a release branch**, so that `main` stays open while a version is made stable: create `release/X.Y` from a good commit of `main`; put changelog, checklist and version there; run `notte.yml` with that branch as ref (slower: caches are saved on `main` only).
     Changelog there: `tools/changelog_prs.py --branch release/X.Y`. It takes the PRs up to the cut and the picked ones, known by the `(#N)` that ends their subject: keep it.
     The next version takes what is left.
+    **Before each patch**: `python3 tools/release_left.py --branch release/X.Y` (`--json`) lists the closed `priority:P1` issues whose fix is on `main` and not on the branch.
+    Pick each one, or name it in `docs/release/LEFT-OUT-<X.Y>.md` on the branch with a line `- #ISSUE: reason`. `release.yml` runs the same command on `release/X.Y` and stops while one has no decision (exit 1).
+    It also prints the other `Fixed:` PRs the branch does not hold: read them, a serious defect may have no priority label. A branch cut before this command needs this change picked first.
     A fix goes to `main` first, then to the branch (`git cherry-pick -x`). There `pre_pr.py` and its claim check look only at the files of the new push (against `origin/release/X.Y`, or the last `vX.Y.Z` tag for a branch not yet on GitHub: fetch tags first). To release, a PR on `main` writes `X.Y.Z publish release/X.Y` in `docs/release/RELEASE`; `release.yml` takes only the branch of that version.
     Merge that PR with a user token, never through the auto-merge sweep: the sweep skips a PR that is already all green, and a merge made by a bot starts no `push` run, so `release-start.yml` would not start.
     No push to the branch until the release is out: GitHub refuses a release on a commit that changes a workflow, unless a branch or a tag points at it. Afterwards bring the version and the changelog section to `main` with a normal PR.

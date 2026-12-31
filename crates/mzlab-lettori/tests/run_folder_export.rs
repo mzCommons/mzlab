@@ -52,6 +52,7 @@ fn foreign() -> Vec<(&'static str, &'static str, Vec<u8>)> {
         ),
         ("leco", "run.peg", b"Hs&S and more".into()),
         ("totalchrom", "run.raw", b"PENX and more".into()),
+        ("trift", "run.raw", b"SOFH and more".into()),
     ];
     let texts = common_peak_text::files().into_iter();
     all.extend(texts.map(|(name, b)| ("peak-text", name, b)));
@@ -95,6 +96,14 @@ fn runs() -> Vec<(&'static str, Files)> {
         (
             "bruker-flex",
             common_flex::sample("S1", &common_flex::plate()),
+        ),
+        (
+            "bruker-mcf",
+            common_mcf::icr::run("x.d", &common_mcf::icr::image()),
+        ),
+        (
+            "agilent-icp",
+            vec![("x.D/DATA01.ICP".into(), common_rare::icp(3))],
         ),
         (
             "bruker-mcf",

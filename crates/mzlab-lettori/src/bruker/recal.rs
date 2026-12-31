@@ -5,7 +5,7 @@ use super::calib::{MzCal, Residual};
 use super::mobility::TimsCal;
 use super::sqlite_min::{Sqlite, Val};
 use super::tables::{rows, Data};
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::method::SrcFile;
 use mzlab_core::readers::{FileSet, Limits, Losses};
 use std::collections::HashMap;
@@ -26,6 +26,8 @@ pub struct State {
     /// `(column, value)` of its row, for the document.
     about: Vec<(String, String)>,
     masses: HashMap<i64, MzCal>,
+    /// The FT-ICR laws (models 4 and 5): the mode and the constants `C1` to `C3`; the size and top of the frequency axis are those of the acquisition.
+    ft: HashMap<i64, (u32, [f64; 3])>,
     ramps: HashMap<i64, TimsCal>,
     /// The laws of each frame: of the mass, and of the mobility where the state has one.
     frames: HashMap<i64, (i64, Option<i64>)>,
@@ -95,6 +97,7 @@ impl State {
         let mut s = State {
             about,
             masses: HashMap::new(),
+            ft: HashMap::new(),
             ramps: HashMap::new(),
             frames: HashMap::new(),
         };
@@ -105,13 +108,20 @@ impl State {
                 clock = r[1].f64().zip(r[2].f64());
             }
         })?;
-        let (timebase, delay) = clock.ok_or_else(|| Error::new("err.file.brukerDamaged"))?;
         let c = laws("FrameMzCalibration", db);
         let c: Vec<&str> = c.iter().map(String::as_str).collect();
         let at = |r: &[Val], i: usize| r[i].f64().unwrap_or(f64::NAN);
         rows(db, limits, "FrameMzCalibration", &c, |r| {
             if let (true, Some(law), Some(model)) = (r[0].i64() == Some(id), r[1].i64(), r[2].i64())
             {
+                if matches!(model, 4 | 5) {
+                    s.ft.insert(law, (model as u32, [at(r, 4), at(r, 5), at(r, 6)]));
+                    return;
+                }
+                // a time of flight needs the clock of the digitizer: without it the law is left out
+                let Some((timebase, delay)) = clock else {
+                    return;
+                };
                 let residual = match model {
                     2 => Residual::of_row(&r[8..]),
                     _ => Residual::default(),
@@ -158,6 +168,12 @@ impl State {
         (1..=n as i64)
             .map(|id| law(id).filter(|c| c.validate()).cloned())
             .collect()
+    }
+
+    /// The FT-ICR law of each of the `n` spectra of a BAF run, as `each`.
+    pub fn each_ft(&self, n: usize) -> Option<Vec<(u32, [f64; 3])>> {
+        let law = |id: i64| self.ft.get(&self.frames.get(&id)?.0).copied();
+        (1..=n as i64).map(law).collect()
     }
 
     /// The date and the program, as `(column, value)`.

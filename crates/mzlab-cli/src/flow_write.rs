@@ -86,6 +86,7 @@ pub(crate) fn write_reader(
     // written under a temporary name and renamed when whole, so a dead run leaves no half file under the real one
     let out_buf = crate::flow_out::lock::part_of(target);
     let out = out_buf.as_path();
+    let _held = mzlab_core::partial::track(out);
     let mut pace = mzlab_core::pace::Pace::new(step);
     let lost = reader.losses(sample)?;
     if let Some(t) = lost.report(path) {

@@ -40,7 +40,12 @@ fn routes() -> Routes<Vec<u8>> {
         .unwrap();
     }
     w.close_spectra().unwrap();
-    let b = w.finish().unwrap();
+    // the writer never repeats an id, but files of other programs do: put the repeat back
+    let written = String::from_utf8(w.finish().unwrap()).unwrap();
+    assert!(written.contains("id=\"scan=5 (2)\""));
+    let b = written
+        .replace("id=\"scan=5 (2)\"", "id=\"scan=5\"")
+        .into_bytes();
     let p = prepare(&mut b.clone(), b.len() as u64, "s.mzML").unwrap();
     let idx = build_mzml_to_vec(&p.table, &b, 64 << 20).unwrap().0;
     let n = idx.len() as u64;
