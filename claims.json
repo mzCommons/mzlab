@@ -27,6 +27,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/night-31dec-race",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798715162,
     "expires": 1798718762,
     "lease": 3600,
