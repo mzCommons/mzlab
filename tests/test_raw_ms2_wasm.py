@@ -42,6 +42,8 @@ BAD = [
     (["xic", "--precursor", "229.1", "--product", "171.2"], "op=xic&precursor=229.1&product=171.2", "err.raw.xic.param", 2),
     (["spectrum", "--precursor", "400"], "op=spectrum&precursor=400", "err.raw.ms2.precursor", 5),
     (["find"], "op=find", "err.raw.ms2.param", 2),
+    # parent: this file has no analyzer (unit resolution), so the search is refused in both
+    (["parent", "--parent", "229.1", "--ions", "171.2,211.1,150.1"], "op=parent&parent=229.1&ions=171.2,211.1,150.1", "err.raw.ms2.param", 2),
     # the route reads numbers only; the CLI turns formulas into numbers first (search_box::frag), so a word that is neither is the same error in both
     (["find", "--product", "zz9"], "op=find&frag=zz9", "err.raw.ms2.param", 2),
 ]

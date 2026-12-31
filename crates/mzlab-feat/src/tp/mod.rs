@@ -22,11 +22,11 @@ mod tmax;
 
 /// The old path of the block and its codes, which live in `tp_block` so that the aligned table does not depend on `tp`.
 pub use crate::tp_block::{
-    status_word, FitCandidate, NetworkLink, Ranked, RoleCounts, TpBlock, TpParams, KIN_CERTAIN,
-    KIN_DOUBTFUL, KIN_NONE, KIN_POSSIBLE, KIN_PROBABLE, NOTE_BLANK, NOTE_CHIMERIC_MS2, NOTE_DARK,
-    NOTE_ISF_COELUTES, NOTE_ISF_OF_PRODUCT, NOTE_NO_T0, NOTE_T0, NOTE_T0_PRESENT, NO_PARENT,
-    OFFSET_MAX, ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED, VIA_CLEAVAGE, VIA_FAMILY,
-    VIA_FORMULA, VIA_IMPORTED, VIA_MS2, VIA_NETWORK, VIA_RULE,
+    status_word, FitCandidate, GroupedIon, NetworkLink, Ranked, RoleCounts, TpBlock, TpParams,
+    KIN_CERTAIN, KIN_DOUBTFUL, KIN_NONE, KIN_POSSIBLE, KIN_PROBABLE, NOTE_BLANK, NOTE_CHIMERIC_MS2,
+    NOTE_DARK, NOTE_ISF_COELUTES, NOTE_ISF_OF_PRODUCT, NOTE_NO_T0, NOTE_T0, NOTE_T0_PRESENT,
+    NO_PARENT, OFFSET_MAX, ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED, VIA_CLEAVAGE,
+    VIA_FAMILY, VIA_FORMULA, VIA_IMPORTED, VIA_MS2, VIA_NETWORK, VIA_RULE,
 };
 pub use candidates::{candidates, candidates_json, element_fit};
 pub use groups::{

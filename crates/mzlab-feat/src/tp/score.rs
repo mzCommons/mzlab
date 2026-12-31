@@ -470,9 +470,8 @@ impl TpBlock {
             }
         }
         // one compound seen as two adducts is one product: the strongest row counts, the other keeps its formula as evidence
-        let one = adducts::merged(&best, inp.aligned, self.params.isf_rt, |r| {
-            self.via[r] & !VIA_FORMULA == 0
-        });
+        let one = adducts::merged(&best, inp.aligned, self.params.isf_rt, &self.via);
+        self.joins = one.pairs();
         scores.retain(|(r, _)| !one.contains(r) && support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();

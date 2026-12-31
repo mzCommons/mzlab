@@ -20,6 +20,7 @@ pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.trend", Exec::File("report", trend_job)),
     ("table.conditions", Exec::Made(conditions_job)),
     ("table.covariate", Exec::Made(covariate_job)),
+    ("table.removal", Exec::Made(removal_job)),
     ("tp.pillars", Exec::File("report", pillars_job)),
     ("tp.scheme", Exec::Made(crate::flow_network::scheme_job)),
     ("tp.chains", Exec::Made(chains_job)),
@@ -173,6 +174,21 @@ fn covariate_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let (table, samples) = (read_one(r, job, "table")?, read_one(r, job, "samples")?);
     let text = covariate_text(&job.resolved.params, &table.0, &table.1, &samples.1)?;
     let sheet = covariate_csv(&text)?;
+    let mut made = Made::new("report", write_made(r, job, text, DataType::Report)?);
+    let out = r.work.join(format!("{}.csv", job.instance.id));
+    crate::flow_out::lock::put(&out, sheet)?;
+    made.extra = Some(("sheet", r.keep(out, DataType::Report)?));
+    Ok(made)
+}
+
+/// `table.removal`: `removal/1` of the table with its samples file, and the percentages as a sheet.
+fn removal_job(r: &FileRunner, job: &Job) -> Result<Made> {
+    use mzlab_feat::flow_removal::{removal_csv, removal_text};
+    let (table, samples) = (read_one(r, job, "table")?, read_one(r, job, "samples")?);
+    let quantity = job.resolved.params.iter().find(|(k, _)| k == "quantity");
+    let quantity = quantity.and_then(|(_, v)| v.str()).unwrap_or("area");
+    let text = removal_text(&table.0, &table.1, &samples.1, quantity)?;
+    let sheet = removal_csv(&text)?;
     let mut made = Made::new("report", write_made(r, job, text, DataType::Report)?);
     let out = r.work.join(format!("{}.csv", job.instance.id));
     crate::flow_out::lock::put(&out, sheet)?;

@@ -8,6 +8,7 @@ use mzlab_core::jsonb::{floats, int, opt, text, Obj};
 
 use crate::flow_kinetic_class_cells::Cell;
 use crate::hypo::{join_dir, Counts, Dir, Rules};
+use crate::lcenv::Phase;
 
 pub(crate) const SUPPORTS: &str = "supports";
 pub(crate) const AGAINST: &str = "against";
@@ -119,15 +120,22 @@ fn expected(rules: &Rules, delta: &Counts) -> (Vec<String>, Option<Dir>) {
     (ids, dir)
 }
 
-/// RT: the side of the parent the row elutes on (reversed phase: later = less polar) against the direction of the rules that give its change of
-/// formula. No data without a change, without a rule, with a free rule or with a shift within `rt_margin`.
+/// The smallest change of predicted logP that gives a polarity side to a row whose rule gives none.
+pub(crate) const LOGP_MARGIN: f64 = 0.3;
+
+/// RT: the side of the parent the row elutes on, read as a polarity by the phase of the column (reversed: later = less polar; HILIC: later = more polar),
+/// against the direction of the rules that give its change of formula; when no rule gives a side, against the change of predicted logP of its structure
+/// (`change.logp_pred` against `parent_logp`). No data without a change or a side, with a shift within `rt_margin`, and always when the phase does not order
+/// compounds by polarity (ion exchange, mixed mode, GC, or a phase nobody knows): a product is then never judged by its RT.
 pub(crate) fn rt(
     row: &Value,
     parent: (f64, &str),
     rt_row: f64,
     rules: &Rules,
     l: &Limits,
+    lc: (Phase, Option<f64>),
 ) -> Value {
+    let (phase, parent_logp) = lc;
     let shift = rt_row - parent.0;
     let ion = row
         .get("change")
@@ -135,25 +143,54 @@ pub(crate) fn rt(
         .and_then(Value::str)
         .unwrap_or_default();
     let delta = diff(ion, parent.1);
-    let (ids, want) = delta
+    let (ids, by_rule) = delta
         .as_ref()
         .map_or((Vec::new(), None), |d| expected(rules, d));
-    let seen = Dir::from_delta_logp(shift, l.rt_margin);
+    let dlogp = row
+        .get("change")
+        .and_then(|c| c.get("logp_pred"))
+        .and_then(Value::f64)
+        .zip(parent_logp)
+        .map(|(a, b)| a - b);
+    let by_logp = dlogp
+        .map(|d| Dir::from_delta_logp(d, LOGP_MARGIN))
+        .filter(|d| *d != Dir::Free);
+    let (want, from) = match by_rule {
+        Some(Dir::MorePolar | Dir::LessPolar) => (by_rule, "rule"),
+        _ if by_logp.is_some() => (by_logp, "logp"),
+        _ => (by_rule, "rule"),
+    };
+    let seen = phase.side(shift, l.rt_margin);
     let (sign, why) = match want {
+        _ if !phase.orders_by_polarity() => (
+            NO_DATA,
+            if phase == Phase::Unknown {
+                "phase_unknown"
+            } else {
+                "phase_not_polarity"
+            },
+        ),
         None => (NO_DATA, "no_rule"),
         Some(Dir::Free) => (NO_DATA, "rule_free"),
         Some(_) if seen == Dir::Free => (NO_DATA, "within_margin"),
         Some(w) if w == seen => (SUPPORTS, "same_side"),
         Some(_) => (AGAINST, "other_side"),
     };
-    Obj::new()
+    let mut o = Obj::new()
         .put("sign", text(sign))
         .put("reason", text(why))
         .n("shift_min", mzlab_core::json::round(shift, 4))
         .put("observed", text(dir_name(seen)))
         .put("expected", want.map_or(Value::Null, |d| text(dir_name(d))))
-        .put("rules", Value::Arr(ids.iter().map(|s| text(s)).collect()))
-        .done()
+        .put("rules", Value::Arr(ids.iter().map(|s| text(s)).collect()));
+    // only a row with a predicted logP against a parent's, so the other rows keep their bytes
+    if let Some(d) = dlogp {
+        o = o.n("delta_logp", mzlab_core::json::round(d, 2));
+        if from == "logp" {
+            o = o.put("expected_from", text("logp"));
+        }
+    }
+    o.done()
 }
 
 /// Kinetics: supports when the row rises (bell or rising) while the parent decays, against when the parent decays and the row does not rise

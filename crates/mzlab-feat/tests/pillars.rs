@@ -137,7 +137,7 @@ fn pair(a: &str, b: &str) -> (String, String) {
 
 #[test]
 fn each_pillar_says_supports_against_or_no_data_with_its_reason() {
-    let v = run(&[]);
+    let v = run(&[text_param("phase", "reversed")]);
     assert_eq!(v.get("schema").and_then(Value::str), Some("pillars/1"));
     assert_eq!(
         v.get("rows").unwrap().arr().len(),
@@ -213,7 +213,10 @@ fn the_defaults_are_printed_and_a_given_threshold_changes_the_sign() {
     let shared = run(&[("cos_min".into(), Value::Num(0.9))]);
     assert_eq!(signs(&shared, 2)[0], pair("supports", "shared_peaks"));
     // a margin wider than the shifts leaves the RT pillar without a side
-    let wide = run(&[("rt_margin".into(), Value::Num(2.0))]);
+    let wide = run(&[
+        text_param("phase", "reversed"),
+        ("rt_margin".into(), Value::Num(2.0)),
+    ]);
     assert_eq!(signs(&wide, 2)[1], pair("no_data", "within_margin"));
 }
 
@@ -264,4 +267,140 @@ fn without_a_blank_level_the_pseudocount_is_the_smallest_detected_value() {
         signs(&none, 2)[2],
         pair("supports", "rises_as_parent_decays")
     );
+}
+
+fn text_param(k: &str, v: &str) -> (String, Value) {
+    (k.to_string(), Value::Str(v.to_string()))
+}
+
+#[test]
+fn the_phase_of_the_column_decides_what_a_later_or_earlier_product_means() {
+    let rt_of = |v: &Value, id| signs(v, id)[1].clone();
+    // reversed phase, set: +O earlier = more polar = what the rule says; +2O later = less polar = against
+    let rp = run(&[text_param("phase", "reversed")]);
+    assert_eq!(rt_of(&rp, 2), pair("supports", "same_side"));
+    assert_eq!(rt_of(&rp, 3), pair("against", "other_side"));
+    // HILIC: the same RTs read the other way
+    let hilic = run(&[text_param("phase", "hilic")]);
+    assert_eq!(rt_of(&hilic, 2), pair("against", "other_side"));
+    assert_eq!(rt_of(&hilic, 3), pair("supports", "same_side"));
+    // the column text names it with phase auto, and the report says where the phase came from
+    let by_column = run(&[text_param("column", "Acquity BEH Amide")]);
+    assert_eq!(rt_of(&by_column, 2), pair("against", "other_side"));
+    let lc = by_column.get("params").unwrap().get("lc").unwrap();
+    assert_eq!(lc.get("phase").and_then(Value::str), Some("hilic"));
+    assert_eq!(lc.get("source").and_then(Value::str), Some("column"));
+    // a mechanism with no order by polarity, or an unknown one, judges no product by its RT
+    for (phase, why) in [
+        ("other", "phase_not_polarity"),
+        ("unknown", "phase_unknown"),
+    ] {
+        let v = run(&[text_param("phase", phase)]);
+        for id in [2, 3, 4] {
+            assert_eq!(rt_of(&v, id), pair("no_data", why), "{phase} row {id}");
+        }
+    }
+    // a gradient that does not fit the column is noted, never an error
+    let odd = run(&[
+        text_param("column", "BEH C18"),
+        text_param("lc_gradient", "0:95;10:40"),
+    ]);
+    let notes = odd
+        .get("params")
+        .unwrap()
+        .get("lc")
+        .unwrap()
+        .get("notes")
+        .unwrap()
+        .arr();
+    assert!(notes
+        .iter()
+        .any(|n| n.str() == Some("gradient_falls_for_reversed")));
+    // nothing said: the phase is unknown, no row is judged by its RT, and the choice is logged
+    let said_nothing = run(&[]);
+    for id in [2, 3, 4] {
+        assert_eq!(rt_of(&said_nothing, id), pair("no_data", "phase_unknown"));
+    }
+    let lc = said_nothing.get("params").unwrap().get("lc").unwrap();
+    assert_eq!(lc.get("phase").and_then(Value::str), Some("unknown"));
+    assert_eq!(lc.get("source").and_then(Value::str), Some("unsaid"));
+    let keys: Vec<&str> = said_nothing
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|c| c.get("key").and_then(Value::str))
+        .collect();
+    assert!(keys.contains(&"phase"));
+    let set = rp;
+    let keys: Vec<&str> = set
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|c| c.get("key").and_then(Value::str))
+        .collect();
+    assert!(!keys.contains(&"phase"));
+}
+
+/// One interpreted row (the +2O row of the table, 6.0 min against a parent at 5.0) whose change of formula has no rule, with the predicted logP of its structure.
+fn with_structure(bytes: &[u8], logp: f64) -> Vec<u8> {
+    let s = format!(
+        "{{\"id\":3,\"change\":{{\"delta\":\"+C7\",\"neutral_formula\":\"x\",\"ion_formula\":\"C20H25N4O3S\",\"ppm\":0.3,\"source\":\"rule\",\"smiles\":\"CCO\",\"logp_pred\":{logp},\"alternatives\":[]}},\"ms2\":{{\"scans\":[]}},\"vs_parent\":null,\"hidden\":null}}"
+    );
+    let meta = "{\"version\":1,\"parent\":{\"ion_formula\":\"C13H25N4O3S\",\"mz\":317.1642}}";
+    let mut out = Vec::new();
+    append(
+        &mut Slice(bytes),
+        bytes.len() as u64,
+        &mut out,
+        meta,
+        &[(3, s)],
+    )
+    .unwrap();
+    out
+}
+
+#[test]
+fn a_row_without_a_rule_is_read_by_the_change_of_its_calculated_logp() {
+    let rt = |logp: f64, params: &[(String, Value)]| {
+        let file = with_structure(&table(), logp);
+        let s = samples();
+        let v = parse(
+            pillars_text(params, "x.mzfeat", &file, Some(&s), RULES)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap();
+        v.get("rows").unwrap().arr()[0].get("rt").unwrap().clone()
+    };
+    let parent = ("parent_logp".to_string(), Value::Num(1.0));
+    let rev = text_param("phase", "reversed");
+    // 1 min later in reversed phase and a higher logP: both say less polar
+    let p = rt(2.5, &[parent.clone(), rev.clone()]);
+    assert_eq!(p.get("sign").and_then(Value::str), Some("supports"));
+    assert_eq!(p.get("expected_from").and_then(Value::str), Some("logp"));
+    assert_eq!(p.get("delta_logp").and_then(Value::f64), Some(1.5));
+    // the same row in HILIC is later, so it should be more polar: the higher logP is against it
+    let h = rt(2.5, &[parent.clone(), text_param("phase", "hilic")]);
+    assert_eq!(h.get("sign").and_then(Value::str), Some("against"));
+    // a change of logP within the margin gives no side; without a parent logP nothing is read
+    assert_eq!(
+        rt(1.1, &[parent, rev.clone()])
+            .get("reason")
+            .and_then(Value::str),
+        Some("no_rule")
+    );
+    assert_eq!(
+        rt(2.5, &[rev]).get("reason").and_then(Value::str),
+        Some("no_rule")
+    );
+    let u = rt(
+        2.5,
+        &[
+            ("parent_logp".to_string(), Value::Num(1.0)),
+            text_param("phase", "unknown"),
+        ],
+    );
+    assert_eq!(u.get("reason").and_then(Value::str), Some("phase_unknown"));
 }

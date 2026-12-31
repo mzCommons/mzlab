@@ -26,6 +26,22 @@
               "error/1"
             ]
           },
+          "cut": {
+            "type": "object",
+            "description": "Present only for a .wiff copy cut short: streams of its container are lost, so its spectra may not open.",
+            "required": [
+              "lost_streams",
+              "streams"
+            ],
+            "properties": {
+              "lost_streams": {
+                "type": "integer"
+              },
+              "streams": {
+                "type": "integer"
+              }
+            }
+          },
           "consistency": {
             "type": "object",
             "description": "Present only for a .wiff pair whose .wiff.scan is shorter than its index or holds sections after the indexed part (wiff::completeness).",

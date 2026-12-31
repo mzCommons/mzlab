@@ -96,6 +96,7 @@ fn rich() -> Table {
         Column {
             name: "alfa".into(),
             kind: ColumnType::Category,
+            unit: None,
             values: Some(vec!["v3".into(), "v0".into(), "v1".into(), "v2".into()]),
             required: true,
         },

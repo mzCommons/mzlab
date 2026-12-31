@@ -99,8 +99,8 @@
   }
 
   /** The TP option of a request: the molecule picked, else every record that has the name typed.
-   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile */
-  async function asked(query, chosen, adduct, confirmed, profile) {
+   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile @param {Record<string, string>} lc the chromatography */
+  async function asked(query, chosen, adduct, confirmed, profile, lc) {
     if (!chosen) query = G.MOLUI.formulaInput(query);
     let candidates = chosen ? [chosen] : [];
     if (!chosen) {
@@ -109,7 +109,7 @@
       candidates = all.filter((/** @type {any} */ r) => r.score === 0 && r.formula !== typed);
     }
     return {
-      query, adduct, confirmed, ...(profile && profile !== REACTIONS.base ? { profile } : {}),
+      query, adduct, confirmed, ...(profile && profile !== REACTIONS.base ? { profile } : {}), ...lc,
       candidates: candidates.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, formula: r.formula, smiles: r.smiles || "", synonyms: [query] })),
     };
   }
@@ -159,6 +159,32 @@
     };
     degradation.input.onchange = metabolism.input.onchange = sync;
     return { box, profile, set, inputs: [degradation.input, metabolism.input, ...boxes.map(x => x.input)] };
+  }
+
+  /** The phases the user can name, in the order of the list; `auto` is the engine's choice (the column text, then the gradient of the method, else reversed phase). */
+  const PHASES = /** @type {[string, string][]} */ ([["auto", "flow.tp.lc.auto"], ["reversed", "flow.tp.lc.reversed"], ["hilic", "flow.tp.lc.hilic"], ["other", "flow.tp.lc.other"], ["unknown", "flow.tp.lc.unknown"]]);
+
+  /** The chromatography of the runs: how the column separates and its name. What is left at `auto` or empty is not sent, so the engine reads the method; the answer decides
+   * whether a later product is read as less polar (reversed), more polar (HILIC) or not at all (another mechanism, or unknown). */
+  function lcChoice() {
+    const box = node("fieldset"), phase = document.createElement("select"), column = document.createElement("input");
+    const pick = node("label", I18N.t("flow.tp.lc.phase")), name = node("label", I18N.t("flow.tp.lc.column"));
+    for (const [id, key] of PHASES) phase.add(new Option(I18N.t(key), id));
+    phase.title = I18N.t("flow.tp.lc.phase.tip");
+    column.type = "text";
+    column.maxLength = 400;
+    column.placeholder = I18N.t("flow.tp.lc.column.example");
+    column.title = I18N.t("flow.tp.lc.column.tip");
+    column.addEventListener("input", e => e.stopPropagation());   // the plan waits for the whole name: `change` asks for it
+    pick.append(phase);
+    name.append(column);
+    box.className = "flow-lc";
+    box.append(node("legend", I18N.t("flow.tp.lc")), pick, name);
+    /** what the request carries @returns {Record<string, string>} */
+    const request = () => ({ ...(phase.value !== "auto" ? { phase: phase.value } : {}), ...(column.value.trim() ? { column: column.value.trim() } : {}) });
+    /** @param {Record<string, string>} [was] what `request` gave */
+    const set = (was = {}) => { phase.value = was.phase || "auto"; column.value = was.column || ""; };
+    return { box, request, set, inputs: [phase, column] };
   }
 
   /** The fields of a polymer form: name, label, example, tooltip, what says it is wrong (a required one), the pattern. @type {[string, string, string, string, string, string][]} */
@@ -211,10 +237,10 @@
     const value = () => ({ unit: inputs.unit.value.trim(), n: inputs.n.value.trim(), ends: inputs.ends.value.trim(), loss: inputs.loss.value.trim() });
     /** @param {Partial<ReturnType<typeof value>>} [was] */
     const set = (was = {}) => { for (const [name, input] of Object.entries(inputs)) { input.value = /** @type {any} */ (was)[name] || ""; input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); const error = box.querySelector("#" + id + input.name); if (error instanceof HTMLElement) error.hidden = true; } };
-    /** the TP option of a request: a unit with two `*` is a SMILES, else a formula @param {string} adduct @param {string} profile */
-    const request = (adduct, profile) => {
+    /** the TP option of a request: a unit with two `*` is a SMILES, else a formula @param {string} adduct @param {string} profile @param {Record<string, string>} lc */
+    const request = (adduct, profile, lc) => {
       const v = value(), smiles = v.unit.includes("*");
-      return { query: "", candidates: [], adduct, ...(profile && profile !== REACTIONS.base ? { profile } : {}), polymer: { smiles: smiles ? v.unit : "", unit: smiles ? "" : v.unit, n: v.n, ends: v.ends, loss: v.loss } };
+      return { query: "", candidates: [], adduct, ...(profile && profile !== REACTIONS.base ? { profile } : {}), ...lc, polymer: { smiles: smiles ? v.unit : "", unit: smiles ? "" : v.unit, n: v.n, ends: v.ends, loss: v.loss } };
     };
     return { box, value, set, request, first: () => inputs.unit.focus() };
   }
@@ -231,15 +257,15 @@
     sure.type = "checkbox";
     confirm.className = "flow-check";
     confirm.append(sure, node("span", I18N.t("flow.tp.confirm")));
-    const sets = reactionChoice();
-    options.append(pick, sets.box, confirm);
+    const sets = reactionChoice(), lc = lcChoice();
+    options.append(pick, sets.box, lc.box, confirm);
     area.className = "flow-molecule";
     said.className = "flow-tp-said";
     said.setAttribute("role", "status");
     area.append(host, options, said);
     box.className = "flow-goal";
     box.append(node("legend", I18N.t("flow.goal.title")), all.label, one.label, poly.label, area);
-    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input, poly: poly.input, sets };
+    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input, poly: poly.input, sets, lc };
   }
 
   /** What the user answered in this visit: it stays when files are added or removed, until Reset. The kinetics are confirmed for one set of files only. @type {any} */
@@ -248,7 +274,7 @@
   /** @param {any[]} files the files of the settings @param {() => void} changed */
   function molecule(files, changed) {
     const example = EXAMPLES.find(([names]) => files.length && files.every(f => names.test(f.name)))?.[1] || "";
-    const { box, area, host, options, said, ion, sure, confirm, all, one, poly, sets } = parts(!!example);
+    const { box, area, host, options, said, ion, sure, confirm, all, one, poly, sets, lc } = parts(!!example);
     /** @type {HTMLInputElement | null} */ let input = null;
     /** @type {any} */ let chosen = null;
     const preview = parentPreview();
@@ -273,13 +299,13 @@
       if (e.target === input) { edited = true; invalidate(); e.stopPropagation(); } };   // a letter is not a molecule yet: the plan waits for the whole word
     all.onchange = one.onchange = poly.onchange = () => { invalidate(); said.replaceChildren(); layout(); note(); if (one.checked) input?.focus(); if (poly.checked) polymer.first(); };
     ion.onchange = sure.onchange = () => note();
-    for (const x of sets.inputs) x.addEventListener("change", () => note());
+    for (const x of [...sets.inputs, ...lc.inputs]) x.addEventListener("change", () => note());
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; host.append(preview.view); layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    const ask = async () => poly.checked ? polymer.request(ion.value, sets.profile()) : one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile()) : undefined;
+    const ask = async () => poly.checked ? polymer.request(ion.value, sets.profile(), lc.request()) : one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile(), lc.request()) : undefined;
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 @param {any} request */
     function show(doc, request) {
@@ -299,13 +325,14 @@
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
       if (turn === choice) take(c.name, { ...c, ...record, id: c.id });
     }
-    /** @param {{ one: boolean, poly?: boolean, polymer?: any, text: string, chosen: any, ion: string, sure: boolean, profile?: string }} was what `keep` gave, for the next visit on the same files */
+    /** @param {{ one: boolean, poly?: boolean, polymer?: any, text: string, chosen: any, ion: string, sure: boolean, profile?: string, lc?: Record<string, string> }} was what `keep` gave, for the next visit on the same files */
     function restore(was) {
       invalidate();
       edited = false;
       ({ text, chosen } = was);
       ion.value = was.ion;
       sets.set(was.profile);
+      lc.set(was.lc);
       sure.checked = was.sure;
       one.checked = was.one;
       poly.checked = !!was.poly;
@@ -313,7 +340,7 @@
       polymer.set(was.polymer);
       layout();
     }
-    const keep = () => ({ one: one.checked, poly: poly.checked, polymer: polymer.value(), text, chosen, ion: ion.value, sure: sure.checked, profile: sets.profile() });
+    const keep = () => ({ one: one.checked, poly: poly.checked, polymer: polymer.value(), text, chosen, ion: ion.value, sure: sure.checked, profile: sets.profile(), lc: lc.request() });
     const note = () => { answered = { ...keep(), sure: false }; };
     if (answered) restore(answered);
     return {

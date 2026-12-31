@@ -100,7 +100,13 @@ pub fn detect(name: &str, head: &str) -> &'static str {
 fn side(t: &mut Table, kind: &str, f: &InFile) -> Result<bool, ImportError> {
     let text = f.text.as_str();
     match kind {
-        "mgf" => drop(mgf::attach_ms2(t, &mgf::read_mgf(text))),
+        "mgf" => {
+            let m = mgf::read_mgf(text);
+            mgf::attach_ms2(t, &m);
+            if m.partial > 0 {
+                t.warn(format!("{}: {} spectra not read whole", f.name, m.partial));
+            }
+        }
         "mzmine-annotations" => mzmine::merge_source(t, text, (&f.name, &f.sha256))?,
         "mzmine-edges" => drop(mzmine::read_edges(t, text)?),
         "gnps-library" => gnps::read_gnps_library(t, text)?,

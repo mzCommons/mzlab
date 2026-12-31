@@ -122,7 +122,7 @@
     }, "Confirm guesses");
     mg.confirm.hidden = true; mg.confirm.style.alignSelf = "flex-start";
     mg.note = el("p", { class: "fl-note", role: "status", "aria-live": "polite" });
-    mg.cols = () => [...FIXED, ...mg.doc.columns.map((/** @type {any} */ c) => ({ id: "x:" + c.name, label: c.name, w: 110, kind: c.kind === "category" ? "xcat" : c.kind === "number" ? "xnum" : "text", opts: c.values }))].concat(FROMFILE);
+    mg.cols = () => [...FIXED, ...mg.doc.columns.map((/** @type {any} */ c) => ({ id: "x:" + c.name, label: c.unit ? c.name + " (" + c.unit + ")" : c.name, w: 110, kind: c.kind === "category" ? "xcat" : c.kind === "number" ? "xnum" : "text", opts: c.values }))].concat(FROMFILE);
 
     /** the text a cell shows @param {any} r @param {any} c */
     mg.show = (r, c) => {

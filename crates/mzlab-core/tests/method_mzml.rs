@@ -26,7 +26,7 @@ fn mzml(extra_run: &str) -> Vec<u8> {
         })
         .collect();
     format!(
-        "<?xml version=\"1.0\"?><mzML><cvList count=\"1\"/><fileDescription><fileContent/><sourceFileList count=\"1\">\
+        "<?xml version=\"1.0\"?><mzML id=\"m\"><cvList count=\"1\"/><fileDescription><fileContent/><sourceFileList count=\"1\">\
 <sourceFile id=\"sf1\" name=\"run1.raw\" location=\"file:///x\"><cvParam cvRef=\"MS\" accession=\"MS:1000569\" name=\"SHA-1\" value=\"AABB\"/></sourceFile></sourceFileList></fileDescription>\
 <referenceableParamGroupList count=\"1\"><referenceableParamGroup id=\"CommonInstrumentParams\"><cvParam cvRef=\"MS\" accession=\"MS:1001742\" name=\"LTQ Orbitrap Velos\"/>\
 <cvParam cvRef=\"MS\" accession=\"MS:1000529\" name=\"instrument serial number\" value=\"SN123\"/></referenceableParamGroup></referenceableParamGroupList>\
@@ -134,4 +134,20 @@ fn hostile_and_cut_files_never_panic() {
     let junk = b"<run <run <spectrumList <spectrum \"\"\"".to_vec();
     let n = junk.len() as u64;
     let _ = Mzml::new(junk, n).method("x", 1 << 20);
+}
+
+#[test]
+fn a_newer_schema_is_said() {
+    let with = |v: &str| {
+        let text = String::from_utf8(mzml("")).unwrap();
+        doc(text
+            .replace("<mzML id=\"m\">", &format!("<mzML version=\"{v}\">"))
+            .into_bytes())
+    };
+    let warning = &with("2.0.0")["warnings"][0];
+    assert_eq!(warning["key"], "meta.versionGuessed");
+    assert_eq!(warning["version"]["found"], "2.0");
+    for known in ["1.1.0", "1.0.0", "0.99.10"] {
+        assert!(with(known)["warnings"].is_null(), "{known}");
+    }
 }

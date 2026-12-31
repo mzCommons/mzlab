@@ -26,4 +26,5 @@ mod scans;
 mod sides;
 mod uv;
 
+pub use doc::VERIFIED_HEADER;
 pub use reader::ENTRY;

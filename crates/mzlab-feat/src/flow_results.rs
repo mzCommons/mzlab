@@ -141,6 +141,8 @@ struct Row {
     notes: [String; 7],
     /// Tier, atoms, rules and reaction atoms of the location (`Docs::location`).
     location: [String; 4],
+    /// Level and reason of the detail, and where the change is (`Docs::detail`).
+    detail: [String; 6],
     searched: String,
 }
 

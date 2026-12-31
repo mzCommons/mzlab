@@ -74,6 +74,7 @@
           "table.match",
           "table.pca",
           "table.plausible",
+          "table.removal",
           "table.stats",
           "table.trend",
           "tp.chains",
@@ -164,6 +165,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -288,6 +290,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -1756,7 +1759,7 @@
           {
             "properties":{
               "step":{"const":"formula.classes@1"},
-              "name":{"enum":["elements","oc_max","hc_min","hc_max"]},
+              "name":{"enum":["elements","oc_max","hc_min","hc_max","count_first"]},
               "value":{
                 "anyOf":[
                   {
@@ -1764,7 +1767,12 @@
                     "default":"any",
                     "description":"Ranges as C:0-40,H:0-80,O:0-20; an element not listed is outside. any: no element limit"
                   },
-                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"}
+                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"},
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"On: a feature with several candidate formulas is counted with the one ranked first, marked as not unique with the number of candidates. Off: it is counted apart"
+                  }
                 ]
               }
             },
@@ -2482,6 +2490,8 @@
                   "parent_rt",
                   "polarity_margin",
                   "rt_margin",
+                  "phase",
+                  "column",
                   "order",
                   "drop_outside",
                   "rt_logp_k",
@@ -2515,6 +2525,15 @@
                     "minimum":0,
                     "default":0.2,
                     "description":"A change of RT within this margin gives no direction"
+                  },
+                  {
+                    "enum":["auto","reversed","hilic","other","unknown"],
+                    "default":"auto",
+                    "description":"How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else unknown (no direction)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase"
                   },
                   {
                     "enum":["none","residual"],
@@ -4087,6 +4106,18 @@
           },
           {
             "properties":{
+              "step":{"const":"table.removal@1"},
+              "name":{"enum":["quantity"]},
+              "value":{
+                "enum":["area","height"],
+                "default":"area",
+                "description":"area or height; a CSV table carries areas only"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.stats@1"},
               "name":{"enum":["pseudocount","floor","states","reinjections"]},
               "value":{
@@ -4420,6 +4451,7 @@
                   "purity_min",
                   "match_ppm",
                   "min_score",
+                  "parent_rt",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4456,6 +4488,11 @@
                   {
                     "type":"number",
                     "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area"
                   },
                   {
                     "type":"number",
@@ -4498,7 +4535,22 @@
           {
             "properties":{
               "step":{"const":"tp.pillars@1"},
-              "name":{"enum":["cos_min","shared_min","rt_margin","condition","factor","pseudocount","floor","drop"]},
+              "name":{
+                "enum":[
+                  "cos_min",
+                  "shared_min",
+                  "rt_margin",
+                  "phase",
+                  "column",
+                  "lc_gradient",
+                  "parent_logp",
+                  "condition",
+                  "factor",
+                  "pseudocount",
+                  "floor",
+                  "drop"
+                ]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -4519,6 +4571,23 @@
                     "minimum":0,
                     "default":0.2,
                     "description":"A shift from the parent RT within this margin gives no side, so the RT pillar has no data"
+                  },
+                  {
+                    "enum":["auto","reversed","hilic","other","unknown"],
+                    "default":"auto",
+                    "description":"How the column separates, to read a later or earlier product as less or more polar: reversed (later = less polar), hilic (later = more polar), other or unknown (the RT says nothing about polarity: the RT pillar has no data). auto: the column text, else the gradient, else unknown (the RT pillar has no data)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase and a gradient that does not fit it is noted"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The %B profile of the organic channel as t:%B pairs separated by semicolons (minutes, ascending), e.g. 0:5;10:95; used to check the phase, never to change a result"
+                  },
+                  {
+                    "type":"number",
+                    "description":"Crippen logP of the parent (as Drawing gives it): a row whose rules give no side, and whose structure has a predicted logP, is then read by the change of logP"
                   },
                   {
                     "type":"string",
@@ -4789,6 +4858,7 @@
                 "table.match@1",
                 "table.pca@1",
                 "table.plausible@1",
+                "table.removal@1",
                 "table.stats@1",
                 "table.trend@1",
                 "tp.chains@1",

@@ -115,6 +115,9 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.sim = r.one_in(3);
     e.observed = r.one_in(2);
     e.window = r.one_in(2).then(|| (r.number(), r.number()));
+    if r.one_in(4) {
+        e.windows = vec![(r.number(), r.number()), (r.number(), r.number())];
+    }
     e.ce = r.maybe();
     e.iso_half = r.maybe();
     e.product = r.maybe();

@@ -139,7 +139,8 @@ fn scan_terms(t: &mut Vec<Term>, sp: &Spectrum, extra: &SpectrumExtra) {
         let ms = ("UO:0000028", "millisecond");
         t.push(term("MS:1000927", "ion injection time", v, Some(ms)));
     }
-    if let Some((lo, hi)) = extra.window {
+    let one = extra.window.filter(|_| extra.windows.is_empty());
+    for &(lo, hi) in one.iter().chain(&extra.windows) {
         t.push(term("MS:1000501", "scan window lower limit", lo, Some(MZ)));
         t.push(term("MS:1000500", "scan window upper limit", hi, Some(MZ)));
     }

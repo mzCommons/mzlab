@@ -208,7 +208,7 @@ try:
             NBKET = "(async () => { try { return !!JSON.parse(await (await fetch('api/notebook')).text()).ket; } catch (e) { return false; } })()"
             wait_for_js(pg, NBKET, 15000)                                                       # the notebook holds the drawing
             pg.evaluate("""(async () => { const db = await new Promise((ok, no) => { const q = indexedDB.open(NOMI.DB); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-              await new Promise((ok, no) => { const t = db.transaction(['user_lists', 'molecules'], 'readwrite'); t.objectStore('user_lists').put({ id: 'keep-list', name: 'my list' }); t.objectStore('molecules').put({ id: 'keep-mol', name: 'my molecule' }); t.oncomplete = ok; t.onerror = () => no(t.error); }); db.close(); })()""")
+              await new Promise((ok, no) => { const t = db.transaction(['user_lists', 'molecules', 'kv'], 'readwrite'); for (const k of ['cartella.puntata', 'cartella.puntata.removed']) t.objectStore('kv').put({ name: 'folder', paths: ['sub/one.mzML'] }, k); t.objectStore('user_lists').put({ id: 'keep-list', name: 'my list' }); t.objectStore('molecules').put({ id: 'keep-mol', name: 'my molecule' }); t.oncomplete = ok; t.onerror = () => no(t.error); }); db.close(); })()""")
             load_files(); pg.evaluate("location.hash = '#/draw'")
             wait_for_js(pg, "(async () => { try { return (JSON.parse(await (await fetch('api/notebook')).text()).session || []).length > 0; } catch (e) { return false; } })()", 15000)   # the notebook names the open files
             # a change not saved yet when the button is pressed: the closing page must neither lose it nor write its old notebook (file list) back over the reset
@@ -220,9 +220,10 @@ try:
             pg.wait_for_function("location.search === '' && window.qqReady && typeof E !== 'undefined' && E.files.length === 0", timeout=60000)
             got = pg.evaluate("""(async () => { const db = await new Promise(ok => { const q = indexedDB.open(NOMI.DB); q.onsuccess = () => ok(q.result); });
               const one = (st, k) => new Promise(ok => { const g = db.transaction(st).objectStore(st).get(k); g.onsuccess = () => ok(g.result || null); }), all = st => new Promise(ok => { const g = db.transaction(st).objectStore(st).count(); g.onsuccess = () => ok(g.result); });
-              const r = { list: await one('user_lists', 'keep-list'), mol: await one('molecules', 'keep-mol'), files: await all('files'), manifest: await all('manifest') }; db.close(); return r; })()""")
+              const r = { list: await one('user_lists', 'keep-list'), mol: await one('molecules', 'keep-mol'), files: await all('files'), manifest: await all('manifest'), folder: [await one('kv', 'cartella.puntata'), await one('kv', 'cartella.puntata.removed')] }; db.close(); return r; })()""")
             assert got["list"] and got["mol"], ("the saved list and molecule stay", got)
             assert got["files"] == 0 and got["manifest"] == 0, ("the loaded files are gone", got)
+            assert got["folder"] == [None, None], ("the pointed folder and the paths removed from its list are gone", got)
             wait_for_js(pg, NBKET, 30000)
             assert pg.evaluate("(async () => (JSON.parse(await (await fetch('api/notebook')).text()).session || []).length)()") == 0, "the open-files list is gone"
             assert pg.evaluate("(async () => JSON.parse(await (await fetch('api/notebook')).text()).keepProbe)()") == "unsaved", "the last change was saved before the reset"
@@ -230,6 +231,11 @@ try:
             assert pg.evaluate("localStorage.getItem('mzlab.nbpending')") is None or "session" not in pg.evaluate("JSON.parse(localStorage.getItem('mzlab.nbpending') || '{}')"), "no pending copy names the files"
             pg.click("#nav [data-v=draw]"); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
             wait_for_js(pg, f"!!({KJ} && {KJ}.editor) && {KJ}.editor.struct().atoms.size === 11", 30000)
+            # the start of the desktop app clears the same things, but its folder stays pointed: so do the paths removed from the list
+            kept = pg.evaluate("""(async () => { const db = await new Promise(ok => { const q = indexedDB.open(NOMI.DB); q.onsuccess = () => ok(q.result); });
+              await new Promise(ok => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put({ name: 'folder', paths: ['sub/one.mzML'] }, 'cartella.puntata.removed'); t.oncomplete = ok; });
+              const done = await (await import('/static/qqq-db.js')).clearFilesKeepWork(true), g = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('cartella.puntata.removed'); q.onsuccess = () => ok(q.result); }); db.close(); return [done, g && g.paths]; })()""")
+            assert kept == [True, ["sub/one.mzML"]], kept
         step("«Files» keeps the drawing, a saved list and a saved molecule, and removes the loaded files (the full reset removes all, see above)", keep_work)
         def lists_not_blocking():
             pg.goto(base + "?reset=files"); pg.wait_for_function("!location.search.includes('reset')", timeout=30000); ready_start(pg)      # no session left by the previous step

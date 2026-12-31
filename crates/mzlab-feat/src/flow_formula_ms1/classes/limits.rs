@@ -1,4 +1,4 @@
-//! The element and ratio limits the user sets for `formula.classes@1`. A formula outside them is kept in the table with its
+//! What the user sets for `formula.classes@1`: element and ratio limits, and whether a first formula of several counts. A formula outside them is kept in the table with its
 //! own status and counted apart, never dropped.
 
 use super::Descriptor;
@@ -17,6 +17,8 @@ pub struct Limits {
     oc_max: f64,
     hc_min: f64,
     hc_max: f64,
+    /// Count the first formula of a feature that has several (off: counted apart).
+    pub(super) count_first: bool,
 }
 
 impl Limits {
@@ -33,6 +35,7 @@ impl Limits {
             oc_max: ratio("oc_max"),
             hc_min: ratio("hc_min"),
             hc_max: ratio("hc_max"),
+            count_first: matches!(get("count_first"), Some(Value::Bool(true))),
         })
     }
 

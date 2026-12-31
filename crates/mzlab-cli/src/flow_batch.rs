@@ -25,7 +25,7 @@ mod own;
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]...
-                            [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed] [--tp-n N [--tp-unit F] [--tp-ends P] [--tp-loss M]]] [--max-runtime TIME]
+                            [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-phase PH] [--tp-column TEXT] [--tp-gradient T:B;...] [--tp-confirmed] [--tp-n N [--tp-unit F] [--tp-ends P] [--tp-loss M]]] [--max-runtime TIME]
                             [--fresh] [--dry-run] [--json] [--progress text|jsonl]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
@@ -46,6 +46,9 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 200)
   --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination)
+  --tp-phase PH    how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else unknown), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
+  --tp-column TEXT  the column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
+  --tp-gradient G  the %B of the organic channel as T:B pairs, minutes ascending (0:5;10:95): checks the phase, changes no result
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --tp-n N         the molecule is a polymer with chains of this length (5 or 3-8), as in `flow auto`
   --tp-unit F      the repeat unit as a formula (C2H3Cl), when MOLECULE is a name
@@ -419,6 +422,9 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         && let Err(o) = tp_args::resolve(&mut opts)
     {
         return o;
+    }
+    if a.host.is_none() {
+        tp_args::read_gradient(&mut opts, &a.files);
     }
     let mut libs = Vec::new();
     for (from, to) in [

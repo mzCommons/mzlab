@@ -1,7 +1,7 @@
 //! Which text of spectra a file is. The name helps only where the content cannot tell: a line of two numbers starts a DTA and is a peak of two columns.
 
-use super::line::{decode, number, numbers, words};
 use crate::exchange::looks_profile;
+use mzlab_core::mgf_text::{decode, number, numbers, words};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Kind {

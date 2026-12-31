@@ -16,8 +16,8 @@ use mzlab_core::readers::{
     SPECTRUM_DAMAGED, TRUNCATED,
 };
 use mzlab_core::readers::{
-    AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, NO_INDEX, SETTINGS_CUT, START_DAMAGED, TEXT_COPY,
-    TRACES_ONLY, TRAILER_LOST, WIFF_NO_MASSES,
+    AGILENT_MASS_CAL, CUT_END, CUT_UNKNOWN, DETECTOR_LOST, NO_INDEX, SETTINGS_CUT, START_DAMAGED,
+    TEXT_COPY, TRACES_ONLY, TRAILER_LOST, WIFF_NO_MASSES,
 };
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
@@ -461,6 +461,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             AGILENT_MASS_CAL => Losses::complete(n).with_other_mz(AGILENT_MASS_CAL),
             SETTINGS_CUT => Losses::complete(n).with_settings_cut(true),
             START_DAMAGED => Losses::complete(n).with_start_damaged(true),
+            CUT_UNKNOWN => of(n, CUT_UNKNOWN).with_cut_unknown(true),
             TRAILER_LOST => Losses::complete(n).with_other_mz(TRAILER_LOST),
             NO_INDEX => Losses::complete(n).with_other_mz(NO_INDEX),
             SPECTRUM_DAMAGED => of(n, SPECTRUM_DAMAGED),

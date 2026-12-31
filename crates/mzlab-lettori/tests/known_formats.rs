@@ -131,3 +131,9 @@ fn an_unverified_thermo_version_is_named_as_the_list_names_it() {
     let mut l = open(vec![("x.raw", raw.bytes())]);
     assert_named(&l.method(0).unwrap(), "thermo-raw", "version", "58");
 }
+
+#[test]
+fn the_list_and_the_waters_reader_verify_the_same_header_version() {
+    let code = vec![mzlab_lettori::waters::VERIFIED_HEADER.to_string()];
+    assert_eq!(code, known("waters-raw", "_HEADER.TXT version"));
+}

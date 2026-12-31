@@ -213,17 +213,18 @@ export function lab(onblocked) {
 /**
  * What the reset «Files» removes from the main database, written once: the page's wipe (reset.js), the engine's backstop after the reload (`lr_clear` with this
  * spec, rust-worker.js) and the desktop app's native store (`lr_clear`, store.rs) all apply it. Gone: the loaded files and their manifest (stores), the stored
- * folder handle (kv), the parts of the notebook that name files (open-files list, panels, sample roles). Everything else stays: drawing, saved lists
+ * folder handle and the paths removed from its list (kv), the parts of the notebook that name files (open-files list, panels, sample roles). Everything else stays: drawing, saved lists
  * (user_lists), molecules (store molecules), the rest of the notebook.
  */
-export const RESET_FILES = Object.freeze({ stores: ["files", "manifest"], kv: ["cartella.puntata"], notebook: ["session", "ui", "sampleCols", "sampleEx", "qcal"] });
+export const RESET_FILES = Object.freeze({ stores: ["files", "manifest"], kv: ["cartella.puntata", "cartella.puntata.removed"], notebook: ["session", "ui", "sampleCols", "sampleEx", "qcal"] });
 
 /**
  * Applies RESET_FILES to an open database. Resolves true when done, false when it could not be done (a broken notebook, a failed transaction).
  * @param {IDBDatabase} db
+ * @param {boolean} [cold] the start of the desktop app: its folder stays, so the paths removed from the list stay too
  * @returns {Promise<boolean>}
  */
-export function clearFilesIn(db) {
+export function clearFilesIn(db, cold = false) {
   return new Promise(resolve => {
     const names = [...RESET_FILES.stores, "kv"].filter(n => db.objectStoreNames.contains(n));
     if (!names.length) { resolve(true); return; }
@@ -232,7 +233,7 @@ export function clearFilesIn(db) {
     for (const n of RESET_FILES.stores) if (names.includes(n)) tx.objectStore(n).clear();
     if (names.includes("kv")) {
       const kv = tx.objectStore("kv");
-      RESET_FILES.kv.forEach(k => kv.delete(k));
+      RESET_FILES.kv.forEach(k => { if (!cold || k !== "cartella.puntata.removed") kv.delete(k); });
       const g = kv.get("notebook");
       g.onsuccess = () => {
         if (typeof g.result !== "string") return;
@@ -247,14 +248,15 @@ export function clearFilesIn(db) {
 /**
  * The reset «Files» on the main database (RESET_FILES). Never creates the database. Resolves true when done, false when it could not be done (blocked, no such
  * store): the caller then falls back to deleting the database.
+ * @param {boolean} [cold] see clearFilesIn
  * @returns {Promise<boolean>}
  */
-export function clearFilesKeepWork() {
+export function clearFilesKeepWork(cold = false) {
   return new Promise(resolve => {
     let q;
     try { q = indexedDB.open(DB_NAME); } catch (_) { resolve(false); return; }
     q.onupgradeneeded = () => { q.transaction?.abort(); resolve(true); };      // no such database: nothing to clear
     q.onerror = q.onblocked = () => resolve(false);
-    q.onsuccess = () => { const db = q.result; clearFilesIn(db).then(ok => { db.close(); resolve(ok); }); };
+    q.onsuccess = () => { const db = q.result; clearFilesIn(db, cold).then(ok => { db.close(); resolve(ok); }); };
   });
 }

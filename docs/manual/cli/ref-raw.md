@@ -233,6 +233,11 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | `--ion` | string | xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too |
 | `--points` | bool | all points |
 | `--at` | number | RT |
+| `--parent` | string | parent m/z |
+| `--ions` | list | also in ions |
+| `--alpha` | string | false discovery rate |
+| `--min-rel` | string | lowest % |
+| `--reference` | path | run to subtract |
 
 Output: JSON, schema `raw-ms2/1`.
 

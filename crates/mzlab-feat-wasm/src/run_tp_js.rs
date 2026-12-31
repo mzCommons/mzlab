@@ -143,7 +143,7 @@ impl LinkEvidence {
 }
 
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
-/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity and the lowest score of a product the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
+/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity, the lowest score of a product and the time of the parent the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
 /// `progress(done, total)` (optional) follows the files read (`link_pace`).
 #[cfg(feature = "proofs")]
@@ -159,6 +159,7 @@ pub fn tp_link_evidence(
     recipe: &str,
     polarity: f64,
     min_score: f64,
+    parent_rt: f64,
     budget_mb: f64,
     peaks: js_sys::Array,
     index_read: js_sys::Function,
@@ -172,7 +173,7 @@ pub fn tp_link_evidence(
             formula: &formula,
             smiles: &file.smiles,
             structure,
-            rt: file.rt,
+            rt: parent_rt.is_finite().then_some(parent_rt).or(file.rt),
             profile: &file.profile,
         };
         let roles = TpRoles::for_table(samples, table)?;

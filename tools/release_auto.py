@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import datetime as dt
 import json
 import os
@@ -401,10 +402,8 @@ def act(s: dict) -> str:
     do, v = s["do"], s["version"]
     branch, tag = f"release/{v}", f"v{v}"
     if do == "stop":
-        try:
+        with contextlib.suppress(Refused):      # it is there
             api(f"repos/{REPO}/labels", "POST", {"name": LABEL, "color": "b60205", "description": "No release goes out while an issue with this label is open"})
-        except Refused:
-            pass      # it is there
         n = api(f"repos/{REPO}/issues", "POST", {"title": s["title"], "body": s["body"], "labels": [LABEL]})["number"]
         return f"issue #{n} opened"
     if do == "reds":
@@ -439,6 +438,8 @@ def act(s: dict) -> str:
                 dispatch(w, ref, **inputs)
             except Refused as e:
                 failed.append(f"{w} did not start: {e}")
+        with contextlib.suppress(Refused):      # opened now, the sweep merges it even when the next run here is hours late; `land` tries again
+            pull(branch, v)
         return f"{tag} is out" + "".join(f"\n::warning::{x}" for x in failed)
     if do == "land":
         n = None
