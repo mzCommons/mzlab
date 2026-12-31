@@ -7,7 +7,7 @@ use mzlab_feat::interp::store;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_feat::tp::{ST_PARENT, ST_TP};
 
-use super::{fixture, run, series, FORMULA, RULES};
+use super::{fixture, hypotheses, run, series, FORMULA, RULES};
 
 /// An ion of the series that is a member of the row of `super::FORMULA`, and one of no file.
 pub(crate) const MEMBER: (&str, f64) = ("C21H29N3O3S", 404.200239);
@@ -71,5 +71,19 @@ fn the_set_of_reactions_of_the_parent_file_reaches_the_products() {
         let (meta, _) = store::read_meta(&mut Slice(&bytes), n).unwrap().unwrap();
         assert_eq!(Rules::parse_for(RULES, &meta).unwrap().profile, profile);
     }
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// `parent_rt` of the step replaces the time of the parent file: the same bytes as a file that says that time.
+#[test]
+fn the_parent_time_of_the_step_replaces_the_one_of_the_file() {
+    let Some(out) = series("parent_rt") else {
+        return;
+    };
+    let parent = |rt: f64| format!(r#"{{"formula":"{FORMULA}","rt":{rt:?}}}"#);
+    let dir = fixture(&out, &parent(1.0), &hypotheses());
+    let said = run(&dir, "{}").unwrap();
+    let dir = fixture(&out, &parent(9.0), &hypotheses());
+    assert_eq!(said, run(&dir, r#"{"parent_rt":1.0}"#).unwrap());
     let _ = std::fs::remove_dir_all(&out);
 }

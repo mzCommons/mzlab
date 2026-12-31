@@ -463,7 +463,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const made = await p.link({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, budgetMb: safeMb(), peaks, paths },
+      const made = await p.link({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, parentRt: inst.params?.parent_rt ?? NaN, budgetMb: safeMb(), peaks, paths },
         JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); });
       await p.fs.write(path, made.table.slice());
       await p.fs.write(notes, new TextEncoder().encode(made.pairing));

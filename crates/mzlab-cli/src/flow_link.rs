@@ -112,7 +112,7 @@ fn link_bytes(
             formula: &p.formula,
             smiles: &p.smiles,
             structure: &p.structure,
-            rt: p.rt,
+            rt: job.param("parent_rt").and_then(|v| v.f64()).or(p.rt),
             profile: &p.profile,
         },
         &String::from_utf8_lossy(hypotheses),
