@@ -51,5 +51,23 @@
       "docs/agenti/peak-text.md"
     ],
     "seen": 1798704461
+  },
+  "TP-RESULTS-DETAIL-8984": {
+    "branch": "claude/project-thread-2jy2l0",
+    "created": 1798704927,
+    "expires": 1798719327,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_results_cmd.rs",
+      "crates/mzlab-feat/src/flow_results.rs",
+      "crates/mzlab-feat/src/flow_results_docs.rs",
+      "crates/mzlab-feat/src/flow_results_rows.rs",
+      "crates/mzlab-feat/src/flow_results_tests.rs",
+      "crates/mzlab-feat/src/flow_results_write.rs",
+      "docs/agenti/tp-structures.md",
+      "tests_e2e/e2e_flow_card_hypothesis.py"
+    ],
+    "seen": 1798704927
   }
 }
