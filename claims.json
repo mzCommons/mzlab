@@ -70,6 +70,7 @@
   },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/project-thread-290bmd",
+    "checkout": "fa9fcd9e83a14cb6bb2399299b5d51a8",
     "created": 1798735597,
     "expires": 1798764397,
     "lease": 28800,
