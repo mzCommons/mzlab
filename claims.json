@@ -1,18 +1,4 @@
 {
-  "DIAG-MAC-ASSOC": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798716201,
-    "expires": 1798727001,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/diag-mac-assoc.yml",
-      "docs/release/CHECKLIST-v1.5.0.md",
-      "docs/release/NOTES-v1.5.0.md"
-    ],
-    "seen": 1798716201
-  },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
