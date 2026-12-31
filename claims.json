@@ -1,4 +1,21 @@
 {
+  "TP-DETAIL-WHERE-8984": {
+    "branch": "claude/project-thread-2jy2l0",
+    "created": 1798687175,
+    "expires": 1798701575,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-where.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-where.js",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798687175
+  },
   "WATERS-NO-DATA-MSG": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
