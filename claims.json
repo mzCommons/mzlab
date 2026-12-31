@@ -38,23 +38,6 @@
     ],
     "seen": 1798705891
   },
-  "FLOW-STUDY-COVARIATE": {
-    "branch": "claude/covariate-view",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798706978,
-    "expires": 1798714178,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-conditions.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-report.js",
-      "flow/lazy/flow-views-covariate.js",
-      "mzlab/web/lang/en/flow-conditions.js",
-      "tests_e2e/e2e_flow_covariate_view.py"
-    ],
-    "seen": 1798706978
-  },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
     "checkout": "cd7a51421c02438da139b2460f4b6b02",
