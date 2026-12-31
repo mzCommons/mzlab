@@ -96,9 +96,16 @@ try:
             assert "bad.mzML" in pg.evaluate(msg) and not pg.evaluate("ST.files.length"), pg.evaluate(msg)
         step("a file whose checksum is not the archive's is refused and nothing opens", damaged)
 
+        def retried():      # the keyboard stays on the button after a failed download
+            pick("bad.mzML"); pg.focus("#pl-go"); pg.keyboard.press("Enter")
+            pg.wait_for_function("document.querySelector('#pl-msg').classList.contains('bad') && !document.querySelector('#publinkdlg').hasAttribute('aria-busy')", timeout=60000)
+            assert pg.evaluate("document.activeElement.id") == "pl-go", pg.evaluate("document.activeElement.outerHTML.slice(0, 80)")
+        step("a failed download gives the keyboard back to the button", retried)
+
         def stopped():
             pick("slow.mzML"); pg.click("#pl-go")
             pg.wait_for_selector("#pl-bar:not([hidden])"); shot(pg, "download")
+            assert pg.get_attribute("#publinkdlg", "aria-busy") == "true" and pg.get_by_role("progressbar", name="Progress of the link").count() == 1
             pg.click("#pl-no"); pg.wait_for_selector("#publinkdlg", state="hidden")
             assert not pg.evaluate("ST.files.length")
         step("Cancel stops a download", stopped)
