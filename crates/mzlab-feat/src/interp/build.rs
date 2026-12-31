@@ -11,6 +11,7 @@ use super::drawing::{self, Drawing};
 use super::edit::{self, Candidate, IsoCheck};
 use super::filters::{self, FileCal, RowFacts};
 use super::ms2link::{self, Isomers, LinkParams, Ms2Scan, Pooled};
+use super::parent_msn;
 use super::site::{self, SiteReport};
 use super::tree::{self, LibNode, NodeState, TreeCtx};
 use crate::chem::positions::{Peak, Pol};
@@ -69,6 +70,10 @@ pub struct Output {
     pub link: LinkParams,
     /// The MS2 of the parent pooled over the files (empty without a DDA scan of it); the meta of the block keeps it for `tp-evidence/1`.
     pub parent_ms2: Consensus,
+    /// The MSn spectra of the parent from its infusion files (`parentmsn/1`, one per level and energy); empty without an infusion.
+    pub msn: Vec<parent_msn::MsnSpectrum>,
+    /// How many infusion files they come from.
+    pub infusions: usize,
 }
 
 /// A row worth interpreting and where its peak lies in each file.
@@ -213,11 +218,12 @@ fn read_file<R: ReadAt>(
     Ok((parent_scans, perr))
 }
 
-/// The whole pass. `open(k)` gives the index of file `k` of the series; `infusion` the one of the infusion file (role `infusion`), when there is one.
+/// The whole pass. `open(k)` gives the index of file `k` of the series; `infusions` the indexes of the files with the role `infusion` (none, one or
+/// several: one tree of all their scans).
 pub fn build<R: ReadAt>(
     inp: &Inputs,
     open: &mut dyn FnMut(usize) -> Res<Index<R>>,
-    infusion: Option<&mut Index<R>>,
+    infusions: &mut [Index<R>],
 ) -> Res<Output> {
     let t = inp.table;
     if t.tp.is_empty() {
@@ -251,7 +257,8 @@ pub fn build<R: ReadAt>(
     }
     let all_parent: Vec<Ms2Scan> = parent_scans.iter().flatten().cloned().collect();
     let dda = ms2link::pool_with(&all_parent, inp.link).consensus;
-    let (nodes, entries, ctx) = time("library", || tree::library_of(infusion, inp.parent, &dda))?;
+    let (nodes, entries, ctx, msn) =
+        time("library", || tree::library_of(infusions, inp.parent, &dda))?;
     let cals: Vec<FileCal> = (0..t.n_files)
         .map(|k| {
             let mut e = fragment_errors(&parent_scans[k], &entries);
@@ -291,6 +298,8 @@ pub fn build<R: ReadAt>(
         n_files: t.n_files,
         link: inp.link.clone(),
         parent_ms2: dda,
+        msn,
+        infusions: infusions.len(),
     })
 }
 

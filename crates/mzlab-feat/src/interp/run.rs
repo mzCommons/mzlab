@@ -21,7 +21,7 @@ fn user(e: String) -> Error {
 }
 
 /// Interprets the rows of the `.mzfeat` (`size` bytes) and writes it again, with the block, to `sink`. `open(k)` gives the index of file `k` of the
-/// series, `infusion` the one of the infusion file when there is one; `registry` is the `hypotheses/3` JSON (may be empty).
+/// series, `infusions` those of the infusion files (none, one or several); `registry` is the `hypotheses/3` JSON (may be empty).
 #[allow(clippy::too_many_arguments)]
 pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
     table: &mut R,
@@ -30,7 +30,7 @@ pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
     registry: &str,
     polarity: i8,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
-    infusion: Option<&mut Index<I>>,
+    infusions: &mut [Index<I>],
     sink: &mut W,
 ) -> Result<()> {
     let link = LinkParams::default();
@@ -40,7 +40,7 @@ pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
         (parent_json, registry, polarity),
         &link,
         open,
-        infusion,
+        infusions,
         sink,
     )
 }
@@ -52,10 +52,19 @@ pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
     what: (&str, &str, i8),
     link: &LinkParams,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
-    infusion: Option<&mut Index<I>>,
+    infusions: &mut [Index<I>],
     sink: &mut W,
 ) -> Result<()> {
-    run_observed(table, size, what, link, open, infusion, sink, |_, _| Ok(()))
+    run_observed(
+        table,
+        size,
+        what,
+        link,
+        open,
+        infusions,
+        sink,
+        |_, _| Ok(()),
+    )
 }
 
 /// Inspect the interpreted rows before serialization without changing the table format.
@@ -66,7 +75,7 @@ pub fn run_observed<R: ReadAt, I: ReadAt, W: WriteAt>(
     what: (&str, &str, i8),
     link: &LinkParams,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
-    infusion: Option<&mut Index<I>>,
+    infusions: &mut [Index<I>],
     sink: &mut W,
     observe: impl FnOnce(&Inputs<'_>, &super::Output) -> Result<()>,
 ) -> Result<()> {
@@ -93,7 +102,7 @@ pub fn run_observed<R: ReadAt, I: ReadAt, W: WriteAt>(
                 e.key.to_string()
             })
         },
-        infusion,
+        infusions,
     );
     let out = match out {
         Ok(o) => o,

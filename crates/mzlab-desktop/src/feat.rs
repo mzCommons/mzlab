@@ -307,14 +307,25 @@ impl State {
             .table
             .clone()
             .ok_or_else(|| Error::new("error.featState"))?;
-        let infusion = p["infusion"]
-            .as_i64()
-            .filter(|&k| k >= 0)
-            .map(|k| k as usize);
-        let mut inf = match infusion {
-            Some(k) => Some(self.open_idx(ns.get(k).map_or("", |n| n.as_str()))?),
-            None => None,
+        // the positions of the infusion files; a single number is the older call
+        let at: Vec<usize> = match &p["infusion"] {
+            Value::Array(v) => v
+                .iter()
+                .filter_map(Value::as_i64)
+                .filter(|&k| k >= 0)
+                .map(|k| k as usize)
+                .collect(),
+            v => v
+                .as_i64()
+                .filter(|&k| k >= 0)
+                .map(|k| k as usize)
+                .into_iter()
+                .collect(),
         };
+        let mut inf = at
+            .iter()
+            .map(|&k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())))
+            .collect::<Result<Vec<_>>>()?;
         let mut out = Vec::new();
         mzlab_feat::interp::run::run_to(
             &mut Slice(&table),
@@ -323,7 +334,7 @@ impl State {
             s("registry"),
             p["polarity"].as_i64().unwrap_or(1).signum() as i8,
             &mut |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
-            inf.as_mut(),
+            &mut inf,
             &mut out,
         )?;
         let answer = written(&out)?;

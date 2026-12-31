@@ -146,6 +146,8 @@ I18N.add("en", {
   "flow.tps.share": "{n}, {p} of the product’s signal",
   "flow.tps.noneTip": "No fragment of this structure has this mass",
   "flow.tps.cuts": "Bonds cut: {n}. Hydrogens moved: {h}",
+  "flow.one.msn.title": "MSn of the parent, from its infusion",
+  "flow.one.msn.spectrum": "MS{level}, m/z {mz}, {how}, {n} scans",
   "flow.one.cardPanel": "Opened compound",
   "flow.one.cardWidth": "Card width"
 });
