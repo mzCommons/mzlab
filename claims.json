@@ -1,4 +1,28 @@
 {
+  "FRAGSCAN-WEB": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798723344,
+    "expires": 1798734144,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_fragscan.rs",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
+      "crates/mzlab-feat/src/parent_formula.rs",
+      "docs/agenti/raw-ms2.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-web-fragscan.js",
+      "flow/lazy/flow-web-run.js",
+      "flow/lazy/flow-web-tp.js",
+      "tests/flow_fragscan_node.js",
+      "tests/test_flow_fragscan_web.py",
+      "tests/test_parita_passi.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798723344
+  },
   "MZML-REWRITE": {
     "branch": "claude/project-thread-xndwfp",
     "checkout": "626f902e2a83440eb4787bf250ecb5b3",
