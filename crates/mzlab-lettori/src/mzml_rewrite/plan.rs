@@ -5,6 +5,7 @@ use std::io::BufRead;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::TORN;
 use mzlab_core::mzmlwrite::esc;
+use mzlab_core::sortc::SortC as _;
 
 use super::tags::{attr, is_aside, is_empty, is_sound, name, set, Tags};
 use super::xml;
@@ -358,7 +359,7 @@ impl Walk {
                 return Err(xml("no whole spectrum or chromatogram"));
             }
         }
-        self.plan.edits.sort_by_key(|e| e.at);
+        self.plan.edits.sortc_by_key(|e| e.at);
         Ok(self.plan)
     }
 }

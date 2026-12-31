@@ -4,11 +4,11 @@ feature = "valida"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 700416
-misura = 679374
+tetto = 761856
+misura = 724213
 nota = "the mzML validator and the mzPeak, MGF and mzML writers: they need the PSI-MS table; no reader"
 
 [exception]
-cap = 700416
-date = "2026-12-25"
-reason = "the mzPeak writer (MZPEAK-WRITE, #6061), Claude's choice under the module rule: it needs the PSI-MS table of the validator (265 KB), so a module of its own would carry the table twice; both load only on request"
+cap = 761856
+date = "2026-12-31"
+reason = "an mzML written again (MZML-REWRITE, #10265): +8.8 % for a new function of the site; before it, the mzPeak writer (MZPEAK-WRITE, #6061), Claude's choice under the module rule: it needs the PSI-MS table of the validator (265 KB), so a module of its own would carry the table twice; both load only on request"

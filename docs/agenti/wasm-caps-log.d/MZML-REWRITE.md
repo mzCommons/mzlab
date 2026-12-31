@@ -1,0 +1,1 @@
+- `lettori-valida` 700,416 -> 761,856 B (#10265): an mzML written again (`write_mzml`, about 35 kB of code), in the module that has the PSI-MS table. Local build 743,770 B, then 724,213 B: `mzlab-core` at "s" (-16 kB, the same time on a 45 MB mzML: 1.1 s to write it again, 0.6 s to validate) and the sort of `sortc` (-3 kB). At "z" 3 % less, but the validator takes 34 % longer.

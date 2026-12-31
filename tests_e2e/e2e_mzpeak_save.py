@@ -71,14 +71,14 @@ try:
             with pg.expect_download(timeout=60000) as d:
                 pg.evaluate("t => { CONV.valid = async () => true; CONV.files.set('cut.mzML', new Blob([t])); MZPEAK.save(['cut.mzML'], 'mzml'); }", text[:len(text) // 2])
             assert d.value.suggested_filename == "cut-reindexed.mzML", d.value.suggested_filename
-            note = pg.locator("#up .fail", has_text="cut-reindexed.mzML"); note.wait_for(timeout=10000)
+            # the graphs cover the box of the loading: the notice is a toast
+            note = pg.locator(".toast-msg", has_text="cut-reindexed.mzML"); note.wait_for(state="visible", timeout=10000)
             assert "damaged spectra" in note.inner_text(), note.inner_text()
-            pg.evaluate("document.querySelectorAll('#up .fail').forEach(e => e.remove())")
         step("a cut mzML is saved with what is whole, and a notice says so", cut)
         def damaged():
             text = EXAMPLE.read_text(encoding="utf-8"); at = text.index("<binary>", len(text) // 2) + 8
             pg.evaluate("([n, t]) => { CONV.valid = async () => true; CONV.files.set(n, new Blob([t])); return MZPEAK.save([n]); }", ["bad.mzML", text[:at] + "!!!!" + text[at + 4:]])
-            assert "bad.mzpeak" in pg.inner_text("#up .fail"), pg.inner_text("#up")
+            pg.locator(".toast-msg", has_text="bad.mzpeak").wait_for(state="visible", timeout=10000)
         step("a damaged mzML gives an error with the name of the file and no archive", damaged)
         def back():
             q = r.page(p); path = Path(folder.name) / "back.mzpeak"; path.write_bytes(saved["menu"])

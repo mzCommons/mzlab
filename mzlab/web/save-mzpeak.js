@@ -24,6 +24,12 @@ function write(/** @type {string} */ fmt, /** @type {string} */ name, /** @type 
   return W.LETTORI_MOD.toMzpeak(mzml, title, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${fmt}`, tell, signal, fmt);
 }
 
+/** a message on the file `file`: in the box of the loading or, when a graph covers it, as a toast */
+function tell(/** @type {HTMLElement} */ box, /** @type {string} */ text) {
+  if (!box.checkVisibility?.() && W.toast) { W.toast(text, 12000); return; }
+  const d = document.createElement("div"); d.className = "fail"; d.setAttribute("role", "status"); d.textContent = text; box.appendChild(d);
+}
+
 async function one(/** @type {string} */ name, /** @type {string} */ fmt) {
   const box = document.getElementById("up"), mzml = await source(name);
   if (!mzml || !box) return false;
@@ -35,15 +41,13 @@ async function one(/** @type {string} */ name, /** @type {string} */ fmt) {
     const out = await write(fmt, name, stem + ".mzML", mzml, ui.update, g.signal);
     ui.done(); g.end();
     const saved = W.MZLAB_DESKTOP ? !!await W.MZLAB_SAVE_MZML(out.mzlabId, file) : (saveBlob(out, file, 60000), true);
-    if (saved && out.mzlabLost) {
-      const note = document.createElement("div"); note.className = "fail"; note.setAttribute("role", "status");
-      note.textContent = I18N.t("files.mzml.lost", { name: file, n: out.mzlabLost }); box.appendChild(note);
-    }
+    if (saved && out.mzlabLost) tell(box, I18N.t("files.mzml.lost", { name: file, n: out.mzlabLost }));
     return saved;
   } catch (e_) {
     const e = /** @type {any} */ (e_);
-    if (e.cancelled) ui.done(); else ui.fail(e.json ? I18N.err(e.json).message : String(e.message || e));
-    g.end(); return false;
+    ui.done(); g.end();
+    if (!e.cancelled) tell(box, `${file}: ${e.json ? I18N.err(e.json).message : String(e.message || e)}`);
+    return false;
   }
 }
 
