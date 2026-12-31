@@ -10,6 +10,8 @@
 - All else is `err.file.textNotSpectrum`, which says to write `m/z intensity` as the first line. A wrong guess would show a trace as a spectrum, so the doubt goes to the refusal.
 - A `.raw` with the two lines of Data Explorer (`TITLE`, `TYPE MASSSPEC`) is opened as `.xy`: `refusal.rs::open_kind`, and `openFormats` on the page.
 
+A file in UTF-16 with a byte order mark (the "Unicode" of Windows programs) is converted to UTF-8 in memory first, here and in the library parser (`mzlab-lib/src/parse/text.rs`); the file and its SHA-1 stay as they are (#9895).
+
 ## What is read (`book.rs`)
 - The file is read in blocks: the index keeps the place of the points, not the points. Points are put in order of m/z. A number may have a decimal comma. What follows the intensity in a line is not read.
 - MGF: the key of the Mascot guide first, then what other programs write instead (`book/mgf.rs`). `SCANS`, `TITLE`; every other parameter stays with its spectrum, those before the first spectrum describe the run.

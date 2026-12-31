@@ -53,7 +53,7 @@ pub fn detect(name: &str, head: &[u8]) -> Result<Format> {
     if ext_is(&[".json", ".jsonl", ".ndjson"]) {
         return Ok(Format::Json);
     }
-    let h = String::from_utf8_lossy(head.get(..8192).unwrap_or(head));
+    let h = mzlab_core::csv_safe::decoded(head.get(..8192).unwrap_or(head));
     let first = h.trim_start_matches('\u{feff}').trim_start();
     if h.as_bytes()
         .windows(10)
@@ -134,6 +134,8 @@ pub struct Parser<F: FnMut(Spectrum)> {
     forced_mode: Option<CommaMode>,
     line: Vec<u8>,
     skipping: bool,
+    /// UTF-16 to UTF-8, one for each of the two passes over the file.
+    wide: [text::Wide; 2],
     cur: Option<Rec>,
     /// The record of the last spectrum, emptied, for the next one.
     spare: Option<Rec>,
@@ -157,6 +159,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             forced_mode: None,
             line: Vec::new(),
             skipping: false,
+            wide: Default::default(),
             cur: None,
             spare: None,
             in_peaks: false,
@@ -174,6 +177,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
 
     /// Feeds bytes to the optional file-wide comma pre-scan before the first `push`.
     pub fn scan_chunk(&mut self, data: &[u8]) {
+        let data = &self.wide[0].feed(data);
         self.scanner
             .get_or_insert_with(|| CommaScanner::new(self.fmt))
             .push(data);
@@ -199,6 +203,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
     }
 
     pub fn push(&mut self, data: &[u8]) {
+        let data = &*self.wide[1].feed(data);
         if self.fmt == Format::Json {
             self.push_json(data);
             return;
