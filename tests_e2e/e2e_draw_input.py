@@ -198,6 +198,15 @@ try:
             wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
         step("a column of SMILES pasted on the canvas is one drawing, a column of names has the note", pasted_column)
 
+        def dropped_column():
+            for how in ("text", "file"):
+                clear()
+                if how == "text": pg.evaluate(DROP_TEXT, "CCN\nCCCO")
+                else: pg.evaluate(DROP_FILE, [base64.b64encode(b"CCN\r\nCCCO\r\n").decode(), "two.smi"])
+                wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 7", timeout=30000)
+                assert sorted(smi().split(".")) == ["CCCO", "CCN"], (how, smi())
+        step("a column of SMILES dropped on the canvas, as text or as a .smi file, is drawn like a pasted one", dropped_column)
+
         def silent_editor():
             clear()
             pg.evaluate(f"""(() => {{ const k = {KJ}; window.__add = k.addFragment; k.addFragment = () => new Promise(() => {{}});

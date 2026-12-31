@@ -132,6 +132,17 @@ fn mgf_with_a_broken_block() {
 }
 
 #[test]
+fn utf16_with_a_byte_order_mark_is_read_and_recognised() {
+    let want = parse_all(Format::Mgf, MGF.as_bytes());
+    let bytes: Vec<u8> = std::iter::once(0xFEFF_u16)
+        .chain(MGF.encode_utf16())
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    assert_eq!(parse_all(Format::Mgf, &bytes), want);
+    assert_eq!(detect("list", &bytes).ok(), Some(Format::Mgf));
+}
+
+#[test]
 fn utf8_split_across_chunks_and_crlf() {
     let t = "Name: Caffè «x»\r\nPrecursorMZ: 195.0877\r\nNum Peaks: 1\r\n138.06 100\r\n";
     let (out, _) = chunked(Format::Msp, t, 1);
