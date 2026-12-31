@@ -11,6 +11,12 @@ window.PLACE = {
     el.style.left = Math.max(M, Math.min(x, vw - el.offsetWidth - M)) + "px";
     el.style.top = Math.max(M, Math.min(top != null && y + h > vh - M && top - h >= M ? top - h : y, vh - h - M)) + "px";
   },
+  /** A menu at the pointer of `ev` (moved by `off`); Enter or Space on a button gives a click with no point, so it goes under that button. @param {HTMLElement} el @param {any} ev */
+  event(el, ev, off = 0) {
+    const b = ev instanceof MouseEvent && ev.type === "click" && !ev.detail && ev.target instanceof Element ? (ev.target.closest("button") || ev.target).getBoundingClientRect() : null;
+    if (b && b.width) this.at(el, b.left, b.bottom + 2, b.top);
+    else this.at(el, ev.clientX + off, ev.clientY + off, ev.clientY);
+  },
   /** @param {HTMLElement} sm absolute submenu (left:100%) @param {HTMLElement} row its entry */
   sub(sm, row, M = 4) {
     const h = PLACE_H(sm, M), vw = document.documentElement.clientWidth, r = row.getBoundingClientRect(), w = sm.offsetWidth;
