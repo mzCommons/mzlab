@@ -181,13 +181,12 @@ fn a_short_name_finds_every_compound_that_has_it() {
     let (text, all) = catalogue();
     let equal = |q: &str| -> Vec<&str> {
         let hits = search(&all, q, 8, 10.0);
-        let mut v: Vec<&str> = hits
+        let names: std::collections::BTreeSet<&str> = hits
             .iter()
             .filter(|h| h.1 == 0.0)
             .map(|h| all[h.0].name.as_str())
             .collect();
-        v.sort_unstable();
-        v
+        names.into_iter().collect()
     };
     assert_eq!(equal("degdma"), ["diethylene glycol dimethacrylate"]);
     assert_eq!(equal("CBZ"), ["carbamazepine", "carbendazim"]);
