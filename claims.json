@@ -1,1 +1,47 @@
-{}
+{
+  "FLOW-SWEEP": {
+    "branch": "claude/project-thread-7btpia",
+    "created": 1798714371,
+    "expires": 1798728771,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/batch_interrupt.rs",
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/cmd/json_lists.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_args.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs",
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-cli/src/flow_cache_index.rs",
+      "crates/mzlab-cli/src/flow_limit.rs",
+      "crates/mzlab-cli/src/flow_out.rs",
+      "crates/mzlab-cli/src/flow_results_cmd.rs",
+      "crates/mzlab-cli/src/flow_sweep.rs",
+      "crates/mzlab-cli/src/flow_sweep_tests.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/flow/batch.rs",
+      "crates/mzlab-core/src/flow/mod.rs",
+      "crates/mzlab-core/src/flow/sweep.rs",
+      "crates/mzlab-core/src/flow/sweep_tests.rs",
+      "crates/mzlab-feat/src/flow_results.rs",
+      "crates/mzlab-feat/src/flow_sweep.rs",
+      "crates/mzlab-feat/src/flow_sweep_tests.rs",
+      "crates/mzlab-feat/src/flow_sweep_write.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/flow-sweep.md",
+      "docs/agenti/index/flow-sweep.md",
+      "docs/schemi/flowsweep-1.json",
+      "tests/test_cli_doc.py",
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1798714371
+  }
+}
