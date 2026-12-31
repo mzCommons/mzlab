@@ -22,6 +22,7 @@
   },
   "WIFF-EMPTY-ROW": {
     "branch": "claude/project-thread-nyswtk",
+    "checkout": "91e0dad832f84c80b77bc88459524cdd",
     "created": 1798685326,
     "expires": 1798699726,
     "lease": 14400,
