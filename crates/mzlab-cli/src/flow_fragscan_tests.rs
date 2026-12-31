@@ -89,7 +89,10 @@ fn the_ion_mz_is_the_one_the_browser_gets_from_the_same_function() {
     );
     // the page asks with the SMILES too: two charges are refused there as in the app
     let two = "C[n+]1ccc(-c2cc[n+](C)cc2)cc1";
-    assert_eq!(parent_ion_mz(two, "C12H14N2", "[M+H]+").unwrap_err().key, "error.hypo.charge");
+    assert_eq!(
+        parent_ion_mz(two, "C12H14N2", "[M+H]+").unwrap_err().key,
+        "error.hypo.charge"
+    );
     assert_eq!(parent_ion_mz("", "C13H17NO3", "[M+H]+").unwrap(), 236.12812);
 }
 
