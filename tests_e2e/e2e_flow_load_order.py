@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         page.on("pageerror", lambda error: errors.append(str(error)))
         # the idle step of Flow has run (it asks for the late modules just before the compiler) and the package is in: only the held script is missing
         with page.expect_request("**/mzfinder/lazy/flow-results.js*", timeout=60000):
-            page.reload()
+            page.reload(wait_until="commit")      # the held script can also hold the load event
         page.evaluate("TPLAZY.whenLoaded().then(() => true)")
         frames(page, 60)
         assert held and not page.evaluate("!!window.FLOW"), "flow-registry.js is held back"

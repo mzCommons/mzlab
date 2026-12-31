@@ -267,6 +267,40 @@ pub(super) fn trend() -> Step {
     }
 }
 
+/// `table.covariate`: every feature against one variable of the samples file, each independent unit counted once (`flow_covariate`); every row is kept.
+pub(super) fn covariate() -> Step {
+    let params = vec![
+        Param::text("variable", "Variable")
+            .default_str("concentration")
+            .doc("concentration, or a number column of the samples file"),
+        Param::text("unit", "Independent unit")
+            .default_str("reactor_id")
+            .doc("Column that names the independent sample; its repeats and times count once"),
+        Param::choice("quantity", "Quantity", &["area", "height"])
+            .default_str("area")
+            .advanced()
+            .doc("area or height; a CSV table carries areas only"),
+    ];
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
+            Port::new("samples", DataType::Samples, "Units, variable, roles and phases of the files"),
+        ],
+        outs: vec![
+            Port::new("report", DataType::Report, "Points, rank correlation and adjusted p per feature, condition and phase (covariate/1)").format("covariate/1"),
+            Port::new("sheet", DataType::Report, "The points as a sheet, one line per feature and unit").format("csv"),
+        ],
+        params,
+        runs_in: flowtab(),
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity"],
+        ..Step::core(
+            "table.covariate",
+            "Compare with a variable",
+            "How each feature goes with one variable of the experiments (pH, catalyst load): one point per independent unit, rank correlation per condition and phase with its interval and adjusted p; with too few units, a constant or mismatched sampling times a row is descriptive only; it says nothing about cause, every row is kept.",
+        )
+    }
+}
+
 /// `table.conditions`: in which conditions each feature is present, and whether their controls show it too (`flow_conditions`); no test, every row is kept.
 pub(super) fn conditions() -> Step {
     let params = vec![

@@ -409,8 +409,9 @@ function ctxFor(p, e, x, px, py) {
   if (!p._a) return e.preventDefault();
   if (!window.PANELMENU) { e.preventDefault(); loadScript("panel-menu.js").then(() => ctxFor(p, e, x, px, py)); return; }
   const items = [];
-  const inLbl = a => (p._a.lbls || []).some(l => l.ann === a && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
-  const near = p.anns.find(a => a.x >= p._a.x0 && a.x <= p._a.x1 && (inLbl(a) || Math.abs(p._a.X(a.x) - px) < 14));
+  const label = (p._a.lbls || []).find(l => l.ann && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
+  const visible = a => a.x >= p._a.x0 && a.x <= p._a.x1;
+  const near = (label && p.anns.find(a => a === label.ann && visible(a))) || p.anns.find(a => visible(a) && Math.abs(p._a.X(a.x) - px) < 14);
   if (p.type === "map") {
     const a = p._a, mz = a.mzAt(py), lab = mz.toFixed(mzd(p)), f = a.f, dt = scanStep(f.k);
     items.push({ label: I18N.t("ctx.map.where", { rt: x.toFixed(2), mz: lab, file: f.label }), dim: true }, "-");
@@ -547,7 +548,8 @@ Q("#np-mrm").onclick = () => {
 };
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();
-let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
+let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized);
+  document.querySelector("#flst .fl > input[data-k]:focus")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 
 // ------------------------------------------------------------------ formula -> m/z calculator (like «mass from formula» of Xcalibur)
