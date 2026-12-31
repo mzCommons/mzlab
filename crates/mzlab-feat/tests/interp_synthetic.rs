@@ -203,6 +203,60 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// The block of the product with a parent given as `parent`, the pass run on the one-file synthetic series.
+fn product_block(name: &str, parent_json: &str) -> Option<Value> {
+    let out = series(name)?;
+    let open = |_: usize| {
+        let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
+        let size = f.metadata().unwrap().len();
+        Index::open(f, size)
+    };
+    let (t, _, product) = table_of(&open);
+    let bytes = write_table(&t, &Recipe::default(), &Origin::default());
+    let mut sink = Vec::new();
+    run_to(
+        &mut Slice(&bytes),
+        bytes.len() as u64,
+        parent_json,
+        REGISTRY,
+        1,
+        &mut |k| open(k),
+        &mut Vec::<Index<std::fs::File>>::new(),
+        Default::default(),
+        &mut sink,
+    )
+    .unwrap();
+    let text = store::read_row(&mut Slice(&sink), sink.len() as u64, t.id(product))
+        .unwrap()
+        .expect("the product is interpreted");
+    let _ = std::fs::remove_dir_all(&out);
+    Some(parse(text.as_bytes()).unwrap())
+}
+
+#[test]
+fn the_row_stores_the_logp_of_the_parent_structure_and_none_without_one() {
+    // invented structure: only the Crippen logP of the SMILES is read here, the site of the change is another test
+    let smiles = "CCOC(=O)c1ccccc1";
+    let logp = mzlab_feat::chem::logp_pred::of(smiles).unwrap();
+    let Some(with) = product_block(
+        "interp_logp",
+        &format!(r#"{{"neutral":"C22H31N3O4S","smiles":"{smiles}"}}"#),
+    ) else {
+        return;
+    };
+    let p = with.get("parent").expect("the parent block");
+    assert_eq!(p.get("logp_pred").and_then(Value::f64), Some(logp));
+    // a parent given by its formula only has no structure, so its rows keep the bytes they had
+    let Some(without) = product_block("interp_nologp", PARENT) else {
+        return;
+    };
+    assert!(without
+        .get("parent")
+        .expect("the parent block")
+        .get("logp_pred")
+        .is_none());
+}
+
 /// An ion of the row at an invented m/z, after the others.
 fn add_member(t: &mut Aligned, row: usize, mz: f64, role: u8) {
     let at = t.member_start[row + 1] as usize;
