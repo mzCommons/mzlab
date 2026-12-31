@@ -32,6 +32,28 @@ try:
             wait_for_js(pg, "!document.getElementById('v-draw').hidden && !!window.TPDraw && TPDraw.ready()", 60000)
             frames(pg, 4)
         step("reload in a narrow window does not crash", reload)
+        def stacked(page, touch):
+            toggle = page.locator("#sb-toggle")
+            activate = toggle.tap if touch else lambda: toggle.press("Enter")
+            if not page.evaluate(NOSIDE): activate()
+            activate()
+            frames(page, 4)
+            for selector in ("#sb-toggle", "#ex-smi"):
+                assert page.locator(selector).evaluate("""el => {
+                    const r = el.getBoundingClientRect();
+                    return r.top >= 0 && r.bottom <= innerHeight && el.contains(document.elementFromPoint(
+                        r.left + r.width / 2, r.top + r.height / 2));
+                }"""), selector
+            activate()
+            frames(page, 4)
+            assert page.evaluate(NOSIDE + " && scrollY === 0"), "the editor toolbar is back"
+        pg.set_viewport_size({"width": 640, "height": 450})
+        step("200% zoom, keyboard: the panels and toggle are in view", lambda: stacked(pg, False))
+        r.b.close()
+        tablet = r.page(p, touch=True, viewport={"width": 590, "height": 410}, screen={"width": 1180, "height": 820})
+        tablet.tap("#nav button[data-v=draw]")
+        wait_for_js(tablet, "window.TPDraw?.ready()", 60000)
+        step("200% zoom, touch: the panels and toggle are in view", lambda: stacked(tablet, True))
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

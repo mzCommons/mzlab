@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { interp = 10 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 698300
+tetto = 765952
 misura = 676800
-nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion; cap raised to 634880 on 24 Dec 2026 for `fukui_sites` (changed sites of a run against the reactivity of its parent, +10165 B local); then raised 10 % of that, rounded down to 100 B, for the logP of the structure of a product (Crippen, +57139 B local); the CI size step is authoritative"
+nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion; cap raised to 634880 on 24 Dec 2026 for `fukui_sites` (changed sites of a run against the reactivity of its parent, +10165 B local); then raised 10 % of that, rounded down to 100 B, for the logP of the structure of a product (Crippen, +57139 B local); raised to 765952 on 30 Dec 2026 for the places of the reactions of a product in the exports of Flow (#9429, 737586 B in CI); the CI size step is authoritative"

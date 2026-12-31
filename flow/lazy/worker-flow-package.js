@@ -3,7 +3,7 @@
 //   { op: "save", body }        the packed files of a run folder: answers { bytes }
 //   { op: "import", what, polarity, body }   the packed tables of another program: `report` answers { info }, a flow-import/1; `result` answers { bytes }, the package;
 //       `lipids` and `lipids.csv` answer { info }, the amounts by class (the body also holds lipids/standards.csv);
-//       `study.*` answer { info }, several analyses of one study (`flow_study` of `flowtab`, the options in `polarity`)
+//       `study.*` answer { info }, several analyses of one study (`flow_study` of `flowtab`)
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
 //   { op: "results", body }     the packed table and files of a run with a request.json: answers { bytes }, the table of the results as CSV or workbook, or the ids a filter keeps
@@ -35,7 +35,7 @@ self.onmessage = async ({ data }) => {
     }
     const pack = await load("flowtab");
     if (data.op === "import" && data.what.startsWith("study.")) {
-      self.postMessage({ info: new TextDecoder().decode(pack.flow_study(data.what.slice(6), data.polarity, data.body)) });
+      self.postMessage({ info: new TextDecoder().decode(pack.flow_study(data.what.slice(6), data.body)) });
       return;
     }
     if (data.op === "save" || data.op === "import") {

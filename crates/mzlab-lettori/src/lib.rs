@@ -39,6 +39,8 @@ pub mod fastflight;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod hiden;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]
@@ -53,6 +55,8 @@ pub mod mzpeak_write;
 pub mod qmp;
 mod refusal;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+pub mod iarc;
 #[cfg(any(feature = "iontof", feature = "tutte"))]
 pub mod iontof;
 #[cfg(any(feature = "isodat", feature = "tutte"))]
@@ -119,7 +123,12 @@ mod tof_frames;
 pub mod tofwerk;
 #[cfg(any(feature = "totalchrom", feature = "tutte"))]
 pub mod totalchrom;
-#[cfg(any(feature = "isodat", feature = "element", feature = "tutte"))]
+#[cfg(any(
+    feature = "isodat",
+    feature = "element",
+    feature = "hdf5",
+    feature = "tutte"
+))]
 mod tracerun;
 #[cfg(any(
     feature = "traces",
@@ -278,6 +287,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_MBI,
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         &ENTRY_TOFWERK,
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        &iarc::reader::ENTRY,
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         &ENTRY_IONTOF,
         #[cfg(feature = "uep")]
@@ -294,6 +305,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &qmp::ENTRY,
         #[cfg(any(feature = "misc", feature = "tutte"))]
         &fastflight::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &hiden::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]

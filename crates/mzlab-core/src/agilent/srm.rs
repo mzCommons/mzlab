@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use super::scan::ScanRec;
 use super::srm_method::{compound_in, energy_in, At, Row};
-use super::AgilentD;
+use super::{AgilentD, SCAN_SIM};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::mzml::{ChromKind, Chromatogram};
@@ -91,11 +91,7 @@ impl Srm {
                     id += &format!(" ce={ce}");
                 }
                 // the polarity as the `.wiff` ids spell it: the mzML writer turns it into the scan polarity term
-                id += match pol {
-                    1 => " polarity=positive",
-                    -1 => " polarity=negative",
-                    _ => "",
-                };
+                id += polarity_term(pol);
                 let span = t.time.first().copied().zip(t.time.last().copied());
                 let compound = span.and_then(|s| {
                     compound_in(rows, ((q1, q3, pol), At { segment, method }), t.ce, s)
@@ -165,12 +161,63 @@ impl AgilentD {
                 Err(e) => return Err(e),
             }
         }
-        Ok((srm.finish(first, &self.transitions), left_out))
+        let mut out = srm.finish(first, &self.transitions);
+        if self.quad_sim() {
+            out.extend(self.sim_traces(peak, first + out.len())?);
+        }
+        Ok((out, left_out))
+    }
+
+    /// An LC run whose SIM scans each hold the one ion they name (`MzOfInterest`), as a triple quadrupole records them: its SIM traces are by ion set, not by
+    /// the m/z of the point, which moves. A GC run, or a scan that holds several ions, keeps the traces of the points.
+    pub(crate) fn quad_sim(&self) -> bool {
+        let mut sim = self.records.iter().filter(|r| r.scan_type == SCAN_SIM);
+        let one = |r: &ScanRec| r.mz_of_interest > 0.0 && r.points <= 1;
+        sim.next().is_some_and(one) && sim.all(one) && !self.is_gc()
+    }
+
+    /// One `SIM SIC Q1=<m/z>` chromatogram per ion and polarity, as msconvert names them.
+    fn sim_traces<R: ReadAt>(&self, peak: &mut R, first: usize) -> Result<Vec<Chromatogram>> {
+        let mut traces: BTreeMap<(i64, i8), (Vec<f64>, Vec<f64>)> = BTreeMap::new();
+        for r in self.records.iter().filter(|r| r.scan_type == SCAN_SIM) {
+            match self.points_of(peak, r) {
+                Ok((_, it)) => {
+                    let key = (thousandths(r.mz_of_interest), self.polarity_of(r));
+                    let t = traces.entry(key).or_default();
+                    t.0.push(r.time_min);
+                    t.1.push(it.iter().sum());
+                }
+                // counted where its spectrum is read (`readers::Skips`)
+                Err(e) if crate::readers::damages_one(&e) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        let each = traces.into_iter().enumerate();
+        Ok(each
+            .map(|(k, ((q1, pol), (time, intensity)))| Chromatogram {
+                index: first + k,
+                id: format!("SIM SIC Q1={}{}", plain(q1), polarity_term(pol)),
+                kind: ChromKind::Sic,
+                q1: Some(q1 as f64 / 1000.0),
+                q3: None,
+                unit: "number of detector counts".into(),
+                time,
+                intensity,
+            })
+            .collect())
     }
 }
 
 pub(super) fn thousandths(v: f64) -> i64 {
     (v * 1000.0).round() as i64
+}
+
+fn polarity_term(pol: i8) -> &'static str {
+    match pol {
+        1 => " polarity=positive",
+        -1 => " polarity=negative",
+        _ => "",
+    }
 }
 
 fn plain(k: i64) -> String {

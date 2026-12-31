@@ -74,7 +74,18 @@ export function segnala(e, where = "") {
     box.style.maxHeight = "calc(50dvh - 12px)";
     box.style.overflow = "auto";
     const releaseSpace = reserveToastSpace(box);
-    x.onclick = () => { releaseSpace(); /** @type {HTMLElement} */ (box).remove(); count = 0; lost = false; };
+    const panel = box;
+    /** @type {HTMLElement | null} */
+    let previous = null;
+    panel.addEventListener("focusin", ev => {
+      const from = ev.relatedTarget;
+      if (from instanceof HTMLElement && !panel.contains(from) && !from.closest("dialog:not([open])")) previous = from;
+    });
+    x.onclick = () => {
+      const restore = panel.contains(document.activeElement);
+      releaseSpace(); panel.remove(); count = 0; lost = false;
+      if (restore && previous?.isConnected) previous.focus();
+    };
     // the user's own choice: the module shows the exact text first; nothing leaves the page unless the user presses the link there
     const sd = document.createElement("button");
     sd.type = "button"; sd.className = "errsend"; sd.style.minHeight = "24px";

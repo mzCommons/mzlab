@@ -142,7 +142,7 @@ fn link_bytes(
         infusion.as_mut(),
         &mut out,
         |input, output| {
-            document = mzlab_feat::row::hypotheses::document(input, output, &mut ix)?;
+            document = places(input, output, &mut ix)?;
             Ok(())
         },
     )?;
@@ -150,6 +150,18 @@ fn link_bytes(
         report_phases(hypo, evidence, clock.elapsed());
     }
     Ok((out, document, made.choice))
+}
+
+/// The `tp-hypotheses/1` of the interpreted rows: the same input and the same builder as the page.
+fn places<R: mzlab_core::idxread::ReadAt>(
+    input: &mzlab_feat::interp::Inputs<'_>,
+    output: &mzlab_feat::interp::Output,
+    indexes: &mut [mzlab_core::idxread::Index<R>],
+) -> mzlab_core::error::Result<Option<String>> {
+    match mzlab_feat::row::hypotheses::request(input, output, indexes)? {
+        Some(text) => mzlab_feat::chem::tp_structures::sidecar(&text),
+        None => Ok(None),
+    }
 }
 
 /// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series and the `tp-pairing/1` of its samples; no t0 among the samples adds `warn.flow.link.noT0` to the run.

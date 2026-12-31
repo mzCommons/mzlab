@@ -37,7 +37,6 @@ I18N.add("en", {
   "err.study.layer": "A table cannot be used: {detail}.",
   "err.study.sheet": "The sample sheet cannot be used: {detail}.",
   "err.study.table": "A table cannot be read: {detail}.",
-  "err.study.tooMany": "There are too many feature pairs: {detail}.",
   "err.suspects.registry": "The hypotheses are not a hypotheses/3 registry: connect the hypotheses output of tp.generate.",
   "err.suspects.empty": "The registry has no hypothesis with an m/z: nothing to write as a suspect table.",
   "err.suspects.polymer": "Line {line} of {file} is a polymer, but \"{value}\" cannot be read. Write smiles with two open ends (*CC*) or repeat_unit (C2H4), n as 3-12 (500 at most), ends as H/OH;H/acid and loss as HCl or HCl:2.",
