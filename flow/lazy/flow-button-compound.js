@@ -51,10 +51,14 @@
     });
     const timed = list.filter((/** @type {any} */ s) => !s.blank), followed = !!d.parent || timed.every((/** @type {any} */ s) => of.get(s.file)?.time_confirmed !== false), trend = followed && timed.every((/** @type {any} */ s) => s.time != null) && new Set(timed.map((/** @type {any} */ s) => s.time)).size > 1, seen = new Map();
     if (!trend) return list.map((/** @type {any} */ s) => ({ ...s, time: null }));
-    for (const s of list) if (!s.blank) {       // the replicates of one time get a number
-      const n = (seen.get(s.time) || 0) + 1;
-      seen.set(s.time, n);
-      s.name = s.time + NB + at.unit + (timed.filter((/** @type {any} */ x) => x.time === s.time).length > 1 ? " (" + n + ")" : "");
+    // with two experiments or more their names go before the times, and only files of one experiment are replicates
+    const several = new Set(timed.map((/** @type {any} */ s) => of.get(s.file)?.series || "").filter(Boolean)).size > 1, words = (/** @type {any} */ s) => (several && of.get(s.file)?.series ? of.get(s.file).series + " " : "") + s.time + NB + at.unit;
+    const count = new Map();
+    for (const s of timed) count.set(words(s), (count.get(words(s)) || 0) + 1);
+    for (const s of timed) {       // the replicates of one time get a number
+      const name = words(s), n = (seen.get(name) || 0) + 1;
+      seen.set(name, n);
+      s.name = name + (count.get(name) > 1 ? " (" + n + ")" : "");
     }
     return list;
   }
@@ -347,7 +351,7 @@
 
   /** The page of a row. @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number }} nav */
   function page(r, d, nav) {
-    const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), points = U.course.series(files, cells, r.tp === "parent" ? undefined : parentCells);
+    const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), curves = U.course.curves(files, cells, r.tp === "parent" ? undefined : parentCells, d.samples), points = U.course.merge(curves);
     const parentTop = parentCells ? Math.max(0, ...parentCells.map((/** @type {any} */ c) => c.area ?? 0)) : 0, best = [...files].sort((a, b) => (cells[b.i]?.area ?? 0) - (cells[a.i]?.area ?? 0))[0], top = cells[best?.i]?.area ? best : null;
     const m = { files, cells, parentTop, top }, name = d.name(r), shares = r.tp !== "parent" && r.tp !== "none" && parentTop > 0;
     const unnamed = name.name === I18N.t("flow.start.signal") + " " + r.id && r.mz != null && r.rt != null;
@@ -359,12 +363,12 @@
     at.said.setAttribute("role", "status");
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
     // drawn once, when it is known that nothing else says it
-    const where = node("div"), area = areas(m, shares, againstControl(d, r)), rest = el("div", "flow-more"), curve = points.length > 1 && files.some((/** @type {any} */ s) => s.time != null) && points.some((/** @type {any} */ p) => p.area != null);
+    const where = node("div"), area = areas(m, shares, againstControl(d, r)), rest = el("div", "flow-more"), curve = points.length > 1 && files.some((/** @type {any} */ s) => s.time != null) && curves.some((/** @type {any} */ c) => c.points.some((/** @type {any} */ p) => p.area != null));
     if (r.tp === "tp") { const detail = d.controls?.(r); if (detail) area.append(detail); }
     rest.hidden = true;
     const course = curve && d.course(r).course;
-    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : "", U.course.boundary(points, d.samples)));
-    const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, curves, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : "", U.course.boundary(points, d.samples)));
+    const time = drawn && part(t("overTime"), [U.course.legend(curves), shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     // the MSn spectra of the parent from its infusion files, on the page of the parent only
     const infusion = r.tp === "parent" && d.msn ? node("div") : null;
     infusion && d.msn().then((/** @type {any[]} */ list) => { if (list.length) infusion.replaceWith(U.msn.section(list, (/** @type {string} */ h, /** @type {HTMLElement[]} */ ...body) => part(h, [], ...body))); }, () => {});

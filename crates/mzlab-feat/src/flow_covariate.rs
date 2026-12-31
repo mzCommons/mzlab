@@ -15,6 +15,7 @@ struct Built {
     variable: String,
     unit: String,
     quantity: String,
+    methods_apart: bool,
     l: Loaded,
     /// The samples of the columns the samples file names, and those columns.
     samples: Vec<Sample>,
@@ -52,6 +53,13 @@ fn build(params: &[(String, Value)], name: &str, table: &[u8], samples: &[u8]) -
             Error::new("err.compare.param").with("detail", "quantity must be area or height")
         );
     }
+    let methods = said("methods", "apart");
+    if methods != "apart" && methods != "together" {
+        return Err(
+            Error::new("err.compare.param").with("detail", "methods must be apart or together")
+        );
+    }
+    let methods_apart = methods == "apart";
     let mut l = load(table, name, &quantity, None)?;
     l.note_by_name(Some(samples))?;
     duplicate_names(&l)?;
@@ -72,7 +80,7 @@ fn build(params: &[(String, Value)], name: &str, table: &[u8], samples: &[u8]) -
         .zip(&values)
         .map(|(id, values)| Response { id, values })
         .collect();
-    let report = compare(&samples, &variable, &unit, &responses);
+    let report = compare(&samples, &variable, &unit, methods_apart, &responses);
     if !report.results.iter().any(|r| !r.points.is_empty()) {
         return Err(unreadable(format!(
             "no file has a unit ('{unit}') and a value for '{variable}' in the samples file"
@@ -82,6 +90,7 @@ fn build(params: &[(String, Value)], name: &str, table: &[u8], samples: &[u8]) -
         variable,
         unit,
         quantity,
+        methods_apart,
         l,
         samples,
         columns,
@@ -105,20 +114,24 @@ fn word(d: Descriptive) -> &'static str {
         Descriptive::ConstantVariable => "constant_variable",
         Descriptive::ConstantResponse => "constant_response",
         Descriptive::TimesDiffer => "times_differ",
+        Descriptive::FollowsTime => "follows_time",
     }
 }
 
-fn result_json(r: &Result1) -> Value {
-    let points = r
-        .points
-        .iter()
-        .map(|p| Value::Arr(vec![text(&p.unit), num(p.x), num(p.y)]));
+fn result_json(r: &Result1, within: bool) -> Value {
+    let points = r.points.iter().map(|p| {
+        let mut v = vec![text(&p.unit), num(p.x), num(p.y)];
+        if within {
+            v.push(opt(p.time));
+        }
+        Value::Arr(v)
+    });
     let interval = r
         .interval
         .map_or(Value::Null, |i| Value::Arr(vec![num(i[0]), num(i[1])]));
     let out = Obj::new()
         .put("stratum", text(&r.stratum))
-        .i("n_units", r.points.len() as i64)
+        .i("n_units", r.units as i64)
         .i("missing", r.missing as i64)
         .put(
             "descriptive",
@@ -129,6 +142,12 @@ fn result_json(r: &Result1) -> Value {
         .put("p", opt(r.p))
         .put("q", opt(r.q))
         .put("points", Value::Arr(points.collect()));
+    let out = if within {
+        out.i("n_observations", r.points.len() as i64)
+            .put("variable_time_rho", opt(r.time_rho))
+    } else {
+        out
+    };
     match r.effect {
         Some(e) => out.n("effect", e).done(),
         None => out.done(),
@@ -166,6 +185,67 @@ fn choice(key: &str, value: Value, reason: &str) -> Value {
         .done()
 }
 
+/// Every automatic choice of the report, with its reason.
+fn choices(b: &Built) -> Vec<Value> {
+    let mut choices = vec![
+        choice(
+            "variable",
+            text(&b.variable),
+            "the column of the samples file the features are compared with",
+        ),
+        choice(
+            "unit",
+            text(&b.unit),
+            "the independent sample: repeats and times of one unit count once, as their mean",
+        ),
+        if b.report.within {
+            choice("method", text("repeated_measures_rank"), "the variable changes inside most units: rank correlation inside each unit (repeated measures), one observation per time, permutation p inside the units, approximate 95 % interval, Benjamini-Hochberg over all estimates; a variable that follows time (rank correlation 0.9 or more) gives no estimate; it says nothing about cause")
+        } else if b.report.categories.is_empty() {
+            choice("method", text("spearman"), "rank correlation per condition and phase, permutation p, 95 % interval by Fisher z, Benjamini-Hochberg over all estimates; it says nothing about cause")
+        } else {
+            choice("method", text("kruskal_wallis"), "categories compared by rank per condition and phase, permutation p, effect = H / (n - 1), Benjamini-Hochberg over all estimates; it says nothing about cause")
+        },
+        if b.report.within {
+            choice(
+                "min_units",
+                int(crate::covariate::MIN_PATHS as i64),
+                "units with three or more observations where the variable changes; below this a row is descriptive only",
+            )
+        } else {
+            choice(
+                "min_units",
+                int(crate::covariate::MIN_UNITS as i64),
+                "below this a row is descriptive only",
+            )
+        },
+    ];
+    if b.report.apart.polarities {
+        choices.push(choice(
+            "polarities",
+            text("apart"),
+            "positive and negative are compared separately and never pooled; the two of one sample are one unit, not two",
+        ));
+    }
+    if !b.report.apart.methods.is_empty() {
+        let found = b.report.apart.methods.join("; ");
+        choices.push(if b.methods_apart {
+            choice(
+                "methods",
+                text("apart"),
+                &format!("files of different methods are never pooled ({found})"),
+            )
+        } else {
+            choice(
+                "methods",
+                text("together"),
+                &format!("asked: files of different methods are pooled ({found})"),
+            )
+        });
+    }
+    choices.extend(b.l.left_out());
+    choices
+}
+
 /// The `covariate/1` text of `table` (named `name`) with the `samples/1` file under `params`.
 pub fn covariate_text(
     params: &[(String, Value)],
@@ -194,33 +274,16 @@ pub fn covariate_text(
                 .put("rank", int(rank as i64 + 1))
                 .put(
                     "strata",
-                    Value::Arr(results.iter().map(result_json).collect()),
+                    Value::Arr(
+                        results
+                            .iter()
+                            .map(|r| result_json(r, b.report.within))
+                            .collect(),
+                    ),
                 )
                 .done()
         });
-    let mut choices = vec![
-        choice(
-            "variable",
-            text(&b.variable),
-            "the column of the samples file the features are compared with",
-        ),
-        choice(
-            "unit",
-            text(&b.unit),
-            "the independent sample: repeats and times of one unit count once, as their mean",
-        ),
-        if b.report.categories.is_empty() {
-            choice("method", text("spearman"), "rank correlation per condition and phase, permutation p, 95 % interval by Fisher z, Benjamini-Hochberg over all estimates; it says nothing about cause")
-        } else {
-            choice("method", text("kruskal_wallis"), "categories compared by rank per condition and phase, permutation p, effect = H / (n - 1), Benjamini-Hochberg over all estimates; it says nothing about cause")
-        },
-        choice(
-            "min_units",
-            int(crate::covariate::MIN_UNITS as i64),
-            "below this a row is descriptive only",
-        ),
-    ];
-    choices.extend(b.l.left_out());
+    let choices = choices(&b);
     let doc = Obj::new()
         .put("schema", text("covariate/1"))
         .put("table", text(name))
@@ -234,6 +297,11 @@ pub fn covariate_text(
         .put("unmatched", Value::Arr(unmatched.collect()))
         .put("choices", Value::Arr(choices))
         .put("rows", Value::Arr(rows.collect()));
+    let doc = if b.report.within {
+        doc.put("design", text("within"))
+    } else {
+        doc
+    };
     let doc = if b.report.categories.is_empty() {
         doc.done()
     } else {
@@ -254,10 +322,13 @@ pub fn covariate_csv(report: &str) -> Result<String> {
     };
     let list = |v: &Value, k: &str| v.get(k).map(Value::arr).unwrap_or(&[]).to_vec();
     let categories = list(&doc, "categories");
-    let mut out = String::from(
-        "id,mz,rt_min,stratum,unit,variable_value,response,n_units,missing,descriptive,rho,p,q",
-    );
-    out += if categories.is_empty() {
+    let within = doc.get("design").and_then(Value::str) == Some("within");
+    let mut out = String::from("id,mz,rt_min,stratum,unit,variable_value,response,");
+    out += if within { "time_min," } else { "" };
+    out += "n_units,missing,descriptive,rho,p,q";
+    out += if within {
+        ",n_observations,variable_time_rho\n"
+    } else if categories.is_empty() {
         "\n"
     } else {
         ",effect\n"
@@ -282,6 +353,9 @@ pub fn covariate_csv(report: &str) -> Result<String> {
                 if !categories.is_empty() {
                     line.push(said(s.get("effect")));
                 }
+                if within {
+                    line.extend(["n_observations", "variable_time_rho"].map(|k| said(s.get(k))));
+                }
                 out += &line.join(",");
                 out.push('\n');
             }
@@ -289,3 +363,7 @@ pub fn covariate_csv(report: &str) -> Result<String> {
     }
     Ok(out)
 }
+
+#[cfg(test)]
+#[path = "covariate_reference_tests.rs"]
+mod reference;

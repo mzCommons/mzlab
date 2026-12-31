@@ -8,12 +8,13 @@
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
   /** One colour for each time when the series has replicates: the legend then names the times. @param {any[]} files */
   function series(files) {
-    const times = files.map(s => s.time).filter(x => x != null), repeated = new Set(times).size < times.length;
-    if (!repeated) return { files, keys: U.compound.kit.keys(files) };
+    // the name of a timed file says its experiment and time, so the replicates of one differ in the number alone
+    const bare = (/** @type {any} */ s) => s.name.replace(/ \(\d+\)$/, "");
+    if (new Set(files.map(bare)).size === files.length) return { files, keys: U.compound.kit.keys(files) };
     const of = new Map();
-    for (const s of files) { const key = s.time ?? s.name.replace(/ \(\d+\)$/, ""); if (!of.has(key)) of.set(key, { colour: s.colour, name: s.name.replace(/ \(\d+\)$/, "") }); }
+    for (const s of files) if (!of.has(bare(s))) of.set(bare(s), { colour: s.colour, name: bare(s) });
     return {
-      files: files.map(s => ({ ...s, colour: of.get(s.time ?? s.name.replace(/ \(\d+\)$/, "")).colour })),
+      files: files.map(s => ({ ...s, colour: of.get(bare(s)).colour })),
       keys: [...of.values()].map(x => [x.colour, x.name]),
     };
   }
@@ -38,11 +39,11 @@
 
   /** The area over the times of the series, with the word the table says of its course. @param {any} r @param {any} d @param {any} m */
   function course(r, d, m) {
-    const { part } = U.compound.kit, points = U.course.series(m.files, m.cells, undefined);
-    if (points.length < 2 || !points.some((/** @type {any} */ p) => p.area != null)) return null;
+    const { part } = U.compound.kit, curves = U.course.curves(m.files, m.cells, undefined, d.samples), points = U.course.merge(curves);
+    if (points.length < 2 || !curves.some((/** @type {any} */ c) => c.points.some((/** @type {any} */ p) => p.area != null))) return null;
     const word = d.course(r).course, said = word ? I18N.t("flow.course." + word) : "";
-    const drawn = U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 130, points, null, U.times(d.samples).unit, said, U.course.boundary(points, d.samples)));
-    return part(t("overTime"), [said && node("small", said)], drawn);
+    const drawn = U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 130, curves, null, U.times(d.samples).unit, said, U.course.boundary(points, d.samples)));
+    return part(t("overTime"), [said && node("small", said), U.course.legend(curves)], drawn);
   }
 
   /** The engine's zone order and the fragments on each side. Each zone is a button: one at a time it marks its atoms on the parent, so a keyboard or touch user sees every alternative and none is taken as joint with another.

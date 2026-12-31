@@ -276,6 +276,10 @@ pub(super) fn covariate() -> Step {
         Param::text("unit", "Independent unit")
             .default_str("reactor_id")
             .doc("Column that names the independent sample; its repeats and times count once"),
+        Param::choice("methods", "Different methods", &["apart", "together"])
+            .default_str("apart")
+            .advanced()
+            .doc("apart or together: whether files of different LC-MS methods are pooled; polarities never are"),
         Param::choice("quantity", "Quantity", &["area", "height"])
             .default_str("area")
             .advanced()
@@ -296,7 +300,7 @@ pub(super) fn covariate() -> Step {
         ..Step::core(
             "table.covariate",
             "Compare with a variable",
-            "How each feature goes with one variable of the experiments (pH, catalyst load): one point per independent unit, rank correlation per condition and phase with its interval and adjusted p; with too few units, a constant or mismatched sampling times a row is descriptive only; it says nothing about cause, every row is kept.",
+            "How each feature goes with one variable of the experiments (pH, catalyst load): one point per independent unit, rank correlation per condition and phase with its interval and adjusted p; a variable that changes inside the units is read as a path per unit; polarities and methods stay apart; with too few units, a constant, mismatched sampling times or a variable that follows time a row is descriptive only; it says nothing about cause, every row is kept.",
         )
     }
 }

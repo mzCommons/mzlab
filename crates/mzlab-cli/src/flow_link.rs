@@ -28,6 +28,8 @@ use mzlab_core::step::DataType;
 use mzlab_feat::nature::{of_indexes, open_polarity, polarity_estimate};
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+/// The reference ions of the calibration check that gives the mass uncertainty of the parent when the step sets none.
+const CONTAMINANTS: &[u8] = include_bytes!("../../../mzlab/web/contaminanti.json");
 
 /// The thresholds of the step over `LinkParams::default()`.
 pub fn link_params(job: &Job) -> LinkParams {
@@ -140,6 +142,7 @@ fn link_bytes(
             peaks: &mut stored,
             peaks_again: &mut again,
             open: &mut reopen,
+            lists: CONTAMINANTS,
         },
         &MemBudget::mb(r.budget.job_mb()),
         &mut |_| laps.push(clock.elapsed()),

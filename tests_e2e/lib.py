@@ -415,7 +415,7 @@ def build_feat(static, env=None):
 # because a few tests share the fixed ones (they were written to run one after the other)
 PARALLEL = get_env("E2E_PARALLEL") == "1"
 class Run:
-    def __init__(s, port=8811, wd="/tmp/wd1", fresh=True):
+    def __init__(s, port=8811, wd="/tmp/wd1", fresh=True, site=None):
         s._hold = None
         if PARALLEL:          # the port stays bound by this process until the server has it: free_port() alone lets two tests pick the same one, and the first server to close then cuts the loads of the other (net::ERR_FAILED on a script)
             import socket
@@ -427,7 +427,7 @@ class Run:
         s.port, s.wd, s.errs, s.sw, s.navs = port, wd, [], [], []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
-        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
+        s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(site or ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
                                  stdout=s._log, stderr=subprocess.STDOUT, text=True, **({"pass_fds": (s._hold.fileno(),)} if s._hold else {}))
         # ready as soon as the server answers (it was a fixed 2 s wait)
         import urllib.request

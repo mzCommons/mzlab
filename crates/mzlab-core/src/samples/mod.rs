@@ -61,6 +61,7 @@ mod validate;
 mod validate3;
 mod validate_design;
 mod validate_files;
+pub use validate_files::method_name;
 mod variable_classes;
 mod variables;
 

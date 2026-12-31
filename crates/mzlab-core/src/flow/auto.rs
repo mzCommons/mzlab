@@ -11,6 +11,10 @@ use crate::error::{Error, Result};
 use crate::json::{self, Value};
 use crate::step::Step;
 
+#[path = "auto_apart.rs"]
+mod apart;
+use apart::fold_apart;
+
 /// The presets file (`flow-presets/1`).
 pub const PRESETS: &str = include_str!("../../data/flow-presets-1.json");
 
@@ -450,9 +454,11 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         }
     }
     fold_blanks(&mut keyed);
+    let mut apart_notes = BTreeMap::<String, Vec<String>>::new();
+    fold_apart(&mut keyed, &mut skipped, &mut apart_notes);
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
     let mut groups: Vec<Group> = Vec::new();
-    for members in keyed.values() {
+    for (key, members) in &keyed {
         let first = lead(members);
         let windows = members.iter().all(|f| f.windows_ok);
         let pol = plannable(first).unwrap_or(0);
@@ -478,6 +484,9 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
                     reg,
                 )?;
                 group.notes.extend(both_note(members, pol));
+                group
+                    .notes
+                    .extend(apart_notes.remove(key).unwrap_or_default());
                 groups.push(group);
             }
         }
