@@ -1,1 +1,26 @@
-{}
+{
+  "FRAGSCAN-FLOW": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798712172,
+    "expires": 1798722972,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog_tests.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_digl.rs",
+      "crates/mzlab-cli/src/flow_fragscan.rs",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-cli/src/flow_ms2_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/steps_compact_tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/steps-cli-1.json",
+      "docs/schemi/tools-1.json",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1798712172
+  }
+}
