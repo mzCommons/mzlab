@@ -1,6 +1,7 @@
 {
   "FLOW-STUDY-COVARIATES": {
     "branch": "claude/project-thread-235s1g",
+    "checkout": "83c973af21214f95a93afd8c41e4ccf7",
     "created": 1798740169,
     "expires": 1798768969,
     "lease": 28800,
