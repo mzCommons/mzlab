@@ -66,5 +66,28 @@
       "tools/moduli/flowtab.toml"
     ],
     "seen": 1798672882
+  },
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-e2p4cp",
+    "created": 1798675890,
+    "expires": 1798697490,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/mzlab-origin-wasm/Cargo.toml",
+      "crates/mzlab-origin-wasm/README.md",
+      "crates/mzlab-origin-wasm/src/lib.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/wasm-caps.md",
+      "mzlab/web/rust-raw.js",
+      "mzlab/web/rust-worker.js",
+      "tests/test_moduli_dati.py",
+      "tools/moduli/motore.toml",
+      "tools/moduli/origin.toml",
+      "tools/wasm_lanes.py"
+    ],
+    "seen": 1798675890
   }
 }
