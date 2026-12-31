@@ -155,6 +155,22 @@
     ],
     "seen": 1798693445
   },
+  "TP-REPLICATES-PLAN-JSON": {
+    "branch": "claude/project-thread-euqd4l",
+    "created": 1798693555,
+    "expires": 1798707955,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_rep_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp_rep.rs",
+      "crates/mzlab-core/src/flow/auto_tp_rep_tests.rs",
+      "docs/agenti/quant-replicates.md"
+    ],
+    "seen": 1798693555
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
     "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
