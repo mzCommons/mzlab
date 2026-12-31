@@ -44,5 +44,17 @@
       "tests/test_cli_output_safety.py"
     ],
     "seen": 1798714371
+  },
+  "NIGHT-STABLE": {
+    "branch": "claude/flow-column-name",
+    "created": 1798714585,
+    "expires": 1798718185,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-tp.js",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1798714585
   }
 }
