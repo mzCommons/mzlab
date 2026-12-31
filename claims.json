@@ -71,25 +71,5 @@
       "tests/test_step_cli.py"
     ],
     "seen": 1798717451
-  },
-  "MENU-ZOOM-KEEP": {
-    "branch": "claude/zoom-export-menu",
-    "checkout": "c30afe77754148d89b24f0a3e20796fa",
-    "created": 1798716962,
-    "expires": 1798745762,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/menu.rs",
-      "crates/mzlab-desktop/src/menu_table.rs",
-      "crates/mzlab-desktop/src/menu_table_tests.rs",
-      "crates/mzlab-desktop/src/zoom_app.rs",
-      "docs/agenti/rust-desktop.md",
-      "flow/lazy/flow-button-find.js",
-      "flow/lazy/flow-button-grid.js",
-      "mzlab/web/app-flow-results.css",
-      "tests_e2e/e2e_flow_columns_focus.py"
-    ],
-    "seen": 1798716962
   }
 }
