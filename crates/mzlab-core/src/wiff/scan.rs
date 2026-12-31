@@ -384,10 +384,10 @@ fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
     };
     let mut scale = first[3];
     for (m, c) in mz.iter().zip(counts) {
-        if let Some((next, rest)) = later.split_first() {
-            if *m > next[0] {
-                (scale, later) = (next[3], rest);
-            }
+        if let Some((next, rest)) = later.split_first()
+            && *m > next[0]
+        {
+            (scale, later) = (next[3], rest);
         }
         *c *= scale;
     }
