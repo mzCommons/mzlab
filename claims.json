@@ -12,19 +12,6 @@
     ],
     "seen": 1798711284
   },
-  "REF-CHROM-PAIR-TOLERANCE": {
-    "branch": "claude/project-thread-vcomzf",
-    "checkout": "398df8bbc9704acab71945467e429c51",
-    "created": 1798710749,
-    "expires": 1798717949,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_riferimento_esterno.py",
-      "tools/external_reference.py"
-    ],
-    "seen": 1798710749
-  },
   "WATERS-PROFILE-ZEROS": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
