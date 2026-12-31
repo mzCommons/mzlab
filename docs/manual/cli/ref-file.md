@@ -421,7 +421,7 @@ mzlab-cli file mgf INPUT... --out DIR [--force] [...]
 | `--force` | bool | force |
 | `--sample` | list | ids: 1,3 or 2-4 |
 | `--name` | file\|sample | name or sample |
-| `--peaks` | string | vendor |
+| `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes (MGF holds no UV) |
 | `--workers` | string | files at once |
