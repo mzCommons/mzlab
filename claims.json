@@ -44,17 +44,5 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798696897
-  },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-load-order",
-    "checkout": "60f52da4605f4ed398517be07b23df0f",
-    "created": 1798697160,
-    "expires": 1798700760,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_load_order.py"
-    ],
-    "seen": 1798697160
   }
 }
