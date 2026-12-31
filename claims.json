@@ -72,6 +72,7 @@
   },
   "MZML-SCAN-WINDOWS": {
     "branch": "claude/project-thread-vcomzf",
+    "checkout": "398df8bbc9704acab71945467e429c51",
     "created": 1798703303,
     "expires": 1798706903,
     "lease": 3600,
