@@ -158,23 +158,5 @@
       "docs/schemi/raw-ms2-1.json"
     ],
     "seen": 1798693180
-  },
-  "UI-LIB-MATCH-KEYBOARD": {
-    "branch": "claude/project-thread-52qnsl",
-    "checkout": "9ff1dcc5d2fb4bfea3030ce6ee2912f6",
-    "created": 1798692261,
-    "expires": 1798706661,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/place.js",
-      "mzlab/web/settings.js",
-      "mzlab/web/tooltip.js",
-      "mzlab/web/tour-dopo.js",
-      "tests_e2e/e2e_keyboard_menus.py"
-    ],
-    "seen": 1798692261
   }
 }
