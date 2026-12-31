@@ -1,6 +1,7 @@
 {
   "10272": {
     "branch": "claude/lc-column-10272-local",
+    "checkout": "e3d3302886484b62860d6e7e143cc193",
     "created": 1798713805,
     "expires": 1798728205,
     "lease": 14400,
