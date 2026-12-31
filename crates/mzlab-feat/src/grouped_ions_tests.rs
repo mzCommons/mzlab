@@ -5,11 +5,14 @@ use crate::table::{ROLE_ADDUCT, ROLE_ISOTOPE, ROLE_M};
 use crate::tp::{ST_PARENT, ST_TP};
 use mzlab_core::json::parse;
 
+/// A row: m/z, RT and its members after the reference ion (m/z, RT, role).
+type FamilyRow<'a> = (f64, f32, &'a [(f64, f32, u8)]);
+
 /// Row 0 is the parent alone; row 1 a product with its isotopologue and its sodium adduct (reference ion first).
 fn family() -> Aligned {
     let mut t = Aligned::with_capacity(2, 2);
     t.member_start.push(0);
-    let rows: [(f64, f32, &[(f64, f32, u8)]); 2] = [
+    let rows: [FamilyRow; 2] = [
         (200.1, 5.0, &[]),
         (
             300.2,
@@ -47,7 +50,7 @@ fn per_ion() -> Aligned {
         (322.1819, 6.01, 30.0),
     ] {
         t.mz.push(mz);
-        t.rt.push(f64::from(rt));
+        t.rt.push(rt);
         t.area.extend([a, a / 2.0]);
         t.height.extend([1.0, 1.0]);
         t.apex_rt.extend([rt as f32; 2]);
