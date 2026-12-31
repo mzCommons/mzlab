@@ -2,7 +2,7 @@
 //! there are read with a record made from that text. Only mass functions of a time of flight: the channels of a SIR or MRM function stand in the lost file alone.
 
 use super::cuts::{in_file, unlisted};
-use super::folder::{read_error, text, Folder};
+use super::folder::{text, Folder};
 use super::functions::{self, Function};
 use super::idx;
 use super::inf::{self, Extern, Mode};
@@ -33,7 +33,7 @@ pub(super) fn listed(c: &mut Folder, warnings: &mut Vec<(String, String)>) -> Re
         .map_or_else(Extern::default, |b| inf::extern_inf(&text(&b)));
     let inf = c.read(FUNCTNS)?;
     if !has_data(&c.fs) {
-        return Err(read_error("no _FUNCnnn.DAT"));
+        return Err(Error::new("err.file.noFunctionData").with("name", &c.name));
     }
     let limits = c.limits;
     let (kept, lost) = match &inf {

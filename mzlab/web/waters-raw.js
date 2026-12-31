@@ -5,7 +5,7 @@
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_waters_raw.py).
 
 const WatersRaw = (() => {
-  const DATA = /^_func\d+\.dat$/i;      // `runfolder::waters_data`: a shared copy may have lost the first function
+  const DATA = /^_func(\d+\.dat|tns\.inf)$/i;      // `runfolder::waters_run`: a shared copy may have lost the first function, or all the data
   const dirOf = (/** @type {File} */ f) => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : ((/** @type {any} */ (f)).webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a MassLynx folder: { root: "a/x.raw/", name: "x.raw", rel: "_FUNC001.DAT" } for a file directly inside a folder called *.raw or one of the folders `bare`, else null
