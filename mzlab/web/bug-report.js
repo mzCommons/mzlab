@@ -108,7 +108,7 @@ export async function mount(host, kind = "bug") {
   const p = kind === "suggestion" ? "sug" : "bug", K = KEYS[/** @type {keyof typeof KEYS} */ (kind)], f = (forms[kind] = { host, p, fields: [], off: new Set(), corpo: "" });
   host.innerHTML = `<div class="bg-box">
 <label for="${p}-what" class="sr-only"></label>
-<div><span data-i18n="bug.public"></span> <a href="https://github.com/mzCommons/mzlab/blob/main/docs/users/privacy.md" target="_blank" rel="noopener noreferrer" data-i18n="bug.privacy" class="bg-priv"></a></div>
+<div><span data-i18n="bug.public"></span> <a href="https://github.com/mzCommons/mzlab/blob/main/docs/users/privacy.md" target="_blank" rel="noopener noreferrer" data-i18n="bug.privacy" data-i18n-title="bug.data.tip" class="bg-priv"></a></div>
 <textarea id="${p}-what" rows="4"></textarea>
 <details><summary data-i18n="bug.info.btn" data-i18n-title="bug.info.tip"></summary><div id="${p}-diagtxt"></div></details>
 ${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn" data-i18n-title="bug.prev.tip"></summary><pre id="${p}-out"></pre></details>` : ""}
