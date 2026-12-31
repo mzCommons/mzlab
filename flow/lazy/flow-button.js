@@ -90,6 +90,13 @@
     return made;
   }
 
+  /** The comparison of before leaves its place to a new one or to a plain run. What cannot be deleted stays: it never holds back a result. @param {any} F */
+  T.guided.clearCompared = async F => {
+    try {
+      for (const { run } of await F.batch.runs()) if (/^compare-\d+$/.test(run)) await F.batch.forget(run);
+    } catch (_) { /* the results are there all the same */ }
+  };
+
   /** Whether the last results are the comparison of several runs: then it is on the page. @param {HTMLElement} title @param {HTMLElement} body @param {any} F */
   async function compared(title, body, F) {
     await /** @type {any} */ (window).TPLAZY.load("flow-button-sweep.js");
@@ -221,8 +228,7 @@
     let done = "flow.page.failed.run";
     try {
       const result = await F.batch.start(choice.request, { onEvent: wait.event, onStage: wait.stage });
-      await /** @type {any} */ (window).TPLAZY.load("flow-button-sweep.js");
-      await T.guided.sweep.clear(F);      // the last results are these now
+      await T.guided.clearCompared(F);      // the last results are these now
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);

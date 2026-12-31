@@ -21,6 +21,7 @@
 .flow-sweep-table caption{padding-block-end:.5rem}
 #flow-review .flow-sweep-table .num{text-align:end}
 #flow-review .flow-sweep-table button{margin:0}
+#flow-review .flow-sweep-table .why{white-space:normal;min-width:16rem;text-align:start}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:#b45309;container-type:inline-size}

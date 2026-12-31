@@ -7,7 +7,7 @@
   const { node, button, save } = U;
   const ui = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.sweep.${key}`, params);
   /** the kept run of each trial, `compare-1` the first, and the file beside its tables that has the comparison */
-  const RUN = "compare-", FILE = "comparison.json", ONE = /^compare-\d+$/;
+  const RUN = "compare-", FILE = "comparison.json";
   /** as `--max-trials` of the command */
   const MOST = 100;
   /** the steps that make the table, which the lists offer first */
@@ -180,17 +180,13 @@
     return out;
   }
 
-  /** the comparison of before: a new one, or a plain run, takes its place @param {any} F */
-  async function clear(F) { for (const { run } of await F.batch.runs()) if (ONE.test(run)) await F.batch.forget(run); }
-  U.sweep.clear = clear;
-
   /** Runs the trials one after the other; a step two of them share is computed once. After Cancel the comparison has the trials that ended.
    * @param {any} guide @param {any} F @param {any} choice what the settings gave */
   U.sweep.run = async (guide, F, choice) => {
     await G.TPLAZY.load("flow-button-package.js");
     const { vary, one, trials, units, steps, name } = choice.sweep, done = [], labels = [];
     let stopped = false, wait = /** @type {any} */ (null);
-    await clear(F);
+    await U.clearCompared(F);
     try {
       for (const [k, trial] of trials.entries()) {
         const label = words(trial.sets, name);
@@ -253,7 +249,7 @@
       row.append(last);
       for (const [key] of numbers) row.append(Object.assign(node("td", g[key] ?? ""), { className: "num" }));
       const why = g.error_key ? U.reason({ key: g.error_key }) : g.state === "complete" ? twin >= 0 && g.same_as ? ui("same", { values: Object.values(doc.trials[twin].values).join(", ") || made.labels[twin] }) : "" : U.words.state(g.state);
-      if (noted) row.append(node("td", why));
+      if (noted) row.append(Object.assign(node("td", why), { className: "why" }));
       rows.append(row);
     });
     top.append(head);
