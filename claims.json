@@ -42,24 +42,6 @@
     ],
     "seen": 1798727991
   },
-  "BRUKER-MINITDF-K0": {
-    "branch": "claude/project-thread-fj96x7",
-    "checkout": "9596240461a242de8da191143c40c84f",
-    "created": 1798727501,
-    "expires": 1798741901,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/bruker/minitdf.rs",
-      "crates/mzlab-lettori/src/bruker/minitdf_extra.rs",
-      "crates/mzlab-lettori/src/bruker/minitdf_tables.rs",
-      "crates/mzlab-lettori/src/not_carried.rs",
-      "crates/mzlab-lettori/tests/bruker_minitdf.rs",
-      "crates/mzlab-lettori/tests/common_minitdf/mod.rs",
-      "docs/agenti/bruker-minitdf.md"
-    ],
-    "seen": 1798727501
-  },
   "MAC-TYPES-TEST-RED": {
     "branch": "claude/project-thread-32dx0m",
     "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
