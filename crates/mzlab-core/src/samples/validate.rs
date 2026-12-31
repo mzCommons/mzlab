@@ -198,6 +198,7 @@ pub fn validate(cs: &[Sample]) -> Vec<Warning> {
     for g in &groups {
         series_checks(&mut out, cs, &own, g, groups.len() == 1);
     }
+    super::validate_files::checks(&mut out, cs);
     if !cs.iter().any(|c| c.kind == "infusion") {
         push(&mut out, "noInfusion", "info", None, "");
     }

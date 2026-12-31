@@ -345,8 +345,13 @@ fn the_phase_of_the_column_decides_what_a_later_or_earlier_product_means() {
 
 /// One interpreted row (the +2O row of the table, 6.0 min against a parent at 5.0) whose change of formula has no rule, with the predicted logP of its structure.
 fn with_structure(bytes: &[u8], logp: f64) -> Vec<u8> {
+    structure_rows(bytes, logp, "")
+}
+
+/// The same row, with `parent` written in the row as `interp/1` does (the text `,"parent":{...}` or nothing).
+fn structure_rows(bytes: &[u8], logp: f64, parent: &str) -> Vec<u8> {
     let s = format!(
-        "{{\"id\":3,\"change\":{{\"delta\":\"+C7\",\"neutral_formula\":\"x\",\"ion_formula\":\"C20H25N4O3S\",\"ppm\":0.3,\"source\":\"rule\",\"smiles\":\"CCO\",\"logp_pred\":{logp},\"alternatives\":[]}},\"ms2\":{{\"scans\":[]}},\"vs_parent\":null,\"hidden\":null}}"
+        "{{\"id\":3{parent},\"change\":{{\"delta\":\"+C7\",\"neutral_formula\":\"x\",\"ion_formula\":\"C20H25N4O3S\",\"ppm\":0.3,\"source\":\"rule\",\"smiles\":\"CCO\",\"logp_pred\":{logp},\"alternatives\":[]}},\"ms2\":{{\"scans\":[]}},\"vs_parent\":null,\"hidden\":null}}"
     );
     let meta = "{\"version\":1,\"parent\":{\"ion_formula\":\"C13H25N4O3S\",\"mz\":317.1642}}";
     let mut out = Vec::new();
@@ -403,4 +408,46 @@ fn a_row_without_a_rule_is_read_by_the_change_of_its_calculated_logp() {
         ],
     );
     assert_eq!(u.get("reason").and_then(Value::str), Some("phase_unknown"));
+}
+
+#[test]
+fn the_logp_of_the_parent_comes_from_its_structure_unless_one_is_typed() {
+    let run = |params: &[(String, Value)]| {
+        let file = structure_rows(
+            &table(),
+            2.5,
+            ",\"parent\":{\"smiles\":\"CCO\",\"logp_pred\":1.0}",
+        );
+        parse(
+            pillars_text(params, "x.mzfeat", &file, Some(&samples()), RULES)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap()
+    };
+    let rev = text_param("phase", "reversed");
+    let own = run(std::slice::from_ref(&rev));
+    let rt = own.get("rows").unwrap().arr()[0].get("rt").unwrap().clone();
+    assert_eq!(rt.get("expected_from").and_then(Value::str), Some("logp"));
+    assert_eq!(rt.get("delta_logp").and_then(Value::f64), Some(1.5));
+    let said = own
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .any(|c| c.get("key").and_then(Value::str) == Some("parent_logp"));
+    assert!(said, "the report says the logP came from the structure");
+    // a typed value wins and is not listed as a choice of the engine
+    let typed = run(&[rev, ("parent_logp".to_string(), Value::Num(2.0))]);
+    let rt = typed.get("rows").unwrap().arr()[0]
+        .get("rt")
+        .unwrap()
+        .clone();
+    assert_eq!(rt.get("delta_logp").and_then(Value::f64), Some(0.5));
+    assert!(!typed
+        .get("choices")
+        .unwrap()
+        .arr()
+        .iter()
+        .any(|c| c.get("key").and_then(Value::str) == Some("parent_logp")));
 }

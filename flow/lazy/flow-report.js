@@ -24,6 +24,8 @@
     if (corsa && /^msn-graph\/1$/.test(corsa.schema) && F.openMsnGraph) { say.remove(); F.openMsnGraph(page, corsa, item.label); return; }
     if (corsa && corsa.schema === "ms2links/1" && F.openMs2Links) { say.remove(); F.openMs2Links(page, corsa, item.label, raw); return; }
     if (corsa && corsa.schema === "trend/1" && F.openTrend) { say.remove(); F.openTrend(page, corsa, item.label); return; }
+    if (corsa && corsa.schema === "covariate/1" && F.openCovariate) { say.remove(); F.openCovariate(page, corsa, item.label); return; }
+    if (corsa && corsa.schema === "removal/1" && F.openRemoval) { say.remove(); F.openRemoval(page, corsa, item.label); return; }
     if (F.openDig && F.isDig(corsa)) { say.remove(); await F.openDig(page, item); return; }
     if (corsa && corsa.schema === "pillars/1" && F.openPillars) { say.remove(); F.openPillars(page, corsa, item.label); return; }
     if (corsa && corsa.format === "kinetics-series/1" && F.openKinetics) { say.remove(); F.openKinetics(page, corsa, item.label); return; }

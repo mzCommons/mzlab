@@ -10,6 +10,7 @@ Reader in `crates/mzlab-lettori/src/waters/` (feature `waters`, `ENTRY` `id: "wa
 
 ## The reader
 - `riconosci`: a `_FUNCnnn.DAT` present (any function: a shared copy may keep only some) = `Forse`; with `_FUNCTNS.INF` of whole records (416 B) = `Si`. `open`: error `err.file.raw` (`detail`) if `_FUNCTNS.INF` or every `_FUNCnnn.DAT` is missing. A scan with a record word, a size or a range that no acquisition writes (`dat::whole`) stays out, counted (`warn.waters.damaged`) and named ("function N: k damaged scans left out"); the check reads every scan once, at the first index or scan request (`scans::ready`). One sample per folder. The `.DAT` files are read by position.
+- A record with an m/z and no counts is a stored point. A profile spectrum keeps it, as msconvert does (the zeros beside each group of points, so a drawing does not join distant peaks); peak lists, mobility functions and the lock mass measurement leave it out.
 - A record of zeros only (`dat::blank`) is a hole a stopped download left, not a point: its scan is left out and counted in the same way.
 - An end of a file that was never written (zeros) is told. 35 whole runs have none of these signs:
   - a scan after the first at 0 minutes (`mend::ends_blank`: lost, with its row), a SIR/MRM scan of no counts with a TIC (`mrm::off_tic`);

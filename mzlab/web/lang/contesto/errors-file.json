@@ -161,5 +161,10 @@
   "err.file.write": "Engine error message; {detail} = technical detail.",
   "note.cli.fileChecking": "CLI progress line while a large file is read for its fingerprint (SHA-256), after 5 seconds. {name} = file name, {pct} = percent read.",
   "note.cli.indexReading": "CLI progress line while the index of a large file is built, after 5 seconds. {name} = file name, {pct} = percent of the file read.",
-  "note.cli.indexWriting": "CLI progress line once a large file is read and its index is being written. {name} = file name."
+  "note.cli.indexWriting": "CLI progress line once a large file is read and its index is being written. {name} = file name.",
+  "wiff2.app.button": "Desktop app, in the notice about a .wiff2: button that opens a file dialog and converts with the user's ProteoWizard msconvert.",
+  "wiff2.app.working": "Desktop app: status under the button while the converter runs (Cancel is beside it).",
+  "wiff2.app.missing": "Desktop app: status when no msconvert is installed.",
+  "wiff2.app.cancelled": "Desktop app: status after Cancel.",
+  "wiff2.app.failed": "Desktop app: status when the converter failed. {why} = its last message."
 }

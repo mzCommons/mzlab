@@ -15,6 +15,7 @@ use mzlab_core::idxread::Index;
 use mzlab_core::pace::Pace;
 use mzlab_feat::interp::ms2link::LinkParams;
 use mzlab_feat::interp::run::run_observed;
+use mzlab_feat::interp::Apart;
 use mzlab_feat::parent::parent_of;
 use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
@@ -147,6 +148,7 @@ fn link_bytes(
         &link_params(job),
         &mut reopen,
         &mut infusions,
+        apart(&made),
         &mut out,
         |input, output| {
             document = places(input, output, &mut ix)?;
@@ -157,6 +159,14 @@ fn link_bytes(
         report_phases(hypo, evidence, clock.elapsed());
     }
     Ok((out, document, made.choice))
+}
+
+/// The files the series pass leaves out: the infusions and the `qc` and `pool` files.
+fn apart(made: &mzlab_ops::run::feat::run_tp::LinkRun) -> Apart<'_> {
+    Apart {
+        infusion: &made.infusion,
+        qc: &made.qc,
+    }
 }
 
 /// The `tp-hypotheses/1` of the interpreted rows: the same input and the same builder as the page.

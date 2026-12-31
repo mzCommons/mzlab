@@ -127,7 +127,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         profile: profile_of(&doc)?,
         phase: phase_of(&doc)?,
         column: short_text(&doc, "column")?,
-        gradient: short_text(&doc, "lc_gradient")?,
+        gradient: gradient_of(&doc)?,
         polymer,
     })
 }
@@ -166,6 +166,18 @@ fn phase_of(doc: &Value) -> Result<String> {
     ))
 }
 
+/// The gradient of the TP option: the text given (`lc_gradient`), else the pump program of the method the page read (`lc_method`, the `lc` of `file_method/1`), else nothing.
+fn gradient_of(doc: &Value) -> Result<String> {
+    let said = short_text(doc, "lc_gradient")?;
+    if !said.is_empty() {
+        return Ok(said);
+    }
+    Ok(doc
+        .get("lc_method")
+        .and_then(gradient_text)
+        .unwrap_or_default())
+}
+
 /// A free text of the TP option (the column, the gradient): at most 400 characters, no control character.
 fn short_text(doc: &Value, key: &str) -> Result<String> {
     let t = doc.get(key).and_then(Value::str).unwrap_or("").trim();
@@ -190,4 +202,92 @@ pub fn unread(text: &str) -> Result<Vec<Skipped>> {
         .iter()
         .map(one)
         .collect())
+}
+
+// The pump program of a method as the `t:%B;...` text of the TP option: the CLI reads the method of a file with it, the page passes the `lc` of the method it asked for.
+
+/// Words that name an organic eluent.
+const ORGANIC: [&str; 7] = [
+    "acn",
+    "acetonitrile",
+    "meoh",
+    "methanol",
+    "isopropanol",
+    "ipa",
+    "thf",
+];
+
+/// Does the eluent of a channel name an organic solvent? A name that says water or a buffer first is not.
+fn organic(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let word = |w: &str| {
+        n.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|x| x == w)
+    };
+    ORGANIC.iter().any(|w| word(w))
+        && !n.contains("h2o")
+        && !n.contains("h20")
+        && !n.contains("water")
+}
+
+/// `lc.gradient` of a `file_method/1` document as `t:%B;...`, %B being the organic channel: when the method names the eluent of channel A as organic and
+/// the one of B as not, the points are 100 - B. None under two points with a %B.
+pub fn gradient_text(doc: &Value) -> Option<String> {
+    let lc = doc.get("lc")?;
+    let eluent = |ch: &str| {
+        lc.get("eluents")
+            .map_or(&[][..], |e| e.arr())
+            .iter()
+            .find(|e| e.get("channel").and_then(Value::str) == Some(ch))
+            .and_then(|e| e.get("name")?.str())
+            .map(organic)
+    };
+    let flip = eluent("A") == Some(true) && eluent("B") == Some(false);
+    let pts: Vec<String> = lc
+        .get("gradient")?
+        .arr()
+        .iter()
+        .filter_map(|p| {
+            let b = p.get("B_pct")?.f64()?;
+            Some(format!(
+                "{}:{}",
+                p.get("t_min")?.f64()?,
+                if flip { 100.0 - b } else { b }
+            ))
+        })
+        .collect();
+    (pts.len() >= 2).then(|| pts.join(";"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn doc(a: &str, b: &str) -> Value {
+        let e = format!(
+            "[{{\"channel\":\"A\",\"name\":\"{a}\"}},{{\"channel\":\"B\",\"name\":\"{b}\"}}]"
+        );
+        json::parse(format!("{{\"lc\":{{\"gradient\":[{{\"t_min\":0,\"B_pct\":80}},{{\"t_min\":15,\"B_pct\":0}}],\"eluents\":{e}}}}}").as_bytes()).unwrap()
+    }
+
+    /// A HILIC method as Agilent writes it: water with a buffer in A, acetonitrile in B, B falling.
+    #[test]
+    fn the_gradient_is_the_organic_channel_whichever_channel_it_is() {
+        assert_eq!(
+            gradient_text(&doc("H2O, 5mM AmOAc", "ACN")).as_deref(),
+            Some("0:80;15:0")
+        );
+        assert_eq!(
+            gradient_text(&doc("Acetonitrile", "Water + 0.1% FA")).as_deref(),
+            Some("0:20;15:100")
+        );
+        assert_eq!(
+            gradient_text(&doc("buffer", "eluent B")).as_deref(),
+            Some("0:80;15:0")
+        );
+        let none =
+            json::parse(b"{\"lc\":{\"gradient\":[{\"t_min\":0,\"B_pct\":null}],\"eluents\":[]}}")
+                .unwrap();
+        assert_eq!(gradient_text(&none), None);
+    }
 }

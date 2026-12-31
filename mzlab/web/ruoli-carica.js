@@ -65,7 +65,7 @@ const RUOLI = /** @type {any} */ ((() => {
       const f = get().find(x => x.name === c.file);
       if (f && byName(f, c, fresh.has(f.name))) changed = true;
       // the series (the experiment) is read from all the names, so a row already listed gets it too, whatever its role
-      if (f && c.series && /** @type {any} */ (f).ser !== c.series) { /** @type {any} */ (f).ser = c.series; changed = true; }
+      if (f && c.series && !(/** @type {any} */ (f)).sed && /** @type {any} */ (f).ser !== c.series) { /** @type {any} */ (f).ser = c.series; changed = true; }
       if (!f || f.ed) continue;
       // the whole list is asked, because a series is read from all its names: an older row only takes a time it did not have
       if (!fresh.has(f.name) && (f.time != null || (/** @type {any} */ (f)).tc || roleOf(f) !== "sample" || c.time_min == null || !["sample", "t0"].includes(c.kind))) continue;
@@ -103,7 +103,7 @@ const RUOLI = /** @type {any} */ ((() => {
   }
   /** the roles and times of the table go to the files just opened (SAMPLES.apply is the only writer) */
   function commit(/** @type {Voce[]} */ F) {
-    SAMPLES.apply(F.filter(f => f.use).map(f => { const r = roleOf(f), e = /** @type {any} */ ({ file: f.name, role: r, series: /** @type {any} */ (f).ser }), open = E.files.find((/** @type {FileAperto} */ g) => g.file.split("#")[0] === f.name);
+    SAMPLES.apply(F.filter(f => f.use).map(f => { const r = roleOf(f), e = /** @type {any} */ ({ file: f.name, role: r, series: /** @type {any} */ (f).ser, sed: /** @type {any} */ (f).sed }), open = E.files.find((/** @type {FileAperto} */ g) => g.file.split("#")[0] === f.name);
       if (TIMED.has(r) && (open?.time ?? null) !== (f.time ?? null)) { e.time = f.time ?? null; e.tconf = true; } return e; }), true);
   }
   /** Repaints and proposals for a table fed by many merges. `soon()` asks one repaint per animation frame (a hidden tab has no frame: `flush()` paints it); `flush(force)` paints now and asks

@@ -53,6 +53,8 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("sample pair", "mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4])
         .examples(&["mzlab-cli sample pair samples.json control.mzML sample.mzML --json"]),
+    Entry::new("sample check", "mzlab-cli sample check S.json [FILE...]   design conflicts", |a| crate::samples_cmd::run(pre("check", a))).schema("sample-check/1").exits(&[0, 1, 2, 3, 4])
+        .examples(&["mzlab-cli sample check samples.json control.mzML sample.mzML --json"]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   samples of a file", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
     Entry::new("sample select", "mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks", |a| crate::samples_cmd::run(pre("select", a))).schema("sample-select/1").exits(&[0, 2, 4, 5])
         .examples(&["mzlab-cli sample select run.wiff --default"]),

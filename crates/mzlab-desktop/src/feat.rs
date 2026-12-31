@@ -307,21 +307,18 @@ impl State {
             .table
             .clone()
             .ok_or_else(|| Error::new("error.featState"))?;
-        // the positions of the infusion files; a single number is the older call
-        let at: Vec<usize> = match &p["infusion"] {
-            Value::Array(v) => v
-                .iter()
-                .filter_map(Value::as_i64)
-                .filter(|&k| k >= 0)
-                .map(|k| k as usize)
-                .collect(),
-            v => v
-                .as_i64()
-                .filter(|&k| k >= 0)
-                .map(|k| k as usize)
-                .into_iter()
-                .collect(),
+        // the positions of the infusion files and of the `qc` and `pool` files; a single number is the older call
+        let list = |key: &str| -> Vec<usize> {
+            match &p[key] {
+                Value::Array(v) => v.iter().filter_map(Value::as_i64).collect::<Vec<_>>(),
+                v => v.as_i64().into_iter().collect(),
+            }
+            .into_iter()
+            .filter(|&k| k >= 0)
+            .map(|k| k as usize)
+            .collect()
         };
+        let (at, qc) = (list("infusion"), list("qc"));
         let mut inf = at
             .iter()
             .map(|&k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())))
@@ -335,6 +332,10 @@ impl State {
             p["polarity"].as_i64().unwrap_or(1).signum() as i8,
             &mut |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
             &mut inf,
+            mzlab_feat::interp::Apart {
+                infusion: &at,
+                qc: &qc,
+            },
             &mut out,
         )?;
         let answer = written(&out)?;

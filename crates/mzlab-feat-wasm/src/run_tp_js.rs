@@ -136,6 +136,10 @@ impl LinkEvidence {
     pub fn infusion(&self) -> Vec<i32> {
         self.inner.infusion.iter().map(|&k| k as i32).collect()
     }
+    /// Positions of the `qc` and `pool` files: read for the MS2 evidence of the rows, never in the kinetics.
+    pub fn qc(&self) -> Vec<i32> {
+        self.inner.qc.iter().map(|&k| k as i32).collect()
+    }
 }
 
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of

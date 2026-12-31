@@ -180,6 +180,7 @@ fn the_full_pass_runs_on_the_real_series() {
         1,
         &mut |k| open(k),
         &mut Vec::<Index<Vec<u8>>>::new(),
+        Default::default(),
         &mut sink,
     )
     .unwrap();

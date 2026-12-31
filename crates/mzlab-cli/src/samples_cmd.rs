@@ -22,6 +22,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
        mzlab-cli sample preview (NAME... | --names FILE|-) [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
+       mzlab-cli sample check SAMPLES.json [FILE...] [--json]   (sample check --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
        mzlab-cli sample select FILE (--sample LIST | --default [--budget-mb N]) [--json]   (sample select --help)
        mzlab-cli sample removal INPUT.json [--json]   report from reactor observations
@@ -446,7 +447,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     let (op, body) = match sub {
         Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
-        Some(w @ ("import" | "pair")) => return crate::samples_pair::route(w, it.collect()),
+        Some(w @ ("import" | "pair" | "check")) => {
+            return crate::samples_pair::route(w, it.collect())
+        }
         Some("roles") => (
             "role_suggest",
             crate::samples_table::roles_args(it.collect()),
