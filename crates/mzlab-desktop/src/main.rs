@@ -475,6 +475,7 @@ fn main() {
         }
         if let RunEvent::Exit = event {
             state.cleanup(); state.tidy_converted(); mzlab_desktop::crash_note::closed();
+            mzlab_core::partial::remove_all(); // last: a save cut by the quit leaves no `.part` in the user's folder
         }
     });
 }

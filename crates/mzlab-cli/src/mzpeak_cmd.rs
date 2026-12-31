@@ -225,6 +225,7 @@ fn archive(from: &Path, to: &Path, work: &Path) -> Result<(Summary, String)> {
     }
     let size = src.metadata().map_err(read)?.len();
     let part = work.join("archive.part");
+    let _held = mzlab_core::partial::track(&part);
     let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(wrote)?);
     let sum = mzpeak_write::write(&mut src, size, &name, &mut out, &mut |_| {})?;
     out.flush().map_err(wrote)?;

@@ -91,6 +91,7 @@ Recipes in `for-agents.md`, commands in `cli.md`, plans and `prov/1` in `rust-fl
 | 9 | time limit |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
+  Ctrl-C and `kill` leave no `.part` (`mzlab_core::partial`).
   Exit codes: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
 - `--` ends the options (`file info -- --odd.mzML`). A stdout on a full disk is exit 6.
 

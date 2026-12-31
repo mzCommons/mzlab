@@ -241,6 +241,7 @@ pub(crate) fn sum_of(entry: &Path) -> PathBuf {
 pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
     sweep(dir);
     let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
+    let _held = [&tmp, &tmp_sum].map(|p| mzlab_core::partial::track(p));
     let made = std::fs::copy(idx, &tmp)
         .and_then(|_| sum::sum(File::open(&tmp)?))
         .and_then(|sum| std::fs::write(&tmp_sum, sum))
