@@ -50,6 +50,7 @@
   },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
+    "checkout": "cd7a51421c02438da139b2460f4b6b02",
     "created": 1798716850,
     "expires": 1798731250,
     "lease": 14400,
