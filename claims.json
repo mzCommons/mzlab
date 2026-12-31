@@ -1,6 +1,7 @@
 {
   "FLOW-STUDY-PHASES": {
     "branch": "claude/removal-view",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798713451,
     "expires": 1798717051,
     "lease": 3600,
