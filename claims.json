@@ -1,6 +1,7 @@
 {
   "FLOW-PHASE-FIT": {
     "branch": "claude/phase-fit",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798729843,
     "expires": 1798737043,
     "lease": 7200,
