@@ -1,1 +1,16 @@
-{}
+{
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "claude/samples-series-9063",
+    "created": 1798697252,
+    "expires": 1798711652,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/open-now.js",
+      "mzlab/web/ruoli-carica.js",
+      "mzlab/web/samples.js",
+      "tests_e2e/e2e_sample_series.py"
+    ],
+    "seen": 1798697252
+  }
+}
