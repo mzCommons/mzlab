@@ -18,6 +18,7 @@
   },
   "FLOW-MASS-UNC-AUTO": {
     "branch": "claude/project-thread-umcsiz",
+    "checkout": "1643475547ac43e1b3563c7db258f42a",
     "created": 1798735167,
     "expires": 1798763967,
     "lease": 28800,
