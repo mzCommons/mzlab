@@ -15,5 +15,30 @@
       "crates/mzlab-lettori/tests/traces_only.rs"
     ],
     "seen": 1798676893
+  },
+  "FLOW-TP-PRODUCT-ISF": {
+    "branch": "claude/project-thread-0mff7v",
+    "created": 1798677920,
+    "expires": 1798692320,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_kinetic_class.rs",
+      "crates/mzlab-feat/src/flow_kinetic_class_cells.rs",
+      "crates/mzlab-feat/src/tp/gates.rs",
+      "crates/mzlab-feat/src/tp/isf_product.rs",
+      "crates/mzlab-feat/src/tp/meta.rs",
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-feat/tests/kinetic_class_rebound.rs",
+      "crates/mzlab-feat/tests/tp_isf_short.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/kinetic-class-1.json",
+      "docs/schemi/tp-2.json",
+      "docs/schemi/tptab-1.json"
+    ],
+    "seen": 1798677920
   }
 }
