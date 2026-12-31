@@ -83,6 +83,13 @@
     "created": 1798692784,
     "expires": 1798779184,
     "lease": 86400,
+    "notes": [
+      {
+        "at": 1798692914,
+        "by": "Claude",
+        "text": "adds mzlab/web/lang/contesto/flow-compound.json"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "TP_Mine/files/feat-desktop-pool.js",
