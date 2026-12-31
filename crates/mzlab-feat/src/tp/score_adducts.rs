@@ -180,6 +180,24 @@ pub(super) fn merged(
 }
 
 impl Ranker<'_, '_> {
+    /// The cost of reading a row under several adducts: the best of m readings is chosen, so the score loses ln(m) (0 for one adduct, the old score).
+    pub(super) fn trials(&self) -> f64 {
+        libm::log(self.adducts.len() as f64)
+    }
+
+    /// The adduct of a row's formula when it is not the plain ion of the polarity (evidence of the row), else None.
+    pub(super) fn adduct_name(&self, k: usize) -> Option<String> {
+        let a = self.adducts.get(k)?;
+        (a.name != plain(self.inp.polarity)).then(|| a.name.to_string())
+    }
+
+    /// The ion formula of a formula read under the adduct `name` (the plain ion when None).
+    pub(super) fn ion_of(&self, name: Option<&str>, c: &Counts, z: i32) -> String {
+        name.and_then(|n| self.adducts.iter().find(|a| a.name == n))
+            .and_then(|a| a.ion_text(c))
+            .unwrap_or_else(|| super::ion_text(c, z))
+    }
+
     /// The formulas of the row, each with the adduct it was read under (an index of `adducts`): in the elements of the parent, those of the hypotheses it does
     /// not reach, and those of a conjugate of a formula of the parent. The primary adduct is read first, so a formula that two adducts reach keeps the first.
     pub(super) fn formulas(&self, mz: f64) -> Vec<(Counts, f64, Via, usize)> {

@@ -132,3 +132,17 @@ fn the_plain_ion_is_read_as_before_and_carries_no_adduct_key() {
     super::super::candidates::candidates_json(&mut o, b.fit_of(2));
     assert!(!o.0.contains("adduct"), "{}", o.0);
 }
+
+#[test]
+fn reading_under_two_adducts_costs_ln_two_and_one_adduct_costs_nothing() {
+    // the same plain-ion product row, once with a parent that shows sodium and once with a parent that shows only the plain ion
+    let (_, two) = series(&[("[M+H]+", 4e6)]);
+    let t = table(&[(PARENT, "[M+H]+", 5.0, 2e6), (PRODUCT, "[M+H]+", 3.0, 4e6)]);
+    let mut one = block(&[ST_PARENT, ST_UNEXPLAINED]);
+    rank(&t, &mut one);
+    let (s2, s1) = (two.score_of(2).unwrap(), one.score_of(1).unwrap());
+    assert!(
+        (s1 - s2 - 2f64.ln()).abs() < 1e-9,
+        "one adduct {s1}, two adducts {s2}"
+    );
+}

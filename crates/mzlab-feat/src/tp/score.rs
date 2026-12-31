@@ -298,8 +298,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
         let expected = isotope_ratios(c).0;
         let seen = |m: f64| row.peaks.iter().any(|p| near(&[p.0], row.mz - m));
         let oxide = nitrogen_loss::of(c, &self.parent, seen);
-        // the MS2 of a row seen as another adduct than the parent's is not compared with the one of the parent
-        let same = k == 0;
+        let same = k == 0; // another adduct than the parent's: its MS2 is not compared with the parent's
         Ranked {
             score: 0.0,
             cuts: piece.map(|p| p.0),
@@ -314,12 +313,6 @@ impl<'r, 'a> Ranker<'r, 'a> {
             loss: row.lost.or(oxide).map(str::to_string),
             adduct: self.adduct_name(k),
         }
-    }
-
-    /// The adduct of a row's formula when it is not the plain ion of the polarity (evidence of the row), else None.
-    fn adduct_name(&self, k: usize) -> Option<String> {
-        let a = self.adducts.get(k)?;
-        (a.name != adducts::plain(self.inp.polarity)).then(|| a.name.to_string())
     }
 
     fn explained(&self, c: &Counts, row: &Row, adduct: Option<&str>) -> Option<f64> {
@@ -348,7 +341,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
         all.retain(|x| x.0 >= first - self.scale.explained.abs());
         for x in &mut all {
             x.3.explained = self.explained(&x.1, &row, x.3.adduct.as_deref());
-            x.0 = self.scale.with_explained(x.0, x.3.explained);
+            x.0 = self.scale.with_explained(x.0, x.3.explained) - self.trials();
             x.3.score = x.0;
         }
         crate::sortc::slice_by(&mut all, order);
@@ -360,12 +353,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
                     &self.parent,
                     &parse_formula(&neutral_formula).unwrap_or_default(),
                 );
-                let ion_formula = k
-                    .adduct
-                    .as_deref()
-                    .and_then(|n| self.adducts.iter().find(|a| a.name == n))
-                    .and_then(|a| a.ion_text(&c))
-                    .unwrap_or_else(|| ion_text(&c, z));
+                let ion_formula = self.ion_of(k.adduct.as_deref(), &c, z);
                 FitCandidate {
                     ion_formula,
                     neutral_formula,
