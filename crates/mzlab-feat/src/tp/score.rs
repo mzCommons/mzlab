@@ -473,8 +473,7 @@ impl TpBlock {
         let one = adducts::merged(&best, inp.aligned, self.params.isf_rt, |r| {
             self.via[r] & !VIA_FORMULA == 0
         });
-        scores.retain(|(r, _)| !one.contains(r));
-        scores.retain(|(r, _)| support.get(*r) != Some(&Support::NoProminence));
+        scores.retain(|(r, _)| !one.contains(r) && support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
         let hidden: Vec<f64> = self.roles.as_ref().map_or_else(Vec::new, |c| {
