@@ -139,7 +139,7 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
         REGISTRY,
         1,
         &mut |k| open(k),
-        None::<&mut Index<std::fs::File>>,
+        &mut Vec::<Index<std::fs::File>>::new(),
         &mut sink,
     )
     .unwrap();
@@ -193,7 +193,7 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
         REGISTRY,
         1,
         &mut |k| open(k),
-        None::<&mut Index<std::fs::File>>,
+        &mut Vec::<Index<std::fs::File>>::new(),
         &mut again,
     )
     .unwrap();
@@ -229,7 +229,7 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
         add_member(&mut t, product, 482.1956, role);
         let bytes = write_table(&t, &Recipe::default(), &Origin::default());
         let mut sink = Vec::new();
-        let none = None::<&mut Index<std::fs::File>>;
+        let mut none = Vec::<Index<std::fs::File>>::new();
         let size = bytes.len() as u64;
         run_to(
             &mut Slice(&bytes),
@@ -238,7 +238,7 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
             registry,
             1,
             &mut |k| open(k),
-            none,
+            &mut none,
             &mut sink,
         )
         .unwrap();
@@ -354,7 +354,7 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
     let (back, _) = read_table(&bytes).unwrap();
     assert_eq!(back.tp.network, t.tp.network, "the links survive the file");
     let mut sink = Vec::new();
-    let none = None::<&mut Index<std::fs::File>>;
+    let mut none = Vec::<Index<std::fs::File>>::new();
     run_to(
         &mut Slice(&bytes),
         bytes.len() as u64,
@@ -362,7 +362,7 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
         REGISTRY,
         1,
         &mut |k| open(k),
-        none,
+        &mut none,
         &mut sink,
     )
     .unwrap();

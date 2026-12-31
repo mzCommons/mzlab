@@ -5,7 +5,7 @@ use mzlab_core::json::{round, Out};
 
 use super::build::{Output, RowInterp};
 use super::filters::{Registry, STAGES};
-use super::{ms2link, SCHEMA, VERSION};
+use super::{ms2link, parent_msn, SCHEMA, VERSION};
 use crate::finder_base::series::Parent;
 
 fn pair(o: &mut Out, obs: f64, exp: f64) {
@@ -296,6 +296,11 @@ pub fn meta_json(out: &Output, parent: &Parent) -> String {
     if !out.parent_ms2.mz.is_empty() {
         o.raw(",\"ms2\":");
         spectrum(&mut o, &out.parent_ms2);
+    }
+    if out.infusions > 0 {
+        o.raw(",\"infusions\":").int(out.infusions as i64);
+        o.raw(",\"msn\":");
+        parent_msn::list_json(&mut o, &out.msn);
     }
     o.raw("},\"params\":{\"select_ppm\":")
         .num(out.link.select_ppm);

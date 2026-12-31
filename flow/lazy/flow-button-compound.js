@@ -356,11 +356,14 @@
     const course = curve && d.course(r).course;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    // the MSn spectra of the parent from its infusion files, on the page of the parent only
+    const infusion = r.tp === "parent" && d.msn ? node("div") : null;
+    infusion && d.msn().then((/** @type {any[]} */ list) => { if (list.length) infusion.replaceWith(U.msn.section(list, (/** @type {string} */ h, /** @type {HTMLElement[]} */ ...body) => part(h, [], ...body))); }, () => {});
     const under = files.length <= MANY && !!d.o?.libraries?.length;      // under a short table of areas when the structure of a library stands beside it
     const product = r.tp === "tp" && !!d.sites?.parent;      // its proposed structures come before the figures
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name, r.tp !== "parent" && r.proposal?.tentative ? [[t("tentative"), r.proposal.formula]] : []) }), t("copyAll")), !d.imported && at.data),
       r.tp === "tp" && d.sites?.parent ? el("div", "tp-context", U.structures.parentDrawing(d.sites.parent), facts(r, d, m)) : facts(r, d, m),
-      el("div", "flow-cols flow-main", el("div", "", area, under && at.signal, at.fragments, at.library, time, rest), el("div", "", el("div", "flow-id"), where, !under && at.signal)), at.isotopes);
+      el("div", "flow-cols flow-main", el("div", "", area, under && at.signal, at.fragments, at.library, infusion, time, rest), el("div", "", el("div", "flow-id"), where, !under && at.signal)), at.isotopes);
     box.insertBefore(at.structures, /** @type {Node} */ (box.querySelector(product ? ".flow-main" : ":scope > :last-child")));
     /** @type {HTMLElement} */ let place = where;
     at.zone = (shown = true, said = null) => { const next = (shown && zone(r, d, said)) || node("div"); place.replaceWith(next); place = next; };
@@ -399,7 +402,7 @@
     show(at, 0);
     scroller.scrollTop = 0;
   }
-  const PARTS = ["flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js", "flow-button-scan.js"];
+  const PARTS = ["flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js", "flow-button-scan.js", "flow-button-msn.js"];
   /** The card of a row, for the side of the table: the element is there at once and fills when its parts have loaded.
    * @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number, details?: () => void }} nav */
   function card(r, d, nav) {

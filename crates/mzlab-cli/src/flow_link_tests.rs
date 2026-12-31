@@ -221,7 +221,7 @@ pub(crate) fn by_hand_with(
         (&parent, &hypo.registry.to_json(), 1),
         &LinkParams::default(),
         &mut reopen,
-        None::<&mut Index<std::fs::File>>,
+        &mut Vec::<Index<std::fs::File>>::new(),
         &mut out,
     )
     .unwrap();
