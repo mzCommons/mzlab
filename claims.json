@@ -1,6 +1,7 @@
 {
   "AGILENT-DX-CRC": {
     "branch": "claude/project-thread-b1mbhr",
+    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
     "created": 1798676893,
     "expires": 1798691293,
     "lease": 14400,
