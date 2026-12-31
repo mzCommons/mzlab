@@ -30,10 +30,11 @@
     for (const s of files) {
       const own = { mz: s.peaks.map((/** @type {number[]} */ p) => p[0]), y: s.peaks.map((/** @type {number[]} */ p) => p[1]) };
       const figure = U.figures.fluid((/** @type {number} */ w) => U.figures.spectrum(w, 200, own, null, null, 4, [title(s)]));
-      const one = document.createElement("div");
+      const one = document.createElement("figure"), caption = document.createElement("figcaption");
       one.className = "flow-msn-one";
       one.dataset.msn = s.id;
-      one.append(figure);
+      caption.textContent = title(s);
+      one.append(caption, figure);
       box.append(one);
     }
     return part(t("title") + NB + "(" + files.length + ")", box);

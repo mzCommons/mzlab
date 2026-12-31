@@ -1,7 +1,7 @@
 """Flow, the view of a covariate/1 (table.covariate; flow/lazy/flow-views-covariate.js), with an invented document: one line per feature and stratum with its counts and statistics, the columns left out
 and the choices listed with their reason, sorting by button with aria-sort and missing values last, the points of a line opened with the keyboard and kept after a sort; no axe violation.
 Builds the site (no .wasm: the view is JS only). Run from the repo root: python3 tests_e2e/e2e_flow_covariate_view.py"""
-# covers: flow/lazy/flow-views-covariate.js, flow/lazy/flow-sortable.js, flow/lazy/flow-report.js, mzlab/web/lang/en/flow-conditions.js
+# covers: flow/lazy/flow-views-covariate.js, flow/lazy/flow-form.js, flow/lazy/flow-sortable.js, flow/lazy/flow-report.js, mzlab/web/lang/en/flow-conditions.js
 import json, shutil, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -79,6 +79,19 @@ try:
             host.locator("summary").first.click()
             wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('uv')")
         step("a text variable shows its effect and the category of each point", category)
+
+        def choose():
+            # the step's settings offer the columns of the sample list
+            got = pg.evaluate("""() => {
+                FLOW.sampleLists = () => [{ columns: [{ name: "ph", kind: "number" }, { name: "vessel", kind: "category" }] }];
+                const step = { id: "table.covariate", params: { type: "object", properties: {
+                    variable: { type: "string", title: "Variable", default: "concentration" },
+                    unit: { type: "string", title: "Independent unit", default: "reactor_id" } } } };
+                const form = FLOW.form({ id: "c", step: "table.covariate@1", params: {} }, step, () => {});
+                return [...form.querySelectorAll("input[list]")].map(i => [...form.querySelector("#" + i.getAttribute("list")).options].map(o => o.value));
+            }""")
+            assert got == [["concentration", "ph", "vessel"], ["reactor_id", "sample_id", "ph", "vessel"]], got
+        step("the variable and the unit are offered from the sample columns", choose)
 
         def axe():
             if not AXE: return

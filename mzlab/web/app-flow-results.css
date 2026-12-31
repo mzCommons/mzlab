@@ -22,6 +22,8 @@
 .flow-one :is(.flow-top,.flow-nav,.flow-part,.flow-copier){display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
 .flow-one .flow-cols>div>:empty{display:none}
 .flow-one h2{margin:0;font-size:calc(22px*var(--tz,1))}
+.flow-one .flow-msn-one{margin:0 0 .75rem}
+.flow-one .flow-msn-one figcaption{font-size:calc(13px*var(--tz,1));color:var(--muted);margin:0 0 .15rem}
 .flow-one h3{margin:0;font-size:calc(14px*var(--tz,1))}
 .flow-one .flow-top>small{margin:0!important}
 .flow-one .flow-nav{margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums}

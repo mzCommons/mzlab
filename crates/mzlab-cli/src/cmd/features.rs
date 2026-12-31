@@ -20,6 +20,8 @@ mod table_kinetics_cmd;
 mod table_long_cmd;
 #[path = "../table_mobility_cmd.rs"]
 mod table_mobility_cmd;
+#[path = "../table_parent_msn_cmd.rs"]
+mod table_parent_msn_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
 #[path = "../table_products_cmd.rs"]
@@ -378,13 +380,8 @@ Entry::new(
 .exits(&[0, 2, 4, 5, 6]),
 Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum", table_uv_cmd::run)
 .schema("feature-uv/1").exits(&[0, 1, 2, 4, 5, 6]),
-Entry::new(
-    "table pair",
-    "mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]   polarity pairs",
-    crate::table_compare_cmd::pair::run_cmd,
-)
-.schema("pair/1")
-.exits(&[0, 2, 3, 4, 6]),
+Entry::new("table pair", "mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]   polarity pairs", crate::table_compare_cmd::pair::run_cmd).schema("pair/1").exits(&[0, 2, 3, 4, 6]),
+Entry::new("table parent-msn", "mzlab-cli table parent-msn TABLE.mzfeat [--level N]   MSn spectra of the parent from its infusion files", table_parent_msn_cmd::run).schema("parentmsn/1").exits(&[0, 2, 4, 6]),
 Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
 Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
