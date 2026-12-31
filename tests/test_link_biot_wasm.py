@@ -4,6 +4,7 @@
 `flow/run` route) over the synthetic identity series with `tests/dati/biotransformer_output.csv` and a list that names one of its products. The native half and the
 provenance of the product row: crates/mzlab-cli/src/flow_link_biot_tests.rs. Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -51,13 +52,17 @@ def pkg(tmp_path_factory):
     return d
 
 
-def bytes_of_both(pkg, tmp_path, parent, link=None, monkeypatch=None):
-    """The plan run by the CLI and by the calls of the page for `parent`; the folder of the page, whose files have the bytes of the CLI ones."""
+def bytes_of_both(pkg, tmp_path, parent, link=None, monkeypatch=None, late_t0=0.0):
+    """The plan run by the CLI and by the calls of the page for `parent`; the folder of the page, whose files have the bytes of the CLI ones.
+    `late_t0`: minutes added to every scan time of the file of time zero, which then ran late."""
     subprocess.run([sys.executable, str(ROOT / "tools" / "feat_synthetic.py"), str(tmp_path / "s"), "--only", "identita"], check=True, cwd=ROOT, capture_output=True)
     d = tmp_path / "run"
     (d / "work").mkdir(parents=True)
     for n in NAMES:
         shutil.copy(tmp_path / "s" / "identita" / (n + ".mzML"), d / (n + ".mzML"))
+    if late_t0:
+        late = d / "SIN_t0.mzML"
+        late.write_text(re.sub(r'(scan start time" value=")([0-9.]+)(")', lambda m: f"{m[1]}{float(m[2]) + late_t0:.6f}{m[3]}", late.read_text(encoding="utf-8")), encoding="utf-8")
     # no sample for the dark control (its name proposes the role) and one for a file the series lacks (left out): the pairing output has both notes
     rows = [sample(n, i) for i, n in enumerate(NAMES) if not n.endswith("dark")] + [{**sample("SIN_t05min", len(NAMES)), "file": "SIN_gone.mzML"}]
     (d / "samples.json").write_text(json.dumps({"samples": rows, "schema": "samples/1"}), encoding="utf-8")
@@ -69,8 +74,9 @@ def bytes_of_both(pkg, tmp_path, parent, link=None, monkeypatch=None):
     site = tmp_path / "site"
     site.mkdir()
     recipe = json.dumps({"layers": []})
-    if link:
-        monkeypatch.setenv("PARENT_RT", str(link["parent_rt"]))
+    for key, var in [("parent_rt", "PARENT_RT"), ("mass_unc", "MASS_UNC")]:
+        if key in (link or {}):
+            monkeypatch.setenv(var, str(link[key]))
     run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(pkg / "molkit"), str(RULES), str(d), str(site), recipe, *NAMES)
     for name in ["gen.json", "lnk.mzfeat", "lnk.pairing.json", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
@@ -104,3 +110,20 @@ def test_the_places_of_the_products_have_the_same_bytes(pkg, tmp_path):
 def test_the_parent_time_of_the_step_gives_the_same_bytes(pkg, tmp_path, monkeypatch):
     """`parent_rt` replaces the time of the parent file, on the page and in the plan."""
     bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "rt": 9.0}, {"parent_rt": 1.0}, monkeypatch)
+
+
+def test_the_mass_uncertainty_of_the_step_gives_the_same_bytes(pkg, tmp_path, monkeypatch):
+    """`mass_unc` widens the window of the parent and ranks its candidates by mass error, on the page and in the plan."""
+    bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "rt": 1.0}, {"mass_unc": 2.5}, monkeypatch)
+
+
+def test_a_time_read_in_a_raw_file_gives_the_same_bytes(pkg, tmp_path, monkeypatch):
+    """The file of time zero ran 0.12 min late: the time of its peak fits no row of the aligned table, and the run takes the row of that peak (`by` is `raw`). The record has the same bytes
+    in the plan and on the page, with and without a mass uncertainty."""
+    site = bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "rt": 9.0}, {"parent_rt": 1.32}, monkeypatch, late_t0=0.12)
+    choice = json.loads((site / "lnk.pairing.json").read_text(encoding="utf-8"))["parent_choice"]
+    assert (choice["by"], choice["raw_rt"]) == ("raw", 1.32)
+    monkeypatch.undo()
+    site = bytes_of_both(pkg, tmp_path / "unc", {"formula": "C22H31N3O4S", "rt": 9.0}, {"parent_rt": 1.32, "mass_unc": 2.0}, monkeypatch, late_t0=0.12)
+    choice = json.loads((site / "lnk.pairing.json").read_text(encoding="utf-8"))["parent_choice"]
+    assert (choice["by"], choice["unc_ppm"], abs(choice["ppm"]) < 2.0) == ("raw", 2, True)

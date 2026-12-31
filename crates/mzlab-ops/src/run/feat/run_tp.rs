@@ -216,6 +216,8 @@ pub struct LinkParent<'a> {
     pub rt: Option<f64>,
     /// The set of reactions of the rule file the parent file asks for, "" for the one the rules call their own.
     pub profile: &'a str,
+    /// The mass calibration uncertainty of the files, ppm, when the plan says it (`parent_check::resolve`).
+    pub mass_unc: Option<f64>,
 }
 
 /// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
@@ -456,7 +458,7 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let chosen = parent_check::resolve(table, mz, p.rt, roles)?;
+    let chosen = parent_check::resolve(table, mz, p.rt, roles, p.mass_unc)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,

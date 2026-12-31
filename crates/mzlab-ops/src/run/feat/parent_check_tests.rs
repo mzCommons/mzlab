@@ -50,12 +50,12 @@ fn only_observations_can_stop_a_series() {
         &mzlab_feat::recipe::Recipe::default(),
         &Default::default(),
     );
-    let c = super::resolve(&bytes, t.mz[0], None, &r).unwrap();
+    let c = super::resolve(&bytes, t.mz[0], None, &r, None).unwrap();
     assert_eq!((c.rt, c.others, c.given), (4.0, vec![1.0], false));
-    let c = super::resolve(&bytes, t.mz[0], Some(4.), &r).unwrap();
+    let c = super::resolve(&bytes, t.mz[0], Some(4.), &r, None).unwrap();
     assert_eq!((c.rt, c.others, c.given), (4.0, vec![], true));
     // a given time that lands on a flat series still stops the run
-    let e = super::resolve(&bytes, t.mz[0], Some(1.), &r).unwrap_err();
+    let e = super::resolve(&bytes, t.mz[0], Some(1.), &r, None).unwrap_err();
     assert_eq!(e.key, "err.flow.link.parentFlat");
 }
 
@@ -90,17 +90,17 @@ fn a_trace_of_the_same_mass_does_not_stop_the_search() {
 #[test]
 fn comparable_rows_take_the_strongest_and_name_the_others() {
     let (t, r) = rivals(1000., 101.);
-    let c = pick(&t, 100.0, 0.001, None, &r, false).unwrap();
+    let c = pick(&t, 100.0, 0.001, None, &r, (false, None)).unwrap();
     assert_eq!((c.rt, c.others, c.given), (5.0, vec![7.5], false));
     // the other row is the one the user wants: its time goes in the card, and then it is the nearest
-    let c = pick(&t, 100.0, 0.001, Some(7.4), &r, false).unwrap();
+    let c = pick(&t, 100.0, 0.001, Some(7.4), &r, (false, None)).unwrap();
     assert_eq!((c.rt, c.given), (7.4, true));
     // the same choice whatever the order of the rows
     let (mut u, _) = rivals(101., 1000.);
     u.rt.swap(0, 1);
     u.area.swap(0, 2);
     u.area.swap(1, 3);
-    let c = pick(&u, 100.0, 0.001, None, &r, false).unwrap();
+    let c = pick(&u, 100.0, 0.001, None, &r, (false, None)).unwrap();
     assert_eq!((c.rt, c.others), (7.5, vec![5.0]));
 }
 
@@ -109,7 +109,7 @@ fn rows_absent_from_time_zero_are_never_dominant() {
     let (mut t, r) = rivals(1000., 1.);
     t.state[0] = CELL_FILLED;
     t.state[2] = CELL_FILLED;
-    let c = pick(&t, 100.0, 0.001, None, &r, false).unwrap();
+    let c = pick(&t, 100.0, 0.001, None, &r, (false, None)).unwrap();
     assert_eq!(c.others.len(), 1);
 }
 
@@ -140,7 +140,7 @@ fn a_more_distant_unit_ion_cannot_mask_the_selected_rows_controls() {
 #[test]
 fn a_time_read_before_the_alignment_finds_the_aligned_row() {
     let (mut t, r) = rivals(1000.0, 10.0);
-    let ask = |t: &Aligned, at: f64| pick(t, 100.0, 0.001, Some(at), &r, false);
+    let ask = |t: &Aligned, at: f64| pick(t, 100.0, 0.001, Some(at), &r, (false, None));
     // the file of time zero ran 0.6 min late: its peak is at 5.6 there and at 5.0 in the table
     t.apex_rt = vec![5.6, 5.0, 8.1, 7.5];
     let c = ask(&t, 5.65).unwrap();
@@ -184,7 +184,7 @@ fn clear_parents_are_found_and_doubtful_ones_are_said() {
     let both = |rows: &[(f64, f64, [f64; 3])], rt: Option<f64>| {
         let ask = |rows: &[_]| {
             let (t, r) = study(rows);
-            pick(&t, ION, ION * 5e-6, rt, &r, false)
+            pick(&t, ION, ION * 5e-6, rt, &r, (false, None))
                 .map(|c| (c.rt, c.others))
                 .map_err(|e| e.key)
         };
@@ -229,4 +229,118 @@ fn clear_parents_are_found_and_doubtful_ones_are_said() {
             "err.flow.link.parentBlank"
         );
     }
+}
+
+/// The bytes of a table of `study` or `rivals`, as `resolve` reads them (one peak per cell, at the retention time of its row).
+fn bytes_of(mut t: Aligned) -> Vec<u8> {
+    let cells = t.len() * t.n_files;
+    t.height = vec![1.; cells];
+    t.width = vec![0.2; cells];
+    t.apex_rt = (0..cells).map(|i| t.rt[i / t.n_files] as f32).collect();
+    mzlab_feat::store::write_table(
+        &t,
+        &mzlab_feat::recipe::Recipe::default(),
+        &Default::default(),
+    )
+}
+
+/// The ion of the tests below and the m/z of a row `ppm` away from it.
+const ION: f64 = 200.0;
+fn off(ppm: f64) -> f64 {
+    ION * (1.0 + ppm * 1e-6)
+}
+
+fn chosen(rows: &[(f64, f64, [f64; 3])], unc: Option<f64>) -> std::result::Result<Chosen, String> {
+    let (t, r) = study(rows);
+    super::resolve(&bytes_of(t), ION, None, &r, unc).map_err(|e| e.key.to_string())
+}
+
+#[test]
+fn the_calibration_uncertainty_ranks_comparable_rows_by_mass_error() {
+    // the stronger row is 4 ppm off, the weaker 0.5 ppm: within 5 ppm both fit, and without an uncertainty the area decides
+    let rows = [
+        (off(4.0), 5.0, [1000., 1.0, 100.]),
+        (off(0.5), 7.5, [300., 1.0, 100.]),
+    ];
+    let c = chosen(&rows, None).unwrap();
+    assert_eq!((c.rt, c.others, c.mass), (5.0, vec![7.5], None));
+    // a calibration good to 1.5 ppm takes the row that fits it, and names the other with its error
+    let c = chosen(&rows, Some(1.5)).unwrap();
+    assert_eq!((c.rt, c.others), (7.5, vec![5.0]));
+    let m = c.mass.unwrap();
+    assert_eq!(m.unc, 1.5);
+    assert!((m.ppm - 0.5).abs() < 1e-6 && (m.others[0] - 4.0).abs() < 1e-6);
+    // good to 6 ppm both fit, and the area decides again
+    let c = chosen(&rows, Some(6.0)).unwrap();
+    assert_eq!((c.rt, c.others), (5.0, vec![7.5]));
+    // the order of the rows changes nothing
+    let back = [rows[1], rows[0]];
+    assert_eq!(chosen(&back, Some(1.5)).unwrap().rt, 7.5);
+    // an empty, negative or wrong value is no uncertainty
+    for bad in [f64::NAN, -1.0] {
+        let c = chosen(&rows, Some(bad)).unwrap();
+        assert_eq!((c.rt, c.mass), (5.0, None));
+    }
+}
+
+#[test]
+fn a_poor_calibration_widens_the_window_of_the_parent() {
+    // 8 ppm off: no parent in 5 ppm, the parent when the files are good to 10 ppm
+    let rows = [(off(8.0), 5.0, [1000., 1.0, 100.])];
+    assert_eq!(chosen(&rows, None).unwrap_err(), "err.flow.link.parent");
+    assert_eq!(
+        chosen(&rows, Some(3.0)).unwrap_err(),
+        "err.flow.link.parent"
+    );
+    let c = chosen(&rows, Some(10.0)).unwrap();
+    assert!((c.mass.unwrap().ppm - 8.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_chosen_row_still_has_to_pass_the_controls() {
+    // the row that fits the calibration is the one the blank covers: the run says so and does not go back to the stronger one
+    let mut rows = [
+        (off(4.0), 5.0, [1000., 1.0, 100.]),
+        (off(0.5), 7.5, [300., 400., 100.]),
+    ];
+    assert_eq!(
+        chosen(&rows, Some(1.5)).unwrap_err(),
+        "err.flow.link.parentBlank"
+    );
+    // the controls change: the blank of that row is small, and the same row is taken
+    rows[1].2[1] = 1.0;
+    assert_eq!(chosen(&rows, Some(1.5)).unwrap().rt, 7.5);
+    // a reconstructed blank is no reason to refuse it
+    let (mut t, r) = study(&rows);
+    t.area[3 + 1] = 400.0;
+    t.state[3 + 1] = CELL_FILLED;
+    let bytes = bytes_of(t);
+    assert_eq!(
+        super::resolve(&bytes, ION, None, &r, Some(1.5)).unwrap().rt,
+        7.5
+    );
+}
+
+#[test]
+fn the_opposite_polarity_is_no_parent() {
+    // the table holds the [M+H]+ of the parent; the same molecule as [M-H]- is 2.0146 below, and no row has it
+    let rows = [(ION, 5.0, [1000., 1.0, 100.])];
+    let (t, r) = study(&rows);
+    let bytes = bytes_of(t);
+    let ask = |mz: f64| super::resolve(&bytes, mz, None, &r, Some(3.0)).map_err(|e| e.key);
+    assert!(ask(ION).is_ok());
+    assert_eq!(ask(ION - 2.014_55).unwrap_err(), "err.flow.link.parent");
+}
+
+#[test]
+fn a_hidden_member_is_found_and_never_judged_by_the_row_of_another_ion() {
+    // the parent breaks up in the source: it is a member of the row of its fragment, which is strong in the blank
+    let (mut t, r) = study(&[(150.0, 5.0, [1000., 900., 100.])]);
+    t.member_start = vec![0, 2];
+    t.member_mz = vec![150.0, off(1.0)];
+    t.member_rt = vec![5.0, 5.5];
+    t.member_role = vec![mzlab_feat::table::ROLE_M, mzlab_feat::table::ROLE_ISF];
+    let c = pick(&t, ION, ION * 5e-6, None, &r, (false, Some(3.0))).unwrap();
+    assert_eq!((c.rt, c.others), (5.5, vec![]));
+    assert!((c.mass.unwrap().ppm - 1.0).abs() < 1e-6);
 }

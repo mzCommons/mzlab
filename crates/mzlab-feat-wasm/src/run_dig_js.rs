@@ -52,6 +52,7 @@ pub fn tp_dig_inputs(
             structure,
             rt: file.rt,
             profile: &file.profile,
+            mass_unc: None,
         };
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
         let mut recipe = match indexes.first_mut() {
