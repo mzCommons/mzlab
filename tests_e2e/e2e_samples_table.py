@@ -32,6 +32,14 @@ try:
                 [...t.querySelectorAll('select')].some(s => s.getBoundingClientRect().right > t.getBoundingClientRect().right + 1)).map(t => t.innerText)""")
             assert not bad, bad
         step("no header is clipped (Time with its unit, Size)", headers_fit)
+        def fits_1280():
+            """At 1280 px nothing is cut and the table does not scroll, so the actions cover no column (#9063)."""
+            pg.set_viewport_size({"width": 1280, "height": 900}); frames(pg, 3)
+            cut = pg.evaluate("""[...document.querySelectorAll('#flist thead th, #flist tbody tr[data-nm] td')].filter(c => c.scrollWidth > c.clientWidth + 1).map(c => [c.cellIndex, c.innerText.slice(0, 20), c.scrollWidth, c.clientWidth])""")
+            box = pg.evaluate("(() => { const b = document.querySelector('#flist .ldwrap'); return [b.clientWidth, b.scrollWidth]; })()")
+            pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 3)
+            assert not cut and box[1] <= box[0], (cut, box)
+        step("at 1280 px no header or cell is cut and the table does not scroll", fits_1280)
         def no_underline():
             for n in NAMES:
                 d = pg.evaluate("n => getComputedStyle(document.querySelector('[data-open=\"' + n + '\"]')).textDecorationLine", n); assert d == "none", (n, d)

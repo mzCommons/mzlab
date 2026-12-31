@@ -43,6 +43,7 @@ I18N.add("en", {
   "flow.trend.files": "Area by file",
   "flow.trend.area": "Area {value}",
   "flow.trend.mean": "Mean area {value}",
+  "flow.trend.unnamed": "no experiment",
   "flow.trend.parent": "Parent area {value}",
   "flow.trend.missing": "Not measured",
   "flow.trend.top": "Largest at {at}",

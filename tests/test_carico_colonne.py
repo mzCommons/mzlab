@@ -10,10 +10,10 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 def test_last_column_fits_its_buttons():
     css = app_css(WEB)
     act = int(re.search(r"\.ldtab col\.c-act\{width:(\d+)px\}", css).group(1))
-    assert act >= 120, "download icon + move + × need about 108 px, 3 px more where the arrow comes from a wider font"
+    assert act >= 113, "download icon + move + × need about 108 px, 3 px more where the arrow comes from a wider font"
     assert "position:sticky;right:0" in css, "the actions stay in view when the table scrolls sideways"
     tim = int(re.search(r"\.ldtab col\.c-tim\{width:(\d+)px\}", css).group(1)); siz = int(re.search(r"\.ldtab col\.c-siz\{width:(\d+)px\}", css).group(1))
-    assert tim >= 170 and siz >= 108, "the Time header with its unit select and «Dimensione» are not clipped"
+    assert tim >= 146 and siz >= 72, "the Time header with its unit select (143 px) and the sizes are not clipped; e2e_samples_table measures it at 1280 px"
     lnk = re.search(r"\.ldtab button\.lnk\{[^}]*\}", css).group(0)
     assert "text-decoration:none" in lnk, "file names are not underlined (underscores stay readable)"
     # the file column (no width) takes what the others leave: the page asks for a table (--ldmin) that leaves it 140 px, whatever columns are shown
