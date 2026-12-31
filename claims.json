@@ -1,4 +1,16 @@
 {
+  "FLOW-STUDY-PARENT": {
+    "branch": "claude/project-thread-419rjh",
+    "created": 1798711284,
+    "expires": 1798714884,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md"
+    ],
+    "seen": 1798711284
+  },
   "REF-CHROM-PAIR-TOLERANCE": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
