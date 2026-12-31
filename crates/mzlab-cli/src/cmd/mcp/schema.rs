@@ -49,10 +49,11 @@ fn described(o: Obj, note: &str) -> Value {
 }
 
 /// The flags that mean the same in most tools, with their whole note: `rpc::INSTRUCTIONS` says it once for all. The same flag with another note keeps it.
-pub(crate) const SAID_ONCE: [(&str, &str); 3] = [
+pub(crate) const SAID_ONCE: [(&str, &str); 4] = [
     ("out", "output [path]"),
     ("json", "JSON on stdout"),
     ("dry-run", "check only"),
+    ("sample", "ids: 1,3 or 2-4"),
 ];
 
 /// `flags`: an object with one typed property per flag of the command, named without the dashes.

@@ -34,7 +34,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 
 ## Tools
 - `tools/list` (under 100 KB, a test pins it) gives every tool an input schema read from the catalog, not written by hand: `args` (positional strings, `minItems` when one is required) and `flags` with one typed property per flag (string, number, integer, boolean, enum, a list for a repeated flag; `required` where the usage line requires it, absent when nothing is). The flags of the table line have a description; those that only the command's own help names follow with their type alone (`catalog::full::flags`), so the list stays under its cap. `flags: {"help": true}` gives the help of any tool.
-- `out`, `json` and `dry-run` with their usual meaning have no description: the instructions of `initialize` say it once (`SAID_ONCE` in `schema.rs`).
+- `out`, `json`, `dry-run` and `sample` with their usual meaning have no description: the instructions of `initialize` say it once (`SAID_ONCE` in `schema.rs`).
 - The description of a tool is the summary and the usage line without the words of the command: they are the name of the tool, and `initialize` says so once. What every tool repeats goes there, not in the list.
 - One per command of the table, named by its path (`flow_check`, `quant_targets`), generated: a new command appears with no edit of the server. Input: `args` (positional strings) and `flags` (`{"out": "x.csv", "set": ["a.b=1", "c.d=2"], "dry-run": true}`; a list repeats the flag). `--json` is added where the command has it.
 - A wrong shape is an `error/1` that says the right one: a key beside `args` and `flags`, `args` as a string, a switch with a value, a list for a flag that takes one value.
