@@ -17,7 +17,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO, CUT_UNKNOWN, SPECTRUM_DAMAGED, TRUNCATED,
 };
 use mzlab_core::sortc::SortC as _;
 
@@ -82,17 +82,28 @@ fn listed(fs: &mut FileSet, limits: &Limits) -> (usize, u64) {
     file.map(|(_, b)| offsets::listed(&b)).unwrap_or_default()
 }
 
-/// The spectra not read and whether the file is cut. A cut between two records leaves a whole chain: the index still names what was after it.
+/// The spectra not read, whether the file is cut, and whether nothing says how many are missing (no summary table, no index, none damaged). A cut
+/// between two records leaves a whole chain: the index still names what was after it.
 fn unread(
     (listed, last): (usize, u64),
     dim: u64,
     (summed, read): (usize, usize),
     damaged: usize,
     cut: bool,
-) -> (usize, bool) {
+) -> (usize, bool, bool) {
     let cut = cut || last >= dim;
+    let unknown = cut && listed == 0 && summed == 0 && damaged == 0;
     let missing = summed.max(listed).saturating_sub(read);
-    (missing.max(damaged + usize::from(cut)), cut)
+    let counted = missing.max(damaged + usize::from(cut && !unknown));
+    (counted, cut, unknown)
+}
+
+fn cause(cut: bool, unknown: bool) -> &'static str {
+    match (cut, unknown) {
+        (_, true) => CUT_UNKNOWN,
+        (true, false) => TRUNCATED,
+        _ => SPECTRUM_DAMAGED,
+    }
 }
 
 /// The name and the bytes of a small member.
@@ -215,7 +226,8 @@ impl BafReader {
             }));
         }
         list.sortc_by_key(|(t, r, _)| (*t, r.id));
-        let (missing, cut) = unread(listed, src.dim, (sums.len(), list.len()), damaged, cut);
+        let (missing, cut, cut_unknown) =
+            unread(listed, src.dim, (sums.len(), list.len()), damaged, cut);
         let last = list
             .iter()
             .fold(sums.len(), |n, (_, r, _)| n.max(r.id as usize));
@@ -226,7 +238,6 @@ impl BafReader {
             ami.as_ref().map_or(&[], |a| &a.1),
             last,
         );
-        let ft = first.0.as_ref().is_some_and(Calibration::is_ft);
         let not_recalibrated = lost(&mut masses, &mut recal, state, last, given, &first.0);
         let header = BafHeader::new(
             &acquisition,
@@ -234,7 +245,7 @@ impl BafReader {
             &first.1,
             (writer, serial),
             &masses,
-            ft,
+            first.0.as_ref().is_some_and(Calibration::is_ft),
         );
         let (rows, index): (Vec<Row>, Vec<ScanEntry>) =
             list.into_iter().map(|(_, r, e)| (r, e)).unzip();
@@ -258,7 +269,7 @@ impl BafReader {
             not_recalibrated,
             start_damaged: start.damaged,
             recal,
-            cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
+            cause: cause(cut, cut_unknown),
             lc,
             sha1: baf.sha1.map(Some),
         })
@@ -349,7 +360,10 @@ impl Reader for BafReader {
         let l = Losses::of(n + self.missing, n, self.cause);
         // the masses first: a recalibration that is lost changes every m/z
         let l = l.with_lost_recalibration(self.not_recalibrated);
-        Ok(self.lc.told(l.with_start_damaged(self.start_damaged)))
+        Ok(self.lc.told(
+            l.with_cut_unknown(self.cause == CUT_UNKNOWN)
+                .with_start_damaged(self.start_damaged),
+        ))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

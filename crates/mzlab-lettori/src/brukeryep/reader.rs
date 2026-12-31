@@ -12,7 +12,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
+    Sample, ScanEntry, CONTRATTO, CUT_UNKNOWN, SPECTRUM_DAMAGED, TRUNCATED,
 };
 use mzlab_core::wiff::dad::DadData;
 use std::collections::BTreeMap;
@@ -256,8 +256,13 @@ impl YepReader {
             names: parts.names,
             rows,
             index,
-            missing: missing.max(usize::from(cut)),
-            cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
+            missing,
+            // a cut file with no gap in the numbers says nothing about how many came after
+            cause: match cut {
+                true if missing == 0 => CUT_UNKNOWN,
+                true => TRUNCATED,
+                false => SPECTRUM_DAMAGED,
+            },
             sha1: None,
             lc,
             start_damaged,
@@ -320,7 +325,10 @@ impl Reader for YepReader {
         self.one(c)?;
         let n = self.rows.len();
         let l = Losses::of(n + self.missing, n, self.cause);
-        Ok(self.lc.told(l.with_start_damaged(self.start_damaged)))
+        Ok(self.lc.told(
+            l.with_cut_unknown(self.cause == CUT_UNKNOWN)
+                .with_start_damaged(self.start_damaged),
+        ))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
