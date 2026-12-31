@@ -10,7 +10,7 @@ window.COLS = (() => {
   const PRESETS = [["dil", "number", ""], ["vol", "number", "µL"], ["rep", "text", ""], ["batch", "text", ""], ["vial", "text", ""], ["matrix", "text", ""], ["operator", "text", ""], ["acq", "text", ""], ["instr", "text", ""], ["pol", "text", ""], ["note", "text", ""]];
   // literal keys (the i18n check follows them)
   const pname = (/** @type {string} */ id) => ({ dil: t("load.cols.p.dil"), vol: t("load.cols.p.vol"), rep: t("load.cols.p.rep"), batch: t("load.cols.p.batch"), vial: t("load.cols.p.vial"), matrix: t("load.cols.p.matrix"), operator: t("load.cols.p.operator"), acq: t("load.cols.p.acq"), instr: t("load.cols.p.instr"), pol: t("load.cols.p.pol"), note: t("load.cols.p.note") })[id] || id;
-  const tname = (/** @type {string} */ ty) => ty === "number" ? t("load.cols.type.number") : t("load.cols.type.text");
+  const tname = (/** @type {string} */ ty) => ty === "number" ? t("load.cols.type.number") : ty === "date" ? t("load.cols.type.date") : ty === "category" ? t("load.cols.type.category") : t("load.cols.type.text");
   /** @typedef {{ id: string, name: string, type: string, unit: string }} Col */
   const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null, dis: Array.isArray(s && s.dis) ? s.dis : [], src: s && s.src && typeof s.src === "object" ? s.src : {}, pat: s && typeof s.pat === "string" ? s.pat : "" }; };
   const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null, dis?: string[], src?: Record<string, string[]>, pat?: string }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
@@ -132,6 +132,8 @@ window.COLS = (() => {
     const s = st(); if ((s.src[id] || []).includes(file)) save({ ...s, src: { ...s.src, [id]: s.src[id].filter((/** @type {string} */ x) => x !== file) } });
     if (Object.keys(mine).length) all[file] = mine; else delete all[file];
     NB.sampleEx = all; if (typeof nbSave === "function") nbSave();
+    const f = live(file);      // what a table said of this cell (missing, origin) no longer holds
+    if (f?.cx?.missing || f?.cx?.provenance) loadScript("samples-io.js").then(() => /** @type {any} */ (window).SAMPLE_IO.edited(f, id));
   };
 
   // ---------------------------------------------------------------- the dialog
@@ -387,18 +389,6 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     (window.SAMPLES?.files().some((/** @type {any} */ f) => f.cx?.phaseInfo) ?
       ` <button type="button" class="sec sm" id="sample-phases" aria-haspopup="dialog">${EH(t("load.phases.review"))}</button>` : "");
 
-  /** the TSV of the sample table with the columns at the end (the first column is the file name) @param {string} text */
-  function tsv(text) {
-    const cols = [...ordered() ? [{ id: "order", name: t("seq.col"), type: "number", unit: "" }] : [], ...active()];
-    if (!cols.length) return text;
-    const clean = (/** @type {unknown} */ v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " "), all = values();
-    const lines = text.split("\n");
-    return lines.map((l, i) => {
-      if (!l || l.startsWith("#")) return l;
-      const name = l.split("\t")[0];
-      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "order" ? orderCol().value(name) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
-    }).join("\n");
-  }
-  const api = { st, save, values, redraw, def };
-  return { n, ordered, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, started, api };
+  const api = { st, save, values, redraw, def, acq: acqOf };
+  return { n, ordered, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, widest, open, started, api };
 })();

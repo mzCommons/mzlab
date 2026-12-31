@@ -49,7 +49,8 @@ try:
             with pg.expect_download() as d: pg.click("#prov-box #cmp-exp")
             d.value.save_as("/tmp/prov_meta.tsv"); t = open("/tmp/prov_meta.tsv", encoding="utf-8").read()
             line_ok(t); assert t.split("\n")[1].startswith("filename\t"), t[:200]
-            back = pg.evaluate("t => SAMPLES.parseTsv(t)", t); assert len(back["rows"]) == len(SYN) and not back["warnings"], back
+            back = pg.evaluate("t => SAMPLE_IO.plan(t, 'metadata.tsv', true, SAMPLES.files())", t)
+            assert back["report"]["rows"] == len(SYN) and not back["report"]["unmatched_rows"] and not back["entries"], back
         step("metadata.tsv: the line, and our own import skips it", meta)
         def own_files():
             pg.evaluate("setVisOf(E.files, true)"); ready(pg)

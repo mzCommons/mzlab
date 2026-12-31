@@ -4,6 +4,7 @@
 use crate::error::Result;
 use crate::samples::csv::{bad, flag, num};
 use crate::samples::csv_fields::Cells;
+use crate::samples::marks::{self, is_missing};
 use crate::samples::{number_replicates, Sample, TIME_UNITS};
 
 /// The fields a header can name, each with the columns that name it.
@@ -27,7 +28,7 @@ pub(super) struct Columns {
 impl Columns {
     /// Takes column `i` if its header names a field, and says which; two columns for one field are refused.
     pub(super) fn take(&mut self, i: usize, header: &str) -> Result<Option<&'static str>> {
-        let word = header.trim().to_lowercase();
+        let word = crate::samples::csv::header_key(header);
         let Some(k) = HEADERS
             .iter()
             .position(|(_, names)| names.contains(&word.as_str()))
@@ -51,6 +52,21 @@ pub(super) struct Given {
     replicate: Option<u32>,
     confirmed: Option<bool>,
     series: Option<String>,
+    /// `time` and `concentration` the row states missing, with its word.
+    missing: Vec<(&'static str, String)>,
+    label: Option<String>,
+}
+
+impl Given {
+    /// A replicate written as a label (`A`), which `samples/1` keeps in a free column.
+    pub(super) fn label(&self) -> Option<&str> {
+        self.label.as_deref()
+    }
+
+    /// A concentration written without its unit: the sample keeps the unit it had, if any.
+    pub(super) fn bare(&self) -> bool {
+        self.concentration.is_some() && self.unit.is_none()
+    }
 }
 
 fn text<'a>(row: &'a Cells, at: Option<usize>) -> &'a str {
@@ -62,7 +78,7 @@ fn text<'a>(row: &'a Cells, at: Option<usize>) -> &'a str {
 fn time(row: &Cells, columns: &Columns, n: usize) -> Result<Option<(f64, String)>> {
     // `sample table --text` writes `-` for a sample with no time: it is missing, not an error
     let value = Some(text(row, columns.at[0]))
-        .filter(|v| *v != "-")
+        .filter(|v| *v != "-" && !is_missing(v))
         .unwrap_or_default();
     let unit = text(row, columns.at[1]).to_lowercase();
     if value.is_empty() {
@@ -79,10 +95,21 @@ fn time(row: &Cells, columns: &Columns, n: usize) -> Result<Option<(f64, String)
 
 pub(super) fn read(row: &Cells, columns: &Columns, n: usize) -> Result<Given> {
     let filled = |k: usize| Some(text(row, columns.at[k])).filter(|s| !s.is_empty());
+    let missing: Vec<(&'static str, String)> = [(0, "time"), (2, "concentration")]
+        .into_iter()
+        .filter_map(|(k, field)| {
+            let word = filled(k).filter(|v| is_missing(v))?;
+            Some((field, word.to_string()))
+        })
+        .collect();
     let concentration = filled(2)
+        .filter(|v| !is_missing(v))
         .map(|v| num(v).ok_or_else(|| bad(n, "concentration")))
         .transpose()?;
+    // digits are the number of the replicate, any other text is the label of a group
+    let digits = |v: &str| v.bytes().all(|b| b.is_ascii_digit());
     let replicate = filled(4)
+        .filter(|v| digits(v))
         .map(|v| {
             v.parse::<u32>()
                 .ok()
@@ -100,6 +127,8 @@ pub(super) fn read(row: &Cells, columns: &Columns, n: usize) -> Result<Given> {
         replicate,
         confirmed,
         series: filled(6).map(String::from),
+        missing,
+        label: filled(4).filter(|v| !digits(v)).map(String::from),
     })
 }
 
@@ -111,7 +140,19 @@ pub(super) fn apply(s: &mut Sample, g: &Given, change: &mut dyn FnMut(&str, &str
             .time
             .map_or_else(String::new, |t| format!("{t} {}", s.time_unit));
         change("time", &before, &format!("{t} {unit}"));
+        marks::remove(&mut s.missing, "time");
         s.set_time(Some(*t), unit);
+    }
+    for (field, word) in &g.missing {
+        let before = match *field {
+            "time" => s
+                .time
+                .map_or_else(String::new, |t| format!("{t} {}", s.time_unit)),
+            _ => show(s.conc),
+        };
+        let before = marks::of(&s.missing, field).map_or(before, String::from);
+        change(field, &before, word);
+        s.mark_missing(field, word);
     }
     if let Some(series) = &g.series {
         change("series", &s.series, series);
@@ -119,6 +160,7 @@ pub(super) fn apply(s: &mut Sample, g: &Given, change: &mut dyn FnMut(&str, &str
     }
     if let Some(c) = g.concentration {
         change("concentration", &show(s.conc), &show(Some(c)));
+        marks::remove(&mut s.missing, "concentration");
         s.conc = Some(c);
     }
     if let Some(unit) = &g.unit {
@@ -129,7 +171,12 @@ pub(super) fn apply(s: &mut Sample, g: &Given, change: &mut dyn FnMut(&str, &str
         change("replicate", &s.replicate.to_string(), &r.to_string());
         s.replicate = r;
     }
-    if let Some(ok) = g.confirmed.or(g.time.is_some().then_some(true)) {
+    let stated = g.missing.iter().any(|(f, _)| *f == "time");
+    if let Some(ok) = g
+        .confirmed
+        .filter(|_| !stated)
+        .or(g.time.is_some().then_some(true))
+    {
         change(
             "time_confirmed",
             &s.time_confirmed.to_string(),

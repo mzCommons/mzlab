@@ -35,7 +35,7 @@ pub(super) struct Columns {
 impl Columns {
     /// Takes column `i` if its header names a field, and says which; two columns for one field are refused.
     pub(super) fn take(&mut self, i: usize, header: &str) -> Result<Option<&'static str>> {
-        let word = header.trim().to_lowercase();
+        let word = crate::samples::csv::header_key(header);
         let Some(k) = HEADERS
             .iter()
             .position(|(_, names)| names.contains(&word.as_str()))

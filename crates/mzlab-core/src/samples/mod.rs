@@ -16,6 +16,7 @@ pub(crate) use csv_fields::{records as csv_records, Cells};
 mod csv_over;
 #[cfg(test)]
 mod csv_tests;
+mod export;
 mod facts;
 mod file_names;
 mod from_file;
@@ -26,9 +27,14 @@ mod json;
 mod json3;
 mod labelled_ids;
 mod letter_times;
+mod marks;
+#[cfg(test)]
+mod marks_tests;
 mod model;
 mod name_preview;
 mod names;
+#[cfg(test)]
+mod table_tests;
 pub use identity::resolve_samples;
 mod order;
 #[cfg(test)]
@@ -68,6 +74,7 @@ pub use from_file::{from_file, summary_from_scans, FileSummary};
 pub use import::import;
 pub use json::{digest, from_json, from_value, to_json};
 pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
+pub use marks::Marks;
 pub use model::{apply_model, Applied};
 pub use name_preview::route as name_preview_route;
 pub use names::{
@@ -168,6 +175,10 @@ pub struct Sample {
     pub acquired: Option<String>,
     pub group: String,
     pub extra: Vec<(String, Cell)>,
+    /// Field -> the word that states it missing (`marks.rs`).
+    pub missing: Marks,
+    /// Field -> where its value was taken from, for a value that came from a table.
+    pub provenance: Marks,
     pub file_data: Option<FileData>,
 }
 
@@ -299,7 +310,7 @@ fn number_replicates_pairwise(cs: &mut [Sample]) {
     }
 }
 
-/// The bindings (a `samples/1` document is read by every operation that takes one; `route_all` adds `model`, `from_file`, `csv_read`, `csv_write` and `mzml_names`): `op` is
+/// The bindings (a `samples/1` document is read by every operation that takes one; `route_all` adds `model`, `from_file`, `csv_read`, `csv_write`, `import`, `export` and `mzml_names`): `op` is
 /// `propose` or `propose_explained` (`{"files":[{"name","sha256","kind"}]}`; the second adds the spans of the name), `validate`, `per_tp`, `canonical` or `digest`
 /// (a `samples/1`) or `relink` (`{"samples","file":[{"path","sha256"}]}`); JSON in, JSON out. The desktop app serves all of them; the `table` .wasm links only `route_finder`.
 pub fn route(op: &str, input: &str) -> Result<String> {
@@ -388,6 +399,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "csv_write" => csv_write(input),
         "csv_over" => csv_over(input),
         "import" => import(input),
+        "export" => export::route(input),
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),
         "group_name" => variables::route_group_name(input),

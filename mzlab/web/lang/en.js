@@ -94,6 +94,7 @@
     "m3d",
     "maps",
     "masscal",
+    "meta-table",
     "method",
     "more-a11y-fair",
     "more-feat-lst",

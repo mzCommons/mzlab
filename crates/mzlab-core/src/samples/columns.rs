@@ -160,6 +160,7 @@ impl Sample {
 
     /// Sets (or replaces) a free value, keeping `extra` sorted by name.
     pub fn set_extra(&mut self, name: &str, v: Cell) {
+        super::marks::remove(&mut self.missing, name);
         match self.extra.binary_search_by(|(k, _)| k.as_str().cmp(name)) {
             Ok(i) => self.extra[i].1 = v,
             Err(i) => self.extra.insert(i, (name.to_string(), v)),
@@ -173,7 +174,7 @@ pub(super) fn infer(values: &[Option<&str>]) -> ColumnType {
         .iter()
         .flatten()
         .copied()
-        .filter(|v| !v.is_empty())
+        .filter(|v| !v.is_empty() && !super::marks::is_missing(v))
         .collect();
     let canon = |v: &&str| {
         v.parse::<f64>()
