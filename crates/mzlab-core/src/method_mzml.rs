@@ -228,6 +228,27 @@ fn scan_part(scans: &str, fields: &mut Vec<Field>) -> Option<V> {
     )])
 }
 
+/// The newest mzML schema (major, minor) a real file verified.
+const NEWEST: (u32, u32) = (1, 1);
+
+/// The `meta.versionGuessed` entry of a header whose `<mzML>` states a newer version than `NEWEST`.
+fn newer(head: &str) -> Option<V> {
+    let found = attr(tags(head, "mzML").first()?, "version")?;
+    let mut parts = found.split('.').map(|p| p.trim().parse::<u32>().ok());
+    let (major, minor) = (parts.next()??, parts.next()??);
+    let (x, y) = NEWEST;
+    ((major, minor) > NEWEST).then_some(())?;
+    crate::version_guess::Guess {
+        format: "mzml",
+        mark: "version",
+        found: format!("{major}.{minor}"),
+        read_as: format!("{x}.{y}"),
+        place: format!("mzML {major}.{minor} is newer than {x}.{y}, the newest checked on a real file; its elements were read by name"),
+        head: String::new(),
+    }
+    .note()
+}
+
 /// The `method/1` document an mzML header describes. `head` = the file up to `<spectrumList`; `scans` = the first spectra (their text);
 /// `name`/`bytes` = the file itself; `meta` = `Mzml::metadata`.
 pub fn from_mzml_head(head: &str, scans: &str, name: &str, bytes: u64, meta: &Metadata) -> String {
@@ -271,6 +292,7 @@ pub fn from_mzml_head(head: &str, scans: &str, name: &str, bytes: u64, meta: &Me
             "fields",
             Some(V::Arr(fields.iter().filter_map(Field::json).collect())),
         ),
+        ("warnings", newer(head).map(|n| V::Arr(vec![n]))),
     ]);
     doc.map_or_else(String::new, |d| d.json())
 }
