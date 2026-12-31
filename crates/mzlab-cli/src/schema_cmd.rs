@@ -233,6 +233,7 @@ embed!(
     "rowfilter-1.json",
     "run-report-2.json",
     "runorder-1.json",
+    "sample-check-1.json",
     "sample-import-1.json",
     "sample-list-1.json",
     "sample-pair-1.json",

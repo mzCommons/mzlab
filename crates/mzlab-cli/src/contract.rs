@@ -60,6 +60,7 @@ pub(crate) const VERDICT: &[&str] = &[
     "sample list",
     "sample import",
     "sample pair",
+    "sample check",
     "db ref-list",
     "llm eval",
     "db normative build",

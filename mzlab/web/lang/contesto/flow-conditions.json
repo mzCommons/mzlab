@@ -19,5 +19,13 @@
   "flow.covariate.label": "{label} = name of the report file.",
   "flow.covariate.showAll": "{total} = number of table lines.",
   "flow.covariate.sortedUp": "{column} = name of the sorted column.",
-  "flow.covariate.sortedDown": "{column} = name of the sorted column."
+  "flow.covariate.sortedDown": "{column} = name of the sorted column.",
+  "flow.removal.left": "{n} = how many files were left out.",
+  "flow.removal.excluded": "{file} = a sample file name; {reason} = why it was left out.",
+  "flow.removal.between": "{from}, {to} = the two sample file names compared.",
+  "flow.removal.rows": "{shown}, {total} = numbers of table lines.",
+  "flow.removal.label": "{label} = name of the report file.",
+  "flow.removal.showAll": "{total} = number of table lines.",
+  "flow.removal.sortedUp": "{column} = name of the sorted column.",
+  "flow.removal.sortedDown": "{column} = name of the sorted column."
 }

@@ -137,7 +137,13 @@ fn counts_json(rows: &[Value]) -> Value {
 }
 
 /// The defaults the program took (a value equal to its default counts as taken: a plan run resolves every default into the parameters) and the fixed rules.
-fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin, lc: &Lc) -> Value {
+fn choices_json(
+    params: &[(String, Value)],
+    lim: &Limits,
+    o: &Opts,
+    k: &Kin,
+    (lc, own_logp): (&Lc, Option<f64>),
+) -> Value {
     let drop0 = RefOpts::default().drop;
     let mut choices = Vec::new();
     for (key, set, v, why) in [
@@ -170,6 +176,13 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin, lc:
         };
         choices.push(choice("phase", text(lc.phase.name()), why));
     }
+    if let Some(v) = own_logp {
+        choices.push(choice(
+            "parent_logp",
+            num(v),
+            "no value typed: the Crippen logP of the structure of the parent, as the rows store it",
+        ));
+    }
     choices.push(choice(
         "pillar_rules",
         text(RULES_TEXT),
@@ -177,6 +190,31 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin, lc:
     ));
     choices.extend(k.l.left_out());
     Value::Arr(choices)
+}
+
+/// The ion formula of the parent, as the meta block of `interp/1` writes it.
+fn parent_ion_of(interp: &Rows) -> String {
+    interp
+        .meta()
+        .get("parent")
+        .and_then(|p| p.get("ion_formula"))
+        .and_then(Value::str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// The logP of the parent that `interp/1` stores in its rows (`parent.logp_pred`), when the parent has a structure that reads.
+fn stored_logp(interp: &Rows, tp: &[u8], n: u64) -> Result<Option<f64>> {
+    let Some(&id) = interp.ids.first() else {
+        return Ok(None);
+    };
+    let Some(t) = interp.text(&mut Slice(tp), n, id)? else {
+        return Ok(None);
+    };
+    Ok(json::parse(t.as_bytes())?
+        .get("parent")
+        .and_then(|p| p.get("logp_pred"))
+        .and_then(Value::f64))
 }
 
 /// What the kinetic pillar reads: the table as numbers, its condition and the pseudocount with its origin.
@@ -271,15 +309,10 @@ pub fn pillars_text(
     let n = tp.len() as u64;
     let interp = Rows::open(&mut Slice(tp), n)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse_for(rules, interp.meta())?;
-    let parent_ion = interp
-        .meta()
-        .get("parent")
-        .and_then(|p| p.get("ion_formula"))
-        .and_then(Value::str)
-        .unwrap_or_default()
-        .to_string();
+    let parent_ion = parent_ion_of(&interp);
     let lc = lc_of(params);
-    let parent_logp = number(params, "parent_logp");
+    let typed_logp = number(params, "parent_logp");
+    let parent_logp = typed_logp.or(stored_logp(&interp, tp, n)?);
     let k = kinetic_inputs(params, &o, name, tp, samples)?;
     let cell_of = |row: usize| {
         k.cond
@@ -325,7 +358,16 @@ pub fn pillars_text(
             .put("table", table)
             .put("parent", parent)
             .put("params", params_out)
-            .put("choices", choices_json(params, &lim, &o, &k, &lc))
+            .put(
+                "choices",
+                choices_json(
+                    params,
+                    &lim,
+                    &o,
+                    &k,
+                    (&lc, typed_logp.is_none().then_some(parent_logp).flatten()),
+                ),
+            )
             .put("counts", counts_json(&rows))
             .put("rows", Value::Arr(rows))
             .done(),

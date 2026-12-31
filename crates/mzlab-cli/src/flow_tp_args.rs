@@ -24,6 +24,39 @@ pub(super) fn flag(
     flag: &str,
     value: impl FnOnce() -> Result<String, String>,
 ) -> Option<Result<(), String>> {
+    // a run has one molecule: a second value would silently replace the first
+    let twice = |set: bool| {
+        if set {
+            Err(format!("{flag} was given twice: a run has one molecule and one value for each of its options"))
+        } else {
+            Ok(())
+        }
+    };
+    let tp = |set: fn(&TpRequest) -> bool| twice(o.tp.as_ref().is_some_and(set));
+    let polymer = |set: fn(&PolymerReq) -> bool| {
+        twice(
+            o.tp.as_ref()
+                .and_then(|t| t.polymer.as_ref())
+                .is_some_and(set),
+        )
+    };
+    let given = match flag {
+        "--tp" => tp(|t| !t.query.is_empty()),
+        "--tp-adduct" => tp(|t| !t.adduct.is_empty()),
+        "--tp-max" => tp(|t| t.max_per_generation != 0),
+        "--tp-profile" => tp(|t| !t.profile.is_empty()),
+        "--tp-phase" => tp(|t| !t.phase.is_empty()),
+        "--tp-column" => tp(|t| !t.column.is_empty()),
+        "--tp-gradient" => tp(|t| !t.gradient.is_empty()),
+        "--tp-n" => polymer(|p| !p.n.is_empty()),
+        "--tp-unit" => polymer(|p| !p.unit.is_empty()),
+        "--tp-ends" => polymer(|p| !p.ends.is_empty()),
+        "--tp-loss" => polymer(|p| !p.loss.is_empty()),
+        _ => Ok(()),
+    };
+    if let Err(e) = given {
+        return Some(Err(e));
+    }
     Some(match flag {
         "--tp" => value().map(|v| tp_mut(o).query = v),
         "--tp-adduct" => value().map(|v| tp_mut(o).adduct = v),
@@ -153,3 +186,7 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     t.candidates = candidates_of(&t.query)?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "flow_tp_args_once_tests.rs"]
+mod once_tests;
