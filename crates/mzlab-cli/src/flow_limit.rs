@@ -171,7 +171,10 @@ pub(crate) fn set(l: Option<Arc<Limit>>) {
 
 /// The limit of the command `name`; `flow run`, `flow batch`, `flow sweep` and `flow queue` read their own `--max-runtime`.
 pub(crate) fn start(name: &str, args: &mut Vec<String>) -> Result<(), String> {
-    if matches!(name, "flow run" | "flow batch" | "flow sweep" | "flow queue") {
+    if matches!(
+        name,
+        "flow run" | "flow batch" | "flow sweep" | "flow queue"
+    ) {
         set(None);
         return Ok(());
     }

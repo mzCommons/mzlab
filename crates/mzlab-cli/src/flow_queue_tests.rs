@@ -14,7 +14,11 @@ fn folder(tag: &str, jobs: &str) -> std::path::PathBuf {
     for (n, b) in series() {
         std::fs::write(root.join("data").join(n), &b).unwrap();
     }
-    std::fs::write(root.join("data/jobs.json"), format!("{{\"jobs\":[{jobs}]}}")).unwrap();
+    std::fs::write(
+        root.join("data/jobs.json"),
+        format!("{{\"jobs\":[{jobs}]}}"),
+    )
+    .unwrap();
     root
 }
 
@@ -52,7 +56,10 @@ fn two_studies_end_with_two_results_and_share_their_steps() {
     let root = folder("queue", &jobs.join(","));
     let (code, doc, o) = queue(&root, &[]);
     assert_eq!(code, 0, "{doc:?} {}", o.stderr);
-    assert_eq!((of(&doc, 0, "state"), of(&doc, 1, "state")), ("complete".into(), "complete".into()));
+    assert_eq!(
+        (of(&doc, 0, "state"), of(&doc, 1, "state")),
+        ("complete".into(), "complete".into())
+    );
     assert_eq!(of(&doc, 0, "result"), "first/batch.json");
     assert_eq!(of(&doc, 1, "result"), "tol/sweep.json");
     let q = root.join("q");
@@ -74,7 +81,12 @@ fn two_studies_end_with_two_results_and_share_their_steps() {
         .collect();
     args.extend(["--out".into(), alone]);
     assert_eq!(super::super::run(args).code, 0);
-    for f in ["batch.json", "g1/run/gap.mzfeat", "g1/run/csv.csv", "g1/run/plan.json"] {
+    for f in [
+        "batch.json",
+        "g1/run/gap.mzfeat",
+        "g1/run/csv.csv",
+        "g1/run/plan.json",
+    ] {
         let read = |d: &str| std::fs::read(root.join(d).join(f)).unwrap();
         assert_eq!(read("alone"), read("q/first"), "{f}");
     }
@@ -128,7 +140,10 @@ fn a_dry_run_checks_every_job_and_writes_nothing() {
     let root = folder("queue_dry", &jobs.join(","));
     let (code, doc, o) = queue(&root, &["--dry-run"]);
     assert_eq!(code, 0, "{doc:?} {}", o.stderr);
-    assert_eq!((of(&doc, 0, "state"), of(&doc, 1, "state")), ("planned".into(), "planned".into()));
+    assert_eq!(
+        (of(&doc, 0, "state"), of(&doc, 1, "state")),
+        ("planned".into(), "planned".into())
+    );
     assert!(!root.join("q").exists());
 }
 

@@ -357,7 +357,10 @@ fn answer(rows: &[Row], code: u8) -> (String, String) {
     let doc = Value::Obj(vec![
         ("schema".into(), Value::Str("flowqueue/1".into())),
         ("code".into(), Value::Num(f64::from(code))),
-        ("jobs".into(), Value::Arr(rows.iter().map(Row::value).collect())),
+        (
+            "jobs".into(),
+            Value::Arr(rows.iter().map(Row::value).collect()),
+        ),
     ]);
     let line = |r: &Row| {
         let more = r.result.as_deref();
