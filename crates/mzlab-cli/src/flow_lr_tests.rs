@@ -294,10 +294,10 @@ fn the_parent_file_gives_the_adduct_that_sets_the_polarity_of_the_dig() {
     let p = parent_of(br#"{"neutral": "C10H12N2O3S", "adduct": "[M-H]-"}"#).unwrap();
     assert_eq!(p.adduct, "[M-H]-");
     assert_eq!(parent_of(b"C10H12N2O3S").unwrap().adduct, "[M+H]+");
-    assert_eq!(
-        parent_of(br#"{"neutral": "C10H12N2O3S", "adduct": "nonsense"}"#)
-            .unwrap()
-            .adduct,
-        "[M+H]+"
-    );
+    // never another adduct in its place: the m/z would be wrong without a word
+    for bad in [r#""nonsense""#, r#""[M+XYZ]+""#, "1"] {
+        let text = format!(r#"{{"neutral": "C10H12N2O3S", "adduct": {bad}}}"#);
+        let e = parent_of(text.as_bytes()).err().expect("refused");
+        assert_eq!(e.key, "err.adduct.unknown");
+    }
 }

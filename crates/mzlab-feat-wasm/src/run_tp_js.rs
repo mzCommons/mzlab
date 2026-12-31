@@ -16,9 +16,8 @@ use std::cell::RefCell;
 /// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
-pub fn tp_parent(parent: &str) -> String {
-    let bytes = parent.as_bytes();
-    let p = read_parent(bytes);
+pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    let p = read_parent(parent.as_bytes()).map_err(crate::js_err)?;
     let mut o = mzlab_core::json::Out::default();
     o.raw("{\"formula\":")
         .str(&p.formula)
@@ -30,7 +29,7 @@ pub fn tp_parent(parent: &str) -> String {
         None => o.raw("null"),
     };
     o.raw("}");
-    o.0
+    Ok(o.0)
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
@@ -51,7 +50,7 @@ pub fn tp_generate(
         for text in &imported {
             list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
         }
-        let p = read_parent(parent.as_bytes());
+        let p = read_parent(parent.as_bytes())?;
         let set = parse(params.as_bytes())?;
         if let Some(polymer) = &p.polymer {
             let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
@@ -167,7 +166,7 @@ pub fn tp_link_evidence(
     progress: Option<js_sys::Function>,
 ) -> std::result::Result<LinkEvidence, wasm_bindgen::JsValue> {
     let run = || -> Result<LinkEvidence> {
-        let file = read_parent(parent.as_bytes());
+        let file = read_parent(parent.as_bytes())?;
         let formula = parent_formula(&file, structure)?;
         let p = LinkParent {
             formula: &formula,
