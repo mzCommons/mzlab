@@ -317,6 +317,27 @@ mod tests {
         assert_eq!(classify_column(""), None);
     }
 
+    /// The column texts a Waters column manager reports, and a comment typed at the sampler, as the files write them.
+    #[test]
+    fn the_column_types_of_a_waters_inlet_name_their_phase() {
+        let phase = |t: &str| classify_column(t);
+        assert_eq!(
+            phase("ACQUITY UPLC\u{ae} BEH Amide 1.7\u{b5}m Column"),
+            Some(Phase::Hilic)
+        );
+        assert_eq!(
+            phase("ACQUITY UPLC\u{ae} CSH\u{2122} C18 1.7\u{b5}m"),
+            Some(Phase::Reversed)
+        );
+        assert_eq!(
+            phase("ACQUITY UPLC\u{ae} Protein BEH C4 Column"),
+            Some(Phase::Reversed)
+        );
+        assert_eq!(phase("ACQUITY BEH C18 2.1 x 50mm"), Some(Phase::Reversed));
+        // a name that says nothing keeps Auto from deciding
+        assert_eq!(phase("column 2"), None);
+    }
+
     #[test]
     fn the_same_shift_points_to_opposite_sides_in_reversed_and_hilic() {
         assert_eq!(Phase::Reversed.side(1.0, 0.2), Dir::LessPolar);
