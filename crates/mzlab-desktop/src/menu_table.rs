@@ -371,12 +371,14 @@ pub fn help_keys(os: Os) -> Vec<Key> {
     out
 }
 
-/// The zoom the next «Zoom In/Out» gives (a step of 10 %, between 50 % and 300 %); 1.0 is the actual size.
-pub fn zoom_step(now: f64, dir: i32) -> f64 {
-    if dir == 0 {
-        return 1.0;
+/// What a zoom item asks of `zoom_level::next`, the same steps as the keys of the page; `None` for any other item.
+pub fn zoom_action(id: &str) -> Option<&'static str> {
+    match id {
+        "view.zoom.in" => Some("in"),
+        "view.zoom.out" => Some("out"),
+        "view.zoom.reset" => Some("reset"),
+        _ => None,
     }
-    (((now + 0.1 * f64::from(dir)) * 10.0).round() / 10.0).clamp(0.5, 3.0)
 }
 
 /// The website the Help menu opens.

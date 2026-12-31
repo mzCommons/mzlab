@@ -77,6 +77,25 @@
     return { apply, head };
   }
 
+  /** While `box` is open, Escape closes it and gives the focus to its button, and a press outside closes it. On the document: a mouse press on a summary gives it no focus in
+   * WebKit, so a key never reaches the box. @param {HTMLDetailsElement} box @param {HTMLElement} sum */
+  function popup(box, sum) {
+    const listen = (/** @type {boolean} */ on) => { for (const [type, fn] of /** @type {[string, (e: any) => void][]} */ ([["keydown", key], ["pointerdown", away]])) document[on ? "addEventListener" : "removeEventListener"](type, fn, true); };
+    // a menu that a redraw took off the page while open: it has nothing to close
+    const gone = () => { if (!box.isConnected) listen(false); return !box.isConnected; };
+    const key = (/** @type {KeyboardEvent} */ e) => {
+      if (gone() || e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      box.open = false;
+      sum.focus();
+    };
+    const away = (/** @type {PointerEvent} */ e) => { if (!gone() && !e.composedPath().includes(box)) box.open = false; };
+    box.addEventListener("toggle", () => {
+      listen(box.open && box.isConnected);
+      if (box.open && G.PLACE) G.PLACE.fit(sum.nextElementSibling);
+    });
+  }
   /** The menu of the columns. @param {Column[]} columns all of them @param {() => void} again @returns {HTMLDetailsElement} */
   function menu(columns, again) {
     const box = node("details"), list = node("div"), sum = node("summary", I18N.t("flow.grid.columns"));
@@ -91,7 +110,7 @@
       label.append(tick, typeof c.head === "string" ? c.head : c.head.textContent || c.key);
       list.append(label);
     }
-    box.addEventListener("keydown", e => { if (e.key === "Escape" && box.open) { e.preventDefault(); box.open = false; sum.focus(); } });
+    popup(box, sum);
     return box;
   }
   /** The menu in the bar of the filters (else over the table), in place of the one of the last drawing and as open as it was. @param {HTMLElement} view @param {HTMLElement | undefined} at
@@ -188,5 +207,5 @@
     tools.append(tabs, bar || "");
     return tools;
   }
-  U.grid = { order, place, shown, base, toolbar };
+  U.grid = { order, place, popup, shown, base, toolbar };
 })();
