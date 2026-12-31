@@ -82,6 +82,29 @@
     ],
     "seen": 1798680671
   },
+  "FLOW-TP-GAPFILL-LOST-PRODUCT": {
+    "branch": "claude/project-thread-04ndvf",
+    "created": 1798680992,
+    "expires": 1798695392,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/gapfill.rs",
+      "crates/mzlab-feat/src/gapfill_tests.rs",
+      "crates/mzlab-feat/src/tp/gates.rs",
+      "crates/mzlab-feat/src/tp/meta.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_flat_tests.rs",
+      "crates/mzlab-feat/src/tp/score_tests.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-feat/tests/english_json.rs",
+      "crates/mzlab-feat/tests/tp_roles.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tp-2.json"
+    ],
+    "seen": 1798680992
+  },
   "MZPEAK-ARRAY-NAMES": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
