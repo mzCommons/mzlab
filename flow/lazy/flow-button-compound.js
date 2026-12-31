@@ -363,7 +363,7 @@
     if (r.tp === "tp") { const detail = d.controls?.(r); if (detail) area.append(detail); }
     rest.hidden = true;
     const course = curve && d.course(r).course;
-    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
+    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : "", U.course.boundary(points, d.samples)));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     // the MSn spectra of the parent from its infusion files, on the page of the parent only
     const infusion = r.tp === "parent" && d.msn ? node("div") : null;
