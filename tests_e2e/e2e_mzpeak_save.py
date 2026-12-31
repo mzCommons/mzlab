@@ -1,5 +1,5 @@
 # e2e_mzpeak_save: «Save as mzPeak» of the menu of an mzML file and «mzPeak» of the download menu give one archive (draft 0.9) with the hashes its index says; the choice of the
-# compression stays as it was, only the module `valida` is loaded, the page opens its own archive with the same scans. The bytes are compared with the CLI in tests/test_mzpeak_write_wasm.py.
+# compression stays as it was, «MGF» saves the MS/MS spectra, only the module `valida` is loaded, the page opens its own archive with the same scans. The bytes are compared with the CLI in tests/test_mzpeak_write_wasm.py.
 # Needs the site and the modules: tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static
 import hashlib, io, json, os, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -48,6 +48,14 @@ try:
             wait_for_js(pg, "!document.querySelector('.convprog')")
             assert pg.locator("#up .fail").count() == 0
         step("«mzPeak» of the download menu is the same archive and leaves the compression chosen", from_the_download_menu)
+        def mgf():
+            text = (EXAMPLE.parent / "MS2-15min.mzML").read_text(encoding="utf-8")
+            pg.evaluate("t => { CONV.files.set('ms2.mzML', new Blob([t])); }", text)
+            with pg.expect_download(timeout=60000) as d: pg.evaluate("() => { CONV.saveAs('mgf', 'ms2.mzML'); }")
+            path = Path(folder.name) / "ms2.mgf"; d.value.save_as(str(path))
+            assert d.value.suggested_filename == "ms2.mgf", d.value.suggested_filename
+            assert path.read_bytes().startswith(b"BEGIN IONS\n") and path.read_bytes().count(b"END IONS\n") > 100
+        step("«MGF» of the download menu saves the MS/MS spectra", mgf)
         def damaged():
             text = EXAMPLE.read_text(encoding="utf-8"); at = text.index("<binary>", len(text) // 2) + 8
             pg.evaluate("([n, t]) => { CONV.valid = async () => true; CONV.files.set(n, new Blob([t])); return MZPEAK.save([n]); }", ["bad.mzML", text[:at] + "!!!!" + text[at + 4:]])

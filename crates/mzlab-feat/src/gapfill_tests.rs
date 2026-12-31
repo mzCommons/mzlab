@@ -191,3 +191,46 @@ fn a_broad_row_does_not_read_the_peak_of_a_neighbour() {
     let got = trace_area_in(&y, (0, &rt), &t, &held, 1.2, &p, &mut Vec::new());
     assert_eq!(got, None);
 }
+
+/// A cell of a flat signal is marked as one (a NaN apex with a payload and the height of the peak), an ordinary filled cell is not (#10146).
+#[test]
+fn a_flat_cell_is_told_from_an_ordinary_filled_one() {
+    let (y, rt) = plateau(1e5);
+    let t = Todo {
+        width: 1.0,
+        i0: 75,
+        i1: 126,
+        ..cell(2.0, 0)
+    };
+    let held = [Rival {
+        rt: 4.0,
+        held: true,
+    }];
+    let p = FillParams::default();
+    let (_, height, flat) =
+        trace_fill_in(&y, (0, &rt), &t, &held, 1.2, &p, &mut Vec::new()).unwrap();
+    assert!(flat);
+    // a peak of its own is not a flat signal
+    let bell: Vec<f64> = rt
+        .iter()
+        .map(|t| 1e6 * libm::exp(-0.5 * ((t - 2.0) / 0.1).powi(2)))
+        .collect();
+    let (_, _, own) = trace_fill_in(&bell, (0, &rt), &t, &[], 1.2, &p, &mut Vec::new()).unwrap();
+    assert!(!own);
+    let mut table = Aligned::with_capacity(1, 2);
+    for r in 0..2 {
+        table.mz.push(200.0);
+        table.rt.push(2.0);
+        table.area.push(0.0);
+        table.height.push(0.0);
+        table.apex_rt.push(f32::NAN);
+        table.width.push(f32::NAN);
+        table.state.push(CELL_ABSENT);
+        let _ = r;
+    }
+    let h = height as f32;
+    assert_eq!(fill_apply(&mut table, 0, &[(0, 1e6, -h), (1, 1e6, h)]), 2);
+    assert!(table.flat_cell(0, 0) && !table.flat_cell(1, 0));
+    assert_eq!((table.height[0], table.height[1]), (h, h));
+    assert!(table.apex_rt[0].is_nan() && table.apex_rt[1].is_nan());
+}

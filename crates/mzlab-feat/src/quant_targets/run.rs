@@ -18,6 +18,7 @@ use super::polarity::{self, Sides};
 use super::precursor::column;
 use super::ratio::{self, Pairs};
 use super::reach::{longest_run, measured, whole_run};
+use super::replicates::{self, Cand, RowRep};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
@@ -45,6 +46,9 @@ pub(crate) struct Row {
     pub span: Option<(f64, f64)>,
     /// The ion scale of the row (`ions` on): the factor of its file and polarity and the peak in ions.
     pub ions: Option<RowIons>,
+    /// `replicates` on: the local peaks of the trace until `finish` has judged them, then the peak the rule kept for this file.
+    pub cands: Vec<Cand>,
+    pub rep: Option<RowRep>,
 }
 
 impl Row {
@@ -134,6 +138,8 @@ fn row_of(
             rt_shift,
             span: None,
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
+            cands: Vec::new(),
+            rep: None,
         };
     };
     let (rt, y) = (&trace.rt[..], &trace.y[..]);
@@ -160,6 +166,8 @@ fn row_of(
         rt_shift,
         span: rt.first().copied().zip(rt.last().copied()),
         ions,
+        cands: replicates::cands_of(p, rt, y),
+        rep: None,
     }
 }
 
@@ -246,10 +254,10 @@ fn one_file<R: ReadAt>(
 /// Each file is then one independent `file` pass (any order, any thread) and `finish` joins them in file order, so the bytes do not depend on
 /// how the passes were scheduled.
 pub struct Job {
-    p: Params,
-    targets: Vec<Target>,
-    names: Vec<String>,
-    blank: Vec<bool>,
+    pub(super) p: Params,
+    pub(super) targets: Vec<Target>,
+    pub(super) names: Vec<String>,
+    pub(super) blank: Vec<bool>,
     choices: Vec<Choice>,
     warnings: Vec<String>,
     workers: usize,
@@ -453,6 +461,7 @@ impl Job {
                 r.flags.push("in_blank");
             }
         }
+        let reps = replicates::on(self, &mut rows, &mut warnings);
         let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
         let pairs = self.pairs.clone().unwrap_or_default();
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log
@@ -463,18 +472,17 @@ impl Job {
                 &rows,
                 &self.names,
                 &self.targets,
-                self.p.rt_ref != RtRef::Off,
-                self.p.ions,
+                (self.p.rt_ref != RtRef::Off, self.p.ions, self.p.replicates),
                 ratios.as_deref().map(|r| (r, &*pairs)),
             ),
             log: text::log(
                 &self.p,
                 &files,
-                &choices,
-                &warnings,
+                (&choices[..], &warnings[..]),
                 &rows,
                 &self.names,
                 &self.targets,
+                reps.as_deref(),
             ),
             warnings,
             rows,

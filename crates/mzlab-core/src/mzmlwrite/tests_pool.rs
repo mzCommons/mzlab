@@ -252,3 +252,19 @@ fn blocks_closed_by_points_write_the_same_bytes_and_stop_at_the_same_error() {
     assert_eq!(e.key, "err.test.injected");
     assert!(w.out == up_to(&s, 41, false));
 }
+
+#[test]
+fn repeated_spectrum_ids_get_a_number_with_and_without_the_pool() {
+    let mut s = spettri(3);
+    for (sp, _) in &mut s {
+        sp.id = "scan=1".into();
+    }
+    let one_by_one = without_group(&s, Options::default(), true);
+    let pooled = with_group(&s, Options::default(), true, 2);
+    assert_eq!(sha(&one_by_one), sha(&pooled));
+    let text = String::from_utf8(one_by_one).unwrap();
+    for id in ["scan=1", "scan=1 (2)", "scan=1 (3)"] {
+        assert!(text.contains(&format!(" id=\"{id}\" ")), "{id}");
+        assert!(text.contains(&format!("<offset idRef=\"{id}\"")), "{id}");
+    }
+}

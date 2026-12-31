@@ -30,6 +30,9 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
 - Ion scale (opt-in, off by default): `ions` (CLI `--ions`), `scan_type` `auto|ems|epi|q1|sim|other` (`--scan-type`), and the method values `fill_ms`, `dwell_ms`, `scan_s`, `step_da`, `mass_lo`, `mass_hi` (`--set`; 0 = not given; `fill_ms` never changes the ions of EMS or EPI scans: `raw-access.md`). A scan type or a method value without `ions` is `err.quant.targets.needsIons` (exit 2).
 - `offset`: a number of Da (|D| <= 0.6), `auto:MZ[@RT]` (the `mzcal` spec of `trace xic --mz-offset`), or `auto`: measured per file and polarity on the first reference row of that polarity (else of none), at the centre of its window. No reference: 0, `warn.quant.targets.noReference` and a choice in the log. The evidence of every measure (`mzcal::Offset::evidence_json`) is in the log; a failed measure keeps 0 with its mzcal warning.
 
+## Replicate rule
+- Opt-in `replicates`: every peak of every trace, a peak kept only when each file of a group has it and no blank does; table columns `rep_*` and log key `replicates`. Rules, thresholds and files: `quant-replicates.md`.
+
 ## Polarity switching
 - A trace of positive and negative scans in turn is zero in every second point, and a peak ends at its first scan (`mzlab_core::polturn`, `Index::switches`: runs of up to 10 scans, or scans of the other polarity along the run; segments one after the other are not turns).
 - In such a file a target that names no polarity is read in each (`polarity.rs`, `Sides`). `finish` keeps one polarity per target for the whole run: the larger sum of the heights of its detected peaks in the standards (`standards`, else the roles the names tell), or in the samples for a target no standard holds; then any peak; positive when equal. Blanks never decide.

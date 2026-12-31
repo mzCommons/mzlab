@@ -32,6 +32,8 @@ pub struct ArrayDef {
 #[derive(Debug, Clone)]
 pub struct Series {
     pub array_type: String,
+    /// The name of a non-standard array.
+    pub name: String,
     pub data_type: String,
     pub unit: Option<String>,
     pub values: Vec<f64>,
@@ -226,6 +228,7 @@ impl Signal {
             .iter()
             .map(|d| Series {
                 array_type: d.array_type.clone(),
+                name: d.name.clone(),
                 data_type: d.data_type.clone(),
                 unit: d.unit.clone(),
                 values: Vec::new(),

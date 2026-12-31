@@ -44,6 +44,7 @@
           "qc.mass_accuracy",
           "qc.run_order",
           "quant.calibrate",
+          "quant.competition",
           "quant.curve",
           "quant.kinetics",
           "quant.semi_estimate",
@@ -132,6 +133,7 @@
               "qc.mass_accuracy@1",
               "qc.run_order@1",
               "quant.calibrate@1",
+              "quant.competition@1",
               "quant.curve@1",
               "quant.kinetics@1",
               "quant.semi_estimate@1",
@@ -255,6 +257,7 @@
               "qc.mass_accuracy@1",
               "qc.run_order@1",
               "quant.calibrate@1",
+              "quant.competition@1",
               "quant.curve@1",
               "quant.kinetics@1",
               "quant.semi_estimate@1",
@@ -2070,6 +2073,41 @@
           },
           {
             "properties":{
+              "step":{"const":"quant.competition@1"},
+              "name":{"enum":["maximum","conc_unit","time_unit","probe_k","probe_source","ion","seed"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["separate","shared"],
+                    "default":"separate",
+                    "description":"shared fits one Rmax for both matrices in their difference; separate fits one each."
+                  },
+                  {"enum":["nM","uM","mM","M"],"default":"uM","description":"Unit of the concentration column."},
+                  {"enum":["s","min","h"],"default":"min","description":"Unit of the time column."},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Known second-order constant of the probe with the reactive species; 0 gives K without scavenging rates."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Reference of probe_k, copied into the report; required when probe_k is above 0."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Id of the probe in the areas table; empty when the table has one id."
+                  },
+                  {"type":"integer","minimum":0,"default":0,"description":"Bootstrap seed"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"quant.curve@1"},
               "name":{
                 "enum":[
@@ -2265,6 +2303,8 @@
                   "mass_lo",
                   "mass_hi",
                   "blank_pattern",
+                  "replicates",
+                  "replicate_groups",
                   "standards",
                   "ms_level",
                   "smooth_half",
@@ -2384,6 +2424,16 @@
                     "type":"string",
                     "default":"",
                     "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Read every peak of each trace, not the tallest: a target is kept for a group of files only when each file of the group has a peak (S/N 5, 5 points, local noise) at the same time, within 0.15 min, and no blank has one there. The table gains rep_* columns (group, apex, S/N, points, height, files, blanks) and the log lists each kept peak with its numbers per file. Needs blank_pattern; off writes no new column or key"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Groups apart by ';', each a comma list of case-insensitive globs over the file names (replicates on); empty = every file that is no blank is one group"
                   },
                   {
                     "type":"string",
@@ -4708,6 +4758,7 @@
                 "qc.mass_accuracy@1",
                 "qc.run_order@1",
                 "quant.calibrate@1",
+                "quant.competition@1",
                 "quant.curve@1",
                 "quant.kinetics@1",
                 "quant.semi_estimate@1",

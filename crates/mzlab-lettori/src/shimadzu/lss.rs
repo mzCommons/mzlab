@@ -185,6 +185,11 @@ impl Lss {
             uv: Pda::read(ole, meta, limits)?,
             ..Lss::default()
         };
+        // a detector with no spectrum read has no trace, and is still counted as lost
+        if found.uv.as_ref().is_some_and(Pda::is_empty) {
+            found.uv = None;
+            found.lost += 1;
+        }
         let get = |n: &str| ole.read(&format!("{STORAGE}/{n}")).unwrap_or_default();
         let (list, short) = channel_list(&get("2D Data Item U"), &get("2D Data Item"));
         if short {

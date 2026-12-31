@@ -337,7 +337,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   const DG=/** @type {unknown[]} */ ([]);
   if(rep.quota&&rep.quota.left.length)L.push(QUOTALOTTO.nota(rep,esc));
   for(const [msg,names] of Object.entries(rep.errs)){const d=(rep.diag||{})[msg],why=d&&d.causa!=="unknown"&&d.codice!=="error.memoryBudget"?` ${I18N.t(`diag.cause.${d.causa}`)}`:"";if(d)DG.push(d);
-    L.push(`<div class="fail"><p>${names.length===1?(msg.includes(names[0])?esc(msg):T("unopen.err.one",{name:esc(names[0]),message:esc(msg)})):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}
+    L.push(`<div class="fail"><p>${names.length===1?(msg.includes(names[0])?esc(msg):T("unopen.err.one",{name:esc(names[0]),message:esc(msg)})):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}if(rep.unopen.some(x=>/\.wiff2$/i.test(x.name))||T("err.file.wiffNeeds2") in rep.errs)L.push((window.FORMATI_NOTI?.wiff2How(T,navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1?"iPad":navigator.platform||""))||"");
   if(rep.methods.length)L.push(`<p>${T("load.note.method",{name:namesCut(rep.methods,3)})}</p>`);
   for(const n of rep.notes||[])L.push(`<p>${esc(n)}</p>`);
   if(rep.logs&&rep.logs.length)L.push(`<p class="muted">${T(rep.logs.length===1?"load.note.logs.one":"load.note.logs",{n:rep.logs.length,names:namesCut(rep.logs,3)})}</p>`);   // msconvert logs (*.wiff.log): known by-products, not data

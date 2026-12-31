@@ -15,7 +15,7 @@ export const sigOf = st => JSON.stringify([st.ds, st.c, st.id, !!st.centroid, st
  * `rename(name, to, file)` makes that slot the one of the final name `to` (`file`: the moved index; false when the slot is gone), `close(name)` frees it (idempotent).
  */
 export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, prefix, magic, slots }) {
-  /** @typedef {{ name: string, sig: string, state: "copy" | "index", cut: boolean, opened: boolean, job: Promise<{ missing: number, cause: string } | null>, settle: (v: any) => void }} Ahead */
+  /** @typedef {{ name: string, sig: string, state: "copy" | "index", cut: boolean, opened: boolean, job: Promise<{ missing: number, cause: string, short: number } | null>, settle: (v: any) => void }} Ahead */
   const rows = /** @type {Map<string, Ahead>} */ (new Map());         // `key#id` -> the index being built or built (from the start of the copy, so an opening in the copy phase finds it)
   const stats = { built: 0, adopted: 0, missed: 0, atOpen: 0, opened: 0, rebound: 0 };                    // read by the test hook `natstats`
   const files = (/** @type {string} */ n) => [n + ".mzidx", n + ".mzidx.part", n + ".mzidx.sp.part"];
@@ -54,7 +54,7 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
       stats.built++;
       // open it in the engine now (the dialog never waits: this runs in the copy-gate slot of the sample); a refusal (memory) leaves the file and the opening does what it always did
       if (slots && !row.cut) { try { if (await slots.open(name, st, f)) { row.opened = true; stats.opened++; } } catch (_) { await slots.close(name); } }
-      return { missing: (res.stats && res.stats.missing) || 0, cause: (res.stats && res.stats.cause) || "", told: res.told };
+      return { missing: (res.stats && res.stats.missing) || 0, cause: (res.stats && res.stats.cause) || "", short: (res.stats && res.stats.short) || 0, told: res.told };
     })().catch(async () => { await gone(name); return null; }));
     return !!(await row.job);
   }

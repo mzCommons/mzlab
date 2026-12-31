@@ -14,6 +14,10 @@ pub const CELL_ABSENT: u8 = 3;
 /// Not measured: the file does not cover the RT where the row elutes (acquisition cut). Area is NaN; it is missing, never "absent".
 pub const CELL_NA: u8 = 4;
 
+/// The `apex_rt` of a cell that gap filling made from the flat signal of a broad row (#9380): a NaN like the one of every cell without a detected peak, so
+/// no reader changes, with a payload that tells it from an ordinary filled cell (`Aligned::flat_cell`). A reader of an older table finds a plain NaN.
+pub const FLAT_APEX: u32 = 0x7fc0_f1a7;
+
 /// Rounding of the edges of a row (f32) against its RT, min.
 const RANGE_EPS: f64 = 1e-4;
 
@@ -140,6 +144,12 @@ impl Aligned {
     /// Index of the cell of `row` in `file`.
     pub fn cell(&self, row: usize, file: usize) -> usize {
         row * self.n_files + file
+    }
+
+    /// Whether the cell of `row` in `file` is a filled cell that holds the flat signal of its row (see `FLAT_APEX`).
+    pub fn flat_cell(&self, row: usize, file: usize) -> bool {
+        let c = self.cell(row, file);
+        self.state[c] == CELL_FILLED && self.apex_rt[c].to_bits() == FLAT_APEX
     }
 
     /// The area of `row` in `file` with what it stands for.

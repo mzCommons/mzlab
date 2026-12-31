@@ -10,6 +10,31 @@ def fresh(p):
     pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_selector("#pick", state="attached"); wait_for_js(pg, "typeof CMD !== 'undefined'")
     return r, ctx, pg
 with sync_playwright() as p:
+    def modal_keys():
+        r, ctx, pg = fresh(p)
+        try:
+            pg.set_viewport_size({"width": 1280, "height": 800})
+            pg.focus("#np-set")
+            sidebar = pg.locator("#sb-toggle")
+            for loaded in (False, True):
+                before = sidebar.get_attribute("aria-pressed")
+                pg.keyboard.press("Shift+?")
+                pg.wait_for_selector("#scorc[open]")
+                pg.keyboard.press("Control+k")
+                assert pg.evaluate("Array.from(document.scripts).some(s => s.src.endsWith('/paletta.js'))") == loaded
+                assert not pg.evaluate("window.PALETTE?.isOpen")
+                pg.keyboard.press("Control+b")
+                assert sidebar.get_attribute("aria-pressed") == before
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#scorc", state="hidden")
+                pg.keyboard.press("Control+b")
+                assert sidebar.get_attribute("aria-pressed") != before
+                pg.keyboard.press("Control+k")
+                pg.wait_for_selector("#pal-in:focus")
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#paletta", state="hidden")
+        finally: ctx.close(); r.close()
+    step("Shortcuts keeps Ctrl+K and Ctrl+B out of the workspace before and after Search loads", modal_keys)
     def typed_at_once():
         r, ctx, pg = fresh(p)
         try:

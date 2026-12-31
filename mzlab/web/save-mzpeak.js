@@ -1,6 +1,7 @@
 // @ts-check
-// «mzPeak» of the download menus (CONV.saveAs of conversione.js) and «Save as mzPeak» of the menu of an mzML in the list of the files: the archive of `mzlab-cli file mzpeak`
-// (HUPO-PSI, draft 0.9). Browser: the module `valida` writes it from the mzML in OPFS (lettori-worker.js, op `mzpeak`); desktop app: the native engine (rpc `mzpeak`). Same bytes.
+// «mzPeak» and «MGF (MS/MS)» of the download menus (CONV.saveAs of conversione.js) and «Save as …» of the menu of an mzML in the list of the files: the files of
+// `mzlab-cli file mzpeak` (HUPO-PSI, draft 0.9) and `file mgf`. Browser: the module `valida` writes them from the mzML in OPFS (lettori-worker.js, op `mzpeak`);
+// desktop app: the native engine (rpc `mzpeak`). Same bytes.
 // Module loaded by loadScript on the first use.
 import { get } from "./archivio.js";
 
@@ -17,22 +18,22 @@ async function source(/** @type {string} */ name) {
   } finally { CONV.compression = had; CONV.paintSizes(); }
 }
 
-/** the archive of the mzML `mzml`, called `title` in it; the app answers with an empty Blob that carries `mzlabId` */
-function write(/** @type {string} */ name, /** @type {string} */ title, /** @type {any} */ mzml, /** @type {(p: any) => void} */ tell, /** @type {AbortSignal} */ signal) {
-  if (W.MZLAB_DESKTOP) return W.MZLAB_RUST.nativeToMzpeak(name, title, mzml.mzlabId, tell, signal);
-  return W.LETTORI_MOD.toMzpeak(mzml, title, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzpeak`, tell, signal);
+/** the file of the mzML `mzml` in the format `fmt` ("mzpeak" or "mgf"), called `title` in it; the app answers with an empty Blob that carries `mzlabId` */
+function write(/** @type {string} */ fmt, /** @type {string} */ name, /** @type {string} */ title, /** @type {any} */ mzml, /** @type {(p: any) => void} */ tell, /** @type {AbortSignal} */ signal) {
+  if (W.MZLAB_DESKTOP) return W.MZLAB_RUST.nativeToMzpeak(name, title, mzml.mzlabId, tell, signal, fmt);
+  return W.LETTORI_MOD.toMzpeak(mzml, title, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${fmt}`, tell, signal, fmt);
 }
 
-async function one(/** @type {string} */ name) {
+async function one(/** @type {string} */ name, /** @type {string} */ fmt) {
   const box = document.getElementById("up"), mzml = await source(name);
   if (!mzml || !box) return false;
   await CONV.syncNames();
-  const stem = CONV.nameOf(name).replace(/\.mzML$/i, ""), g = await ConvUI.card(box, [1]), ui = g.start(1, stem + ".mzpeak");
+  const stem = CONV.nameOf(name).replace(/\.mzML$/i, ""), g = await ConvUI.card(box, [1]), ui = g.start(1, `${stem}.${fmt}`);
   try {
-    const out = await write(name, stem + ".mzML", mzml, ui.update, g.signal);
+    const out = await write(fmt, name, stem + ".mzML", mzml, ui.update, g.signal);
     ui.done(); g.end();
-    if (W.MZLAB_DESKTOP) return !!await W.MZLAB_SAVE_MZML(out.mzlabId, stem + ".mzpeak");
-    saveBlob(out, stem + ".mzpeak", 60000);
+    if (W.MZLAB_DESKTOP) return !!await W.MZLAB_SAVE_MZML(out.mzlabId, `${stem}.${fmt}`);
+    saveBlob(out, `${stem}.${fmt}`, 60000);
     return true;
   } catch (e_) {
     const e = /** @type {any} */ (e_);
@@ -42,13 +43,13 @@ async function one(/** @type {string} */ name) {
 }
 
 W.MZPEAK = {
-  /** saves the files `names` one after the other (a pause between browser downloads, a dialog each in the app) */
-  async save(/** @type {string[]} */ names) {
+  /** saves the files `names` in the format `fmt` one after the other (a pause between browser downloads, a dialog each in the app) */
+  async save(/** @type {string[]} */ names, fmt = "mzpeak") {
     const off = LAVORI.hold("convert");      // leaving the page before a file is saved loses it
     try {
       for (const [i, n] of names.entries()) {
         if (i && !W.MZLAB_DESKTOP) await new Promise(r => setTimeout(r, 400));
-        await one(n);
+        await one(n, fmt);
       }
     } finally { off(); }
   },

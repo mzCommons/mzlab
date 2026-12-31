@@ -46,6 +46,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),
     r("file mzpeak", "write mzpeak parquet zip archive open format hupo psi draft successor of mzml smaller faster to read from python export convert", &["file convert", "file validate", "file info"])
         .ex("mzlab-cli file mzpeak run.mzML --out mzpeak/ --json"),
+    r("file mgf", "write mgf mascot generic format ms/ms ms2 peak list msconvert gnps sirius export convert whole run", &["file convert", "spectrum export", "spectra.ms2"])
+        .ex("mzlab-cli file mgf run.mzML --out mgf/ --json"),
     r("sample list", "sample names wiff", &["sample select", "file convert", "file method"]),
     r("sample table", "roles blank qc standard control dark time point names which file is which identify role of each file samples.json tp.dig_lr tp.link not recognised lab words naming", &["sample import", "sample pair", "sample design propose", "tp.dig_lr"]),
     r("sample import", "metadata csv tsv sample names roles group blank dark wash qc standard from a spreadsheet unmatched duplicate samples.json tp.dig_lr", &["sample table", "sample pair", "tp.dig_lr"]),
@@ -191,4 +193,5 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
     r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products time of the maximum over the half life tmax ratio still rising", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
+    r("quant.competition", "competition kinetics probe compound rate constant second order radical scavenging rate matrix dissolved organic matter initial rate saturation curve rmax half saturation blank sample difference hplc uv times areas", &["quant.kinetics", "quant.targets"]),
 ];
