@@ -144,13 +144,30 @@ fn scan_terms(t: &Terms, params: &mut Vec<(String, String)>) -> Vec<CvPar> {
     out
 }
 
+/// The range the scan windows cover, and the windows themselves when there are several.
+fn scan_windows(t: &Terms) -> SpectrumExtra {
+    let all = |acc: &str| {
+        let one = t.0.iter().filter(|x| x.acc == acc);
+        one.filter_map(Term::float).collect::<Vec<_>>()
+    };
+    let (lo, hi) = (all("MS:1000501"), all("MS:1000500"));
+    let range = lo.iter().copied().reduce(f64::min);
+    let range = range.zip(hi.iter().copied().reduce(f64::max));
+    let several = lo.len() > 1 && lo.len() == hi.len();
+    let windows = lo.into_iter().zip(hi).filter(|_| several).collect();
+    SpectrumExtra {
+        window: range,
+        windows,
+        ..SpectrumExtra::default()
+    }
+}
+
 /// The extras of the spectrum of header `h`.
 pub(super) fn of(h: &Head) -> ScanExtra {
     let t = &h.terms;
     let mut e = SpectrumExtra {
         sim: t.has("MS:1000582"),
         observed: t.has("MS:1000528") && t.has("MS:1000527"),
-        window: t.float("MS:1000501").zip(t.float("MS:1000500")),
         tic: t.float("MS:1000285").filter(|v| *v >= 0.0),
         base_peak: t
             .float("MS:1000504")
@@ -158,7 +175,7 @@ pub(super) fn of(h: &Head) -> ScanExtra {
             .filter(|b| b.1 > 0.0),
         combination: h.combination(),
         rt_end: h.rt_end_minutes(),
-        ..SpectrumExtra::default()
+        ..scan_windows(t)
     };
     // `mzlab.ms_level_unknown` is written by the writer itself
     let user = |x: &&Term| x.acc.is_empty() && x.name != crate::mzmlwrite::LEVEL_UNKNOWN;
@@ -198,5 +215,33 @@ pub(super) fn of(h: &Head) -> ScanExtra {
     ScanExtra {
         extra: e,
         ic: h.ic_ref.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn several_scan_windows_are_kept_with_the_range_they_cover() {
+        let term = |acc: &str, value: &str| Term {
+            acc: acc.into(),
+            name: String::new(),
+            value: value.into(),
+            unit_acc: String::new(),
+            unit_name: String::new(),
+        };
+        let (lo, hi) = ("MS:1000501", "MS:1000500");
+        let two = [
+            term(lo, "500"),
+            term(hi, "900"),
+            term(lo, "100"),
+            term(hi, "300"),
+        ];
+        let got = scan_windows(&Terms(two.to_vec()));
+        assert_eq!(got.window, Some((100.0, 900.0)));
+        assert_eq!(got.windows, [(500.0, 900.0), (100.0, 300.0)]);
+        let one = scan_windows(&Terms(two[..2].to_vec()));
+        assert_eq!((one.window, one.windows.len()), (Some((500.0, 900.0)), 0));
     }
 }

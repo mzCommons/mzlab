@@ -88,6 +88,7 @@ fn the_precursor_keeps_its_ion_window_and_activation() {
     );
     assert_eq!(p.energy, Some(("MS:1000045".into(), 35.0)));
     assert_eq!((e.tic, e.window), (Some(12345.0), Some((100.0, 900.0))));
+    assert_eq!(e.windows, [(100.0, 300.0), (500.0, 900.0)]);
 }
 
 #[test]

@@ -19,13 +19,22 @@ pub(super) fn cv_into(s: &mut String, acc: &str, name: &str, value: impl std::fm
     let _ = write!(s, "\" value=\"{value}\"/>");
 }
 
-pub(super) fn window_into(s: &mut String, w: Option<(f64, f64)>) {
-    if let Some((lo, hi)) = w {
-        s.push_str("<scanWindowList count=\"1\"><scanWindow>");
+pub(super) fn window_into(s: &mut String, w: Option<(f64, f64)>, several: &[(f64, f64)]) {
+    let one = w.map(|w| [w]);
+    let list = match &one {
+        _ if !several.is_empty() => several,
+        Some(w) => w,
+        None => return,
+    };
+    use std::fmt::Write;
+    let _ = write!(s, "<scanWindowList count=\"{}\">", list.len());
+    for &(lo, hi) in list {
+        s.push_str("<scanWindow>");
         mz_cv_into(s, "MS:1000501", "scan window lower limit", lo);
         mz_cv_into(s, "MS:1000500", "scan window upper limit", hi);
-        s.push_str("</scanWindow></scanWindowList>");
+        s.push_str("</scanWindow>");
     }
+    s.push_str("</scanWindowList>");
 }
 
 pub(super) fn mz_cv(acc: &str, name: &str, value: f64) -> String {
