@@ -45,6 +45,8 @@ pub mod hiden;
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 pub mod mea;
+#[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
+pub mod mgf_write;
 #[cfg(any(feature = "mzdb", feature = "tutte"))]
 pub mod mzdb;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
@@ -390,8 +392,7 @@ fn of_traces() -> Vec<&'static ReaderEntry> {
     v
 }
 
-/// Leave SRM handling to the engine except for Thermo RAW and crate-only formats, where `SrmFromScans` supplies chromatograms.
-/// All readers pass through `finite::Finished`, which rejects NaN and infinity.
+/// SRM: the engine's, except Thermo RAW and crate-only formats (`SrmFromScans`). All readers pass through `finite::Finished` (no NaN, no infinity).
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, false, None)
 }
@@ -465,8 +466,7 @@ pub fn open_listing(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, true, None)
 }
 
-/// `open_bare` for the engine of the site, which reads a SCIEX pair through the `sciex` module (`natives/open.rs` of `mzlab-wasm`): `listing` reads the pair from its container and
-/// index alone, `sample` decodes the blocks of the injection at that position alone (the index builder of one injection), as the engine's own reader does; other formats open as `open_bare`.
+/// `open_bare` for the site engine (`natives/open.rs` of `mzlab-wasm`): for a SCIEX pair `listing` reads the container and index, `sample` decodes one injection.
 #[cfg(any(feature = "sciex", feature = "tutte"))]
 pub fn open_bare_part(
     mut fs: FileSet,

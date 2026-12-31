@@ -162,6 +162,7 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"delta_mz\":").num(round(e.mz - p_mz, 2));
     let seen = d.entries.first().and_then(|p| p.observed);
     balance::json(o, e, parent_formula, seen);
+    super::nominal_changes::json(o, e, parent_formula, seen);
     o.raw(",\"isf\":");
     match r.isf {
         Some(v) => isf::verdict_json(o, v),

@@ -354,7 +354,7 @@ mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress |
 | `--keep-origin` | bool | keep the folder, computer and user names of the file in the mzML; default: the file name only |
-| `--peaks` | string | vendor |
+| `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
@@ -389,7 +389,7 @@ mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]
 | `--force` | bool | force |
 | `--sample` | list | ids: 1,3 or 2-4 |
 | `--name` | file\|sample | name or sample |
-| `--peaks` | string | vendor |
+| `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
 | `--workers` | string | files at once |
@@ -401,6 +401,38 @@ Output: Text, schema `mzpeak-write/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`file info`](#file-info).
+
+## `file mgf`
+
+MS/MS spectra to MGF.
+
+```
+mzlab-cli file mgf INPUT... --out DIR [--force] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
+| `--force` | bool | force |
+| `--sample` | list | ids: 1,3 or 2-4 |
+| `--name` | file\|sample | name or sample |
+| `--peaks` | string | vendor |
+| `--spectrum` | string | peaks file |
+| `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes (MGF holds no UV) |
+| `--workers` | string | files at once |
+| `--keep-origin` | bool | keeps the folder, computer and user names of the file |
+| `--dry-run` | bool | check only |
+
+Output: Text, schema `mgf-write/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file convert`](#file-convert), `spectrum export`, `spectra.ms2`.
 
 ## `file figure`
 

@@ -91,6 +91,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let left = "the scan trailer is lost: no selected ion, charge or injection time; MS2 show the isolation target or no precursor";
         return Some(part("scan trailer", SKIPPED, left, l.cause));
     }
+    if l.cause == super::NO_INDEX {
+        let left = "the index of the run is lost: no retention time, MS level, polarity, precursor or filter; only the centroid points of each scan; no trace of another detector";
+        return Some(part("scan index", SKIPPED, left, l.cause));
+    }
     let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }

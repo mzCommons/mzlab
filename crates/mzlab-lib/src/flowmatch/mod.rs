@@ -3,6 +3,7 @@
 //! for `flow run` (`mzlab-cli`, which wraps it with files and a `Job`) and for the browser (`mzlab-lib-wasm`); behind the feature `flow` (it needs `mzlab-core`).
 
 mod analogue;
+mod chains;
 mod evidence;
 pub mod few;
 mod filter;
@@ -493,10 +494,11 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
             // the title of a row of `table.match` is the scans of its spectrum
             let spectrum = Some(&spectra[h.query])
                 .filter(|s| job.step == "table.match" && !s.meta.name.is_empty());
+            let chains = chains::of_hit(&lib, &spectra[h.query], h, frag_tol(job));
             json::write_cand(
                 &mut o,
                 &lib,
-                (&qid, spectrum),
+                (&qid, spectrum, chains),
                 (&alg, prec_tol(job, "precursor_ppm")),
                 h,
                 fdr.as_ref().map(|f| &f[h.query]),
