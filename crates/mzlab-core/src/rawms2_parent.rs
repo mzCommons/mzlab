@@ -4,6 +4,7 @@
 //! a group. The same pass counts the groups the same rule finds when every ion is moved by 15 offsets that mean nothing (`control`): what the run gives by chance.
 //! Evidence, not an identification: a DDA run fragments only the ions it chose, so a missing scan proves nothing. Rules and measure: `docs/agenti/raw-ms2.md`.
 
+use crate::elements::{adducts, C13_STEP};
 use crate::error::Result;
 use crate::json::{round, Out};
 use crate::rawms2::{bad, high_resolution, members_head, tol_used, Ask, Groups, LEVEL};
@@ -28,11 +29,6 @@ pub const CONTROL: [f64; 15] = [
     -11.0,
 ];
 /// Losses that say nothing about a parent (H2O, NH3, CO2) never count as an ion, and the adducts of the parent are not a product.
-const PROTON: f64 = 1.007_276;
-const ISOTOPE: f64 = 1.003_355;
-const ADDUCT_NA: f64 = 21.981_943;
-const ADDUCT_NH4: f64 = 17.026_549;
-const ADDUCT_K: f64 = 37.955_882;
 /// Rows the route returns when `limit` is not given.
 pub const LIMIT: usize = 50;
 
@@ -166,7 +162,7 @@ fn verdict(ions: &[f64], off: f64, delta: f64, peaks: &[(f64, f64)], base: f64) 
         let (pa, pb) = (has(peaks, a), has(peaks, b));
         for t in [a, b] {
             let n = peaks.iter().filter(|p| (p.0 - t).abs() <= DENSITY).count() as f64;
-            q.push(1.0 - (-(n * win(t) / DENSITY)).exp());
+            q.push(1.0 - libm::exp(-(n * win(t) / DENSITY)));
         }
         match (pa, pb) {
             (Some(_), Some(_)) => both += 1,
@@ -228,16 +224,12 @@ fn grouped(keys: &[(f64, f64)]) -> (Vec<usize>, usize) {
 
 /// Whether a precursor is the parent, its isotope, or one of its sodium, ammonium or potassium adducts (5 ppm).
 fn is_parent(prec: f64, mz: f64) -> bool {
-    [
-        0.0,
-        ISOTOPE,
-        2.0 * ISOTOPE,
-        ADDUCT_NA - PROTON,
-        ADDUCT_NH4 - PROTON,
-        ADDUCT_K - PROTON,
-    ]
-    .iter()
-    .any(|d| (prec - (mz + d)).abs() <= GROUP_PPM * mz)
+    let a = adducts();
+    let mut steps = vec![0.0, C13_STEP, 2.0 * C13_STEP];
+    steps.extend(a[1..4].iter().map(|x| x.1 - a[0].1));
+    steps
+        .iter()
+        .any(|d| (prec - (mz + d)).abs() <= GROUP_PPM * mz)
 }
 
 impl<R: crate::idxread::ReadAt> Routes<R> {
@@ -484,7 +476,7 @@ fn row(seen: &[Seen], (gr, b): (usize, usize), pd: &Parent) -> String {
         o.raw(",\"n_shifted\":").int(v.shifted.len() as i64);
         o.raw(",\"n_both\":").int(v.both as i64);
         o.raw(",\"log10_p\":")
-            .num(round(v.p.max(1e-300).log10(), 2));
+            .num(round(libm::log10(v.p.max(1e-300)), 2));
         o.raw(",\"ions\":[");
         let mut first = true;
         for (kind, list) in [("kept", &v.kept), ("shifted", &v.shifted)] {
