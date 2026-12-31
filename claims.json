@@ -99,20 +99,6 @@
     ],
     "seen": 1798706721
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/reset-files-paths",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798707083,
-    "expires": 1798710683,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/qqq-db.js",
-      "mzlab/web/reset.js",
-      "tests_e2e/e2e_reset.py"
-    ],
-    "seen": 1798707083
-  },
   "TP-GROUPED-ADDUCT-ROWS-10249": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
