@@ -1,4 +1,33 @@
 {
+  "10272": {
+    "branch": "claude/project-thread-6d6w99",
+    "created": 1798717466,
+    "expires": 1798731866,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_tp_args.rs",
+      "crates/mzlab-core/src/flow/auto_input.rs",
+      "crates/mzlab-core/src/methodview.rs",
+      "crates/mzlab-feat/src/lcenv.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/inf_tests.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/interp.md",
+      "docs/schemi/file_method-1.json",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-tp.js",
+      "mzlab/web/lang/contesto/flow-goal.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "tests/flow_tp_method.js",
+      "tests_e2e/e2e_flow_tp_method.py"
+    ],
+    "seen": 1798717466
+  },
   "DIAG-MAC-ASSOC": {
     "branch": "claude/project-thread-32dx0m",
     "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
