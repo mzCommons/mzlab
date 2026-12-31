@@ -23,32 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "TP-GROUPED-IONS-10226": {
-    "branch": "claude/project-thread-gnc2mc",
-    "checkout": "988f6bb37f6649429ab4be624c88ba1b",
-    "created": 1798695071,
-    "expires": 1798723871,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/network/json.rs",
-      "crates/mzlab-feat/src/network/layout.rs",
-      "crates/mzlab-feat/src/network/mod.rs",
-      "crates/mzlab-feat/src/tp/grouped_ions.rs",
-      "crates/mzlab-feat/src/tp/grouped_ions_tests.rs",
-      "crates/mzlab-feat/src/tp/meta.rs",
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-ops/src/run/feat/run_evid.rs",
-      "docs/agenti/index/tp-grouped-ions.md",
-      "docs/agenti/tp-grouped-ions.md",
-      "docs/schemi/rete-1.json",
-      "docs/schemi/tp-2.json",
-      "flow/lazy/flow-button-compound.js",
-      "tests_e2e/e2e_flow_grouped_ions.py"
-    ],
-    "seen": 1798695071
-  },
   "TP-ION-LINK-8987": {
     "branch": "claude/project-thread-2jy2l0",
     "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
