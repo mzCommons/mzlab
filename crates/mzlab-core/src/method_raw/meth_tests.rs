@@ -72,6 +72,22 @@ fn a_meth_gives_the_method_document_of_its_texts() {
     assert!(!doc.contains("left out"), "{doc}");
 }
 
+/// The comment of the pump in the text of an Accela method is the column of the LC section, with its source.
+#[test]
+fn the_comment_of_the_pump_is_the_column_of_the_lc_section() {
+    let text = format!(
+        "{TSQ}\nPump 1 settings:\n\nName:                         Pump 1\nComment:                      Example BEH Amide column, 2.1x100 mm\nSolvent A:\n"
+    );
+    let doc = from_meth(meth(&text), "x.meth", None).unwrap();
+    assert!(
+        doc.contains(r#""column":"Example BEH Amide column, 2.1x100 mm""#),
+        "{doc}"
+    );
+    assert!(doc.contains("the Comment of the pump settings"), "{doc}");
+    let none = from_meth(meth(TSQ), "x.meth", None).unwrap();
+    assert!(!none.contains("\"column\""), "{none}");
+}
+
 #[test]
 fn the_same_text_gives_the_same_experiments_as_in_a_raw() {
     let doc = from_meth(meth(TSQ), "x.meth", None).unwrap();

@@ -143,6 +143,7 @@ function lcSection(/** @type {any} */ lc, /** @type {string} */ id = "") {
   const chips = [lc.run_time_shown != null ? chip("method.runTime", t("method.val.min", { v: lc.run_time_shown }), s.run_time, "run") : "", lc.flow_shown != null ? chip("method.flow", lc.flow_shown, s.flow, "flow") : "",
     lc.oven_shown != null ? chip("method.oven", t("method.val.C", { v: lc.oven_shown }), s.oven, "oven") : ""].filter(Boolean).join("");
   const eluents = /** @type {any[]} */ (lc.eluents || []).map(e => `<span${tipOf(s.eluents)}>${EH(e.channel)} = ${EH(e.name)}</span>`).join(EH(t("method.file.sep")));
+  if (!g.length && !chips && !eluents) return "";   // a method that names only its column has no LC section to draw
   const list = sourceList([[t("method.src.gradient"), g.length ? s.gradient || null : undefined], [t("method.src.a"), g.length ? s.a_pct : undefined], [t("method.runTime"), lc.run_time_shown != null ? s.run_time || null : undefined],
     [t("method.flow"), lc.flow_shown != null ? s.flow || null : undefined], [t("method.oven"), lc.oven_shown != null ? s.oven || null : undefined], [t("method.src.hold"), hold ? s.hold : undefined], [t("method.src.eluents"), eluents ? s.eluents || null : undefined]]);
   return `<section class="msec"${id ? ` id="${id}"` : ""} data-mlc="lc"><h4>${EH(t("method.lc.title"))}</h4>${eluents ? `<div class="sm" style="margin:0 0 8px;white-space:normal;overflow-wrap:anywhere" data-mlc="eluents">${eluents}</div>` : ""}

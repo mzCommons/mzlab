@@ -6,6 +6,7 @@
 mod detectors;
 pub(crate) mod fields;
 mod inclusion;
+mod legacy_lc;
 mod lock;
 pub mod meth;
 mod ole_raw;
@@ -362,6 +363,7 @@ pub fn from_raw<R: Read + Seek>(
         .unwrap_or_default();
     let (lc, _) = script::lc_of(script_text).map_or((None, None), |l| lc_sections(&l));
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
+    let lc = legacy_lc::with_column(lc, legacy_lc::column(&blocks));
     warn.extend(file_warnings(raw, notes, &guessed_head(raw, source)));
     warn.extend(skipped_warnings(&unread, ""));
     warn.extend(device_log_warning(devices.unread));
