@@ -269,163 +269,194 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             tol: tol_used(ask, None),
             v: Vec::new(),
         };
-        let mut seen = Vec::new();
-        let mut skipped = [0usize; 3];
+        let (mut seen, mut skipped) = (Vec::new(), [0usize; 3]);
         if let Some(si) = si {
-            let (ar, scans) = self.idx.arrays_scans(si)?;
-            g.n_level = ar.rt.len();
-            let an = ar
-                .scan_ids
-                .iter()
-                .filter_map(|&k| scans.get(k as usize)?.an.clone())
-                .find(|a| !a.is_empty() && a != "?");
-            if !high_resolution(an.as_deref()) {
-                return Err(bad("parent", "high resolution only"));
+            (seen, skipped) = self.parent_scans(si, ask, pd, &mut g)?;
+        }
+        Ok(answer(ask, pd, &g, &seen, skipped))
+    }
+
+    /// The scans of section `si` that are searched, each with the verdict of the real ions and of the 15 moved sets, and how many were left out
+    /// (no precursor or a DIA window, the parent, a scan of the reference run).
+    fn parent_scans(
+        &mut self,
+        si: usize,
+        ask: &Ask,
+        pd: &Parent,
+        g: &mut Groups,
+    ) -> Result<(Vec<Seen>, [usize; 3])> {
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        g.n_level = ar.rt.len();
+        let an = ar
+            .scan_ids
+            .iter()
+            .filter_map(|&k| scans.get(k as usize)?.an.clone())
+            .find(|a| !a.is_empty() && a != "?");
+        if !high_resolution(an.as_deref()) {
+            return Err(bad("parent", "high resolution only"));
+        }
+        g.tol = tol_used(ask, an);
+        let mut skipped = [0usize; 3];
+        let mut lut = vec![u32::MAX; ar.rt.len()];
+        let (mut pos, mut meta) = (Vec::<usize>::new(), Vec::<(f64, f64)>::new());
+        for (j, &t) in ar.rt.iter().enumerate() {
+            let s = scans.get(ar.scan_ids[j] as usize);
+            let p = s.map_or(f64::NAN, |s| s.ion(f64::NAN));
+            g.n_no_precursor += usize::from(!p.is_finite());
+            if !ask.rt.is_none_or(|(a, b)| t >= a && t <= b) {
+                continue;
             }
-            g.tol = tol_used(ask, an);
-            let mut lut = vec![u32::MAX; ar.rt.len()];
-            let (mut pos, mut meta) = (Vec::<usize>::new(), Vec::<(f64, f64)>::new());
-            for (j, &t) in ar.rt.iter().enumerate() {
-                let s = scans.get(ar.scan_ids[j] as usize);
-                let p = s.map_or(f64::NAN, |s| s.ion(f64::NAN));
-                let wide = s.is_some_and(|s| s.wide_window().is_some());
-                g.n_no_precursor += usize::from(!p.is_finite());
-                if !ask.rt.is_none_or(|(a, b)| t >= a && t <= b) {
-                    continue;
-                }
-                if !p.is_finite() || wide {
-                    skipped[0] += 1;
-                } else if is_parent(p, pd.mz) {
-                    skipped[1] += 1;
-                } else if pd.seen.iter().any(|&(sp, sr)| {
-                    (p - sp).abs() <= GROUP_PPM * sp && (t - sr).abs() <= GROUP_MIN
-                }) {
-                    skipped[2] += 1;
-                } else {
-                    lut[j] = pos.len() as u32;
-                    pos.push(j);
-                    meta.push((p, t));
-                }
-            }
-            let (lo, hi) = (pd.ions[0] - 25.0, pd.ions[pd.ions.len() - 1] + 25.0);
-            let mut base = vec![0.0f64; pos.len()];
-            let mut kept: Vec<Vec<(f64, f64)>> = vec![Vec::new(); pos.len()];
-            if !pos.is_empty() {
-                self.idx.each_peak_for(si, &lut, |c, mz, y| {
-                    base[c] = base[c].max(y);
-                    let d = meta[c].0 - pd.mz;
-                    if (mz >= lo && mz <= hi) || (mz >= lo + d && mz <= hi + d) {
-                        kept[c].push((mz, y));
-                    }
-                })?;
-            }
-            let (ar, scans) = self.idx.arrays_scans(si)?;
-            let keys: Vec<(f64, f64)> = meta.clone();
-            let (gid, _) = grouped(&keys);
-            for (c, &j) in pos.iter().enumerate() {
-                let mut pk: Vec<(f64, f64)> = kept[c]
-                    .iter()
-                    .copied()
-                    .filter(|p| base[c] > 0.0 && p.1 >= pd.min_rel / 100.0 * base[c])
-                    .collect();
-                crate::sortc::slice_by(&mut pk, |a, b| a.0.total_cmp(&b.0));
-                let delta = meta[c].0 - pd.mz;
-                let mut arms = vec![verdict(&pd.ions, 0.0, delta, &pk, base[c])];
-                for o in CONTROL {
-                    arms.push(verdict(&pd.ions, o, delta, &pk, base[c]));
-                }
-                seen.push(Seen {
-                    sid: ar.scan_ids[j],
-                    rt: meta[c].1,
-                    prec: meta[c].0,
-                    ce: scans
-                        .get(ar.scan_ids[j] as usize)
-                        .and_then(crate::rawms2::ce_of),
-                    arms,
-                    group: gid[c],
-                });
+            let wide = s.is_some_and(|s| s.wide_window().is_some());
+            let known = |&(sp, sr): &(f64, f64)| {
+                (p - sp).abs() <= GROUP_PPM * sp && (t - sr).abs() <= GROUP_MIN
+            };
+            if !p.is_finite() || wide {
+                skipped[0] += 1;
+            } else if is_parent(p, pd.mz) {
+                skipped[1] += 1;
+            } else if pd.seen.iter().any(known) {
+                skipped[2] += 1;
+            } else {
+                lut[j] = pos.len() as u32;
+                pos.push(j);
+                meta.push((p, t));
             }
         }
-        let n_groups = seen.iter().map(|s| s.group + 1).max().unwrap_or(0);
-        let count = |a: usize| {
-            let mut v: Vec<usize> = seen
-                .iter()
-                .filter(|s| s.arms[a].as_ref().is_some_and(|x| x.p <= pd.alpha))
-                .map(|s| s.group)
-                .collect();
-            crate::sortc::slice_by(&mut v, |a, b| a.cmp(b));
-            v.dedup();
-            v
-        };
-        let found = count(0);
-        let control: Vec<usize> = (1..=CONTROL.len()).map(|a| count(a).len()).collect();
-        let mut rows: Vec<(f64, usize, usize)> = found
-            .iter()
-            .map(|&gr| {
-                let best = seen
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, s)| {
-                        s.group == gr && s.arms[0].as_ref().is_some_and(|x| x.p <= pd.alpha)
-                    })
-                    .min_by(|a, b| {
-                        let (pa, pb) = (
-                            a.1.arms[0].as_ref().map_or(1.0, |x| x.p),
-                            b.1.arms[0].as_ref().map_or(1.0, |x| x.p),
-                        );
-                        pa.total_cmp(&pb).then(a.1.rt.total_cmp(&b.1.rt))
-                    })
-                    .map_or(0, |(i, _)| i);
-                (seen[best].arms[0].as_ref().map_or(1.0, |x| x.p), gr, best)
-            })
-            .collect();
-        crate::sortc::slice_by(&mut rows, |a, b| {
-            a.0.total_cmp(&b.0)
-                .then(seen[a.2].rt.total_cmp(&seen[b.2].rt))
-        });
-        let n_found = rows.len();
-        let keep = if pd.limit == 0 {
-            n_found
-        } else {
-            pd.limit.min(n_found)
-        };
-        let out_rows: Vec<String> = rows[..keep]
-            .iter()
-            .map(|&(_, gr, b)| row(&seen, (gr, b), pd))
-            .collect();
-        let mean = control.iter().sum::<usize>() as f64 / control.len() as f64;
-        let mut m = Out::default();
-        m.raw(&members_head(ask, &g));
-        m.raw(",\"parent\":").num(pd.mz);
-        m.raw(",\"ions\":").floats(&pd.ions);
-        m.raw(",\"min_ions\":").int(MIN_IONS as i64);
-        m.raw(",\"min_rel\":").num(pd.min_rel);
-        m.raw(",\"alpha\":").num(pd.alpha);
-        m.raw(",\"control\":{\"offsets\":").floats(&CONTROL);
-        m.raw(",\"groups_found\":").raw("[");
-        for (i, c) in control.iter().enumerate() {
-            m.raw(if i > 0 { "," } else { "" }).int(*c as i64);
+        let (lo, hi) = (pd.ions[0] - 25.0, pd.ions[pd.ions.len() - 1] + 25.0);
+        let mut base = vec![0.0f64; pos.len()];
+        let mut kept: Vec<Vec<(f64, f64)>> = vec![Vec::new(); pos.len()];
+        if !pos.is_empty() {
+            self.idx.each_peak_for(si, &lut, |c, mz, y| {
+                base[c] = base[c].max(y);
+                let d = meta[c].0 - pd.mz;
+                if (mz >= lo && mz <= hi) || (mz >= lo + d && mz <= hi + d) {
+                    kept[c].push((mz, y));
+                }
+            })?;
         }
-        m.raw("],\"mean\":").num(round(mean, 2));
-        m.raw(",\"max\":")
-            .int(control.iter().copied().max().unwrap_or(0) as i64)
-            .raw("}");
-        let mut s = Out::default();
-        s.raw("{\"n_scans\":").int(g.n_level as i64);
-        s.raw(",\"n_searched\":").int(seen.len() as i64);
-        s.raw(",\"n_skipped_precursor\":").int(skipped[0] as i64);
-        s.raw(",\"n_skipped_parent\":").int(skipped[1] as i64);
-        s.raw(",\"n_skipped_reference\":").int(skipped[2] as i64);
-        s.raw(",\"n_groups_searched\":").int(n_groups as i64);
-        s.raw(",\"n_groups_found\":").int(n_found as i64);
-        s.raw(",\"n_shown\":").int(keep as i64);
-        s.raw(",\"limit\":").int(pd.limit as i64).raw("}");
-        Ok(ScanOut {
-            members: m.0,
-            summary: s.0,
-            n_bins: out_rows.len(),
-            rows: out_rows,
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let (gid, _) = grouped(&meta);
+        let mut seen = Vec::with_capacity(pos.len());
+        for (c, &j) in pos.iter().enumerate() {
+            let pk = counted(&kept[c], base[c], pd.min_rel);
+            let delta = meta[c].0 - pd.mz;
+            let mut arms = vec![verdict(&pd.ions, 0.0, delta, &pk, base[c])];
+            arms.extend(
+                CONTROL
+                    .iter()
+                    .map(|&o| verdict(&pd.ions, o, delta, &pk, base[c])),
+            );
+            seen.push(Seen {
+                sid: ar.scan_ids[j],
+                rt: meta[c].1,
+                prec: meta[c].0,
+                ce: scans
+                    .get(ar.scan_ids[j] as usize)
+                    .and_then(crate::rawms2::ce_of),
+                arms,
+                group: gid[c],
+            });
+        }
+        Ok((seen, skipped))
+    }
+}
+
+/// The peaks of a scan that count (`min_rel` % of its base peak), sorted by m/z.
+fn counted(peaks: &[(f64, f64)], base: f64, min_rel: f64) -> Vec<(f64, f64)> {
+    let mut pk: Vec<(f64, f64)> = peaks
+        .iter()
+        .copied()
+        .filter(|p| base > 0.0 && p.1 >= min_rel / 100.0 * base)
+        .collect();
+    crate::sortc::slice_by(&mut pk, |a, b| a.0.total_cmp(&b.0));
+    pk
+}
+
+/// The groups that have a scan of arm `a` with a chance of at most `alpha`, in order.
+fn found_groups(seen: &[Seen], a: usize, alpha: f64) -> Vec<usize> {
+    let mut v: Vec<usize> = seen
+        .iter()
+        .filter(|s| s.arms[a].as_ref().is_some_and(|x| x.p <= alpha))
+        .map(|s| s.group)
+        .collect();
+    crate::sortc::slice_by(&mut v, |a, b| a.cmp(b));
+    v.dedup();
+    v
+}
+
+/// The found groups as `(chance, group, best scan)`, the surest first.
+fn best_scans(seen: &[Seen], found: &[usize], alpha: f64) -> Vec<(f64, usize, usize)> {
+    let chance = |i: usize| seen[i].arms[0].as_ref().map_or(1.0, |x| x.p);
+    let mut rows: Vec<(f64, usize, usize)> = found
+        .iter()
+        .map(|&gr| {
+            let best = (0..seen.len())
+                .filter(|&i| seen[i].group == gr && chance(i) <= alpha)
+                .min_by(|&a, &b| {
+                    chance(a)
+                        .total_cmp(&chance(b))
+                        .then(seen[a].rt.total_cmp(&seen[b].rt))
+                })
+                .unwrap_or(0);
+            (chance(best), gr, best)
         })
+        .collect();
+    crate::sortc::slice_by(&mut rows, |a, b| {
+        a.0.total_cmp(&b.0)
+            .then(seen[a.2].rt.total_cmp(&seen[b.2].rt))
+    });
+    rows
+}
+
+/// The members, summary and rows of the answer.
+fn answer(ask: &Ask, pd: &Parent, g: &Groups, seen: &[Seen], skipped: [usize; 3]) -> ScanOut {
+    let n_groups = seen.iter().map(|s| s.group + 1).max().unwrap_or(0);
+    let found = found_groups(seen, 0, pd.alpha);
+    let control: Vec<usize> = (1..=CONTROL.len())
+        .map(|a| found_groups(seen, a, pd.alpha).len())
+        .collect();
+    let rows = best_scans(seen, &found, pd.alpha);
+    let keep = if pd.limit == 0 {
+        rows.len()
+    } else {
+        pd.limit.min(rows.len())
+    };
+    let out_rows: Vec<String> = rows[..keep]
+        .iter()
+        .map(|&(_, gr, b)| row(seen, (gr, b), pd))
+        .collect();
+    let mean = control.iter().sum::<usize>() as f64 / control.len() as f64;
+    let mut m = Out::default();
+    m.raw(&members_head(ask, g));
+    m.raw(",\"parent\":").num(pd.mz);
+    m.raw(",\"ions\":").floats(&pd.ions);
+    m.raw(",\"min_ions\":").int(MIN_IONS as i64);
+    m.raw(",\"min_rel\":").num(pd.min_rel);
+    m.raw(",\"alpha\":").num(pd.alpha);
+    m.raw(",\"control\":{\"offsets\":").floats(&CONTROL);
+    m.raw(",\"groups_found\":[");
+    for (i, c) in control.iter().enumerate() {
+        m.raw(if i > 0 { "," } else { "" }).int(*c as i64);
+    }
+    m.raw("],\"mean\":").num(round(mean, 2));
+    m.raw(",\"max\":")
+        .int(control.iter().copied().max().unwrap_or(0) as i64)
+        .raw("}");
+    let mut s = Out::default();
+    s.raw("{\"n_scans\":").int(g.n_level as i64);
+    s.raw(",\"n_searched\":").int(seen.len() as i64);
+    s.raw(",\"n_skipped_precursor\":").int(skipped[0] as i64);
+    s.raw(",\"n_skipped_parent\":").int(skipped[1] as i64);
+    s.raw(",\"n_skipped_reference\":").int(skipped[2] as i64);
+    s.raw(",\"n_groups_searched\":").int(n_groups as i64);
+    s.raw(",\"n_groups_found\":").int(rows.len() as i64);
+    s.raw(",\"n_shown\":").int(keep as i64);
+    s.raw(",\"limit\":").int(pd.limit as i64).raw("}");
+    ScanOut {
+        members: m.0,
+        summary: s.0,
+        n_bins: out_rows.len(),
+        rows: out_rows,
     }
 }
 
