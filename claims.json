@@ -44,25 +44,5 @@
       "crates/mzlab-ops/src/run/feat/run_tp.rs"
     ],
     "seen": 1798691115
-  },
-  "UI-LINK-RETRY": {
-    "branch": "claude/kbd-focus-10075",
-    "checkout": "996dd12ccfb745998b2e6115890da1d0",
-    "created": 1798690438,
-    "expires": 1798719238,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-cards.css",
-      "mzlab/web/eventi.js",
-      "mzlab/web/lang/contesto/public-link.json",
-      "mzlab/web/lang/en/public-link.js",
-      "mzlab/web/liste-lab.js",
-      "mzlab/web/public-link.js",
-      "tests_e2e/e2e_calc.py",
-      "tests_e2e/e2e_contaminanti.py",
-      "tests_e2e/e2e_public_link.py"
-    ],
-    "seen": 1798690438
   }
 }
