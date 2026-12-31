@@ -9,5 +9,15 @@
   "flow.conditions.area": "{v} = the mean area, {k} = files where the peak is found, {n} = files of the condition.",
   "flow.conditions.only": "{v} = the smallest ratio to the control that counts as treated only, 3 by default.",
   "flow.conditions.onlyIn": "Second line of the Conditions cell; {k} = conditions where only the treated files show the signal.",
-  "flow.conditions.only.blank": "{v} = the smallest ratio to the blank that counts as treated only, 3 by default."
+  "flow.conditions.only.blank": "{v} = the smallest ratio to the blank that counts as treated only, 3 by default.",
+  "flow.covariate.counts": "{variable} = variable name with unit; {samples}, {excluded}, {unmatched} = numbers of sample columns.",
+  "flow.covariate.excluded": "{file} = a sample file name; {reason} = why it was left out.",
+  "flow.covariate.unmatched": "{file} = a sample file name.",
+  "flow.covariate.left": "{n} = how many columns were left out.",
+  "flow.covariate.points": "{n} = number of independent units; {id} = feature row number.",
+  "flow.covariate.rows": "{shown}, {total} = numbers of table lines.",
+  "flow.covariate.label": "{label} = name of the report file.",
+  "flow.covariate.showAll": "{total} = number of table lines.",
+  "flow.covariate.sortedUp": "{column} = name of the sorted column.",
+  "flow.covariate.sortedDown": "{column} = name of the sorted column."
 }

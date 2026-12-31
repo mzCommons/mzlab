@@ -37,7 +37,7 @@ I18N.add("en", {
   "flow.covariate.left": "Columns left out ({n})",
   "flow.covariate.choices": "Choices made",
   "flow.covariate.out.control": "a control",
-  "flow.covariate.out.phase": "phase not confirmed",
+  "flow.covariate.out.phase": "phase only suggested",
   "flow.covariate.out.noUnit": "no experimental unit",
   "flow.covariate.out.noVariable": "no value of the variable",
   "flow.covariate.out.changes": "the variable changes within one unit",

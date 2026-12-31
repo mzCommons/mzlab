@@ -37,7 +37,7 @@
     const box = el("details", {}, el("summary", { text: String(line.s.n_units), "aria-label": T("flow.covariate.points", { n: line.s.n_units, id: line.row.id }) }));
     box.addEventListener("toggle", () => {
       if (!box.open || box.querySelector("table")) return;
-      const head = [T("flow.covariate.col.unit"), doc.unit ? `${doc.variable} (${doc.unit})` : String(doc.variable), T("flow.covariate.col." + doc.quantity)];
+      const head = [T("flow.covariate.col.unit"), doc.unit ? `${doc.variable} (${doc.unit})` : String(doc.variable), T(doc.quantity === "height" ? "flow.covariate.col.height" : "flow.covariate.col.area")];
       box.append(el("table", { class: "flx-table" }, el("thead", {}, el("tr", {}, ...head.map(h => el("th", { scope: "col", text: h })))),
         el("tbody", {}, ...list.map(p => el("tr", {}, el("td", { text: String(p[0]) }), el("td", { class: "num", text: String(p[1]) }), el("td", { class: "num", text: finite(p[2]) ? Number(p[2]).toPrecision(5) : "" }))))));
     });
