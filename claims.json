@@ -60,6 +60,20 @@
     ],
     "seen": 1798687653
   },
+  "MGF-DECIMAL-CHARGE": {
+    "branch": "claude/project-thread-v7yxvm",
+    "created": 1798700083,
+    "expires": 1798707283,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/peaktext/line.rs",
+      "crates/mzlab-lib/src/parse/pol.rs",
+      "crates/mzlab-lib/tests/parse.rs"
+    ],
+    "seen": 1798700083
+  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
