@@ -47,6 +47,7 @@ I18N.add("en", {
   "flow.grid.notInBlank": "not in blank",
   "flow.grid.ratio": "Ratio",
   "flow.grid.change": "Δm/z",
+  "flow.grid.possible": "{n} possible",
   "flow.grid.kept": "Kept",
   "flow.grid.site": "Possible site",
   "flow.grid.blankMean": "Mean blank",

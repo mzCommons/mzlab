@@ -71,6 +71,7 @@ Rule (`AGENTS.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | `table.background` | yes | yes | `crates/mzlab-feat/tests/background.rs`, `background_ms2.rs` and `flow_background_tests.rs` (plan = engine); `tests/test_background_wasm.py` (`.wasm` `flowstat`, `flow_background`, same bytes) |
 | `quant.calibrate`, `quant.curve`, `chrom.uv_peaks` | yes | yes | `e2e_flow_web_quant.py`, `test_flowcal_curve_wasm.py`, `e2e_flow_web_uv.py` |
 | `quant.kinetics` | yes | yes | `e2e_flow_web_quant.py`, `test_flowkin_wasm.py` |
+| `quant.competition` | yes | yes | `e2e_flow_web_quant.py`, `test_flowcompetition_wasm.py` |
 | `spectra.ms2`, `spectra.match`, `table.match`, `formula.ms2`, `formula.ms1`, `annot.level`, `qc.mass_accuracy`, `screen.suspects`, `annot.regulatory`, `spectra.insilico` | yes | yes | `e2e_flow_web_ident.py`, `e2e_flow_web_ident2.py`, `e2e_flow_qc_mass.py`, `e2e_flow_suspects.py`, `e2e_normative_screen.py`, `e2e_flow_insilico.py` |
 | `tp.*` (7), `spectra.msn_graph`, `msn.library_export`, `msn.table_export` | yes | yes | `e2e_flow_tp_*.py`, `e2e_flow_dig_lr.py`, `e2e_flow_msn.py` |
 | `structure.render`, `structure.reactivity`, `structure.moiety`, `msn.figure` (svg, html) | yes | yes | `e2e_flow_web_struct.py` (`.wasm` `interp`, `chem`, `msngrafo`), `e2e_flow_web_moiety.py` (`molkit`, `flow_moiety`); the PNG stays on the computer (resvg native only) |

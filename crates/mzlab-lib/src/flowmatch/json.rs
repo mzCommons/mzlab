@@ -61,7 +61,7 @@ pub fn match_json_set(
 pub(crate) fn write_cand(
     o: &mut Out,
     libs: &Libs,
-    (qid, spectrum): (&str, Option<&Spectrum>),
+    (qid, spectrum, chains): (&str, Option<&Spectrum>, bool),
     (alg, tol): (&str, Tol),
     c: &Cand,
     fdr: Option<&Fdr>,
@@ -109,6 +109,9 @@ pub(crate) fn write_cand(
     }
     if let Some(m) = &c.matched {
         ev::write(o, m);
+    }
+    if chains {
+        o.raw(",\"chains_proven\":true");
     }
     o.raw(",\"mass_ppm\":").num(round(c.mass_ppm, 3));
     o.raw(",\"precursor_delta\":").num(round(c.delta, 4));

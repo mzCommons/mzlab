@@ -29,6 +29,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("file convert", "mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]   files to mzML", crate::convert::run).schema("convert/1").exits(&[0, 1, 2, 3, 4, 5]),
     Entry::new("file mzpeak", "mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]   files to mzPeak", mzpeak).schema("mzpeak-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
+    Entry::new("file mgf", "mzlab-cli file mgf INPUT... --out DIR [--force] [...]   MS/MS spectra to MGF", mgf).schema("mgf-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
     Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
@@ -126,10 +127,14 @@ fn validate(_: Vec<String>) -> Outcome {
 #[path = "../mzpeak_cmd.rs"]
 mod mzpeak_cmd;
 #[cfg(not(target_family = "wasm"))]
-use mzpeak_cmd::run as mzpeak;
+use mzpeak_cmd::{run as mzpeak, run_mgf as mgf};
 #[cfg(target_family = "wasm")]
 fn mzpeak(_: Vec<String>) -> Outcome {
     Outcome::fail("unknown command file mzpeak")
+}
+#[cfg(target_family = "wasm")]
+fn mgf(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file mgf")
 }
 
 #[cfg(not(target_family = "wasm"))]

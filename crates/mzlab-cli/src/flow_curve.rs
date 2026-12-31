@@ -10,6 +10,8 @@ use mzlab_ops::run::table::curve::curve_text;
 
 use crate::flow::{read_one, FileRunner, Made};
 
+#[path = "flow_competition.rs"]
+pub(crate) mod competition;
 #[path = "flow_kinetics.rs"]
 pub(crate) mod kinetics;
 
