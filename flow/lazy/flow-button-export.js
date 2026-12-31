@@ -19,7 +19,10 @@
     const press = button(title, async () => {
       press.disabled = true;
       said.textContent = wait;
-      try { await make(); said.textContent = ""; } catch (error) { said.textContent = U.reason(error); }
+      try { await make(); said.textContent = ""; } catch (error) {
+        const full = error instanceof Error && (error.name === "QuotaExceededError" || /no space left/i.test(error.message));
+        said.textContent = full ? I18N.t("flow.export.no.space") : U.reason(error);
+      }
       press.disabled = false;
     });
     box.append(press, said);
