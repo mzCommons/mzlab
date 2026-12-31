@@ -19,6 +19,13 @@ fn raw_zstd(d: &[u8]) -> Vec<u8> {
     z
 }
 
+/// Samples as a TSF stores them: the lowest byte of each, then the next ones.
+fn transposed(v: &[u32]) -> Vec<u8> {
+    (0..4)
+        .flat_map(|r| v.iter().map(move |x| x.to_le_bytes()[r]))
+        .collect()
+}
+
 /// A block as the instrument writes it: its whole length (header included), the size of the lines, the lines, the profile.
 fn block(lines: &[u8], profile: &[u8]) -> Vec<u8> {
     let mut b = Vec::new();
@@ -40,10 +47,7 @@ fn the_first_size_counts_the_whole_block() {
     lines.extend(20.0f64.to_le_bytes());
     lines.extend(5.0f32.to_le_bytes());
     lines.extend(7.0f32.to_le_bytes());
-    let samples: Vec<u8> = [0u32, 0, 9, 0]
-        .iter()
-        .flat_map(|x| x.to_le_bytes())
-        .collect();
+    let samples = transposed(&[0, 0, 9, 0]);
     let b = block(&raw_zstd(&lines), &raw_zstd(&samples));
     let dim = b.len() as u64;
     let read = |peaks: u64, dim: u64| {
@@ -51,12 +55,10 @@ fn the_first_size_counts_the_whole_block() {
             .map(|l| (l.tof, l.int, l.profile))
             .map_err(|e| e.key)
     };
-    // a file that ends where the block ends is whole: the lines, or with no peaks the profile in the rest of the block
-    assert_eq!(read(2, dim), Ok((vec![10.0, 20.0], vec![5.0, 7.0], false)));
-    assert_eq!(
-        read(0, dim),
-        Ok((vec![1.0, 2.0, 3.0], vec![0.0, 9.0, 0.0], true))
-    );
+    // a file that ends where the block ends is whole: the profile wins over the lines, also with no line peaks
+    let profile = Ok((vec![1.0, 2.0, 3.0], vec![0.0, 9.0, 0.0], true));
+    assert_eq!(read(2, dim), profile);
+    assert_eq!(read(0, dim), profile);
     // one byte short, or a length smaller than header and lines: the block is refused
     assert!(read(2, dim - 1).is_err());
     let mut short = b.clone();
@@ -65,14 +67,29 @@ fn the_first_size_counts_the_whole_block() {
 }
 
 #[test]
+fn the_lines_stand_in_for_a_profile_of_zeros_or_a_damaged_one() {
+    let mut lines = 10.0f64.to_le_bytes().to_vec();
+    lines.extend(5.0f32.to_le_bytes());
+    for profile in [raw_zstd(&transposed(&[0, 0, 0, 0])), vec![0u8; 12]] {
+        let mut b = block(&raw_zstd(&lines), &profile);
+        let dim = b.len() as u64;
+        let l = read_frame(&mut b, dim, 0, 1, 4, &Limits::sito())
+            .map(|l| (l.tof, l.int, l.profile))
+            .map_err(|e| e.key);
+        assert_eq!(l, Ok((vec![10.0], vec![5.0], false)));
+    }
+}
+
+#[test]
 fn a_profile_keeps_the_zero_on_each_side_of_its_signal() {
-    let v: Vec<u8> = [0u32, 0, 5, 0, 0, 0]
-        .iter()
-        .flat_map(|x| x.to_le_bytes())
-        .collect();
+    // a sample above 16 bits shows that all four byte ranks are put back together
+    let v = transposed(&[0, 0, 70_000, 0, 0, 0]);
     let l = profilo(&raw_zstd(&v), 6, &Limits::sito())
         .map_err(|e| e.key)
         .ok();
     let l = l.map(|l| (l.tof, l.int, l.profile));
-    assert_eq!(l, Some((vec![1.0, 2.0, 3.0], vec![0.0, 5.0, 0.0], true)));
+    assert_eq!(
+        l,
+        Some((vec![1.0, 2.0, 3.0], vec![0.0, 70_000.0, 0.0], true))
+    );
 }
