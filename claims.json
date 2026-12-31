@@ -17,26 +17,6 @@
     ],
     "seen": 1798736026
   },
-  "FLOW-INFUSION-INSTRUMENT": {
-    "branch": "claude/project-thread-tfb0ns",
-    "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
-    "created": 1798735476,
-    "expires": 1798749876,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_apart_tests.rs",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/flow/auto_apart.rs",
-      "docs/agenti/parent-msn.md",
-      "docs/schemi/flowauto-1.json",
-      "flow/lazy/flow-button-steps.js",
-      "mzlab/web/lang/contesto/flow-button.json",
-      "mzlab/web/lang/en/flow-button.js"
-    ],
-    "seen": 1798735476
-  },
   "FLOW-MASS-UNC-AUTO": {
     "branch": "claude/project-thread-umcsiz",
     "checkout": "1643475547ac43e1b3563c7db258f42a",
