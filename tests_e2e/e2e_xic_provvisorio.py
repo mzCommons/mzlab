@@ -1,3 +1,4 @@
+# covers: mzlab/web/xic-provvisorio.js
 # e2e_xic_provvisorio: an XIC asked while the first file of a loading is still waiting for its index (docs/agenti/xic-before-index.md). The «XIC m/z» field in the header of
 # the provisional TIC panel (xic-provvisorio.js) opens an XIC panel read straight from the scans of the maker's file (worker op natxic); the index is HELD BACK by the test
 # (the page's lr_index rpc waits for a gate), so the trace must appear, fill and be whole with no index at all. When the gate opens and the file opens, the same panel

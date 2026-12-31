@@ -1,6 +1,7 @@
 """A scan outside the file (synthetic Full Scan mzML of synth.py): the engine refuses it with its reason (err.scan.outsideN, err.scan.outside, ...),
 the bridge answers 400 with that key, as the desktop does, never 501 "operation not available" (hrscans.rs, rust-scans.js). Needs the site and the
 .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_scansione_fuori.py"""
+# covers: mzlab/web/rust-scans.js
 import json, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

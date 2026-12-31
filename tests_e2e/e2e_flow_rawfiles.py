@@ -1,6 +1,7 @@
 """Flow, the Raw files node (flow/lazy/flow-raw-files.js): the files open in Data as a table (type, MS levels, polarity, instrument, size), «Explore» shows the File and instrument, Scans and
 Precursor tree tabs of the Data bench for the file, «Export mzML» saves it as <stem>.mzML. The files are synthetic: the MSn infusion of TP_Mine/tests/msn_synth.py and an HR DDA run (Orbitrap Fusion look-alike).
 Needs the site (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_flow_rawfiles.py"""
+# covers: flow/lazy/flow-raw-files.js
 import re, sys
 from pathlib import Path
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))

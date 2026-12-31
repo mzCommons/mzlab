@@ -1,3 +1,4 @@
+# covers: mzlab/web/open-now.js
 # e2e_carica_scheda: files opened one by one (a list) never leave the view on the tab of the last file; a file added later does open its tab
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

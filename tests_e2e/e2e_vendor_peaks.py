@@ -1,5 +1,6 @@
 """The peak table an integration program left in an ANDI chromatography .cdf is shown in the Method window (method/1.vendor_peaks): a section of its own, only the columns
 that hold something, the warnings in sight, keyboard access to the table; a file without it shows nothing new. Invented values."""
+# covers: mzlab/web/metodo-picchi.js, mzlab/web/metodo-doc.js
 import struct, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load

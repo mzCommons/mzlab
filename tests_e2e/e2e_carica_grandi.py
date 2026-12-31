@@ -1,3 +1,4 @@
+# covers: mzlab/web/quota-lotto.js
 # e2e_carica_grandi: many big mzML loaded together with little room left in the browser. A file that does not fit says so (error.quota, in words), never the raw key
 # error.badIndex of an index cut short; the files open as soon as they are read: the progress rows of the side list show the phase and the percentage; no data of the laboratory: the files are made here (mzml_grande.py).
 import os, sys, tempfile, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

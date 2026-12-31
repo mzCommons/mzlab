@@ -4,6 +4,7 @@ A server that can answer a path with other bytes stands for a stored copy of the
 2 the same fault on the network too: ONE recovery reload, then the banner «load.err.engineStartPurged» (no loop);
 3 a .wasm that does not compile (not a cache matter): no recovery reload, the page ends in its own start error.
 Build the site first: python3 tools/prepara_sito.py. Run from the repo root: python3 tests_e2e/e2e_motore_recupero.py"""
+# covers: mzlab/web/engine-recupera.js, mzlab/web/reset.js
 import os, re, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

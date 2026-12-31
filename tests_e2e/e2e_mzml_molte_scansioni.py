@@ -1,3 +1,4 @@
+# covers: mzlab/web/idx-scansioni.js, mzlab/web/idx-worker.js
 # e2e_mzml_molte_scansioni: an msconvert-style DDA mzML with tens of thousands of scans (the scan table and the index of the engine grow with the scans, not only with the peaks) opens in the
 # browser: the file is listed, nothing is refused, the engine answers every route. Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data. The cases of a file that does not fit are in
 # crates/mzlab-core/tests/mzml_big_memory.rs (peak of the heap per phase) and tests/test_diagnosi.py (cause «engine» for a trap).

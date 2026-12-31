@@ -2,6 +2,7 @@
 «Background» with the level and the reason in the tooltip, the tab in the open row, the chip «Known background ions» that hides the likely and spectrum rows and keeps the possible ones, the count
 that stays under the table, the chip grey with its reason until the verdict is read, keyboard and touch use, no horizontal overflow at desktop and tablet sizes, no page error.
 Run from the repo root: python3 tests_e2e/e2e_tabui_background.py"""
+# covers: TP_Mine/js/37_feature_bg.js
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

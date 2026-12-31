@@ -3,6 +3,7 @@
 the RT window of the entry, an entry with no MS2 has the button grey with the reason; right click and Shift+F10 give the same actions; «Chart data» opens the copyable table.
 The engine answers /api/metodo in the page, so the test puts a document with an `inclusione` in its place (the document of a real .raw is checked by crates/mzlab-core/tests/method_raw_parity.rs
 and the unit tests of method_raw/inclusion.rs). Synthetic HR DDA file."""
+# covers: mzlab/web/metodo-incl.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

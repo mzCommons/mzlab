@@ -5,6 +5,7 @@ to the same browser, with the headers of GitHub Pages (ETag, max-age=600). Build
 3 «Forget everything» (QQRESET.wipe, then the reload it does) brings the newest version although the HTTP cache holds the old files;
 4 a page that stays open across a deploy goes on with the files of its own version, and says so when one is gone;
 5 ?nav=cache (opt-in): a load with no page request, the old version after a deploy, then the notice «New version ready», then the new version after «Reload»."""
+# covers: mzlab/web/sw.js, mzlab/web/sw-packs.js, mzlab/web/sw-avviso.js
 import hashlib, json, re, shutil, socket, subprocess, sys, tempfile, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
