@@ -6,7 +6,7 @@ use super::{cv, Header};
 
 /// `s` with `&`, `<`, `>` and `"` escaped and every character outside the XML 1.0 `Char` production (control characters, U+FFFE, U+FFFF) replaced by
 /// U+FFFD, in one pass (a text with none of them is copied once): no string read from a vendor file can make the output malformed.
-pub(crate) fn esc(s: &str) -> String {
+pub fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 16);
     esc_into(&mut out, s);
     out

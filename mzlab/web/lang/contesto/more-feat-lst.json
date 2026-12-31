@@ -27,6 +27,7 @@
   "files.drop.nothing": "Error line of the loading notice for a file that was read but holds nothing to draw (cut before its data, or an empty run); the names of the files follow it. Do not say that the sample has no peaks.",
   "files.drop.mixed": "Note after a drop on the file list: {m} files left unopened because their resolution (low/high) differs from the open files.",
   "files.grp.tip.maker": "Hover text of a group of the file list; {names} = the instrument software's names of the experiment (EMS, Q1 MS, Full ms2), comma separated.",
+  "files.mzml.lost": "Notice after an mzML was written again: {name} = the new file, {n} = damaged spectra and chromatograms left out.",
   "files.color.of": "Title of the color picker; {label} = sample name (already escaped).",
   "files.color.swatch": "Accessible name of a color swatch; {c} = hexadecimal color code.",
   "files.group.ms2": "Name of the group of product-ion files (high resolution) in the file list; {ms} = levels present (MS2, MS3 or MS2/MS3).",

@@ -1,5 +1,5 @@
 //! The mzPeak archive the app writes (`mzpeak`) is the one of `mzlab-cli file mzpeak`: for an mzML the user opened and for the mzML of a maker's file (`nat2mzml`).
-//! The site is compared with the CLI in `tests/test_mzpeak_write_wasm.py`.
+//! The same for an mzML written again (`file mzml`). The site is compared with the CLI in `tests/test_mzpeak_write_wasm.py`.
 use std::path::{Path, PathBuf};
 
 use mzlab_desktop::rpc::Answer;
@@ -19,9 +19,14 @@ fn ask(st: &State, op: &str, p: &Value) -> Value {
 
 /// The only archive `mzlab-cli file mzpeak SRC` writes in `out`.
 fn cli(src: &Path, out: &Path) -> Vec<u8> {
+    cli_as("mzpeak", src, out)
+}
+
+/// The only file `mzlab-cli file WORD SRC` writes in `out`.
+fn cli_as(word: &str, src: &Path, out: &Path) -> Vec<u8> {
     let words = [
         "file",
-        "mzpeak",
+        word,
         src.to_str().unwrap(),
         "--out",
         out.to_str().unwrap(),
@@ -68,6 +73,13 @@ fn the_archive_of_the_app_is_the_one_of_the_cli() {
         "an opened mzML"
     );
     assert_eq!(st.raw_progress(71).map(|p| (p.3, p.4)), Some((100, 100)));
+
+    let q = json!({ "name": "FullScan-10min.mzML", "fmt": "mzml", "pid": 75 });
+    let m = app(&st, &q, &dir.path().join("a.mzML"));
+    assert!(
+        m == cli_as("mzml", &opened, &dir.path().join("cli_m")),
+        "an mzML written again"
+    );
 
     let made = std::process::Command::new("python3")
         .arg("-I")

@@ -6,7 +6,7 @@ wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 700416
 misura = 679374
-nota = "the mzML validator and the mzPeak writer: both need the PSI-MS table; no reader"
+nota = "the mzML validator and the mzPeak, MGF and mzML writers: they need the PSI-MS table; no reader"
 
 [exception]
 cap = 700416

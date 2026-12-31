@@ -140,6 +140,7 @@ fn the_hand_written_cases_name_json_commands_of_the_catalog() {
         "file convert",
         "file mzpeak",
         "file mgf",
+        "file mzml",
         "flow steps",
         "flow defaults",
         "estimate",

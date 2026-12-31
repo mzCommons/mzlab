@@ -1,5 +1,5 @@
-//! The mzPeak and MGF writers in the module `valida`, which has the PSI-MS table mzPeak takes the names of the terms from: `write_mzpeak` gives the bytes of
-//! `mzlab-cli file mzpeak`, `write_mgf` those of `file mgf`.
+//! The mzPeak, MGF and mzML writers in the module `valida`, which has the PSI-MS table with the names of the terms: `write_mzpeak` gives the bytes of
+//! `mzlab-cli file mzpeak`, `write_mgf` those of `file mgf`, `write_mzml` those of `file mzml`.
 use js_sys::Function;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
@@ -84,6 +84,20 @@ fn mgf(size: u64, read: &Function, sink: Function, tell: &Function) -> Result<St
     Ok(counts(s.bytes, s.spectra))
 }
 
+fn mzml(size: u64, read: &Function, sink: Function, tell: &Function) -> Result<String> {
+    use std::io::Write;
+    let mut src = crate::jsmember::member(read, 0, size);
+    let mut out = sink_of(sink);
+    let s = mzlab_lettori::mzml_rewrite::write(&mut src, size, &mut out, &mut percents(tell))?;
+    let wrote = out.flush();
+    wrote.map_err(|e| mzlab_core::Error::io("err.file.mzmlWrite", e))?;
+    let mut o = Out::default();
+    o.raw("{\"bytes\":").int(s.bytes as i64);
+    o.raw(",\"spectra\":").int(s.spectra as i64);
+    o.raw(",\"lost\":").int(s.lost as i64).raw("}");
+    Ok(o.0)
+}
+
 /// The mzML `name` of `size` bytes (`read(0, offset, length) -> Uint8Array`) as an mzPeak archive, sent to `sink(Uint8Array)` in blocks; `tell` hears each percent.
 /// Gives `{bytes, spectra}`. An mzML with zstd arrays needs `globalThis.mzlabZstd` (`zstd_call.rs`), otherwise the error is `error.zstdModule`.
 #[wasm_bindgen]
@@ -106,4 +120,15 @@ pub fn write_mgf(
     tell: Function,
 ) -> std::result::Result<String, JsValue> {
     mgf(size as u64, &read, sink, &tell).map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
+/// The mzML of `size` bytes written again (`mzml_rewrite`), with the arguments of `write_mgf`. Gives `{bytes, spectra, lost}`: `lost` spectra and chromatograms were broken.
+#[wasm_bindgen]
+pub fn write_mzml(
+    size: f64,
+    read: Function,
+    sink: Function,
+    tell: Function,
+) -> std::result::Result<String, JsValue> {
+    mzml(size as u64, &read, sink, &tell).map_err(|e| JsValue::from_str(&e.to_json()))
 }

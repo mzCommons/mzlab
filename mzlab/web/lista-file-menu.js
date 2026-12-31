@@ -54,6 +54,7 @@ async function fileCtx(e, f) {
     ...(mzml || fun.length ? ["-"] : []),
     ...(mzml ? [
       { label: I18N.t("files.ctx.validate"), icon: icon("M19 9V7l-5-5H5v20h9M14 2v6h5M10 15l4 4 7-8"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) },
+      { label: I18N.t("files.ctx.mzml"), icon: icon("M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"), tip: I18N.t("files.ctx.mzml.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file], "mzml")) },
       { label: I18N.t("files.ctx.mgf"), icon: icon("M4 20V4M4 20h16M8 20v-7M12 20V7M16 20v-4"), tip: I18N.t("conv.fmt.mgf.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file], "mgf")) },
       { label: I18N.t("files.ctx.mzpeak"), icon: icon("M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"), tip: I18N.t("conv.fmt.mzpeak.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file])) }
     ] : []),

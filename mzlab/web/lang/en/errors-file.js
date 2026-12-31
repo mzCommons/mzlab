@@ -46,6 +46,7 @@ I18N.add("en", {
   "err.file.shimadzu": "The Shimadzu file cannot be read ({detail}).",
   "err.file.traces": "The chromatography file cannot be read ({detail}).",
   "err.file.mzmlWrite": "The mzML could not be written.",
+  "err.file.mzmlDraft": "This mzML follows a draft from before mzML 1.0, which cannot be written again as mzML 1.1. Convert the original file to mzML 1.1 first.",
   "err.file.mgfDraft": "This mzML follows a draft from before mzML 1.0, which cannot become an MGF file. Convert the original file to mzML 1.1 first.",
   "err.file.mgfNoMsms": "No MS/MS spectrum with a precursor in this file, so there is nothing to write as MGF.",
   "err.file.mgfWrite": "The MGF file could not be written ({detail}).",

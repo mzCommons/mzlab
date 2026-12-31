@@ -1,5 +1,5 @@
 //! `mzlab-cli file mzpeak`: an mzML (also gzipped) and vendor files as archives, the way back with `file convert`, one bad file among good ones, and the
-//! refusals that write nothing.
+//! refusals that write nothing; `file mzml` on sound, cut and refused inputs.
 
 use std::path::Path;
 
@@ -174,4 +174,58 @@ fn file_mgf_writes_the_msms_spectra_and_refuses_a_run_without_them() {
     assert_eq!(o.code, crate::exit::DATA, "{}", o.stderr);
     assert!(o.stderr.contains("No MS/MS spectrum"), "{}", o.stderr);
     assert_eq!(names(&out), Vec::<String>::new());
+}
+
+#[test]
+fn file_mzml_mends_the_index_and_tells_what_a_cut_file_lost() {
+    let dir = folder("mzml_again");
+    let [a, b] = plain_and_gz(&dir);
+    let whole = std::fs::read(&a).unwrap();
+    let cut = dir.join("cut.mzML");
+    std::fs::write(&cut, &whole[..whole.len() / 2]).unwrap();
+    std::fs::write(dir.join("r.mzXML"), b"<mzXML/>").unwrap();
+    let out = dir.join("out");
+    // the folder holds a vendor file too: noted and left aside
+    let o = run(&["mzml", p(&dir), &b, "--out", p(&out), "--json"]);
+    assert_eq!(o.code, crate::exit::INTEGRITY, "{}", o.stderr);
+    assert!(o.stderr.contains("cut.mzML: the file ends before its end"));
+    assert!(o.stderr.contains("r.mzXML: not an mzML, left aside"));
+    let v = doc(&o);
+    let v = v.get("report").unwrap();
+    assert_eq!(field(v, "schema"), "mzml-write/1");
+    let is_cut = |i: &&Value| matches!(i.get("cut"), Some(Value::Bool(true)));
+    assert_eq!(
+        v.get("items").unwrap().arr().iter().filter(is_cut).count(),
+        1
+    );
+    assert_eq!(names(&out), ["cut.mzML", "s.mzML", "t.mzML"]);
+    assert_eq!(std::fs::read(&a).unwrap(), whole);
+    let made = |d: &Path, n: &str| std::fs::read(d.join(n)).unwrap();
+    assert!(made(&out, "s.mzML") == made(&out, "t.mzML"));
+    for n in names(&out) {
+        let o = run(&["validate", p(&out.join(&n))]);
+        assert_eq!(o.code, 0, "{n}: {}", String::from_utf8_lossy(&o.stdout));
+    }
+    let again = dir.join("again");
+    let o = run(&["mzml", p(&out.join("s.mzML")), "--out", p(&again)]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(made(&out, "s.mzML") == made(&again, "s.mzML"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn file_mzml_never_replaces_an_input_and_refuses_a_vendor_file() {
+    let dir = folder("mzml_refused");
+    let [a, _] = plain_and_gz(&dir);
+    let whole = std::fs::read(&a).unwrap();
+    let o = run(&["mzml", &a, "--out", p(&dir), "--force"]);
+    assert_eq!(o.code, crate::exit::USAGE, "{}", o.stderr);
+    assert_eq!(std::fs::read(&a).unwrap(), whole);
+    let vendor = dir.join("r.mzXML");
+    std::fs::write(&vendor, b"<mzXML/>").unwrap();
+    let out = dir.join("out");
+    let o = run(&["mzml", &a, p(&vendor), "--out", p(&out)]);
+    assert_eq!(o.code, crate::exit::INPUT, "{}", o.stderr);
+    assert!(!out.exists());
+    let _ = std::fs::remove_dir_all(&dir);
 }
