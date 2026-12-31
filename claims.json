@@ -44,6 +44,7 @@
   },
   "REF-CHROM-PAIR-TOLERANCE": {
     "branch": "claude/project-thread-vcomzf",
+    "checkout": "398df8bbc9704acab71945467e429c51",
     "created": 1798710749,
     "expires": 1798717949,
     "lease": 7200,
