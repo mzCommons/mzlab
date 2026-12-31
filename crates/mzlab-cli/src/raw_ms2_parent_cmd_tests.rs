@@ -11,6 +11,9 @@ fn json(o: &crate::Outcome) -> Value {
     parse(&o.stdout).unwrap_or_else(|e| panic!("{e:?}: {}", String::from_utf8_lossy(&o.stdout)))
 }
 
+/// Precursor, retention time and peaks of one scan.
+type Scan = (f64, f64, Vec<(f64, f32)>);
+
 /// A high-resolution run (Orbitrap analyzer) of product-ion scans: a product of the parent 236.1274 at +15.9949 that keeps two of four ions and moves a third, the
 /// parent's own scan, and a scan that is noise; with `with_product` false the product scan is missing (the reference run).
 fn parent_run(tag: &str, name: &str, with_product: bool) -> (std::path::PathBuf, String) {
@@ -27,7 +30,7 @@ fn parent_run(tag: &str, name: &str, with_product: bool) -> (std::path::PathBuf,
             .map(|i| (60.0 + k + i as f64 * 7.31, 30.0f32))
             .collect::<Vec<_>>()
     };
-    let mut scans: Vec<(f64, f64, Vec<(f64, f32)>)> = Vec::new();
+    let mut scans: Vec<Scan> = Vec::new();
     if with_product {
         let mut a = vec![
             (86.0969, 400.0),
