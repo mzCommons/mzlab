@@ -270,9 +270,16 @@ pub(super) fn trend() -> Step {
 /// `table.covariate`: every feature against one variable of the samples file, each independent unit counted once (`flow_covariate`); every row is kept.
 pub(super) fn covariate() -> Step {
     let params = vec![
-        Param::text("variable", "Variable").default_str("concentration").doc("concentration, or a number column of the samples file"),
-        Param::text("unit", "Independent unit").default_str("reactor_id").doc("Column that names the independent sample; its repeats and times count once"),
-        Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").advanced().doc("area or height; a CSV table carries areas only"),
+        Param::text("variable", "Variable")
+            .default_str("concentration")
+            .doc("concentration, or a number column of the samples file"),
+        Param::text("unit", "Independent unit")
+            .default_str("reactor_id")
+            .doc("Column that names the independent sample; its repeats and times count once"),
+        Param::choice("quantity", "Quantity", &["area", "height"])
+            .default_str("area")
+            .advanced()
+            .doc("area or height; a CSV table carries areas only"),
     ];
     Step {
         ins: vec![
