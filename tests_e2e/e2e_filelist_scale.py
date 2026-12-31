@@ -12,7 +12,7 @@ Needs the built site: python3 tools/prepara_sito.py"""
 import base64, json, os, shutil, socket, struct, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, frames, free_port, wait_for_js
+from lib import ROOT, drawer, frames, free_port, wait_for_js
 
 SKIP_TOUR = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 SITE = Path(os.environ.get("MZLAB_SITE") or ROOT / "site")
@@ -233,7 +233,31 @@ def check_bulk_and_checkbox(b, url, files, more):
     check_idle_and_boots(pg, more, n + len(more))
     check_same_as_full_redraw(pg)
     check_widths(pg)
+    check_rotation(pg)
     ctx.close()
+
+
+def check_rotation(pg):
+    pg.click("#opbtn")
+    pg.set_viewport_size({"width": 820, "height": 1180})
+    drawer(pg)
+    last = pg.locator("#flst .fl:not(.pr) > input[data-k]").last
+    assert last.is_visible()
+    last.focus()
+    frames(pg, 4)
+    for width, height in ((1180, 820), (820, 1180)):
+        pg.set_viewport_size({"width": width, "height": height})
+        frames(pg, 8)
+        if width == 820 and pg.locator("#sb-toggle").get_attribute("aria-pressed") == "false":
+            assert pg.locator("#sb-toggle").evaluate("el => el === document.activeElement")
+            drawer(pg)
+            last.focus()
+        assert last.evaluate("""el => {
+            const rect = el.getBoundingClientRect();
+            return el === document.activeElement && rect.height > 0 &&
+                   rect.top >= 0 && rect.bottom <= innerHeight;
+        }"""), f"focused file outside the viewport after rotation to {width}"
+
 
 
 def main():
