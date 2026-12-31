@@ -6,8 +6,8 @@ Recipes in `for-agents.md`, commands in `cli.md`, plans and `prov/1` in `rust-fl
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/mzCommons/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
 - Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not).
 - `mzlab-cli licenses [--json]` prints `docs/licenses/THIRD-PARTY-NOTICES.txt` (every crate of `Cargo.lock`, written by `tools/third_party_notices.py`) or, with `--json`, `licenses/1` (`crates`: name, version, license). A test fails when `Cargo.lock` changes and the file is stale (`tests/test_third_party_notices.py`).
-- Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr is for progress and errors. The agent adds the citation to its own report (`CITATION.cff`).
-- The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).
+- Data commands print no banner. The agent adds the citation to its own report (`CITATION.cff`).
+- The page and the `.wasm` write their records and catalogs without the key; the `prov.json` of the desktop app has it.
 
 ## Which build is this
 - `mzlab-cli --version` prints `mzlab-cli X.Y.Z (commit abc1234)` (the short SHA it was built from: `MZLAB_COMMIT`, else git at build time; `unknown` if neither), the citation line and one legal line (licence, intended use, `LEGAL.md` link); `mzlab-cli --version --json` (`--json` in any position) is `version/1` (`name`, `version`, `commit` full, `commit_short`, `license`, `legal` (LEGAL.md URL), `citation`; `commit` null if unknown). No build date. Compare `commit` with the repository before trusting a command list.
