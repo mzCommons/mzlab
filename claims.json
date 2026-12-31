@@ -67,5 +67,33 @@
       "tests_e2e/e2e_flow_queue.py"
     ],
     "seen": 1798740029
+  },
+  "FRAGSCAN-REF": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798742086,
+    "expires": 1798752886,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_parent.rs",
+      "crates/mzlab-core/src/rawms2_parent_tests.rs",
+      "crates/mzlab-core/src/rawms2_seen.rs",
+      "crates/mzlab-feat/src/chem/tp_structures.rs",
+      "crates/mzlab-feat/src/chem/tp_where.rs",
+      "crates/mzlab-feat/src/chem/tp_where_tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "flow/lazy/flow-button-structures.js",
+      "flow/lazy/flow-web-fragscan.js",
+      "flow/lazy/flow-web-tp.js",
+      "tests/flow_fragscan_node.js",
+      "tests/test_flow_fragscan_web.py",
+      "tests_e2e/e2e_flow_fragscan.py"
+    ],
+    "seen": 1798742086
   }
 }
