@@ -1,5 +1,6 @@
 """«Scan functions» in the context menu of a file (LOCK-MASS-CORRECT, #6737): the function read as lock mass becomes MS2 and back, on an invented Waters file. The index in OPFS is
 the one the engine writes (tests/test_functions_wasm.py), survives a reload, the automatic reading stays marked, and a file without such a function has no entry."""
+# covers: mzlab/web/file-functions.js, mzlab/web/lr-functions.js, mzlab/web/rust-functions.js
 import sys, os, shutil, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_saved import saved

@@ -1,5 +1,6 @@
 """Flow, a saved plan at an older step version (table.filter@1) opened WITHOUT the Terminal panel (flow/lazy/flow-terminal.js not needed): the engine migrates it (route api/flow/line,
 mzlab_core::flow::migrate), the page does not refuse it and shows the current version, as `mzlab-cli flow run` does. Run from the repo root: python3 tests_e2e/e2e_flow_migrate.py"""
+# covers: flow/lazy/flow-plan.js, flow/lazy/flow-registry.js
 import json, subprocess, sys, socket
 from pathlib import Path
 from playwright.sync_api import sync_playwright

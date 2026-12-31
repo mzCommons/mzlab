@@ -1,6 +1,7 @@
 """Browse (the #pick input of the start screen) keeps a short accept list of plain extensions (a long or MIME-based one makes the OS file dialog
 open slowly): the input stays multiple, still takes the intended file kinds, and an unknown file that gets through anyway is turned down by the intake
 (synthetic mzML only, dev server)."""
+# covers: mzlab/web/formati-noti.js
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *

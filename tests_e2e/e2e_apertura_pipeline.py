@@ -2,6 +2,7 @@
 (moduloToMzml hands each file to upload0 as it is ready). Three synthetic Agilent .D folders (tools/agilent_sintetico.py, no laboratory data), the first one small and the other two big, with
 ?lettori=modulo: the page notes when each mzML is written (CONV) and when the first one is in the list (ST.files). Needs the site and both .wasm like e2e_lettori_modulo
 (MZLAB_PIPE_SITE=<built site> reuses a site). Run from the repo root: python3 tests_e2e/e2e_apertura_pipeline.py"""
+# covers: mzlab/web/lettori-modulo.js, mzlab/web/lettori-worker.js, mzlab/web/carica.js
 import os, shutil, socket, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -1,4 +1,5 @@
 """The example files published with the site: one button (inside box 1, under the drop zone) offers a CHOICE (Full Scan / MS2 / MRM / HRMS / GC); only the chosen set is downloaded, on the click, with neutral names (the unknown pollutant is never named) and each set opens."""
+# covers: mzlab/web/esempi-tip.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8883, wd="/tmp/wd83")

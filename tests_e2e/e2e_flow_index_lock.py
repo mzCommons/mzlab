@@ -1,4 +1,5 @@
 """Two synthetic HR indexes in the real feature pool. Use stub kernels and, on builds without OPFS, in-memory handles."""
+# covers: TP_Mine/files/feat-worker.js, TP_Mine/files/feat-write.js, TP_Mine/files/feat-known.js, TP_Mine/files/feat-align.js
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread

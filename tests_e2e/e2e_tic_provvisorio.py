@@ -1,3 +1,4 @@
+# covers: mzlab/web/tic-provvisorio.js
 # e2e_tic_provvisorio: while the first file of a loading is still being indexed, the chromatogram panel it will open in is already drawn from its provisional TIC
 # (tic-provvisorio.js: the MS1 rt/tic of the scan table, event mzlab-index with early_tic), marked «Indexing»; when the file opens the same panel (same canvas, same zoom)
 # becomes the real one and its trace from the engine equals the provisional one point by point. The file is a DDA run: its MS² panel is there from the first draw, and a click on the

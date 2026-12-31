@@ -1,5 +1,6 @@
 """After start-up, adding files never raises the full-screen loading veil (#loading): files of another experiment type arriving while one is open
 (MRM and MS2 after a Full Scan) are read in the background, the page stays clickable and a tab opened for the first time shows no veil either."""
+# covers: mzlab/web/carica.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False

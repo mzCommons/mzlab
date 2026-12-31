@@ -1,4 +1,5 @@
 """Loading table: the sample name has no file extension (the cell title and the open button's label keep the real file name)."""
+# covers: mzlab/web/columns-names.js, mzlab/web/columns-samples.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

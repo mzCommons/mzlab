@@ -1,6 +1,7 @@
 """Tabui, the hooks of the Feature table for other pages (TP_Mine/js/37_feature_table.js `extraCols`, `extraTabs`, `redraw`; TP_Mine/js/44_tp_riga.js `hook`): the table is mounted with a stub session twice,
 without the options (the columns and the tabs of the row are the built-in ones) and with them (an extra column after the built-in ones, an extra tab in the open row that gets the row, `redraw` draws the cells again).
 Run from the repo root: python3 tests_e2e/e2e_tabui_extra.py"""
+# covers: TP_Mine/js/37_feature_table.js
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -1,4 +1,5 @@
 """Block I: mixed files (several experiments in ONE file) are split in parts: Full Scan + MS2 (IDA), MRM + EPI, alternating polarity."""
+# covers: mzlab/web/tipo-file.js, mzlab/web/esperimenti.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
