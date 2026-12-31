@@ -245,3 +245,20 @@
 #flow-review .flow-find fieldset{border:0;margin:0;padding:0;display:grid;gap:.2rem}
 #flow-review .flow-find fieldset label{display:flex;gap:.4rem;align-items:center;min-height:28px}
 #flow-review .flow-find [hidden]{display:none}
+
+/* element classes (flow-views-classes.js): the H/C against O/C plot, one colour per class (Okabe-Ito) */
+.flx-classes { --vk0: #0072B2; --vk1: #E69F00; --vk2: #009E73; --vk3: #D55E00; --vk4: #CC79A7; --vk5: #56B4E9; --vk6: var(--muted); }
+.flx-classes .flx-vk { display: block; width: 100%; max-width: 640px; height: auto; touch-action: manipulation; }
+.flx-classes .flx-vk text { fill: var(--muted); font-size: 12px; }
+.flx-classes .vk-grid { stroke: var(--line); stroke-width: 0.5; }
+.flx-classes .vk-axis { stroke: var(--ink); stroke-width: 1; }
+.flx-classes .vk-pt { fill: var(--vk); fill-opacity: 0.65; stroke: var(--vk); }
+.flx-classes .vk-several { fill-opacity: 0.12; stroke-width: 2; }
+.flx-classes .vk-ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.flx-classes .vk-c0 { --vk: var(--vk0); } .flx-classes .vk-c1 { --vk: var(--vk1); } .flx-classes .vk-c2 { --vk: var(--vk2); } .flx-classes .vk-c3 { --vk: var(--vk3); }
+.flx-classes .vk-c4 { --vk: var(--vk4); } .flx-classes .vk-c5 { --vk: var(--vk5); } .flx-classes .vk-c6 { --vk: var(--vk6); }
+.flx-classes .vk-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 6px 0; }
+.flx-classes .vk-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; background: var(--vk); }
+.flx-classes .vk-said { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 2.5em; }
+.flx-classes .flx-table th, .flx-classes .flx-table td { padding: 2px 8px; text-align: right; }
+.flx-classes .flx-table th:first-child { text-align: left; }

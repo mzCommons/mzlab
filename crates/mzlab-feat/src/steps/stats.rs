@@ -301,6 +301,32 @@ pub(super) fn covariate() -> Step {
     }
 }
 
+/// `table.removal`: the removal of every feature between the confirmed phases of each reactor, from the areas (`flow_removal`).
+pub(super) fn removal() -> Step {
+    let params = vec![Param::choice("quantity", "Quantity", &["area", "height"])
+        .default_str("area")
+        .advanced()
+        .doc("area or height; a CSV table carries areas only")];
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
+            Port::new("samples", DataType::Samples, "Reactor, confirmed phase and times of the files"),
+        ],
+        outs: vec![
+            Port::new("report", DataType::Report, "Apparent adsorption, light and total removal per feature and file (removal/1)").format("removal/1"),
+            Port::new("sheet", DataType::Report, "The percentages as a sheet, one line per feature and file").format("csv"),
+        ],
+        params,
+        runs_in: flowtab(),
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity"],
+        ..Step::core(
+            "table.removal",
+            "Removal by phase",
+            "Apparent adsorption, light-phase and total removal of every feature in each reactor, from the measured areas against the baseline of that reactor; a change of signal and not a concentration; no ratio without a measured, unambiguous baseline and endpoint.",
+        )
+    }
+}
+
 /// `table.conditions`: in which conditions each feature is present, and whether their controls show it too (`flow_conditions`); no test, every row is kept.
 pub(super) fn conditions() -> Step {
     let params = vec![

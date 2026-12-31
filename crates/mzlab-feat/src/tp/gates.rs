@@ -138,28 +138,61 @@ pub(super) fn formed_by_role(
     Ok(c)
 }
 
-/// Times (files, in time order) at which both rows have a peak, with the ratio of their areas `a / p`.
-fn ratios(inp: &TpInputs, a: usize, p: usize) -> Vec<f64> {
+/// Treated files, in time order, in which both rows have a peak.
+fn common(inp: &TpInputs, a: usize, p: usize) -> Vec<usize> {
     let mut files: Vec<usize> = (0..inp.minutes.len())
         .filter(|&k| inp.minutes[k] > 0.0)
         .collect();
     crate::sortc::by(&mut files, |&x, &y| {
         inp.minutes[x].total_cmp(&inp.minutes[y])
     });
+    files.retain(|&k| inp.aligned.measured(a, k).is_some() && inp.aligned.measured(p, k).is_some());
     files
+}
+
+/// The ratio of the areas `a / p` in each of those files.
+fn ratios(inp: &TpInputs, a: usize, p: usize) -> Vec<f64> {
+    common(inp, a, p)
         .into_iter()
         .filter_map(|k| Some(inp.aligned.measured(a, k)? / inp.aligned.measured(p, k)?))
         .collect()
 }
 
-/// Whether the ratios are constant: enough of them and a coefficient of variation not above `isf_cv`.
-fn constant(inp: &TpInputs, r: &[f64]) -> bool {
-    if r.len() < inp.params.isf_points {
-        return false;
-    }
+/// Whether the ratios do not spread more than `isf_cv` (the coefficient of variation), whatever their number.
+fn steady(inp: &TpInputs, r: &[f64]) -> bool {
     let m = r.iter().sum::<f64>() / r.len() as f64;
     (r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64).sqrt() / m
         <= inp.params.isf_cv
+}
+
+/// Whether the ratios are constant: enough of them and a coefficient of variation not above `isf_cv`.
+fn constant(inp: &TpInputs, r: &[f64]) -> bool {
+    r.len() >= inp.params.isf_points && steady(inp, r)
+}
+
+/// Share of the narrower peak by which the apexes of two rows of one chromatographic peak may differ in a file.
+const APEX_SHARE: f64 = 0.25;
+
+/// Whether row `a` coelutes with row `p` as an in-source fragment would, with too few files to say so: they share fewer than `isf_points` files but at
+/// least two, `a` is seen in every file that has `p`, the ratio of their areas is steady and their apexes agree in each shared file. Two compounds of one
+/// pathway rise together and can pass this test (known products of a public mixture series do), so it only writes a note; the row keeps its status.
+fn coelutes_like_isf(inp: &TpInputs, a: usize, p: usize) -> bool {
+    let (t, files) = (inp.aligned, common(inp, a, p));
+    let with_p = (0..inp.minutes.len())
+        .filter(|&k| inp.minutes[k] > 0.0 && t.measured(p, k).is_some())
+        .count();
+    let r = ratios(inp, a, p);
+    if r.len() < 2 || r.len() >= inp.params.isf_points || with_p != r.len() || !steady(inp, &r) {
+        return false;
+    }
+    files.into_iter().all(|k| {
+        let (ca, cp) = (t.cell(a, k), t.cell(p, k));
+        let (apex, wide) = (
+            f64::from(t.apex_rt[ca]) - f64::from(t.apex_rt[cp]),
+            f64::from(t.width[ca]).min(f64::from(t.width[cp])),
+        );
+        apex.is_finite() && wide > 0.0 && apex.abs() <= APEX_SHARE * wide
+    })
 }
 
 /// The m/z is among the fragments of the MS2 of the parent or the MS1 ions of its infusion (true when it has neither: it is not contradicted).
@@ -197,20 +230,27 @@ pub(super) fn not_in_source(inp: &TpInputs, parent: usize, b: &mut TpBlock) {
     }
     let mut accepted: Vec<usize> = (0..t.len()).filter(|&r| b.status[r] == ST_TP).collect();
     crate::sortc::by(&mut accepted, |&x, &y| t.mz[x].total_cmp(&t.mz[y]));
-    let mut isf: Vec<usize> = Vec::new();
+    let (mut isf, mut few): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
     for &r in &accepted {
-        let found = LOSSES.iter().any(|&loss| {
-            let want = t.mz[r] + loss;
-            let tol = crate::axis::half(want, inp.params.ppm);
-            let from = accepted.partition_point(|&p| t.mz[p] < want - tol);
-            accepted[from..]
-                .iter()
-                .take_while(|&&p| t.mz[p] <= want + tol)
-                .any(|&p| near(r, p) && constant(inp, &ratios(inp, r, p)))
-        });
-        if found {
+        let heavier = |is: &dyn Fn(usize) -> bool| {
+            LOSSES.iter().any(|&loss| {
+                let want = t.mz[r] + loss;
+                let tol = crate::axis::half(want, inp.params.ppm);
+                let from = accepted.partition_point(|&p| t.mz[p] < want - tol);
+                accepted[from..]
+                    .iter()
+                    .take_while(|&&p| t.mz[p] <= want + tol)
+                    .any(|&p| near(r, p) && is(p))
+            })
+        };
+        if heavier(&|p| constant(inp, &ratios(inp, r, p))) {
             isf.push(r);
+        } else if heavier(&|p| coelutes_like_isf(inp, r, p)) {
+            few.push(r);
         }
+    }
+    for r in few {
+        b.notes[r] |= NOTE_ISF_COELUTES;
     }
     for r in isf {
         b.status[r] = ST_ISF;

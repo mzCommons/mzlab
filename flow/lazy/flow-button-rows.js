@@ -11,6 +11,20 @@
   /** A group of accurate-mass files. @param {any} g */
   const accurate = g => g.preset === "hrms" || g.preset === "dia";
   /** the line a switch writes, the value it starts with and the files it needs; `step`: off takes every setting of the step away */
+  /** Under the line of the formulas: whether the element classes count the first formula of a signal that has several (`cls.count_first`; off: counted apart).
+   * @param {Map<string, string>} sets @param {() => void} changed */
+  function firstFormula(sets, changed) {
+    const key = "cls.count_first", box = node("label"), tick = document.createElement("input");
+    tick.type = "checkbox";
+    box.className = "flow-unit";
+    box.append(tick, I18N.t("flow.classes.count.first"));
+    tick.onchange = () => { if (tick.checked) sets.set(key, "true"); else sets.delete(key); changed(); };
+    return {
+      box, write: () => {}, off: () => sets.delete(key),
+      /** @param {any} _ flowbatch/1 @param {boolean} on the step is in the plan */
+      show(_, on) { box.hidden = !on; tick.checked = sets.get(key) === "true"; },
+    };
+  }
   /** The unit of the homologous series, under the line of chlorine and bromine: a second setting of the step, `hal.series`, written only when it is not CH2 and CF2. The engine says whether a text is a unit.
    * @param {Map<string, string>} sets @param {() => void} changed */
   function series(sets, changed) {
@@ -41,7 +55,7 @@
     { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
   const IDENTIFY = [...[["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
-    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate), ...(key === "hal.ppm" ? { more: series } : {}) })),
+    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate), ...(key === "hal.ppm" ? { more: series } : key === "frm.tol_ppm" ? { more: firstFormula } : {}) })),
     { key: "trd.min_fold", step: "trd.", start: 2, text: "flow.course.trend", unit: "flow.course.trend.unit", why: "flow.course.trend.none", able: (/** @type {any} */ _, /** @type {any[]} */ plans) => plans.some(timed) },
     { key: "pls.width_max", step: "pls.", start: 30, text: "flow.course.odd", unit: "flow.course.odd.unit", why: "flow.start.choose.a.file", able: (/** @type {any} */ doc) => doc.groups.length > 0 }];
   /** A group with samples at two times or more. @param {any} p */
@@ -73,7 +87,7 @@
       if (more) box.append(more.box);
       const edit = () => {
         value.disabled = !tick.checked;
-        if (!tick.checked) for (const k of [...sets.keys()]) { if (rule.step ? k.startsWith(rule.step) : k === rule.key) sets.delete(k); }
+        if (!tick.checked) { for (const k of [...sets.keys()]) if (rule.step ? k.startsWith(rule.step) : k === rule.key) sets.delete(k); more?.off?.(); }
         else if (value.valueAsNumber > 0) sets.set(rule.key, String(value.valueAsNumber));
         else return;                      // half written: the last value stays
         if (more && tick.checked) more.write();
@@ -89,6 +103,7 @@
         if (tick.disabled || tick.checked === on) continue;
         tick.checked = on;
         for (const k of [...sets.keys()]) if (k.startsWith(rule.step || rule.key)) sets.delete(k);
+        more?.off?.();
         if (on) sets.set(rule.key, value.value || String(rule.start));
         if (on && more) more.write();
       }
@@ -175,9 +190,21 @@
     doc.parentMissing = dig.parent_ok === false;
     return true;
   }
+  /** Shows the rows of one signal in the table of a result, for a view beside it that points at one; false when the table has none.
+   * @param {any} doc @param {HTMLElement} filters its tabs @param {HTMLElement} view the table @param {() => void} clear the search by mass @param {(rows: any[]) => void} draw */
+  const picker = (doc, filters, view, clear, draw) => (/** @type {(row: any) => boolean} */ match) => {
+    const found = doc.rows.filter(match);
+    if (!found.length) return false;
+    clear();
+    for (const el of filters.children) el.setAttribute("aria-pressed", "false");
+    draw(found);
+    view.scrollIntoView({ block: "nearest" });
+    view.querySelector("button")?.focus();
+    return true;
+  };
   U.rows = {
     align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
     identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.identify.legend", IDENTIFY, sets, changed),
-    skipped, kept, hidden, same, formulas, proposals, accurate,
+    skipped, kept, hidden, same, formulas, proposals, accurate, picker,
   };
 })();

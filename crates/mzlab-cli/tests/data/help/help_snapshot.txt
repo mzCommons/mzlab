@@ -103,6 +103,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample check S.json [FILE...]   design conflicts
        mzlab-cli sample list FILE...   samples of a file
        mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
@@ -339,6 +340,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample check S.json [FILE...]   design conflicts
        mzlab-cli sample list FILE...   samples of a file
        mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
@@ -575,6 +577,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample check S.json [FILE...]   design conflicts
        mzlab-cli sample list FILE...   samples of a file
        mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
@@ -1273,6 +1276,7 @@ usage: mzlab-cli sample vars NAME...   names as variables
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample check S.json [FILE...]   design conflicts
        mzlab-cli sample list FILE...   samples of a file
        mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose

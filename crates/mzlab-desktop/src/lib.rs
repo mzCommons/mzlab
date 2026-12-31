@@ -125,6 +125,7 @@ mod temp_mzml;
 pub mod update;
 pub mod view_lost;
 pub mod web_file;
+pub mod wiff2;
 pub mod window_look;
 pub mod window_state;
 mod zip_back;

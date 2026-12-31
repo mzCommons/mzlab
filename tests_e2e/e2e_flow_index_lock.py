@@ -8,14 +8,14 @@ from lib import BROWSER, sync_playwright
 WORKER = Path(__file__).resolve().parents[1] / "TP_Mine/files/feat-worker.js"
 KERNEL = """
 export default async () => ({memory: new WebAssembly.Memory({initial: 1})});
-export function tp_link_interp(table, parent, registry, polarity, params, read, sizes, infusion, write) {
+export function tp_link_interp(table, parent, registry, polarity, params, read, sizes, infusion, qc, write) {
   write(0, Uint8Array.from(sizes, (_, k) => read(k, 0, 1)[0]));
 }
 export function tp_link_evidence(...args) {
   const [read, sizes, tell] = args.slice(-3);
   sizes.forEach((_, k) => read(k, 0, 1));
   tell(89, 100);
-  return {table: () => new Uint8Array(1), registry: () => "", parent: () => "", polarity: () => "", infusion: () => [], pairing: () => "paired", free() {}};
+  return {table: () => new Uint8Array(1), registry: () => "", parent: () => "", polarity: () => "", infusion: () => [], qc: () => [], pairing: () => "paired", free() {}};
 }
 export function flow_estimate(read) { return String(read(0, 0, 1)[0]); }
 export function detect_file_to(read, size, name, recipe, write) { write(0, read(0, 0, 1)); }

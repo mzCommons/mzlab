@@ -74,6 +74,7 @@
           "table.match",
           "table.pca",
           "table.plausible",
+          "table.removal",
           "table.stats",
           "table.trend",
           "tp.chains",
@@ -165,6 +166,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -290,6 +292,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -1759,7 +1762,7 @@
           {
             "properties":{
               "step":{"const":"formula.classes@1"},
-              "name":{"enum":["elements","oc_max","hc_min","hc_max"]},
+              "name":{"enum":["elements","oc_max","hc_min","hc_max","count_first"]},
               "value":{
                 "anyOf":[
                   {
@@ -1767,7 +1770,12 @@
                     "default":"any",
                     "description":"Ranges as C:0-40,H:0-80,O:0-20; an element not listed is outside. any: no element limit"
                   },
-                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"}
+                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"},
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"On: a feature with several candidate formulas is counted with the one ranked first, marked as not unique with the number of candidates. Off: it is counted apart"
+                  }
                 ]
               }
             },
@@ -4101,6 +4109,18 @@
           },
           {
             "properties":{
+              "step":{"const":"table.removal@1"},
+              "name":{"enum":["quantity"]},
+              "value":{
+                "enum":["area","height"],
+                "default":"area",
+                "description":"area or height; a CSV table carries areas only"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.stats@1"},
               "name":{"enum":["pseudocount","floor","states","reinjections"]},
               "value":{
@@ -4463,6 +4483,7 @@
                   "purity_min",
                   "match_ppm",
                   "min_score",
+                  "parent_rt",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4499,6 +4520,11 @@
                   {
                     "type":"number",
                     "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area"
                   },
                   {
                     "type":"number",
@@ -4864,6 +4890,7 @@
                 "table.match@1",
                 "table.pca@1",
                 "table.plausible@1",
+                "table.removal@1",
                 "table.stats@1",
                 "table.trend@1",
                 "tp.chains@1",

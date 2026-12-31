@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::table::{ROLE_ADDUCT, ROLE_ISOTOPE, ROLE_M};
-use crate::tp::{ST_PARENT, ST_TP};
+use crate::tp::{FitCandidate, ST_PARENT, ST_TP};
 use mzlab_core::json::parse;
 
 /// A row: m/z, RT and its members after the reference ion (m/z, RT, role).
@@ -132,4 +132,65 @@ fn the_list_survives_the_meta_and_a_block_without_it_has_no_key() {
     assert_eq!(back.ions.len(), 1);
     assert_eq!(back.ions[0].0, 1);
     assert_eq!(back.ions[0].1, b.ions[0].1);
+}
+
+/// A table per ion: row 1 is a product as [M+H]+, row 2 the same compound as [M+Na]+ that `tp::score` joined into it.
+fn joined_rows() -> (Aligned, TpBlock) {
+    let mut t = Aligned::with_capacity(2, 3);
+    for (mz, rt, a) in [
+        (200.1, 5.0, 10.0),
+        (300.2, 6.0, 200.0),
+        (322.1819, 6.01, 30.0),
+    ] {
+        t.mz.push(mz);
+        t.rt.push(rt);
+        t.area.extend([a, a / 2.0]);
+        t.height.extend([1.0, 1.0]);
+        t.apex_rt.extend([rt as f32; 2]);
+        t.width.extend([0.1, 0.1]);
+        t.state.extend([1, 1]);
+    }
+    let read_as = |adduct: Option<&str>| FitCandidate {
+        neutral_formula: "C10H12O3".into(),
+        ion_formula: String::new(),
+        ppm: 0.0,
+        element_fit: 1.0,
+        ms2_explained: None,
+        isotope_fit: None,
+        total: 1.0,
+        ranked: Some(crate::tp_block::Ranked {
+            adduct: adduct.map(str::to_string),
+            ..Default::default()
+        }),
+    };
+    let mut b = block();
+    b.status = vec![ST_PARENT, ST_TP, crate::tp::ST_UNEXPLAINED];
+    b.notes = vec![0; 3];
+    b.via = vec![0; 3];
+    b.kinship = vec![0; 3];
+    b.fit_candidates = vec![
+        (1, vec![read_as(None)]),
+        (2, vec![read_as(Some("[M+Na]+"))]),
+    ];
+    b.joins = vec![(2, 1)];
+    (t, b)
+}
+
+#[test]
+fn a_row_joined_as_another_adduct_is_an_ion_of_the_row_it_joined_with_its_own_area() {
+    let (t, mut b) = joined_rows();
+    b.add_grouped_ions(&t, None, 1, (3.0, 0.05));
+    assert!(b.ions_of(0).is_empty() && b.ions_of(2).is_empty());
+    let list = b.ions_of(1);
+    assert_eq!(list.len(), 2);
+    assert_eq!(
+        list.iter().map(|x| x.adduct.as_deref()).collect::<Vec<_>>(),
+        [Some("[M+H]+"), Some("[M+Na]+")]
+    );
+    assert_eq!(
+        list.iter().map(|x| (x.area, x.main)).collect::<Vec<_>>(),
+        [(Some(200.0), true), (Some(30.0), false)]
+    );
+    // read once: the list is what is stored
+    assert!(b.joins.is_empty());
 }

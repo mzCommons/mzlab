@@ -138,8 +138,8 @@ fn the_big_answers_point_to_their_compact_form() {
         (
             &["flow", "steps", "--json"][..],
             &["flow", "steps", "--compact"][..],
-            // 21_900 since the step `tp.fragscan` (21_600 before, `table.covariate`), like the cap in catalog_tests: a target rises only for a new function
-            21_900,
+            // 22_100 since the step `tp.fragscan` (21_800 before, `table.removal`), like the cap in catalog_tests: a target rises only for a new function
+            22_100,
         ),
         (&["llm", "tools"], &["llm", "tools", "--compact"], 5_000),
     ] {

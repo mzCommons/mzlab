@@ -214,8 +214,8 @@ fn read_pol(
         Err(e) => return Err(e),
     };
     let feature_spectra = feature_mgf(c, io, pol)
-        .and_then(|p| io.text(&p))
-        .map(|t| read_feature_spectra(&t))
+        .and_then(|p| io.read(&p))
+        .map(|b| read_feature_spectra(&b))
         .unwrap_or_default();
     let library_spectra = match settings
         .and_then(|s| s.ms2_library[StandardsSettings::index(pol)].as_ref())

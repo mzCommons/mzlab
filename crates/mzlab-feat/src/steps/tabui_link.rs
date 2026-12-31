@@ -62,6 +62,11 @@ pub(super) fn link() -> Step {
             Param::number("min_score", "Lowest score of a product")
                 .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine")
                 .tip("Rows from this score up are products; empty uses the value of the engine."),
+            Param::number("parent_rt", "Parent RT")
+                .min(0.0)
+                .unit("min")
+                .doc("Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area")
+                .tip("Time of the parent row; empty uses the parent file, else the largest area."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),

@@ -111,6 +111,15 @@ try:
         try: wait_for_js(pg, "!/guessed from file names/.test(document.querySelector('.flx-imp').textContent) && /No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")
         except TimeoutError: raise AssertionError("the summary after the confirmation: " + pg.inner_text(".flx-imp")[:400])      # show what the panel says when the wait runs out
         check("confirm gone", not pg.is_visible(btn))
+        # two concentrations that cannot be compared (a mass and an amount): the finding is said and marked on the unit of the file that departs
+        col = lambda name: pg.evaluate("name => document.querySelector(`.flx-imp button[data-sort='${name}']`).closest('[role=columnheader]').getAttribute('aria-colindex') - 1", name)
+        conc, unit = col("concentration"), col("concentration_unit"); check("concentration beside its unit", unit == conc + 1, (conc, unit))
+        pg.evaluate("c => document.querySelector(`.flx-imp [data-r='0'][data-c='${c}']`).focus()", conc)
+        pg.evaluate("""() => { const dt = new DataTransfer(); dt.setData('text/plain', '1\\tmg/L\\n2\\tmg/L\\n3\\tumol/L\\n');
+            document.querySelector('.flx-imp [role=grid]').dispatchEvent(Object.defineProperty(new Event('paste', {bubbles: true, cancelable: true}), 'clipboardData', {value: dt})); }""")
+        wait_for_js(pg, f"!!document.querySelector(\".flx-imp [data-r='2'][data-c='{unit}'].mg-wrn\")")
+        said = pg.get_attribute(f"{g} [data-r='2'][data-c='{unit}']", "title") or ""
+        check("a unit of another kind is marked", "cannot be compared" in said and pg.locator(f"{g} [data-r='0'][data-c='{unit}'].mg-wrn").count() == 0, said)
         # a table laid over files that are open in Data (they have a SHA-256, the table does not): the rows find their file and only the filled cells change it
         pg.evaluate("""() => { E.files.length = 0; [1, 2].forEach(i => E.files.push({file: 'w' + i + '.mzML', name: 'w' + i, sha256: String(i).repeat(64), role: 'std', type: 'standard', time: 30, tconf: true, rep: String(i)})); }""")
         lay = lambda text: pg.evaluate("""async text => { const S = {samples: {}}, i = {name: 'over'}, f = o => o.doc.samples.map(s => [s.file, s.kind, s.series, s.time, s.time_unit, s.time_min, s.replicate]);

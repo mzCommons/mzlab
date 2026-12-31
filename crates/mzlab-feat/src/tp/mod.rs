@@ -79,6 +79,8 @@ pub struct TpRoles {
     pub blank: Vec<usize>,
     pub dark: Vec<usize>,
     pub infusion: Vec<usize>,
+    /// Files with the role `qc` or `pool`: no part of the kinetics, read only for the MS2 evidence of the rows (`interp::qc_evidence`).
+    pub qc: Vec<usize>,
     /// Kind of every blank in the order of `blank` (`solvent`, `procedure`, "" when not said).
     pub blank_kinds: Vec<String>,
     /// Minutes of every file: the time of a treated file, 0 for a t0, NaN for every other one.
@@ -107,6 +109,7 @@ impl TpRoles {
             blank: p.blank,
             dark: p.dark,
             infusion: p.infusion,
+            qc: p.qc,
             conditions: groups::treated_by_condition(cs),
             notes: Vec::new(),
         }

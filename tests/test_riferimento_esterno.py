@@ -486,3 +486,20 @@ def test_a_trace_value_that_is_no_number_is_never_agreement(mine, ref):
     assert res.failed() & {"chrom_paired", "chrom_intensity"}
     diff, _ = re_.compare_points(_ch(t, [mine, 7.0]), _ch(t, [ref, 7.0]), TOL)
     assert diff  # also when the two traces are given as a pair
+
+
+def test_a_trace_within_the_intensity_tolerance_pairs_although_its_rounded_key_differs():
+    def trace(v, q1=300.0):
+        return {"id": "synthetic-srm", "ms": True, "polarity": "+", "q1": q1, "q3": 100.0,
+                "time": [0.0, 1.0, 2.0], "intensity": [0.0, v, 0.0]}
+
+    def failed(mine, ref):
+        res = re_.Result()
+        re_.compare_chromatograms(mine, ref, TOL, res)
+        return res.failed()
+
+    assert not failed([trace(100.0006)], [trace(100.0)])
+    assert "chrom_paired" in failed([trace(100.002)], [trace(100.0)])
+    assert "chrom_paired" in failed([trace(100.0006, q1=301.0)], [trace(100.0)])
+    # the trace with equal data keeps it, whatever the order of the reference
+    assert not failed([trace(100.0), trace(100.0006)], [trace(100.0012), trace(100.0)])

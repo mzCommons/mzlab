@@ -1,13 +1,15 @@
 //! The spectra of the file, read once from start to end: what the text says of each one and where its points are.
 
 use super::kind::Kind;
-use super::line::{decode, number, numbers, peak, words};
 use crate::exchange::by_mz;
 use crate::exchange::run::{Points, Scan};
 use crate::jcamp::lines::Lines;
 use mzlab_core::elements::PROTON;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::mgf_text::{
+    decode, nonfinite_mass, number, numbers, peak, point_line, words, Header,
+};
 use mzlab_core::readers::Limits;
 
 mod mgf;
@@ -40,8 +42,8 @@ struct Open {
     charges: Vec<i32>,
     /// A block of an MGF, which ends with a line of its own.
     block: bool,
-    /// What a block of an MGF says in another key, used when the usual one is missing.
-    other: mgf::Other,
+    /// What the fields of a block of an MGF say.
+    header: Header,
 }
 
 impl Open {
@@ -57,7 +59,7 @@ impl Open {
             cut: false,
             charges: Vec::new(),
             block: false,
-            other: mgf::Other::default(),
+            header: Header::default(),
         }
     }
 
@@ -66,7 +68,7 @@ impl Open {
             Some((x, y)) => {
                 self.from.get_or_insert(at);
                 self.points.0.push(x);
-                self.points.1.push(y);
+                self.points.1.push(y as f32);
             }
             None if nonfinite_mass(line) => self.scan.invalid_peak = true,
             None => self.odd += usize::from(!line.trim_ascii().is_empty()),
@@ -87,24 +89,6 @@ fn keep(all: &mut Vec<(String, String)>, name: &str, value: &str) {
             .map_or(value.len(), |c| c.0);
         all.push((name.trim().to_string(), value[..cut].to_string()));
     }
-}
-
-/// NaN and infinity start with letters but still belong to the peak list.
-/// Let Open::line account for them like any other invalid numeric field.
-fn point_line(line: &[u8]) -> bool {
-    !line.first().is_some_and(u8::is_ascii_alphabetic) || nonfinite_mass(line)
-}
-
-fn nonfinite_mass(line: &[u8]) -> bool {
-    let Ok(text) = std::str::from_utf8(line.trim_ascii_start()) else {
-        return false;
-    };
-    let Some((first, rest)) =
-        text.split_once(|c: char| c.is_whitespace() || matches!(c, ',' | ';'))
-    else {
-        return false;
-    };
-    !rest.trim_start().starts_with('=') && first.parse::<f64>().is_ok_and(|v| !v.is_finite())
 }
 
 impl Book {
@@ -305,7 +289,7 @@ pub(super) fn points(data: &mut dyn ReadAt, (from, end): (u64, u64)) -> Result<P
         // a field among the points starts with a letter; a line with zero bytes is damage
         if let Some((x, y)) = peak(line).filter(|_| !line.contains(&0)) {
             out.0.push(x);
-            out.1.push(y);
+            out.1.push(y as f32);
         }
         Ok(())
     })?;

@@ -100,7 +100,8 @@
   // ------------------------------------------------------------ roles and times (samples/1): the Rust proposes and checks, the page packs and shows
   const WARN = { noT0: "No t0: more false positives", noBlank: "No blank: background stays", onePoint: "One time point: no kinetics", timeUnconfirmed: "Times not confirmed", timeMissing: "Time missing",
     t0WithTime: "A t0 has a time other than 0", noControls: "No t0, blank or dark control", noTreated: "No treated sample",
-    dilutionInvalid: "Dilution is not a positive number", volumeInvalid: "Volume is not a positive number" };
+    dilutionInvalid: "Dilution is not a positive number", volumeInvalid: "Volume is not a positive number",
+    instrumentMixed: "Files of different instruments", methodMixed: "Files of different methods", rangeMixed: "Files of different m/z ranges", concUnitMixed: "Concentration units that cannot be compared" };
   const fail = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return Object.assign(new Error(j ? j.error_key : String(e && e.message || e)), j ? { key: j.error_key, params: j.params } : {}); };
   async function loadRoles() {
     try {
@@ -188,12 +189,12 @@
     const rv = typeof rules === "string" ? rules : rules ? new TextDecoder().decode(rules) : "", ver = /"version"\s*:\s*(\d+)/.exec(rv);
     return { profile: rec.profile, recipe_sha256: await /** @type {any} */ (window).UNT.sha256Hex(new TextEncoder().encode(text)), rules: rv ? "regole_tp" + (ver ? " v" + ver[1] : "") + " SHA-256 " + (await /** @type {any} */ (window).UNT.sha256Hex(new TextEncoder().encode(rv))) : "", inputs: st.data.meta.inputs || [] };
   }
-  /** what the interpretation of the rows needs (parent, hypotheses, infusion); none without a gate table or without a parent */
+  /** what the interpretation of the rows needs (parent, hypotheses, infusion, qc and pool files); none without a gate table or without a parent */
   function interpInput(out) {
     const smi = ($("#pipe-psmi").value || "").trim(), neutral = ($("#pipe-pf").value || "").trim(), pol = st.ctx.values().polarity;
     if (!out.evid || !(smi || neutral)) return null;
     const rt = parseFloat($("#pipe-prt").value);
-    return { parent: JSON.stringify({ ...(smi ? { smiles: smi } : { neutral }), adduct: pol < 0 ? "[M-H]-" : "[M+H]+", ...(Number.isFinite(rt) ? { rt } : {}) }), registry: out.registry || "", pol, infusion: st.cs ? st.cs.flatMap((c, i) => c.kind === "infusion" ? [i] : []) : [] };
+    return { parent: JSON.stringify({ ...(smi ? { smiles: smi } : { neutral }), adduct: pol < 0 ? "[M-H]-" : "[M+H]+", ...(Number.isFinite(rt) ? { rt } : {}) }), registry: out.registry || "", pol, infusion: st.cs ? st.cs.flatMap((c, i) => c.kind === "infusion" ? [i] : []) : [], qc: st.cs ? st.cs.flatMap((c, i) => c.kind === "qc" || c.kind === "pool" ? [i] : []) : [] };
   }
   /** level of the best identity of each row of the table (row id = position + 1), none without the gate */
   function levelMap() {
