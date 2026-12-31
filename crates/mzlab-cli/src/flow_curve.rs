@@ -10,6 +10,8 @@ use mzlab_ops::run::table::curve::curve_text;
 
 use crate::flow::{read_one, FileRunner, Made};
 
+#[path = "flow_competition.rs"]
+pub(crate) mod competition;
 #[path = "flow_kinetics.rs"]
 pub(crate) mod kinetics;
 
@@ -18,10 +20,10 @@ pub fn curve_step() -> Step {
     Step {
         ins: vec![
             Port::new("responses", DataType::Report, "Integrated peaks as CSV: sample, name (or analyte, label, channel), area, height, snr"),
-            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution, batch. A spike row (concentration = added) names its matrix in unspiked. Or the sample table (samples/1): roles and concentrations"),
+            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution, batch, matrix (of a standard; empty or solvent = in solvent). A spike row (concentration = added) names its matrix in unspiked. Or the sample table (samples/1): roles and concentrations"),
         ],
         outs: vec![
-            Port::new("calibration", DataType::Report, "Lines, back-calculated standards, LOD/LOQ, checks of standards, QCs, blanks and spike recovery, and the log of choices (calibration/1)").format("calibration/1"),
+            Port::new("calibration", DataType::Report, "Lines, back-calculated standards, LOD/LOQ, checks of standards, QCs, blanks and spike recovery, the matrix effect with its standard uncertainty, and the log of choices (calibration/1)").format("calibration/1"),
             Port::new("concentrations", DataType::Report, "Concentration of every analyte in every sample as CSV, with the value state and S/N of every cell").format("csv"),
         ],
         params: vec![

@@ -69,7 +69,7 @@ function build(saved) {
 
 /** @typedef {{ call: (cmd: string, payload?: Record<string, any>) => Promise<any>, saveBlob: (b: Blob, name: string) => void, lab: { count: () => number, file: () => File, save: (texts: string[], rows: any[]) => Promise<void> }, changed: () => void }} Host
  *  the call of the library window to its worker, the download of the page, the «My lab» library, what to do when a library was added */
-/** @typedef {{ h: Host, ui: ReturnType<typeof build>, cur: { file: File, id: number, lab: boolean } | null, from: number, serial: number, picked: number, dirty: boolean, sets: Map<number, Map<string, string>>, drop: Set<number> }} Editor
+/** @typedef {{ h: Host, ui: ReturnType<typeof build>, cur: { file: File, id: number, lab: boolean } | null, from: number, serial: number, picked: number, dirty: boolean | "warned", sets: Map<number, Map<string, string>>, drop: Set<number> }} Editor
  *  the file open, the first row shown, the number of the last request, the record in the form, edits not saved, the edits and the records left out */
 
 const number = (/** @type {HTMLInputElement} */ i) => (i.validity.valid ? i.valueAsNumber || 0 : 0);
@@ -99,7 +99,7 @@ function draw(/** @type {Editor} */ e, /** @type {any} */ doc) {
   sum.textContent = [t("lib.edit.sum", { n: n(doc.records), kept: n(doc.kept), changed: n(doc.changed), out: n(out) }), wrong.length ? t("lib.edit.wrong", { list: wrong.join(", ") }) : ""].join(" ");
   body.replaceChildren(...doc.rows.map((/** @type {any} */ r) => {
     const b = el("button", { type: "button", text: r.name || t("lib.edit.noName"), title: r.name });
-    b.onclick = () => edit(e, r);
+    b.onclick = () => { edit(e, r); form.querySelector("input")?.focus(); };
     const tr = el("tr", { class: [r.status === "removed" ? "out" : "", r.record === e.picked ? "sel" : ""].join(" ").trim() || false, "data-record": r.record }, el("td", { class: "num", text: String(r.record) }), el("td", {}, b),
       el("td", { class: "num", text: r.precursor == null ? "" : r.precursor.toFixed(4) }), ...[r.adduct, r.polarity === "positive" ? "+" : r.polarity === "negative" ? "−" : "", r.formula, r.ce].map(text => el("td", { text })),
       el("td", { class: "num", text: String(r.peaks) }), el("td", { class: "st", text: state(r) }));
@@ -145,6 +145,10 @@ const refresh = (/** @type {Editor} */ e) => {
 
 async function load(/** @type {Editor} */ e, /** @type {File} */ file, own = false) {
   const { fix, dup, pol, find, least, rel, show, name, save, add, work, body, sum } = e.ui;
+  if (e.dirty) {
+    e.dirty = true;
+    if (!await G.yesno(t("lib.edit.replace"))) return;
+  }
   e.cur = { file, id: Date.now(), lab: own }; e.from = 0; e.sets.clear(); e.drop.clear(); e.dirty = false; stop(e);
   // the choices made for another file do not thin out this one
   fix.checked = true; dup.checked = false; pol.value = find.value = ""; least.value = rel.value = "0"; show.value = "all";
@@ -192,7 +196,12 @@ export function openEditor(h) {
   next.onclick = () => { e.from += PAGE; run(e); };
   outputs(e);
   // edits not saved: the first request to close says so, the second one closes
-  const stay = () => { const was = e.dirty; e.dirty = false; if (was) sum.textContent = t("lib.edit.unsaved"); return was; };
+  const stay = () => {
+    if (e.dirty !== true) return false;
+    e.dirty = "warned";
+    sum.textContent = t("lib.edit.unsaved");
+    return true;
+  };
   close.onclick = () => { if (!stay()) d.close(); };
   d.oncancel = x => { if (x.target === d && stay()) x.preventDefault(); };
   d.onclose = () => { e.serial++; h.call("mspedit").catch(() => {}); d.remove(); };

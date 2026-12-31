@@ -106,6 +106,7 @@ pub fn steps() -> Vec<Step> {
         crate::flow_quant::quant_step(),
         crate::flow_curve::curve_step(),
         crate::flow_curve::kinetics::kinetics_step(),
+        crate::flow_curve::competition::competition_step(),
         crate::flow_massacc::massacc_step(),
         crate::flow_quant_targets::quant_targets_step(),
     ]);
@@ -426,6 +427,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(crate::flow_companions::EXECUTORS)
         .chain(crate::flow_union::EXECUTORS)
         .chain(crate::flow_curve::kinetics::EXECUTORS)
+        .chain(crate::flow_curve::competition::EXECUTORS)
 }
 
 /// Does the native runner execute the step `id`?
@@ -477,7 +479,9 @@ impl Runner for FileRunner {
         }
         let ms = start.elapsed().as_secs_f64() * 1e3;
         if let Some(order) = &self.progress {
-            let line = crate::flow_run::progress_line(order, job, ms, cached, made.as_ref());
+            let file = made.as_ref().ok().map(|m| self.path(&m.artifact));
+            let of = (order.as_slice(), file.as_deref());
+            let line = crate::flow_run::progress_line(of, job, ms, cached, made.as_ref());
             eprintln!("{line}");
         }
         if let Some(done) = &self.done {

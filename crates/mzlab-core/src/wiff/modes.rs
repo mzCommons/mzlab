@@ -1,6 +1,6 @@
 //! Table of the scan-type codes of `ExperimentHeader` (+122) of a `.wiff`: Analyst abbreviation, MS level, CV term of the spectrum and the output kind
 //! of each. Read by `mod.rs`, `extended.rs` and `reader.rs`; the page shows the abbreviation as the exact type of an experiment. Codes 0, 4, 5, 6, 7, 11, 12, 13, 15 are
-//! seen in real files (0 is the Q1 MS full scan of a 3200 QTRAP: level-1 profile scans like EMS, its meaning inferred from the method name and the
+//! seen in real files, and 16 (0 is the Q1 MS full scan of a 3200 QTRAP: level-1 profile scans like EMS, its meaning inferred from the method name and the
 //! spectra); the others follow the `ScanType` enum of Analyst and stay `confermato: false` until a file shows them.
 
 /// Codes seen in real files.
@@ -16,6 +16,8 @@ pub const CODE_ER: u32 = 12;
 /// from its fragments and trapped; the sample of the file seen is named `MS3_237-194` after that chain, which the two stored masses match.
 pub const CODE_MS3: u32 = 13;
 pub const CODE_FULL: u32 = 15;
+/// Enhanced multiply charged scan of the trap (a 4000 QTRAP IDA survey).
+pub const CODE_EMC: u32 = 16;
 /// TOF MS and TOF MS/MS of the SCIEX TOF instruments (TripleTOF, ZenoTOF), read from their TDC blocks (`wiff/tof.rs`).
 pub const CODE_TOF_MS: u32 = 8;
 pub const CODE_TOF_MSMS: u32 = 9;
@@ -71,7 +73,7 @@ pub const MODI: [Modo; 17] = [
     m(CODE_MS3, "MS3", 3, None, Spettro, true),
     m(14, "TDF", 2, Some(("MS:1000790", "time-delayed fragmentation spectrum")), Spettro, false),
     m(CODE_FULL, "EMS", 1, None, Spettro, true),
-    m(16, "EMC", 1, Some(("MS:1000789", "enhanced multiply charged spectrum")), Spettro, false),
+    m(CODE_EMC, "EMC", 1, Some(("MS:1000789", "enhanced multiply charged spectrum")), Spettro, true),
 ];
 
 /// The row of `code`, `None` outside the table.

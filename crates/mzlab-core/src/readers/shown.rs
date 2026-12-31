@@ -8,6 +8,13 @@ use super::{
 /// Cause of a run whose spectra are read and whose method, or list of the scans, is cut short: level, polarity, times or totals may be missing.
 pub const SETTINGS_CUT: &str = "warn.file.settingsCut";
 
+/// Cause of a Thermo `.raw` whose scan trailer is lost (a cut or damaged copy): all the scans are listed, without what the trailer says of them (selected
+/// ion, charge, injection time and other parameters).
+pub const TRAILER_LOST: &str = "warn.raw.trailerLost";
+
+/// Cause of a Thermo `.raw` whose index is lost: the points of the scan packets are read, without time, level, polarity or precursor.
+pub const NO_INDEX: &str = "warn.raw.noIndex";
+
 /// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
 pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
 
@@ -18,16 +25,30 @@ pub const CUT_END: &str = "warn.file.cutEnd";
 /// Cause of a binary file that was copied in text mode and is read whole, as its original (`Losses::with_text_copy`): a notice, nothing is missing.
 pub const TEXT_COPY: &str = "warn.file.textCopy";
 
+/// Cause of an `analysis.yep` whose start is overwritten: the blocks found after it are read, what the lost ones said of the run is missing.
+pub const START_DAMAGED: &str = "warn.bruker.startDamaged";
+
 impl Losses {
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
         match self.cause {
             BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
             AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
+            TRAILER_LOST => Some(", the scan trailer is lost"),
+            NO_INDEX => Some(", the index is lost: points only, no times"),
             SETTINGS_CUT => {
                 Some(", a file with the settings or the list of the scans is cut short")
             }
+            START_DAMAGED => Some(", the start of the data file is damaged"),
             _ => None,
+        }
+    }
+    /// The same read of a data file whose start is damaged: partial even when every spectrum found is read.
+    pub fn with_start_damaged(self, damaged: bool) -> Losses {
+        if damaged {
+            self.with_other_mz(START_DAMAGED)
+        } else {
+            self
         }
     }
     /// The same read with a file of the settings or of the list of the scans cut short: every spectrum is there, what that file says of it may not be.
@@ -76,6 +97,14 @@ impl Losses {
             super::PROFILE_REDUCED
         } else {
             self.cause
+        }
+    }
+    /// Of the `listed` spectra, those that are not whole. They are among the ones `lost` counts, so the page takes them off the list before it adds the two
+    /// up into the declared total. Zero for a count in another unit (MRM cycles).
+    pub fn short(&self, listed: usize) -> usize {
+        match self.unit.is_empty() && self.lost() > 0 {
+            true => listed.saturating_sub(self.read),
+            false => 0,
         }
     }
     /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when

@@ -17,6 +17,8 @@ fn push(
         file: Some(i),
         series: c.series.clone(),
         column: column.to_string(),
+        experiment: c.experiment_id.clone(),
+        reactor: c.reactor_id.clone(),
     });
 }
 

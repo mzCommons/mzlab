@@ -6,6 +6,11 @@ use std::collections::BTreeSet;
 #[path = "comparability_types.rs"]
 mod types;
 pub use types::*;
+#[path = "comparability_iso.rs"]
+mod iso;
+pub use iso::{
+    adduct_deltas, is_isotope_of_stronger, isotope_groups, ISOTOPE_SPACING, NEGATIVE_ADDUCT_DELTAS,
+};
 
 fn non_empty(s: &str) -> bool {
     !s.trim().is_empty()
@@ -157,9 +162,10 @@ fn competing_adduct_hits(
     charge: Option<u8>,
     peaks: &[FragPeak],
     tol_ppm: f64,
+    polarity: Option<i8>,
 ) -> usize {
     let mut hits = 0usize;
-    for delta in COMPETING_ADDUCT_DELTAS {
+    for &delta in adduct_deltas(polarity) {
         if let Some(dmz) = shift_for_charge(delta, charge) {
             hits += match_peak(parent_mz + dmz, charge, peaks, tol_ppm).1;
             hits += match_peak(parent_mz - dmz, charge, peaks, tol_ppm).1;
@@ -281,8 +287,19 @@ pub fn compare_pair(
             }
             _ => (None, 0),
         };
-        let adduct_hits = competing_adduct_hits(pk.mz, pk.charge, &tp.peaks, params.tol_ppm);
-        let total_hits = ret_hits + sh_hits + adduct_hits;
+        let adduct_hits = competing_adduct_hits(
+            pk.mz,
+            pk.charge,
+            &tp.peaks,
+            params.tol_ppm,
+            tp.meta.polarity,
+        );
+        // a matched product peak that may be the isotope of a stronger one is a second reading of the match
+        let isotope_hit = usize::from(
+            ret.or(sh)
+                .is_some_and(|(m, _)| is_isotope_of_stronger(m, &tp.peaks, params.tol_ppm)),
+        );
+        let total_hits = ret_hits + sh_hits + adduct_hits + isotope_hit;
         let outcome = match (ret, sh) {
             (Some((m, ppm)), _) => FragmentOutcome::Retained {
                 parent_mz: pk.mz,

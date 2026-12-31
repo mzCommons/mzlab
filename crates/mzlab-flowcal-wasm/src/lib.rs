@@ -4,11 +4,11 @@
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
-use mzlab_ops::run::table::{curve_route, kinetics, kinetics_fits, quant};
+use mzlab_ops::run::table::{competition, curve_route, kinetics, kinetics_fits, quant};
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "flowcal/4";
+const BRIDGE: &str = "flowcal/5";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -123,4 +123,31 @@ pub fn flow_kinetics(
     o.str(&json);
     warnings_tail(&mut o, &warnings);
     Ok(o.0)
+}
+
+/// `competition_text` for the browser: the answer is `{"competition": <competition/1 text>, "warnings": [<warn.* keys>]}`; `areas` is empty when not wired.
+#[wasm_bindgen]
+pub fn flow_competition(
+    params_json: &str,
+    runs: &[u8],
+    areas: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let params = params_of(params_json)?;
+    let (json, warnings) = competition::competition_text(&params, runs, areas).map_err(js_err)?;
+    let mut o = Out::default();
+    o.raw("{\"competition\":");
+    o.str(&json);
+    warnings_tail(&mut o, &warnings);
+    Ok(o.0)
+}
+
+/// `api/manauto`: every peak of every channel of every sample, found by the engine and grouped by time (`manint::auto_text`): `{"windows","log","groups",
+/// "unmatched"}`; `params` is `{}` or the engine's numbers; "E" + JSON = the user's error. In `flowcal`, not in the engine: only the
+/// integrations table asks it, so it loads at that first request (#9767).
+#[wasm_bindgen]
+pub fn manual_auto(files: &str, params: &str) -> String {
+    match mzlab_core::manint::auto_text(files, params) {
+        Ok(json) => json,
+        Err(e) => format!("E{}", e.to_json()),
+    }
 }

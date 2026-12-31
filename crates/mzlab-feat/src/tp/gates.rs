@@ -28,6 +28,15 @@ pub(super) fn parent_place(inp: &TpInputs) -> Option<Place> {
         .min_by(|a, b| off(a).total_cmp(&off(b)))
 }
 
+/// Largest area of a row over some files, the cells that hold a flat signal (`Aligned::flat_cell`) left out (0 where none has a peak).
+fn peak_kept(t: &Aligned, row: usize, files: &[usize]) -> f64 {
+    let kept = files
+        .iter()
+        .filter(|&&k| !t.flat_cell(row, k))
+        .filter_map(|&k| t.measured(row, k));
+    kept.fold(0.0, f64::max)
+}
+
 /// Largest area of a row over some files (0 where none has a peak).
 fn peak(t: &Aligned, row: usize, files: &[usize]) -> f64 {
     t.largest(row, files.iter().copied())
@@ -108,6 +117,15 @@ pub(super) fn formed_by_role(
                     NOTE_BLANK => c.by_blank += 1,
                     NOTE_T0 => c.by_t0 += 1,
                     _ => c.by_dark += 1,
+                }
+                // before the flat-signal cells of gap filling (#9380) the row would have passed this gate: the share of the best rows counts it
+                let (kept_high, over) = (peak_kept(t, r, &roles.treated), inp.params.ratio);
+                let out = refs.iter().any(|(files, _)| {
+                    let v = peak_kept(t, r, files);
+                    v > 0.0 && kept_high < over * v
+                });
+                if kept_high > 0.0 && !out {
+                    c.flat_rows.push(r as u32);
                 }
             }
             None if high <= 0.0 => b.status[r] = ST_CONTROL,

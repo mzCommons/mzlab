@@ -146,10 +146,68 @@ pub(super) fn profile(h: &Head, b: &[u8]) -> Option<(Vec<(u64, u32)>, u64)> {
 /// Ends `group` before the empty bin `bin`, and gives its sum; a group outside the scan range is taken away.
 fn close(out: &mut Vec<(u64, u32)>, group: Option<Group>, bin: u64, window: (u64, u64)) -> u64 {
     let Some(g) = group else { return 0 };
-    if bin <= window.0 || g.start > window.1 {
+    if bin <= window.0 || g.start >= window.1 {
         out.truncate(g.before);
         return 0;
     }
     out.push((bin, 0));
     g.sum
+}
+
+/// The points of a profile with a point of no ions at each end of the scan range. A group on an edge of the range has points past it: that end is then not
+/// added, so the m/z stay in order.
+pub(super) fn ranged(points: Vec<(f64, u64)>, (low, high): (f64, f64)) -> (Vec<f64>, Vec<u64>) {
+    let first = points.first().is_none_or(|p| p.0 > low).then_some((low, 0));
+    let last = points
+        .last()
+        .is_none_or(|p| p.0 < high)
+        .then_some((high, 0));
+    first.into_iter().chain(points).chain(last).unzip()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_group_on_an_edge_keeps_the_masses_in_order() {
+        let inside = ranged(vec![(101.0, 5)], (100.0, 400.0));
+        assert_eq!(inside, (vec![100.0, 101.0, 400.0], vec![0, 5, 0]));
+        let edges = vec![(99.9, 0), (100.1, 7), (399.9, 8), (400.1, 0)];
+        assert_eq!(
+            ranged(edges.clone(), (100.0, 400.0)),
+            edges.into_iter().unzip()
+        );
+        assert_eq!(ranged(Vec::new(), (100.0, 400.0)).0, vec![100.0, 400.0]);
+    }
+
+    #[test]
+    fn a_group_that_starts_at_the_last_bin_is_not_in_the_scan() {
+        let head = Head {
+            cycle: 1,
+            scan_index: 0,
+            size: 0,
+            event: 1,
+            level: 1,
+            profile: true,
+            width: 3,
+            window: (1, 500),
+            blocks: (0, 1),
+        };
+        // 2 bytes a block padded to 16, 16 bytes before; runs: 2 empty, 1 ion, 497 empty, 1 ion, 11 empty
+        let mut b = vec![0u8; 32];
+        for v in [
+            0x80_0001,
+            0x80_0900,
+            0x80_0000 | 255,
+            0x80_0000 | 240,
+            0x80_0500,
+            0x80_000A,
+        ] {
+            b.extend_from_slice(&u32::to_le_bytes(v)[..3]);
+        }
+        let (points, sum) = profile(&head, &b).unwrap();
+        assert_eq!(sum, 9);
+        assert_eq!(points, vec![(1, 0), (2, 9), (3, 0)]);
+    }
 }

@@ -154,3 +154,9 @@ def test_an_empty_signal_does_not_hide_the_containers_of_an_ft_icr():
       return a.group([...all('t/e.d/',0),...all('t/s.d/',8)]).runs.map(r=>[r.name,a.BrukerD.kind(r),(r.flex||[]).map(m=>m.name)])})()"""
     names = ["e.d/" + n for n in ("Storage.mcf_idx", "ab_1.mcf", "ab_1.mcf_idx")]
     assert run(code) == [["e.d", "flex", names], ["s.d", "ftms", []]]
+
+
+def test_a_baf_with_another_name_is_taken_beside_its_index():
+    code = """(()=>a.group(['S_1.baf','analysis.baf_idx','extension.baf'].map(n=>F(n,'t/r.d/')).concat(['S_1.baf','S_2.baf','analysis.baf_idx'].map(n=>F(n,'t/two.d/')))).runs
+      .map(r=>[r.bruker,a.BrukerD.taken(r),a.BrukerD.taken(r).map(n=>a.BrukerD.member(r,n))]))()"""
+    assert run(code) == [[True, ["baf", "idx"], ["S_1.baf", "analysis.baf_idx"]], [False, [], []]]

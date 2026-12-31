@@ -271,6 +271,7 @@ pub fn lettori_iontof(data: &[u8]) -> Found {
 pub fn lettori_rare(data: &[u8]) -> Found {
     [
         "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml", "x.datx",
+        "x.icp", "x.raw",
     ]
     .iter()
     .fold(None, |found, name| found.or(file(name, data)))
@@ -308,6 +309,7 @@ pub fn lettori_hdf5(data: &[u8]) -> Found {
     b.or(file("x.mz5", data))
         .or(file("x.mbi", data))
         .or(file("x.h5", data))
+        .or(file("x.iarc", data))
 }
 
 /// mzPeak, a ZIP of Parquet files.

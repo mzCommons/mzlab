@@ -11,6 +11,17 @@ use super::{
 };
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
+use header::Read;
+use out::{list, obj, quoted};
+
+#[path = "import_header.rs"]
+mod header;
+#[path = "import_out.rs"]
+mod out;
+#[path = "import_phase.rs"]
+mod phase;
+#[path = "import_study.rs"]
+mod study;
 
 pub const SCHEMA: &str = "sample-import/1";
 
@@ -24,6 +35,8 @@ struct Row {
     role: String,
     group: String,
     extra: Vec<(String, Cell)>,
+    phase: phase::Given,
+    study: study::Given,
 }
 
 /// `(kind, blank_kind)` of a role word: `wash`, `solvent` and `procedure` are blanks of that kind.
@@ -75,47 +88,6 @@ fn candidates(key: &str, files: &[String]) -> (&'static str, Vec<usize>) {
     ("none", Vec::new())
 }
 
-/// A JSON object of text fields, in the order given (one entry of a report list).
-fn obj(fields: &[(&str, String)]) -> String {
-    let mut o = Out::default();
-    o.raw("{");
-    for (i, (k, v)) in fields.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(k).raw(":");
-        // numbers, lists and flags are written as they are; every other value is text, even one that looks like a number (a sample called `12`)
-        if matches!(
-            *k,
-            "row" | "kept" | "rows" | "candidates" | "files" | "conflict"
-        ) {
-            o.raw(v);
-        } else {
-            o.str(v);
-        }
-    }
-    o.raw("}");
-    o.0
-}
-
-fn list<S: AsRef<str>>(items: &[S]) -> String {
-    format!(
-        "[{}]",
-        items
-            .iter()
-            .map(|s| s.as_ref())
-            .collect::<Vec<_>>()
-            .join(",")
-    )
-}
-
-fn quoted(items: &[String]) -> String {
-    let mut o = Out::default();
-    o.raw("[");
-    for (i, s) in items.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-    o.0
-}
-
 /// An absent field leaves the old value alone. A quoted empty string is
 /// explicit text, just as in the samples table CSV reader.
 fn extras(
@@ -150,14 +122,6 @@ fn display(value: &Cell) -> String {
         Cell::Number(n) => n.to_string(),
         Cell::Text(s) => s.clone(),
     }
-}
-
-fn mapping(header: &str, target: &str, usage: &str) -> String {
-    obj(&[
-        ("header", header.into()),
-        ("target", target.into()),
-        ("usage", usage.into()),
-    ])
 }
 
 fn cell<'a>(row: &'a super::csv_fields::Cells, index: Option<usize>) -> &'a str {
@@ -196,46 +160,23 @@ fn read_rows(
     let text = crate::csv_safe::past_sep(text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
-    let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
+    // `sample_type` is the name of the role in the web export of the sample table
+    let named = |h: &str| match h.trim().eq_ignore_ascii_case("sample_type") {
+        true => Some("kind"),
+        false => field_of(h),
+    };
+    let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| named(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
     let (hash, sub, blank) = (at("sha256"), at("sub_sample"), at("blank_kind"));
     if file.is_none() && hash.is_none() {
         return Err(super::csv::bad(1, "file"));
     }
-    let mut columns = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for (i, (h, _)) in head.iter().enumerate() {
-        if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
-            && fields[..i].contains(&fields[i])
-        {
-            return Err(super::csv::bad(1, h));
-        }
-        if h.trim().is_empty() || (fields[i].is_none() && !seen.insert(h.trim())) {
-            return Err(super::csv::bad(1, h));
-        }
-        if fields[i].is_none()
-            && let Some(column) = table.column(h.trim())
-        {
-            mappings.push(mapping(h, &column.name, column.kind.name()));
-            columns.push((i, column));
-            continue;
-        }
-        if [file, hash, sub].contains(&Some(i)) {
-            mappings.push(mapping(h, fields[i].unwrap(), "identity"));
-        } else if [name, role, blank, group].contains(&Some(i)) {
-            mappings.push(mapping(h, fields[i].unwrap(), "field"));
-        } else {
-            mappings.push(mapping(h, "", "ignored"));
-            log.push(obj(&[
-                ("what", "ignored_column".into()),
-                ("row", "1".into()),
-                ("file", String::new()),
-                ("from", h.to_string()),
-                ("to", String::new()),
-            ]));
-        }
-    }
+    let Read {
+        columns,
+        clocks,
+        studied,
+    } = header::read(table, head, &fields, log, mappings)?;
     recs[1..]
         .iter()
         .enumerate()
@@ -244,8 +185,11 @@ fn read_rows(
             if r.len() > head.len() {
                 return Err(super::csv::bad(k + 2, ""));
             }
+            header::one_role(r, &fields, k + 2)?;
             Ok(Row {
                 extra: extras(r, &columns, k + 2)?,
+                phase: phase::read(r, &clocks, k + 2)?,
+                study: study::read(r, &studied, k + 2)?,
                 n: k + 2,
                 hash: cell(r, hash).trim().into(),
                 sub: cell(r, sub).into(),
@@ -288,6 +232,8 @@ fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
         change(&format!("extra:{name}"), &before, &display(value));
         s.set_extra(name, value.clone());
     }
+    phase::apply(s, &r.phase, &mut change);
+    study::apply(s, &r.study, &mut change);
     if r.role.is_empty() {
         return true;
     }
@@ -399,7 +345,10 @@ fn settle(
         st.matched += 1;
         if ks.len() > 1 {
             let key = |k: usize| (&rows[k].name, &rows[k].role, &rows[k].group, &rows[k].extra);
-            let differ = ks.iter().any(|&k| key(k) != key(first));
+            let differ = ks.iter().any(|&k| {
+                let (a, b) = (&rows[k], &rows[first]);
+                key(k) != key(first) || a.phase != b.phase || a.study != b.study
+            });
             st.conflict |= differ;
             let nums: Vec<String> = ks.iter().map(|&k| rows[k].n.to_string()).collect();
             let kept = rows[first].n.to_string();
@@ -472,6 +421,10 @@ pub fn import(input: &str) -> Result<String> {
     let names: Vec<String> = table.samples.iter().map(|s| s.file.clone()).collect();
     let (by_file, unmatched) = match_rows(&table.samples, &rows, &names, &mut log);
     let st = settle(&mut table, &rows, &by_file, &mut log);
+    let kept: Vec<_> = (by_file.iter().enumerate())
+        .filter_map(|(i, ks)| Some((i, &rows[*ks.first()?].study)))
+        .collect();
+    study::renumber(&mut table.samples, &kept);
     let free: Vec<String> = (0..names.len())
         .filter(|&i| by_file[i].is_empty())
         .map(|i| names[i].clone())

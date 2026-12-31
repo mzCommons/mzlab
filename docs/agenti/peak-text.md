@@ -35,3 +35,10 @@ In an MGF the last line of a block with no `END IONS` and no line end is not rea
 ## Checks
 - Public files of PRIDE: nine MGF (65,700 spectra) give the same points, precursors, charges and times as MSConvert; eight PKL, an MGF with MS1 masses and a spot of Data Explorer give the numbers of a separate reading of their text. The MS1 and MS2 that MSConvert writes from an example of the site have its spectra and times. Not seen in a real file: DTA.
 - `tests/peak_text.rs`, `tests/peak_text_mgf.rs`, `reader_mutations.rs`, the fuzz target `lettori_exchange`, `tests/test_lettori_parita_peak_text.py`, `tests_e2e/e2e_peak_text.py`, all on `tests/common_peak_text` with invented numbers.
+
+## MGF of a whole run (`mzlab-lettori/src/mgf_write.rs`)
+
+- `file mgf`, «MGF (MS/MS)» of the download menus and «Save as MGF (MS/MS)» of an mzML: one writer (feature `mzpeak-write`, module `valida` in the page), the same bytes. It reads an mzML; a vendor file becomes one first.
+- One block for every spectrum of MS level 2 or more with a selected ion: `TITLE` (the spectrum title, else the id), `SCANS` (the `scan=` of the id), `RTINSECONDS`, `PEPMASS` (m/z and intensity), `CHARGE` (possible charges as `2+ and 3+`), `IONMODE`, the peaks as stored.
+- Compared with `msconvert --mgf` 3.0 on mzML files (30 Dec 2026): the same lines, plus `SCANS` and `IONMODE`. One difference on purpose: a selected ion with no m/z is skipped and counted (MSConvert writes an empty `PEPMASS`).
+- A run with no MS/MS spectrum is `err.file.mgfNoMsms`.

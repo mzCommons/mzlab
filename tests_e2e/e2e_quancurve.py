@@ -113,6 +113,25 @@ try:
             others = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="cal_b").first.locator("td").nth(4).inner_text()
             assert "×" not in others, others
         step("the dilution factor of the sample table multiplies the amount and is shown", dilution)
+        def matrix():
+            """One standard marked as made in a matrix in the «Matrix» column: the matrix table appears; one level is too few for a number."""
+            d = pg.locator("#qcal-dlg")
+            assert d.locator("[data-qcal-matrix]").count() == 0
+            pg.keyboard.press("Escape")
+            pg.evaluate("(NB.sampleEx = NB.sampleEx || {})['cal_b.mzML'] = { matrix: 'plasma' }")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] [data-qcal-matrix]", timeout=120000)
+            assert d.locator("[data-qcal-matrix] tbody th, [data-qcal-matrix] tbody td").all_inner_texts() == ["plasma", "–", "–"]
+            assert "in a matrix" in d.locator(".qcal-tab tbody tr", has_text="cal_b").inner_text()
+            if SHOT:
+                for w, h in ((1280, 900), (768, 1024)):
+                    pg.set_viewport_size({"width": w, "height": h})
+                    pg.screenshot(path=os.path.join(SHOT, f"quancurve-matrix-{w}.png"), full_page=False)
+                pg.set_viewport_size({"width": 1280, "height": 900})
+            pg.evaluate("delete NB.sampleEx['cal_b.mzML']")
+            pg.keyboard.press("Escape"); pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg[open] .qcal-tab') && !document.querySelector('#qcal-dlg [data-qcal-matrix]')", timeout=60000)
+        step("a standard made in a matrix gives the matrix effect table", matrix)
         def batches():
             """Two batches in the sample table: the menu appears, each batch gets its own section, the checks of the engine are shown."""
             d = pg.locator("#qcal-dlg")

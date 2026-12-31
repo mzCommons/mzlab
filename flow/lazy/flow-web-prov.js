@@ -7,7 +7,7 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
-    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.chains", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
+    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.chains", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics", "quant.competition",
     "table.kinetic_class", "tp.pillars", "table.trend", "table.conditions", "table.plausible"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
@@ -168,7 +168,11 @@
     if (id === "tp.link") {
       const notes = await textOuts(inst, j, 1), sref = String(F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
       if (!key || !notes || !notes.length || (inst.params || {}).polarity == null) return null;
-      return { outputs: [await fileOut(inst, D + key + ".tp.mzfeat", "mzfeat"), ...notes], warnings: JSON.parse(await post("record_link_warnings", { samples: x.S.samplesJson[sref], names: x.items.map((/** @type {any} */ i) => i.input) })) };
+      const said = JSON.parse(await post("record_link_warnings", { samples: x.S.samplesJson[sref], names: x.items.map((/** @type {any} */ i) => i.input) }));
+      // several comparable rows of the parent mass: the pairing document says which was taken (`parent_choice`), as `flow run` records it
+      const doc = x.files.get(inst.id + "." + (portsOf(inst)[1] || {}).port), pick = (() => { try { return JSON.parse(doc.text).parent_choice; } catch { return null; } })();
+      if (pick) said.push(pick.differs ? "warn.flow.link.parentChosenDiffers" : "warn.flow.link.parentChosen");
+      return { outputs: [await fileOut(inst, D + key + ".tp.mzfeat", "mzfeat"), ...notes], warnings: said };
     }
     if (!["features.align", "features.gapfill"].includes(id)) {
       const outputs = await textOuts(inst, j);

@@ -74,5 +74,5 @@ mzlab-wasm/items.rs::target_traces
 # FLOW-ALIGN-PARALLEL: the columns of the table a gap fill reads and the cells one file fills (24 B a cell), passed between the workers of the page as one clone
 mzlab-feat-wasm/series_split_js.rs::context
 mzlab-feat-wasm/series_split_js.rs::align_fill_cells
-# MULTI-STUDY: the sample sheet, study/1 or a CSV of at most 5,000 pairs; the tables are already in the page, and the worker posts the text once
+# MULTI-STUDY: the sample sheet, study/1 or the joined CSV; the tables are already in the page, and the worker posts the text once
 mzlab-feat-wasm/run_tab.rs::flow_study

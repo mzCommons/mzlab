@@ -103,8 +103,8 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
 }
 
 /// The JSON of `/api/scaninfo` for scan `sid` of `scans` (the rows of the index); the header fields come from the source (the mzML by offset). `timed`: the file states
-/// retention times (`Index::no_times`).
-pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, mzml: &mut M) -> Result<String> {
+/// retention times (`Index::no_times`); `tic`: `Index::scan_tic`.
+pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, tic: Option<(f64, bool)>, mzml: &mut M) -> Result<String> {
     let sc = scans.get(sid).ok_or_else(|| Error::new("err.scan.outside"))?;
     let (peaks, fields): (Vec<_>, Vec<_>) = mzml.scan_header(sc)?.into_iter().partition(|f| [PEAK_RESOLUTION, PEAK_FLAGS].contains(&f.name.as_str()));
     let mut o = Out::default();
@@ -137,7 +137,12 @@ pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, 
         Some(a) => o.str(a),
         None => o.raw("null"),
     };
-    o.raw(",\"tic\":").num(sc.tic).raw(",\"key\":").str(&sc.key()).raw(",\"pairs\":[");
+    o.raw(",\"tic\":").opt(tic.map(|t| t.0));
+    // the file states no total: this one is the sum of the points
+    if tic.is_some_and(|t| t.1) {
+        o.raw(",\"tic_summed\":true");
+    }
+    o.raw(",\"key\":").str(&sc.key()).raw(",\"pairs\":[");
     for (i, f) in fields.iter().enumerate() {
         let unit = f.unita.as_deref().unwrap_or("");
         o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(&f.name).raw(",\"value\":").str(&f.valore).raw(",\"unit\":").str(unit).raw("}");
@@ -202,6 +207,6 @@ mod tests {
 
     #[test]
     fn outside() {
-        assert_eq!(scaninfo(&[], true, 0, &mut Vec::<u8>::new()).unwrap_err().key, "err.scan.outside");
+        assert_eq!(scaninfo(&[], true, 0, None, &mut Vec::<u8>::new()).unwrap_err().key, "err.scan.outside");
     }
 }

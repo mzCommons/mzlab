@@ -220,7 +220,8 @@ pub fn known(name: &str) -> bool {
     let (last, dirs) = c.split_last().unwrap_or((&"", &[]));
     dirs.iter()
         .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
-        || known::KNOWN.iter().any(|k| last.ends_with(k))
+        // a file called just `.env` holds the settings, often the passwords, of a program
+        || (*last != ".env" && known::KNOWN.iter().any(|k| last.ends_with(k)))
         || run_folder(&c).is_some()
         || (matches!(*last, "fid" | "acqus" | "acqu") && flex_sample(name).is_some())
 }

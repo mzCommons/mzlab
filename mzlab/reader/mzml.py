@@ -558,7 +558,7 @@ class Run:
             self.scans.append(Scan(
                 index=len(self.scans), native=m.group(1) if m else "", start=a, end=b,
                 level=lvl_i, rt=rt, polarity=pol,
-                tic=_float(_cv(h, "MS:1000285")) or 0.0, precursor=prec,
+                tic=0.0 if (total := _float(_cv(h, "MS:1000285"))) is None else total or -0.0, precursor=prec,      # a stated zero is -0.0, as in Rust (tic_cell)
                 collision_energy=ce, filter=filt,
                 profile='accession="MS:1000128"' in h, iso=iso, act=act, res=_resolution(h, hs), pint=pint,
                 an=self._analyzer(filt, mi.group(1) if mi else None),

@@ -67,10 +67,20 @@
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       S.kept = false; F.planSafe(S);
     };
+    let selection = 0;
     const fileInput = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fl-file", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files[0]; e.target.value = "";
       if (!f) return;
-      let r = await F.migrated(F.importText(await f.text()), S.reg);
+      const mine = ++selection;
+      let text;
+      try { text = await f.text(); }
+      catch {
+        if (mine === selection) { S.note = f.name + ": " + I18N.t("flow.plan.unreadable"); drawTop(); }
+        return;
+      }
+      if (mine !== selection) return;
+      const r = await F.migrated(F.importText(text), S.reg);
+      if (mine !== selection) return;
       if (r.error) { S.note = F.message({ key: r.error.key, params: r.error.params }); refresh(); return; }
       S.plan = r.plan; S.note = `Opened ${f.name}.`; refresh(); F.planSafe(S);
     } });

@@ -46,7 +46,12 @@ impl PartSource for DirParts {
 /// Files written under a folder through a temporary name, renamed only when the SHA-256 matched.
 pub(crate) struct DirFiles {
     pub(crate) root: PathBuf,
-    pub(crate) cur: Option<(PathBuf, PathBuf, BufWriter<File>)>,
+    pub(crate) cur: Option<(
+        PathBuf,
+        PathBuf,
+        BufWriter<File>,
+        mzlab_core::partial::Partial,
+    )>,
 }
 
 impl FileSink for DirFiles {
@@ -68,7 +73,8 @@ impl FileSink for DirFiles {
             };
             match File::create_new(&tmp) {
                 Ok(f) => {
-                    self.cur = Some((tmp, to, BufWriter::with_capacity(1 << 20, f)));
+                    let held = mzlab_core::partial::track(&tmp);
+                    self.cur = Some((tmp, to, BufWriter::with_capacity(1 << 20, f), held));
                     return Ok(());
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -79,12 +85,12 @@ impl FileSink for DirFiles {
     }
     fn write(&mut self, bytes: &[u8]) -> Result<(), Error> {
         match self.cur.as_mut() {
-            Some((_, _, w)) => w.write_all(bytes).map_err(out_err),
+            Some((_, _, w, _)) => w.write_all(bytes).map_err(out_err),
             None => Ok(()),
         }
     }
     fn end(&mut self, keep: bool) -> Result<(), Error> {
-        let Some((tmp, to, mut w)) = self.cur.take() else {
+        let Some((tmp, to, mut w, _held)) = self.cur.take() else {
             return Ok(());
         };
         let flushed = w.flush();

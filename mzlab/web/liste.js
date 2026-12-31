@@ -234,7 +234,7 @@ const LISTE = (() => {
   });
 
   const rd = (/** @type {string} */ k, /** @type {unknown} */ d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-  const wr = (/** @type {string} */ k, /** @type {unknown} */ v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode / quota */ } };
+  const wr = (/** @type {string} */ k, /** @type {unknown} */ v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const isOn = () => rd(KEY_ON, false) === true;
 
   // Exclusions (HR only): hide a compatible peak from the lists and the tables, never change the data. Stored in the browser, the same for every file.
@@ -275,7 +275,7 @@ const LISTE = (() => {
   function setOn(/** @type {unknown} */ v) { wr(KEY_ON, !!v); document.querySelectorAll("#lst-cont-signs").forEach(el => { el.checked = !!v; }); if (typeof redrawAll === "function") redrawAll(); }
   const LAB_MAX = 5000;                                              // rows taken from one imported CSV: the rest is named in the toast, never dropped silently
   const labRows = () => { const r = rd(KEY_ROWS, []); return Array.isArray(r) ? r.filter(x => x && x.mz > 0) : []; };
-  const saveRows = (/** @type {Bag[]} */ rows) => { wr(KEY_ROWS, rows); reindex(); if (typeof redrawAll === "function") redrawAll(); };
+  const saveRows = (/** @type {Bag[]} */ rows) => { if (!wr(KEY_ROWS, rows)) return false; reindex(); if (typeof redrawAll === "function") redrawAll(); return true; };
 
   // One short connection per operation, closed when its transaction ends: an idle one would block the reset's deleteDatabase.
   function idbOpen() {
