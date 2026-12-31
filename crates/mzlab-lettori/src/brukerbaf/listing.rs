@@ -5,6 +5,7 @@ use super::calib::{self, Calibration};
 use super::offsets::{Ids, Offsets};
 use super::records::{self as rec, Acquisition, Segment, Source, Values};
 use super::row::Row;
+use super::salvage;
 use super::{broken, f32_at};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, ScanEntry};
@@ -41,6 +42,38 @@ impl Leading {
             acquisition,
             end: at,
         })
+    }
+}
+
+/// The leading records and where the two tables are.
+pub struct Start {
+    pub leading: Leading,
+    /// `None` when the first record, which points at it, is lost.
+    pub summary_at: Option<u64>,
+    pub trailer_at: u64,
+    pub damaged: bool,
+}
+
+impl Start {
+    /// From the first record; when that is lost, from the records after the damage (`salvage`).
+    pub fn read(src: &mut Source, limits: &Limits) -> Result<Start> {
+        match src.record(0, rec::POINTERS, limits) {
+            Ok(first) => {
+                let (summary_at, trailer_at) = rec::pointers(&first);
+                Ok(Start {
+                    leading: Leading::read(src, first.len() as u64, limits)?,
+                    summary_at: Some(summary_at),
+                    trailer_at,
+                    damaged: false,
+                })
+            }
+            Err(e) => Ok(Start {
+                leading: salvage::leading(src, limits).map_err(|_| e)?,
+                summary_at: None,
+                trailer_at: 0,
+                damaged: true,
+            }),
+        }
     }
 }
 

@@ -212,6 +212,7 @@ mod spill {
     struct Spill {
         file: File,
         path: PathBuf,
+        _held: mzlab_core::partial::Partial,
     }
 
     impl ReadAt for Spill {
@@ -241,14 +242,16 @@ mod spill {
             std::process::id(),
             SERIAL.fetch_add(1, Ordering::Relaxed)
         ));
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .map_err(disk_full)?;
+        let (file, _held) = mzlab_core::partial::create(&path, || {
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .open(&path)
+        })
+        .map_err(disk_full)?;
         // from here the guard removes the file on every exit
-        let mut spill = Spill { file, path };
+        let mut spill = Spill { file, path, _held };
         let mut block = vec![0u8; 1 << 20];
         let mut total = 0u64;
         loop {

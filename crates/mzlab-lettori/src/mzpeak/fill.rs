@@ -157,6 +157,14 @@ fn block(s: &Series) -> String {
         ),
     };
     let text = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    // a named array is its term with the name as the value
+    let (name, value) = match s.array_type.as_str() {
+        "MS:1000786" => (
+            "non-standard data array",
+            Some(s.name.as_str()).filter(|n| *n != "non-standard data array"),
+        ),
+        t => (names::name(t), None),
+    };
     format!(
         "<binaryDataArray encodedLength=\"{}\">{}{}{}<binary>{text}</binary></binaryDataArray>",
         text.len(),
@@ -164,8 +172,8 @@ fn block(s: &Series) -> String {
         term_xml("MS:1000576", "no compression", "", ""),
         term_xml(
             &s.array_type,
-            names::name(&s.array_type),
-            "",
+            name,
+            value.unwrap_or_default(),
             s.unit.as_deref().unwrap_or("")
         ),
     )

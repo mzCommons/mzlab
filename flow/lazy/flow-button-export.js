@@ -19,7 +19,10 @@
     const press = button(title, async () => {
       press.disabled = true;
       said.textContent = wait;
-      try { await make(); said.textContent = ""; } catch (error) { said.textContent = U.reason(error); }
+      try { await make(); said.textContent = ""; } catch (error) {
+        const full = error instanceof Error && (error.name === "QuotaExceededError" || /no space left/i.test(error.message));
+        said.textContent = full ? I18N.t("flow.export.no.space") : U.reason(error);
+      }
       press.disabled = false;
     });
     box.append(press, said);
@@ -28,6 +31,9 @@
 
   /** The name a group is saved under. A result opened from a file has the name of that file, prefix included. @param {string} group */
   const named = group => (/^(partial-)?flow-/.test(group) ? group.replace(/^partial-/, "") : "flow-" + group);
+
+  // Step ids may contain dots. Only the last suffix denotes a file type or port.
+  const stemOf = (/** @type {string} */ name) => name.replace(/\.[^.]+$/, "");
 
   /** The files of one group.
    * @param {any} F @param {any} g @param {any} group @param {any[]} steps of the plan @param {string} prefix @param {() => Promise<Uint8Array>} packed the group as one file */
@@ -39,14 +45,14 @@
       press.className = "primary";
       list.append(line(box, I18N.t("flow.export.package")));
     } else list.append(line(node("span", I18N.t("flow.package.no.record"))));
-    const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === f.name.split(".")[0] && p.step.startsWith("export.annotations@")));
+    const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === stemOf(f.name) && p.step.startsWith("export.annotations@")));
     // the CSV of the table on the page is the last one: with the products of a molecule the plain table is a file of a step
     const csvs = steps.filter(p => p.step.startsWith("export.table_csv@")).map(p => p.id + ".csv").filter(n => all.some((/** @type {any} */ f) => f.name === n)), plain = csvs.slice(0, -1);
     // the table of a step that another step of the plan reads is a work file: it waits with the files of the steps
-    const fed = new Set(steps.flatMap(p => Object.values(p.in || {}).map(v => String(v).replace(/^\?/, "").split(".")[0]))), work = (/** @type {string} */ name) => { const [stem] = name.split("."), step = steps.find(p => p.id === stem)?.step; return !!step && !step.startsWith("export.") && fed.has(stem); };
+    const fed = new Set(steps.flatMap(p => Object.values(p.in || {}).map(v => stemOf(String(v).replace(/^\?/, ""))))), work = (/** @type {string} */ name) => { const stem = stemOf(name), step = steps.find(p => p.id === stem)?.step; return !!step && !step.startsWith("export.") && fed.has(stem); };
     const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name) && !work(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
     // saved under the name of the group, like the result: «csv.csv» among the downloads says nothing
-    for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group) + (f.name === csvs.at(-1) ? "" : "-" + f.name.split(".")[0])));
+    for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group) + (f.name === csvs.at(-1) ? "" : "-" + stemOf(f.name))));
     if (!rest.length) return [list];
     const more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));
@@ -54,7 +60,7 @@
   }
   /** A table of the run: the main one by its kind, another one by the step that wrote it. @param {any} F @param {any} f @param {any[]} steps @param {string} as the name it is saved under */
   function tableLine(F, f, steps, as) {
-    const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end === "csv" ? "CSV" : "mzTab";
+    const stem = stemOf(f.name), end = f.name.slice(stem.length + 1), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end.toLowerCase() === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
     if (step === "tp.chains") return line(press(I18N.t("flow.export.chains")), I18N.t("flow.export.chains.why"));

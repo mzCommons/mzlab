@@ -40,8 +40,9 @@ try:
             for sel in (dl, iall):
                 focus(sel); key("Enter"); wait_for_js(pg, IN_MENU, 5000); key("ArrowDown"); assert pg.evaluate(IN_MENU), sel
                 key("Escape"); assert pg.evaluate(f"document.activeElement === document.querySelector('{sel}')"), (sel, "Esc")
-            pg.locator(dl).first.click(); wait_for_js(pg, "!document.querySelector('#ctx').hidden"); assert not pg.evaluate(IN_MENU), "a click of the mouse moved the focus"
-            key("Escape"); pg.evaluate("document.querySelector('#ctx').hidden = true")
+            pg.locator(dl).first.click(); wait_for_js(pg, "!document.querySelector('#ctx').hidden"); assert pg.evaluate(IN_MENU), "a menu opened with the mouse has the focus too (#10000)"
+            key("Escape"); assert pg.evaluate("document.querySelector('#ctx').hidden")
+            assert pg.evaluate(f"document.activeElement === document.querySelector('{dl}')"), "Esc gives it back"
         step("a menu opened with Enter has the focus and gives it back", menus)
 
         def names():

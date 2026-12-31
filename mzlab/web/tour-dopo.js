@@ -83,8 +83,8 @@ const TOURINVITO = (() => {
       if (div.parentNode) div.remove();
       document.removeEventListener("keydown", onKey);
     };
-    // no answer counts as «Not now» (the invitation is already marked as offered): same bubble on Info, focus left where it is
-    const run = () => { if (idle || !div.parentNode) return; since = Date.now(); idle = setTimeout(() => later(false), left); };
+    // no answer counts as «Not now» (the invitation is already marked as offered): same bubble on Info, restore focus only if the invitation still owns it
+    const run = () => { if (idle || !div.parentNode) return; since = Date.now(); idle = setTimeout(() => later(div.contains(document.activeElement)), left); };
     const pause = () => { if (!idle) return; clearTimeout(idle); idle = 0; left = Math.max(1000, left - (Date.now() - since)); };
     const later = (focus = true) => {
       close(); TOURDOPO.mostra();

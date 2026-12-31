@@ -22,6 +22,8 @@ mod device_log;
 mod first;
 mod guess;
 mod head;
+/// The file version of the first LCQ layout, which has no run header of the later kind.
+pub(crate) const FIRST_VERSION: u32 = first::VERSION;
 mod pda;
 mod run_check;
 mod templates;
