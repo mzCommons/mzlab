@@ -89,12 +89,13 @@ fn the_tic_of_every_raw_is_the_index_tic() {
         }
         read += 1;
         let (rt, tic) = index_tic(p).unwrap();
-        // a run whose index is lost is read from its packets: no MS level and no time, so its TIC has no point
-        if e["source"] == "index" {
-            assert!(rt.is_empty() && e["n_points"] == 0, "{}", p.display());
-            continue;
-        }
-        assert_eq!(e["source"], "scan_head", "{}", p.display());
+        // a run whose index is lost has no scan head: its points come from the walked packets, every time the 0 that stands for "not stated"
+        let source = if rt.iter().all(|&t| t == 0.0) {
+            "index"
+        } else {
+            "scan_head"
+        };
+        assert_eq!(e["source"], source, "{}", p.display());
         assert_eq!(e["n_points"].as_u64().unwrap() as usize, rt.len());
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         assert_eq!(floats(&e["rt_min"]), bits(&rt), "{}", p.display());

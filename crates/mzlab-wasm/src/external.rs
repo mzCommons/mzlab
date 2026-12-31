@@ -16,8 +16,8 @@ use mzlab_core::readers::{
     SPECTRUM_DAMAGED, TRUNCATED,
 };
 use mzlab_core::readers::{
-    AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, SETTINGS_CUT, START_DAMAGED, TEXT_COPY, TRACES_ONLY,
-    TRAILER_LOST, WIFF_NO_MASSES, NO_INDEX,
+    AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, NO_INDEX, SETTINGS_CUT, START_DAMAGED, TEXT_COPY,
+    TRACES_ONLY, TRAILER_LOST, WIFF_NO_MASSES,
 };
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
