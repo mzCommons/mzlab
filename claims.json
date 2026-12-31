@@ -25,6 +25,7 @@
   },
   "FLOW-STUDY-IMPORT": {
     "branch": "claude/sample-table-roundtrip",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798688081,
     "expires": 1798695281,
     "lease": 7200,
