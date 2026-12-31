@@ -29,6 +29,18 @@
     ],
     "seen": 1798726750
   },
+  "AG-WASM-SIZE-START": {
+    "branch": "claude/project-thread-05kgtv",
+    "created": 1798727991,
+    "expires": 1798735191,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.d/AG-WASM-SIZE-START.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798727991
+  },
   "BRUKER-MINITDF-K0": {
     "branch": "claude/project-thread-fj96x7",
     "checkout": "9596240461a242de8da191143c40c84f",
