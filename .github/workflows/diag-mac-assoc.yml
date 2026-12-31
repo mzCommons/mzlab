@@ -52,6 +52,13 @@ jobs:
           import CoreServices
           import UniformTypeIdentifiers
           let args = Array(CommandLine.arguments.dropFirst())
+          if args.count == 2 && args[0] == "who" {
+            let t = UTType(filenameExtension: args[1])!.identifier
+            let one = LSCopyDefaultRoleHandlerForContentType(t as CFString, .all)?.takeRetainedValue() as String?
+            let all = LSCopyAllRoleHandlersForContentType(t as CFString, .all)?.takeRetainedValue() as? [String]
+            print("  asked as mzLab does, .\(args[1]): opens=\(one ?? "-") all=\(all ?? [])")
+            exit(0)
+          }
           if args.count == 3 && args[0] == "lsset" {
             let t = UTType(filenameExtension: args[1])!.identifier
             print("  LSSetDefaultRoleHandlerForContentType(\(t.hasPrefix("dyn.") ? "dyn" : t)) = \(LSSetDefaultRoleHandlerForContentType(t as CFString, .all, args[2] as CFString))")
@@ -89,28 +96,20 @@ jobs:
           # every call gets a time limit, so a call that hangs is named
           t() { perl -e 'alarm shift; exec @ARGV' 30 "$@" || echo "  ! exit $? of: $*"; }
           settle() { t killall lsd; sleep 10; }
-          state() { echo "$1:"; t ./probe; sleep 10; t ./probe; echo "  choices kept: $(defaults read "$DOM" LSHandlers 2>/dev/null | tr -d ' \n"' | grep -oE 'LSHandlerContentTag=mz(x)?ml;|LSHandlerContentType=[^;]+;|LSHandlerRoleAll=[^;-]+;' | tr '\n' ' ')"; }
+          state() { echo "$1:"; for i in 1 2 3; do t ./probe; sleep 7; done; t ./probe who mzml; echo "  choices kept: $(defaults read "$DOM" LSHandlers 2>/dev/null | tr -d ' \n"' | grep -oE 'LSHandlerContentTag=mz(x)?ml;|LSHandlerContentType=[^;]+;|LSHandlerRoleAll=[^;-]+;' | tr '\n' ' ')"; }
           install() { rm -rf /Applications/mzLab.app; cp -R "$1"/mzLab.app /Applications/; t "$LS" -f /Applications/mzLab.app; }
-          for choice in tag none; do
-            echo "=== variant=$VARIANT choice=$choice"
-            for a in /Applications/mzLab.app /Applications/FakeViewer.app; do [ -d "$a" ] && { t "$LS" -u "$a"; rm -rf "$a"; }; done
-            t defaults delete "$DOM" LSHandlers
-            settle
-            cp -R fake/FakeViewer.app /Applications/; t "$LS" -f /Applications/FakeViewer.app
-            install old
-            settle
-            if [ $choice = tag ]; then
-              for e in mzml mzxml; do t defaults write "$DOM" LSHandlers -array-add "<dict><key>LSHandlerContentTag</key><string>$e</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string><key>LSHandlerRoleAll</key><string>test.fakeviewer</string><key>LSHandlerPreferredVersions</key><dict><key>LSHandlerRoleAll</key><string>-</string></dict></dict>"; done
-              settle
-            fi
-            state "released app"
-            install new
-            sleep 10
-            state "after the update"
-            settle
-            state "after the update and a restart of the service"
-            if [ $choice = tag ]; then
-              echo "turning the switch on, first call:"; t ./probe lsset mzml io.github.freeesta.mzlab; sleep 5; state "after it"
-              echo "second call:"; t ./probe nsset mzml /Applications/mzLab.app; sleep 5; state "after it"
-            fi
-          done
+          echo "=== variant=$VARIANT: the person chose TextEdit for .mzML, then mzLab is updated"
+          t defaults delete "$DOM" LSHandlers
+          install old
+          settle
+          state "released app, no choice"
+          t defaults write "$DOM" LSHandlers -array-add "<dict><key>LSHandlerContentTag</key><string>mzml</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string><key>LSHandlerRoleAll</key><string>com.apple.textedit</string><key>LSHandlerPreferredVersions</key><dict><key>LSHandlerRoleAll</key><string>-</string></dict></dict>"
+          settle
+          state "released app, TextEdit chosen"
+          install new
+          sleep 10
+          state "after the update"
+          settle
+          state "after the update and a restart of the service"
+          echo "switch on:"; t ./probe lsset mzml io.github.freeesta.mzlab; sleep 5; state "after switch on"
+          echo "switch off:"; t ./probe lsset mzml com.apple.textedit; sleep 5; state "after switch off"
