@@ -185,6 +185,7 @@ fn read_rows(
             if r.len() > head.len() {
                 return Err(super::csv::bad(k + 2, ""));
             }
+            header::one_role(r, &fields, k + 2)?;
             Ok(Row {
                 extra: extras(r, &columns, k + 2)?,
                 phase: phase::read(r, &clocks, k + 2)?,

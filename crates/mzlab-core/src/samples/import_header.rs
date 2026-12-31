@@ -76,6 +76,19 @@ pub(super) fn read<'a>(
     })
 }
 
+/// Two role columns (`role` and `sample_type`, or a repeated one) must say the same in a row: a conflict writes nothing.
+pub(super) fn one_role(row: &Cells, fields: &[Option<&'static str>], n: usize) -> Result<()> {
+    let mut said = fields
+        .iter()
+        .zip(row)
+        .filter(|(f, c)| **f == Some("kind") && !c.0.trim().is_empty())
+        .map(|(_, c)| c.0.trim());
+    match said.next() {
+        Some(first) if said.any(|v| !v.eq_ignore_ascii_case(first)) => Err(bad(n, "role")),
+        _ => Ok(()),
+    }
+}
+
 fn mapping(header: &str, target: &str, usage: &str) -> String {
     obj(&[
         ("header", header.into()),
