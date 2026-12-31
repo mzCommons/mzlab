@@ -5,7 +5,7 @@ use super::blocks;
 use super::broken;
 use super::calib::{self, Calibration, Masses};
 use super::header::BafHeader;
-use super::listing::{Leading, Listing};
+use super::listing::{Leading, Listing, Start};
 use super::offsets::{self, Offsets};
 use super::records::{self as rec, Acquisition, Source};
 use super::row::Row;
@@ -171,6 +171,7 @@ struct BafReader {
     missing: usize,
     /// `Calibrator.ami` is there and cannot be used: the m/z are those of the acquisition.
     not_recalibrated: bool,
+    start_damaged: bool,
     recal: Recal,
     cause: &'static str,
     lc: Lc,
@@ -186,15 +187,15 @@ impl BafReader {
         let listed = listed(&mut fs, limits);
         let lc = Lc::take(&mut fs, limits);
         let mut src = Source::new(baf.data, baf.dim);
-        let first = src.record(0, rec::POINTERS, limits)?;
-        let (summary_at, trailer_at) = rec::pointers(&first);
+        let start = Start::read(&mut src, limits)?;
         let Leading {
             writer,
             serial,
             acquisition,
             end,
-        } = Leading::read(&mut src, first.len() as u64, limits)?;
-        let (offsets, cut) = Offsets::of(&mut src, trailer_at, end, limits)?;
+        } = start.leading;
+        let (offsets, cut) = Offsets::of(&mut src, start.trailer_at, end, limits)?;
+        let summary_at = start.summary_at.unwrap_or(offsets.summary);
         let sums = src
             .record(summary_at, rec::SUMMARY, limits)
             .map(|r| rec::summary(&r))
@@ -255,6 +256,7 @@ impl BafReader {
             index,
             missing,
             not_recalibrated,
+            start_damaged: start.damaged,
             recal,
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
             lc,
@@ -346,9 +348,8 @@ impl Reader for BafReader {
         let n = self.rows.len();
         let l = Losses::of(n + self.missing, n, self.cause);
         // the masses first: a recalibration that is lost changes every m/z
-        Ok(self
-            .lc
-            .told(l.with_lost_recalibration(self.not_recalibrated)))
+        let l = l.with_lost_recalibration(self.not_recalibrated);
+        Ok(self.lc.told(l.with_start_damaged(self.start_damaged)))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
