@@ -147,6 +147,40 @@ fn file_index_without_a_cache_is_a_usage_error_and_an_unwritable_cache_is_exit_6
 }
 
 #[test]
+fn file_index_is_exit_6_when_the_cache_is_left_without_a_usable_entry() {
+    // the damaged entry stays on disk and nothing can replace it (a folder in the way of the checksum), or no record can be written beside it
+    for (blocked, damaged) in [(".sum", true), (".sum", false), (".partial", true)] {
+        let (dir, f) = scratch(&format!("blocked{blocked}-{damaged}"));
+        let (c, fs) = (dir.join("c"), f.display().to_string());
+        let cs = c.display().to_string();
+        let index = || execute(&args(&["file", "index", &fs, "--cache", &cs, "--json"]));
+        assert_eq!(index().code, 0);
+        let entry = entries(&c).remove(0);
+        if damaged {
+            std::fs::write(&entry, b"cut").unwrap();
+        }
+        let side = PathBuf::from(format!("{}{blocked}", entry.display()));
+        std::fs::remove_file(&side).unwrap();
+        std::fs::create_dir(&side).unwrap();
+        let o = index();
+        assert_eq!(o.code, 6, "{blocked} {damaged}: {}", o.stderr);
+        assert!(
+            !String::from_utf8_lossy(&o.stdout).contains("\"built\""),
+            "{blocked} {damaged}"
+        );
+        // a command that only reads through the cache answers and says the index was not kept
+        let other = execute(&args(&["file", "items", &fs, "--cache", &cs]));
+        assert_eq!(other.code, 0, "{}", other.stderr);
+        assert!(
+            other.stderr.contains("warn.cache.unusable"),
+            "{blocked} {damaged}: {}",
+            other.stderr
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
 fn features_on_a_series_gives_the_same_table_with_the_cache_and_reuses_every_index() {
     let (dir, a) = scratch("series");
     let b = dir.join("t.mzML");

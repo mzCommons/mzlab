@@ -24,15 +24,22 @@ function field(label, value, number) {
   return { box, input };
 }
 
-/** @param {any} f @param {number} index */
-function phaseRow(f, index) {
+/** The phase a name suggests (Rust, `name_preview`), by file, for the files that have none. @param {string[]} names */
+async function suggested(names) {
+  if (!names.length) return new Map();
+  const answer = await fetch("api/samples/name_preview", { method: "POST", body: JSON.stringify({ names }) }).then(r => r.json()).catch(() => null);
+  return new Map((answer?.previews || []).map((/** @type {any} */ p) => [p.file, p.fields.find((/** @type {any} */ x) => x.field === "phase")?.value]));
+}
+
+/** @param {any} f @param {number} index @param {string | undefined} hint the phase its name suggests */
+function phaseRow(f, index, hint) {
   const had = !!f.cx?.phaseInfo, info = f.cx?.phaseInfo || {}, row = document.createElement("div");
   const name = document.createElement("strong"), select = document.createElement("select");
   name.textContent = f.file;
   select.setAttribute("aria-label", f.file);
   if (!had) select.add(new Option(t("load.phases.none"), "", true, true));
   for (const [key, label] of choices()) select.add(new Option(label, key));
-  select.value = info.phase || "";
+  select.value = info.phase || (!had && hint) || "";
   if (had && !select.value) {
     select.add(new Option(t("load.phases.choose"), "", true, true), 0);
     select.required = true;
@@ -71,7 +78,7 @@ function phaseRow(f, index) {
   return { row, file: f.file, phaseInfo };
 }
 
-/** @type {any} */ (window).reviewSamplePhases = () => {
+/** @type {any} */ (window).reviewSamplePhases = async () => {
   const files = SAMPLES.files();
   if (!files.length || document.getElementById("sample-phase-dialog")) return;
   const dialog = document.createElement("dialog"), form = document.createElement("form");
@@ -81,7 +88,9 @@ function phaseRow(f, index) {
   heading.id = "sample-phase-title";
   heading.textContent = t("load.phases.review");
   dialog.setAttribute("aria-labelledby", heading.id);
-  const rows = files.map(phaseRow);
+  const hints = await suggested(files.filter((/** @type {any} */ f) => !f.cx?.phaseInfo).map((/** @type {any} */ f) => f.file));
+  if (document.querySelector("#sample-phase-dialog[open]")) return;      // asked twice while the names were read
+  const rows = files.map((/** @type {any} */ f, /** @type {number} */ i) => phaseRow(f, i, hints.get(f.file)));
   for (const item of rows) list.append(item.row);
   const footer = document.createElement("footer"), cancel = document.createElement("button"), save = document.createElement("button");
   cancel.type = "button";

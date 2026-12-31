@@ -192,10 +192,12 @@ fn tables_of_other_files_are_refused_unless_allowed() {
         ok.contains(r#""same_files":false"#) && ok.contains("compared anyway"),
         "{ok}"
     );
-    assert_eq!(
-        diff(&a[..40], &b, "", "", false).unwrap_err().key,
-        "err.tablediff.table"
-    );
+    let cut = diff(&a[..40], &b, "", "", false).unwrap_err();
+    assert_eq!(cut.key, "err.tablediff.table");
+    // the message says why in words, never with the key of the read error
+    assert!(cut
+        .params
+        .contains(&("detail", "damaged, or not a .mzfeat table".to_string())));
 }
 
 #[test]

@@ -8,6 +8,7 @@ import lib
 import synth
 
 FIRST, SECOND, DARK = "X_t005min.mzML", "X_t010min.mzML", "X_dark-adsorption.mzML"
+CADS = "X_cads.mzML"                  # its name suggests the end of adsorption
 PHASE = dict(phase="adsorption", phase_confirmed=False, reactor_id="r1", phase_id="p1",
              adsorption_time=0, adsorption_time_unit="h", irradiation_time=None, irradiation_time_unit="min")
 SESSION = "SAMPLES_DOC.session(E.files.filter(f => !f.gone))"
@@ -45,7 +46,7 @@ def review(pg):
         await fetch('api/notebook', {method:'POST', body:JSON.stringify(notebook)});
     }""", {"names": [FIRST, SECOND], "phase": PHASE})
     pg.reload()
-    pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 3", timeout=90000)
+    pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 4", timeout=90000)
     lib.ready(pg)
     lib.show_table(pg)
     check_rows(pg.evaluate(SESSION))
@@ -54,7 +55,7 @@ def review(pg):
     button.press("Enter")
     dialog.wait_for()
     # the dark row carries no phase: it is listed, with none chosen
-    assert dialog.locator("select").count() == 3
+    assert dialog.locator("select").count() == 4
     assert dialog.locator(f'select[aria-label="{DARK}"]').input_value() == ""
     assert "inj-1" in dialog.inner_text()
     first = dialog.locator("section > div").filter(has=pg.locator(f'select[aria-label="{FIRST}"]'))
@@ -72,6 +73,7 @@ def review(pg):
     button.press("Enter")
     assert field.input_value() == "adsorption"
     field.press("ArrowDown")
+    dialog.locator(f'select[aria-label="{CADS}"]').select_option("")
     dialog.get_by_role("button", name="Confirm phases", exact=True).click()
     dialog.wait_for(state="hidden")
     check_rows(pg.evaluate(SESSION), confirmed=True)
@@ -93,6 +95,10 @@ def assign(pg):
     pg.click("#colsphases")
     dialog = pg.locator("dialog#sample-phase-dialog:modal")
     dialog.wait_for()
+    # proposed from the name, not counted until confirmed
+    assert dialog.locator(f'select[aria-label="{CADS}"]').input_value() == "adsorbed"
+    assert "Needs confirmation" in dialog.locator("section > div").filter(has=pg.locator(f'select[aria-label="{CADS}"]')).inner_text()
+    dialog.locator(f'select[aria-label="{CADS}"]').select_option("")
     row = dialog.locator("section > div").filter(has=pg.locator(f'select[aria-label="{FIRST}"]'))
     row.locator("select").select_option("light")
     row.get_by_label("Reactor").fill("r2")
@@ -113,7 +119,7 @@ def assign(pg):
 
 with TemporaryDirectory(prefix="sample_phase_") as tmp:
     paths = []
-    for index, name in enumerate((FIRST, SECOND, DARK)):
+    for index, name in enumerate((FIRST, SECOND, DARK, CADS)):
         path = Path(tmp) / name
         synth.write_full(path, 5 * index, seed=index)
         paths.append(str(path))
