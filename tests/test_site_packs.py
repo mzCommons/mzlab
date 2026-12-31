@@ -81,6 +81,19 @@ def test_text_travels_by_the_moment_the_page_takes_it(tmp_path):
         ["index.html", "static/carica.js", "static/late.js", "static/later.js"]]
 
 
+def test_what_opening_a_file_takes_is_the_first_pack():
+    """The offline copy fills in the order of the packs: a network lost early in a visit must not stop a file from opening."""
+    opening = [f"static/{n}.js" for n in site_packs.OPENING[-3:]] + [f"static/{m}{s}" for m in site_packs.OPENING_MODULES for s in (".js", "_bg.wasm")]
+    rest = ["static/a.js", "static/a.wasm", "static/wasm/z.wasm"]
+    out = site_packs.groups(dict.fromkeys([*rest, *opening, site_packs.ENGINE], 1))
+    assert sorted(out[0][0]) == sorted(opening) and out[0][1] == [site_packs.ENGINE]
+    assert sorted(p for g, _ in out[1:] for p in g) == sorted(rest)
+    lib = (ROOT / "mzlab" / "web" / "libreria-worker.js").read_text(encoding="utf-8")
+    loaded = re.findall(r'"([\w-]+)\.js"', re.search(r"importScripts\((.*?)\);", lib).group(1))
+    assert loaded and set(loaded) | {"libreria-worker"} <= set(site_packs.OPENING) and "wasm-lib/mzlab_lib_wasm" in site_packs.OPENING_MODULES
+    assert all((ROOT / "tools" / "moduli" / f"{m.split('/')[1]}.toml").is_file() for m in site_packs.OPENING_MODULES if m.startswith("wasm-feat/"))
+
+
 def test_the_page_asks_by_itself_for_the_modules_no_pack_holds():
     lazy = (ROOT / "flow" / "lazy" / "flowplan-wasm.js").read_text(encoding="utf-8")
     assert "flowplan-wasm.js" in (ROOT / "flow" / "js" / "flow-tool.js").read_text(encoding="utf-8")

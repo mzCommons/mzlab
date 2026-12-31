@@ -73,11 +73,20 @@ fn usable(t: &Aligned, r: usize) -> bool {
         && t.q3.get(r).is_none_or(|x| x.is_finite())
 }
 
+/// Why a table was refused, in words: the engine's key of the read error is never part of a message.
+fn why_unread(e: &Error) -> &'static str {
+    match e.key {
+        "error.newerFormat" => "written by a newer version of mzLab",
+        "error.mzfeat.tpFormat" => "its products view is in an old format, tp/1",
+        _ => "damaged, or not a .mzfeat table",
+    }
+}
+
 fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
     let (t, meta) = read_table_from(r, size).map_err(|e| {
         Error::new("err.tablediff.table")
             .with("table", which)
-            .with("detail", e.key.to_string())
+            .with("detail", why_unread(&e))
     })?;
     // The store checks each byte range independently. Matching also needs one shared shape.
     let rows = t.len();

@@ -138,7 +138,8 @@
   }
   /** the setting an answer of the results named (`U.goal`), until the canvas shows it @param {any} F */
   function target(F) {
-    /** @type {{ group: string, step: string, param: string, parent?: string, rt?: number } | null} */ let goal = U.goal || null;
+    /** @type {{ group: string, step: string, param: string, parent?: string, samples?: string, rt?: number } | null} */ let goal = U.goal || null;
+    /** the parent text and its time, once a time picked in the results is on the canvas @type {{ text: string, rt: number } | null} */ let picked = null;
     U.goal = null;
     const drop = () => { goal = null; };
     async function reach(/** @type {string | undefined} */ id) {
@@ -146,6 +147,9 @@
       if (!pick || !S) return;
       if (pick.rt == null) { drop(); return S.reveal?.(pick.step, pick.param); }
       if (pick.group !== id) { drop(); return; }
+      const list = S.plan.inputs.find((/** @type {any} */ i) => i.type === "samples");
+      // the times of the result were found with other roles or times: they say nothing of these files
+      if (pick.samples && list && told(S.samplesJson?.[list.name]) !== told(pick.samples)) { drop(); S.note = I18N.t("flow.choice.old"); S.refresh(null); return; }
       const input = S.plan.inputs.find((/** @type {any} */ i) => i.type === "structure" && i.name === "parent.json");
       if (input && pick.parent && S.parents?.[input.name] === pick.parent) {
         try {
@@ -156,6 +160,7 @@
           Object.assign(S.parents, draft.parents);
           Object.assign(S.samplesJson, draft.samplesJson);
           input.sha256 = next.sha256;
+          picked = { text: S.parents[input.name], rt: pick.rt };
           drop();
           S.note = I18N.t("flow.choice.applied", { rt: pick.rt });
           S.refresh(null);
@@ -167,7 +172,64 @@
       S.note = I18N.t("flow.choice.check");
       S.refresh(null);
     }
-    return { drop, group: () => goal?.group, reach };
+    return { drop, group: () => goal?.group, picked: () => picked, reach };
+  }
+
+  /** a sample list as data, without the SHA-256: a file gets it only when it is read whole @param {string | undefined} text */
+  const told = text => { try { return JSON.stringify(JSON.parse(text || "null"), (k, v) => k === "sha256" ? undefined : v); } catch { return text; } };
+  /** what a parent time picked in the results depends on: the files of the group with their role and time, and the molecule @param {any} doc flowbatch/1 @param {string} id the group @param {any} request */
+  function basis(doc, id, request) {
+    const g = doc.groups.find((/** @type {any} */ x) => x.group === id), names = new Set([...(g?.files || []).map((/** @type {any} */ f) => f.file),
+      ...(doc.left_out || []).filter((/** @type {any} */ f) => f.reason === "not_in_plan" && f.detail === id).map((/** @type {any} */ f) => f.file)]);
+    const files = (request?.files || []).filter((/** @type {any} */ f) => names.has(f.name)).map((/** @type {any} */ f) => [f.name, f.sha256, f.role, f.time_min, f.polarity]);
+    return same([files, request?.tp?.query ?? null, request?.tp?.adduct ?? null]);
+  }
+
+  /** Writes above the settings which groups run a plan of the user, and what was just opened or taken back. @param {HTMLElement} notice @param {any} doc flowbatch/1 @param {string[]} said
+   * @param {(group: string) => void} drop gives a group its automatic plan again */
+  function tell(notice, doc, said, drop) {
+    notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
+      const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
+      if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
+      line.append(" ", button(I18N.t("flow.canvas.auto"), () => drop(g.group)));
+      return line;
+    }));
+    for (const text of said) if (text) { const line = node("p", text); line.setAttribute("role", "status"); notice.prepend(line); }
+  }
+
+  /** The groups in the list of the header; the one picked stays. @param {HTMLSelectElement} pick @param {any[]} groups @param {any} doc flowbatch/1 */
+  function listed(pick, groups, doc) {
+    const was = pick.value;
+    pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
+    if (groups.some(g => g.id === was)) pick.value = was;
+    pick.hidden = groups.length < 2;
+  }
+  const parentOf = (/** @type {any} */ plan) => plan.inputs.find((/** @type {any} */ i) => i.type === "structure");
+  /** What a plan of the user keeps of a parent time picked in the results: the time, the parent before it and what it depends on (`basis`). `alone`: the time is all that the plan changes, so without
+   * it the group goes back to its automatic plan. @param {any} was the choice its plan had @param {boolean} first the group had no plan of its own @param {any} pick @param {any} g the group @param {any} shown what the canvas had @param {any} now the plan @param {any} texts */
+  function choiceOf(was, first, pick, g, shown, now, texts) {
+    const name = parentOf(now)?.name || "", before = JSON.parse(shown.texts), text = texts[name];
+    const rest = (/** @type {any} */ plan, /** @type {any} */ by) => same([{ ...plan, inputs: plan.inputs.map((/** @type {any} */ i) => i.name === name ? null : i) }, { ...by, [name]: null }]);
+    const alone = (first || !!was?.alone) && rest(now, texts) === rest(shown.plan, before);
+    if (was && text === was.text) return { ...was, alone };
+    if (!pick || !name || text !== pick.text) return null;
+    return { rt: pick.rt, text, before: was?.before ?? { text: before[name], sha256: parentOf(shown.plan)?.sha256 }, basis: g.basis, alone };
+  }
+  /** Takes back the parent times picked in the results of other data: the files, a role, a time or the molecule changed since. @param {any[]} own the plans of the user @param {any[]} groups
+   * @param {(plan: any) => number} at @returns {number | null} the last time taken back */
+  function expired(own, groups, at) {
+    let gone = null;
+    for (const g of groups) {
+      const k = at(g.plan), o = own[k];
+      if (!o?.choice || o.choice.basis === g.basis) continue;
+      const { rt, before, alone } = o.choice;
+      gone = rt;
+      if (alone || !before.text) { own.splice(k, 1); continue; }
+      const plan = structuredClone(o.plan), input = parentOf(plan);
+      input.sha256 = before.sha256;
+      own[k] = { plan, texts: { ...o.texts, [input.name]: before.text } };
+    }
+    return gone;
   }
 
   /** nothing changed by hand is left: there is no work to lose @param {any} F */
@@ -185,6 +247,7 @@
     /** what the canvas shows @type {{ id: string, plan: any, texts: string } | null} */ let shown = null;
     /** Advanced is open and the page has no plan yet: the canvas takes it as soon as it is made */
     let waiting = up() && !F.current?.history?.length;
+    /** what the page says of a picked parent time it took back */ let stale = "";
     const canvasUse = use(F);
     const pick = groupList(ends.signal);
 
@@ -209,12 +272,19 @@
       const now = essence(F, S.plan), texts = held(S);
       if (same(now) === same(shown.plan) && same(texts) === shown.texts) return false;
       const k = at(g.plan), next = k < 0 && same(texts) === shown.texts ? lines(F, steps, shown.plan, now, sets) : null;
-      if (next) settle(next); else if (now.steps.length) put(g.plan, now, texts);
+      if (next) settle(next); else if (now.steps.length) {
+        const choice = choiceOf(own[k]?.choice, k < 0, goal.picked(), g, shown, now, texts);
+        put(g.plan, now, texts, choice);
+        stale = "";
+      }
       shown = null; S.kept = true; F.unsaved(S);
       return true;
     }
+    /** takes back the parent times that no longer hold @returns {boolean} whether a plan changed */
+    const expire = () => { const rt = expired(own, groups, at); if (rt != null) { stale = I18N.t("flow.choice.dropped", { rt }); shown = null; } return rt != null; };
     /** gives a group its own plan @param {any} was the plan of the group @param {any} plan @param {any} texts */
-    const put = (was, plan, texts) => { const k = at(was); own.splice(k < 0 ? own.length : k, k < 0 ? 0 : 1, { plan, texts }); };
+    const put = (was, plan, texts, choice = /** @type {any} */ (null)) => { const k = at(was); own.splice(k < 0 ? own.length : k, k < 0 ? 0 : 1, { plan, texts, ...(choice && { choice }) }); };
+    const release = (/** @type {any} */ p) => { const k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; if (!own.length && !sets.size) automatic(F); changed(); };
     const settle = (/** @type {Map<string, string>} */ next) => { sets.clear(); for (const [name, v] of next) sets.set(name, v); };
     const file = planFile(F, steps, ends.signal, {
       groups: () => groups, reads, sets, settle, changed,
@@ -234,29 +304,21 @@
 
     return {
       plans: () => own.length ? [...own] : undefined,
-      clear() { own.length = 0; shown = null; file.told = ""; automatic(F); },
+      clear() { own.length = 0; shown = null; file.told = stale = ""; automatic(F); },
       end() { goal.drop(); ends.abort(); },
-      /** after each check of the plan @param {any[]} plans @param {any} doc @param {any[]} libraries */
-      update(plans, doc, libraries) {
+      /** after each check of the plan @param {any[]} plans @param {any} doc @param {any[]} libraries @param {any} [request] what was checked @returns {boolean} whether the plan is checked again, so this answer is old */
+      update(plans, doc, libraries, request) {
         const texts = Object.fromEntries(libraries.map((/** @type {any} */ l) => [l.name, l.text]));
-        groups = plans.map(p => ({ id: p.id, plan: p.plan, texts: { ...texts, "samples.json": p.samples, ...(p.parent ? { "parent.json": p.parent } : {}), ...own[at(p.plan)]?.texts } }));
-        if (file.adopt()) return changed();
-        const was = pick.value;
-        pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
-        if (groups.some(g => g.id === was)) pick.value = was;
-        pick.hidden = groups.length < 2;
+        groups = plans.map(p => ({ id: p.id, plan: p.plan, basis: basis(doc, p.id, request), texts: { ...texts, "samples.json": p.samples, ...(p.parent ? { "parent.json": p.parent } : {}), ...own[at(p.plan)]?.texts } }));
+        if (file.adopt() || (!up() && expire())) { changed(); return true; }
+        listed(pick, groups, doc);
         if (waiting) {
           waiting = false;
           if (groups.some(g => g.id === goal.group())) pick.value = goal.group();
           show(pick.value, true).then(goal.reach);
         }
-        notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
-          const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
-          if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
-          line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; if (!own.length && !sets.size) automatic(F); changed(); }));
-          return line;
-        }));
-        if (file.told) notice.prepend(node("p", file.told));
+        tell(notice, doc, [file.told, stale], id => release(plans.find(x => x.id === id)));
+        return false;
       },
     };
   }
@@ -269,8 +331,11 @@
       const c = doc?.parent_choice;
       if (doc?.schema !== "tp-pairing/1" || !Number.isFinite(c?.rt) || !Array.isArray(c.alternatives)) continue;
       const box = node("details"), list = node("ul");
-      const title = c.by === "given" ? "flow.choice.given" : "flow.choice.area";
-      box.append(node("summary", I18N.t(title, { rt: c.rt, count: c.products })));
+      // a time read in a raw file is said even when nothing else could be the parent
+      const raw = Number.isFinite(c.raw_rt), title = raw ? "flow.choice.raw" : c.by === "given" ? "flow.choice.given" : "flow.choice.area";
+      const said = I18N.t(title, { rt: c.rt, raw: c.raw_rt, count: c.products });
+      if (raw && !c.alternatives.length) { host.append(node("p", said)); continue; }
+      box.append(node("summary", said));
       if (c.differs) box.append(node("p", I18N.t("flow.choice.warning")));
       for (const alt of c.alternatives) {
         if (!Number.isFinite(alt?.rt) || alt.rt < 0) continue;
@@ -278,7 +343,7 @@
           I18N.t(alt.differs ? "flow.choice.different" : "flow.choice.same", { count: alt.products });
         const item = node("li", I18N.t("flow.choice.time", { rt: alt.rt, label }) + " ");
         if (change && plan?.parent && alt.rt !== c.rt) {
-          item.append(button(I18N.t("flow.choice.use", { rt: alt.rt }), () => change({ parent: plan.parent, rt: alt.rt })));
+          item.append(button(I18N.t("flow.choice.use", { rt: alt.rt }), () => change({ parent: plan.parent, samples: plan.samples, rt: alt.rt })));
         }
         list.append(item);
       }

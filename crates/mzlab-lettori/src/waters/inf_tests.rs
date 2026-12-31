@@ -84,3 +84,37 @@ fn a_text_that_stops_inside_a_line_is_cut() {
     assert!(extern_inf(&whole[..whole.len() - 4]).cut);
     assert!(extern_inf(&whole.replace("ES+\r\n", "\0\0\0\0")).cut);
 }
+
+#[test]
+fn the_column_is_the_type_the_module_reports_else_the_comment_at_the_sampler() {
+    let inf = |extra: &str| {
+        format!("-- PUMP --\n Comment: Natamycin method\n-- END PUMP --\n-- AUTOSAMPLER --\n Comment: {extra}\n-- END AUTOSAMPLER --\n Column Type: ACQUITY UPLC BEH Amide 1.7 um Column \n Column Serial Number: 1\n")
+    };
+    let c = |t: &str| inlet(t).column;
+    assert_eq!(
+        c(&inf("hand written")),
+        Some(("ACQUITY UPLC BEH Amide 1.7 um Column".into(), "Column Type"))
+    );
+    let no_type = "-- PUMP --\n Comment: method text\n-- AUTOSAMPLER --\n Comment: ACQUITY BEH C18 2.1 x 50mm \n";
+    assert_eq!(
+        c(no_type),
+        Some(("ACQUITY BEH C18 2.1 x 50mm".into(), "Comment"))
+    );
+    // the comment of the pump is the method's, not the column's; an empty comment says nothing
+    assert_eq!(
+        c("-- PUMP --\n Comment: method text\n-- AUTOSAMPLER --\n Comment:  \n"),
+        None
+    );
+}
+
+#[test]
+fn a_column_decoded_as_latin_1_is_read_as_the_operator_wrote_it() {
+    let t = "-- AUTOSAMPLER --\n Column Type: ACQUITY UPLC\u{ae} CSH\u{99} C18\u{a0}1.7\u{b5}m \n";
+    assert_eq!(
+        inlet(t).column,
+        Some((
+            "ACQUITY UPLC\u{ae} CSH\u{2122} C18 1.7\u{b5}m".into(),
+            "Column Type"
+        ))
+    );
+}

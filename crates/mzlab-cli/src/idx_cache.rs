@@ -11,6 +11,8 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::Head;
 
+#[path = "idx_trim.rs"]
+mod cap;
 #[path = "idx_sum.rs"]
 mod sum;
 
@@ -135,7 +137,11 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
         Some(v) => Some(store::folder(&v.to_string_lossy())?),
         None => None,
     };
-    set(found.or(env).map(|dir| Ctx {
+    let dir = found.or(env);
+    if dir.is_some() {
+        cap::cap()?;
+    }
+    set(dir.map(|dir| Ctx {
         dir,
         notes: Arc::default(),
     }));
@@ -310,6 +316,7 @@ fn reuse(entry: &Path, idx: &Path, name: &str) -> bool {
         let _ = std::fs::remove_file(idx);
         return false;
     }
+    cap::touch(entry);
     note(format!("index reused: {name}"));
     true
 }
@@ -356,28 +363,39 @@ fn settle(
     if from_app {
         return Ok(());
     }
-    match keep(dir, idx, entry).map_err(|e| cache_error("cannot keep the index", dir, e)) {
-        Ok(()) => {
-            note(format!("index built: {name}"));
-            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
-            let lost = crate::partial_read::since(seen).pop();
-            let side = PathBuf::from(format!("{}.partial", entry.display()));
-            let tmp_side = tmp_in(dir);
-            if std::fs::write(&tmp_side, crate::partial_read::to_text(lost.as_ref()))
-                .and_then(|_| std::fs::rename(&tmp_side, &side))
-                .is_err()
-            {
-                let _ = std::fs::remove_file(&tmp_side);
-            }
-        }
-        // an entry that cannot be replaced (another process has it open) costs only this call's keeping
-        Err(e) if strict && !entry.is_file() => return Err(e),
+    let lost = crate::partial_read::since(seen).pop();
+    let kept = keep(dir, idx, entry)
+        .and_then(|_| record(dir, entry, &crate::partial_read::to_text(lost.as_ref())));
+    match kept.map_err(|e| cache_error("cannot keep the index", dir, e)) {
+        Ok(()) => note(format!("index built: {name}")),
+        // an entry that cannot be replaced (another process has it open) costs only this call's keeping: the one there still serves
+        Err(e) if strict && !(is_sound(entry) && known_of(entry).is_some()) => return Err(e),
         Err(e) => note(format!(
             "warn.cache.unusable: {name}: {}; index built, not kept",
             crate::error_text::human_error(&e)
         )),
     }
     Ok(())
+}
+
+/// The record of completeness of `entry`, written after it: a call between the two finds none and rebuilds.
+fn side_of(entry: &Path) -> PathBuf {
+    PathBuf::from(format!("{}.partial", entry.display()))
+}
+
+fn known_of(entry: &Path) -> Option<crate::partial_read::Known> {
+    let text = std::fs::read_to_string(side_of(entry)).ok()?;
+    crate::partial_read::from_text(&text)
+}
+
+/// `text` written as the record of `entry`, renamed into place whole.
+fn record(dir: &Path, entry: &Path, text: &str) -> std::io::Result<()> {
+    let tmp = tmp_in(dir);
+    let made = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, side_of(entry)));
+    if made.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    made
 }
 
 /// Puts the index of (`path`, `label`) at `idx`: the entry of `dir` when there is a sound one, else what `build` writes there, which is then kept.
@@ -416,14 +434,7 @@ pub(crate) fn make(
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
     // an entry with no record of its completeness is rebuilt: it may hold a cut file that a reader would take for a whole one
-    let side = PathBuf::from(format!("{}.partial", entry.display()));
-    let known = if entry.exists() {
-        std::fs::read_to_string(&side)
-            .ok()
-            .and_then(|t| crate::partial_read::from_text(&t))
-    } else {
-        None
-    };
+    let known = entry.exists().then(|| known_of(&entry)).flatten();
     if entry.exists() && known.is_none() {
         note(format!(
             "warn.cache.stale: {name}: entry {key} has no record of its completeness; index rebuilt"
@@ -452,11 +463,25 @@ pub(crate) fn make(
         build()?;
     }
     settle(dir, idx, &entry, &name, strict, from_app, seen)?;
+    hold_cap(dir, &entry);
     Ok(Entry {
         reused: from_app,
         key,
         sha256: sha,
     })
+}
+
+/// The cache of `dir` trimmed to its cap after `entry` was kept, and stderr says what went.
+fn hold_cap(dir: &Path, entry: &Path) {
+    let Ok(Some(most)) = cap::cap() else { return };
+    let (n, bytes) = cap::trim(dir, most, entry);
+    if n > 0 {
+        note(format!(
+            "cache: removed the {n} least recently used indexes ({} MB) to stay under {} GB (MZLAB_CACHE_MAX_GB)",
+            bytes >> 20,
+            most >> 30
+        ));
+    }
 }
 
 /// The store the desktop app shares (`--cache app`).

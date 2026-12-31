@@ -3,7 +3,7 @@
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::Options;
-use mzlab_core::flow::auto_tp::{Candidate, PolymerReq, TpRequest};
+use mzlab_core::flow::auto_tp::{adduct_of, Candidate, PolymerReq, TpRequest};
 use mzlab_core::json::{self, Value};
 
 use crate::Outcome;
@@ -59,7 +59,14 @@ pub(super) fn flag(
     }
     Some(match flag {
         "--tp" => value().map(|v| tp_mut(o).query = v),
-        "--tp-adduct" => value().map(|v| tp_mut(o).adduct = v),
+        "--tp-adduct" => value().and_then(|v| {
+            adduct_of(&v, 0)
+                .is_some()
+                .then(|| tp_mut(o).adduct = v.clone())
+                .ok_or_else(|| {
+                    format!("unknown adduct {v}: --tp-adduct is [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]-")
+                })
+        }),
         "--tp-max" => value().and_then(|v| {
             let n = v.parse::<u32>().ok().filter(|n| (1..=1000).contains(n));
             n.map(|n| tp_mut(o).max_per_generation = n)
@@ -88,25 +95,29 @@ pub(super) fn flag(
     })
 }
 
-/// The pump program of the first of `files` whose own method holds one, as `t:%B;...` (minutes, percent of the organic channel), when the option gives none: the
-/// RT pillar checks the phase against it. A file without a method, or a method that is not read, gives nothing and is not an error.
-pub(super) fn read_gradient(o: &mut Options, files: &[std::path::PathBuf]) {
-    let Some(t) = o.tp.as_mut().filter(|t| t.gradient.is_empty()) else {
+/// What the methods of the first three of `files` say about the chromatography, when the option gives none: the pump program as `t:%B;...` (minutes, percent of the organic
+/// channel) and the column text as the file writes it. The RT pillar checks the phase against them. A file without a method, or a method that is not read, gives nothing and
+/// is not an error; each value comes from the first file that has it.
+pub(super) fn read_method(o: &mut Options, files: &[std::path::PathBuf]) {
+    use mzlab_core::flow::auto_input::{column_text, gradient_text};
+    let Some(t) = o.tp.as_mut() else {
         return;
     };
     for file in files.iter().take(3) {
+        if !t.gradient.is_empty() && !t.column.is_empty() {
+            return;
+        }
         let m = crate::idx_cache::joining(|| {
             crate::method_cmd::run(vec![file.to_string_lossy().into_owned()])
         });
-        if m.code != 0 {
+        let Some(d) = (m.code == 0).then(|| json::parse(&m.stdout).ok()).flatten() else {
             continue;
+        };
+        if t.gradient.is_empty() {
+            t.gradient = gradient_text(&d).unwrap_or_default();
         }
-        if let Some(g) = json::parse(&m.stdout)
-            .ok()
-            .and_then(|d| mzlab_core::flow::auto_input::gradient_text(&d))
-        {
-            t.gradient = g;
-            return;
+        if t.column.is_empty() {
+            t.column = column_text(&d).unwrap_or_default();
         }
     }
 }
@@ -156,10 +167,10 @@ fn check_polymer(t: &TpRequest) -> Result<(), Outcome> {
         .map_err(|e| Outcome::fail_error(&e))
 }
 
-/// The molecule and the gradient of the method of the files, for the plan (`resolve` and `read_gradient`).
+/// The molecule and the gradient of the method of the files, for the plan (`resolve` and `read_method`).
 pub(super) fn prepare(o: &mut Options, files: &[std::path::PathBuf]) -> Result<(), Outcome> {
     resolve(o)?;
-    read_gradient(o, files);
+    read_method(o, files);
     Ok(())
 }
 

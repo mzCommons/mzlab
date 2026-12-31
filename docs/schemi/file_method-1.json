@@ -517,6 +517,10 @@
             "null"
           ]
         },
+        "column": {
+          "type": "string",
+          "description": "The column as the file writes it (Waters: the Column Type of the column manager, else the comment the operator wrote at the sampler; Thermo: the comment of the Accela or Surveyor pump). Present only when the file has one; the operator typed it, so it is shown as it is."
+        },
         "eluents": {
           "type": "array",
           "items": {
@@ -629,6 +633,29 @@
               "description": "Where the value comes from: read (a stream and field of the file, named in at) or inferred (computed from values read; at says how). null: the reader of this format names no source."
             },
             "oven": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "at"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "read",
+                    "inferred"
+                  ]
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "description": "Where the value comes from: read (a stream and field of the file, named in at) or inferred (computed from values read; at says how). null: the reader of this format names no source."
+            },
+            "column": {
               "type": [
                 "object",
                 "null"

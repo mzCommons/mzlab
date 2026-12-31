@@ -1,6 +1,7 @@
 """Groups in the loading table: «Group by» from the control above the table, a row dragged by its grip onto a header (real mouse), the «Move to group» button (mouse and keyboard),
 two new files dropped from the desktop on a header of the table and one on a header of the side list (they take the group as they arrive); the labels are the same in table and side
 list after every step, each move undoes and redoes in one step; CLS 0 and the boxes of #tools and the header stay; axe clean on the table."""
+# covers: mzlab/web/groups-dnd.js, mzlab/web/groups-tab.js
 import sys, os, shutil, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_drag import press

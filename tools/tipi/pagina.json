@@ -91,6 +91,7 @@
     "../../mzlab/web/file-functions.js",
     "../../mzlab/web/panel-menu.js",
     "../../mzlab/web/groups-tab.js",
+    "../../mzlab/web/samples-conflicts.js",
     "../../mzlab/web/columns-samples.js",
     "../../mzlab/web/layout.js",
     "../../mzlab/web/fondo.js",

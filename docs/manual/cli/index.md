@@ -11,7 +11,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 - Exit codes are distinct and documented (table below).
 - `--dry-run` or a check mode exists where a command would write something.
 - `mzlab-cli commands --json` lists the commands. `commands file info --json` adds the flags, their types and an example for one of them, and `commands --find "WORDS"` finds the one for a task.
-- `--cache DIR` keeps the indexes of large files between runs.
+- `--cache DIR` keeps the indexes of large files between runs. The folder holds up to 4 GB: the indexes used longest ago are removed first. `MZLAB_CACHE_MAX_GB` changes the limit (0 removes it).
 
 ## Exit codes
 

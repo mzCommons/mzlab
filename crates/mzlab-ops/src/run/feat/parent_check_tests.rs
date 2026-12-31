@@ -136,3 +136,97 @@ fn a_more_distant_unit_ion_cannot_mask_the_selected_rows_controls() {
     t.state[1] = CELL_FILLED;
     assert_eq!(resolve(&t, &roles).unwrap(), t.rt[0]);
 }
+
+#[test]
+fn a_time_read_before_the_alignment_finds_the_aligned_row() {
+    let (mut t, r) = rivals(1000.0, 10.0);
+    let ask = |t: &Aligned, at: f64| pick(t, 100.0, 0.001, Some(at), &r, false);
+    // the file of time zero ran 0.6 min late: its peak is at 5.6 there and at 5.0 in the table
+    t.apex_rt = vec![5.6, 5.0, 8.1, 7.5];
+    let c = ask(&t, 5.65).unwrap();
+    assert_eq!((c.rt, c.raw, c.given), (5.0, Some(5.65), true));
+    // a time that fits the aligned axis is taken as before
+    let c = ask(&t, 5.1).unwrap();
+    assert_eq!((c.rt, c.raw), (5.1, None));
+    // the peak of a treated file, or a filled value, is no proof
+    t.apex_rt = vec![5.0, 5.6, 7.5, 7.5];
+    let key = |t: &Aligned| ask(t, 5.65).unwrap_err().key;
+    assert_eq!(key(&t), "err.flow.link.parentRetention");
+    t.apex_rt = vec![5.6, 5.0, 8.1, 7.5];
+    t.state[0] = CELL_FILLED;
+    assert_eq!(key(&t), "err.flow.link.parentRetention");
+}
+
+/// A table of three files (time zero, blank, end of the series): each row is an m/z, a retention time and the three areas.
+fn study(rows: &[(f64, f64, [f64; 3])]) -> (Aligned, TpRoles) {
+    let mut t = Aligned::with_capacity(3, rows.len());
+    for (mz, rt, areas) in rows {
+        t.mz.push(*mz);
+        t.rt.push(*rt);
+        t.area.extend(areas);
+        t.state.extend([CELL_DETECTED; 3]);
+    }
+    let r = TpRoles {
+        t0: vec![0],
+        blank: vec![1],
+        treated: vec![2],
+        minutes: vec![0., f64::NAN, 10.],
+        ..Default::default()
+    };
+    (t, r)
+}
+
+/// The acceptance numbers of the parent check on made-up studies: 20 clear parents all found, 10 pairs of comparable rows never taken in silence,
+/// and an ion that is only background never accepted. The order of the rows changes nothing.
+#[test]
+fn clear_parents_are_found_and_doubtful_ones_are_said() {
+    const ION: f64 = 200.0;
+    let both = |rows: &[(f64, f64, [f64; 3])], rt: Option<f64>| {
+        let ask = |rows: &[_]| {
+            let (t, r) = study(rows);
+            pick(&t, ION, ION * 5e-6, rt, &r, false)
+                .map(|c| (c.rt, c.others))
+                .map_err(|e| e.key)
+        };
+        let back: Vec<_> = rows.iter().rev().copied().collect();
+        let first = ask(rows);
+        assert_eq!(first, ask(&back), "{rows:?}");
+        first
+    };
+    for n in 0..5 {
+        let (at, strong) = (2.0 + f64::from(n), 1000.0 * f64::from(n + 1));
+        let parent = (ION + 1e-4 * f64::from(n), at, [strong, 1.0, strong / 5.0]);
+        let clear = [
+            // alone, and beside a stronger ion of another mass
+            (vec![parent], None),
+            (
+                vec![parent, (ION + 0.02, at + 0.1, [strong * 9.0, 1.0, strong])],
+                None,
+            ),
+            // a product of the same mass that is a trace at time zero
+            (
+                vec![parent, (ION, at + 3.0, [strong / 500.0, 0.1, strong])],
+                None,
+            ),
+            // a stronger isomer outside the window of the given time
+            (
+                vec![parent, (ION, at + 3.0, [strong * 2.0, 1.0, strong])],
+                Some(at),
+            ),
+        ];
+        for (rows, rt) in clear {
+            let (rt, others) = both(&rows, rt).unwrap();
+            assert!((rt - at).abs() < 1e-6 && others.is_empty(), "{rows:?}");
+        }
+        for share in [0.5, 0.9] {
+            let rival = (ION, at + 3.0, [strong * share, 1.0, strong / 9.0]);
+            let (_, others) = both(&[parent, rival], None).unwrap();
+            assert_eq!(others.len(), 1, "{share}");
+        }
+        let background = (ION, at, [strong, strong, strong / 5.0]);
+        assert_eq!(
+            both(&[background], None).unwrap_err(),
+            "err.flow.link.parentBlank"
+        );
+    }
+}

@@ -81,10 +81,41 @@ fn two_ions_name_the_ions_and_their_text() {
 
 #[test]
 fn the_ion_mz_is_the_one_the_browser_gets_from_the_same_function() {
-    use mzlab_feat::parent_formula::ion_mz_of;
+    use mzlab_feat::parent_formula::{ion_mz_of, parent_ion_mz};
     assert_eq!(ion_mz_of("C13H17NO3", "[M+H]+").unwrap(), 236.12812);
     assert_eq!(
         ion_mz_of("C13H17NO3", "[M+Z]+").unwrap_err().key,
         "err.adduct.unknown"
     );
+    // the page asks with the SMILES too: two charges are refused there as in the app
+    let two = "C[n+]1ccc(-c2cc[n+](C)cc2)cc1";
+    assert_eq!(parent_ion_mz(two, "C12H14N2", "[M+H]+").unwrap_err().key, "error.hypo.charge");
+    assert_eq!(parent_ion_mz("", "C13H17NO3", "[M+H]+").unwrap(), 236.12812);
+}
+
+#[test]
+fn a_parent_the_step_cannot_weigh_stops_it_with_its_name() {
+    let (d, _) = parent_run("fragscanbadparent", "a.mzML", true);
+    std::fs::create_dir_all(d.join("work")).unwrap();
+    let params = format!(r#"{{"ions":"{PARENT_IONS}"}}"#);
+    for (parent, key, named) in [
+        (
+            r#"{"formula":"C13H17NO3","adduct":"[M+XYZ]+"}"#,
+            "err.adduct.unknown",
+            "[M+XYZ]+",
+        ),
+        // two charges: with `[M+H]+` kept the m/z would be that of a singly charged ion
+        (
+            r#"{"smiles":"C[n+]1ccc(-c2cc[n+](C)cc2)cc1"}"#,
+            "error.hypo.charge",
+            "+2",
+        ),
+    ] {
+        std::fs::write(d.join("parent.json"), parent).unwrap();
+        let (_, prov) =
+            crate::flow::run_plan(plan(&params).as_bytes(), &d, &d.join("work"), 1, None).unwrap();
+        assert!(!d.join("work/fs.json").exists(), "{prov}");
+        assert!(prov.contains(key) && prov.contains(named), "{prov}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
 }

@@ -1,8 +1,9 @@
 //! The molecular formula of the parent from a formula or a SMILES (`neutral_formula`, `smiles_formula`). The error texts are those of Python
 //! (`str(e)`), since the page shows them.
 
-use mzlab_core::elements::{self, mass_of, parse_formula, Formula};
+use mzlab_core::elements::{self, ion_mz, mass_of, parse_formula, Formula};
 use mzlab_core::error::Error;
+use mzlab_core::json::Value;
 
 use crate::transf_base::formula_text;
 
@@ -16,6 +17,20 @@ fn valences(el: &str) -> &'static [u32] {
         "S" => &[2, 4, 6],
         "F" | "Cl" | "Br" | "I" => &[1],
         _ => &[0],
+    }
+}
+
+/// The adduct a parent JSON writes, `None` when it writes none (no key, null or an empty text). A name the ion table does not hold is refused by its name:
+/// read as `[M+H]+` it would give another m/z without a word.
+pub fn written_adduct(json: &Value) -> mzlab_core::error::Result<Option<String>> {
+    let text = match json.get("adduct") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(v) => v.str().map(str::trim),
+    };
+    match text {
+        Some("") => Ok(None),
+        Some(a) if ion_mz(0.0, a).is_some() => Ok(Some(a.to_string())),
+        _ => Err(Error::new("err.adduct.unknown").with("adduct", text.unwrap_or("(not a text)"))),
     }
 }
 
@@ -267,6 +282,15 @@ pub fn ion_mz_of(formula: &str, adduct: &str) -> Result<f64, Error> {
     let mz = elements::ion_mz(elements::mass(&f), adduct)
         .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", adduct))?;
     Ok((mz * 1e6).round() / 1e6)
+}
+
+/// `ion_mz_of` for a parent that may be given as SMILES: an ion of more than one charge has no m/z here (with the adduct kept it would read as a singly charged one).
+pub fn parent_ion_mz(smiles: &str, formula: &str, adduct: &str) -> Result<f64, Error> {
+    let charge = smiles_charge(smiles);
+    if charge.abs() > 1 {
+        return Err(Error::new("error.hypo.charge").with("charge", format!("{charge:+}")));
+    }
+    ion_mz_of(formula, adduct)
 }
 
 /// The adduct of a parent given as SMILES: an ion of one charge gets none (`[M]+`, `[M]-`), whatever is asked; any other keeps `adduct`.

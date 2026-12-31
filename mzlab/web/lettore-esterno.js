@@ -15,6 +15,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.wiff$/i.test(names[0])) return "sciex";   // an old .wiff with its spectra inside (shell.js `wiffWhole`)
   // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
+  if (names.some(n => /\.(ms2spectrum|msframe)\.(parquet|bin)$/i.test(n))) return "bruker";   // a miniTDF export
   if (names.some(n => /(^|[/\\])analysis\.baf(_idx)?$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
   if (names.some(n => /\.m[/\\]apexacquisition\.method$/i.test(n))) return "misc";   // an FT-ICR run with its signal alone (agilent-d.js `BrukerD.APEX`)

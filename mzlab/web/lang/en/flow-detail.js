@@ -1,6 +1,7 @@
 I18N.add("en", {
   "flow.choice.area": "Several possible parents. Largest initial area at {rt} min. Products: {count}.",
   "flow.choice.given": "Several possible parents. Selected by retention time at {rt} min. Products: {count}.",
+  "flow.choice.raw": "Parent at {raw} min in a file at time zero, {rt} min after the alignment. Products: {count}.",
   "flow.choice.warning": "Choosing a different parent changes which products are found.",
   "flow.choice.time": "{rt} min — {label}",
   "flow.choice.different": "Different products ({count})",
@@ -9,6 +10,8 @@ I18N.add("en", {
   "flow.choice.use": "Use {rt} min in a new plan",
   "flow.choice.applied": "Parent retention time set to {rt} min. Return to settings to run the updated plan.",
   "flow.choice.check": "Check the parent in Advanced before setting its retention time. The saved parent could not be matched.",
+  "flow.choice.old": "The samples changed after this result. Run Flow again, then choose the parent.",
+  "flow.choice.dropped": "Parent time {rt} min removed: the files, their data or the molecule changed after it was chosen.",
   "flow.detail.title": "Detail the evidence supports",
   "flow.detail.delta": "Observed change: {delta} Da",
   "flow.detail.formula.change": "Formula from the change named: {formula}",

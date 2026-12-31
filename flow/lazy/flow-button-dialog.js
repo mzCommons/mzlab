@@ -281,7 +281,7 @@
           if (turn !== revision || !dialog.open) return;
           for (const part of [list, conditions, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
-          link.update(plans, preview.doc, libraries);
+          if (link.update(plans, preview.doc, libraries, request)) return;
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
           U.steps.plan(view, preview, plans, sets, named.length, on ? molecule.show(preview.doc, tp) : "", mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);

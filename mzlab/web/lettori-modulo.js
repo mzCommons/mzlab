@@ -128,10 +128,12 @@ const LETTORI_MOD = {
     carryLoss(out, r);
     return out;
   },
-  /** the mzPeak archive (or with `fmt` "mgf" the MGF) of an mzML, called `name` in it, as `toMzml` gives an mzML (the module `valida` writes it: `mzlab-cli file mzpeak`, `file mgf`); `onProgress({pc})` */
+  /** the mzPeak archive (or with `fmt` "mgf" the MGF, with "mzml" the mzML written again) of an mzML, called `name` in it, as `toMzml` gives an mzML (the module `valida` writes it: `mzlab-cli file mzpeak`,
+   *  `file mgf`, `file mzml`); `onProgress({pc})`; `mzlabLost` of the result counts the broken spectra and chromatograms left out */
   async toMzpeak(/** @type {Blob} */ blob, /** @type {string} */ name, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, fmt = "mzpeak") {
     const r = await written({ op: "mzpeak", fmt, fam: "valida", members: [{ name, blob }], dest, cap: engineMb() }, onProgress, signal);
-    return r.file || new Blob(r.parts, { type: fmt === "mgf" ? "text/plain" : "application/zip" });
+    const out = r.file || new Blob(r.parts, { type: { mgf: "text/plain", mzml: "application/xml" }[fmt] || "application/zip" });
+    return Object.assign(out, { mzlabLost: r.lost || 0 });
   },
 };
 /** @type {any} */ (window).LETTORI_MOD = LETTORI_MOD;

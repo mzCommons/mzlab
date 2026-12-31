@@ -49,6 +49,8 @@ pub mod mea;
 pub mod mgf_write;
 #[cfg(any(feature = "mzdb", feature = "tutte"))]
 pub mod mzdb;
+#[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
+pub mod mzml_rewrite;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
@@ -103,14 +105,8 @@ pub mod spc;
 pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
-#[cfg(any(
-    feature = "aperti",
-    feature = "hdf5",
-    feature = "mzdb",
-    feature = "mzpeak",
-    feature = "mzxml",
-    feature = "tutte"
-))]
+// used by the formats that name terms; a build of another family has no caller
+#[allow(dead_code)]
 mod term_today;
 mod textcopy;
 #[cfg(any(
@@ -147,6 +143,8 @@ pub mod uep;
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
+#[cfg(any(feature = "aperti", feature = "mzpeak-write", feature = "tutte"))]
+mod xml_enc;
 #[cfg(any(feature = "xms", feature = "tutte"))]
 pub mod xms;
 #[cfg(any(
@@ -209,10 +207,6 @@ static ENTRY_SHIMADZU: ReaderEntry = shimadzu::ENTRY;
 static ENTRY_THERMO: ReaderEntry = mzlab_core::rawreader::ENTRY;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
-#[cfg(any(feature = "bruker", feature = "tutte"))]
-static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
-#[cfg(any(feature = "bruker", feature = "tutte"))]
-static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -350,9 +344,11 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         Some(&ENTRY_THERMO_METH),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_TDF),
+        Some(&bruker::tdf::ENTRY),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_TSF),
+        Some(&bruker::tdf::ENTRY_TSF),
+        #[cfg(any(feature = "bruker", feature = "tutte"))]
+        Some(&bruker::minitdf::ENTRY_MINITDF),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
         Some(&brukerbaf::reader::ENTRY),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]

@@ -17,10 +17,10 @@ function prefetchApi(/** @type {any} */ h) {
   };
 }
 
-/** the mzPeak and MGF writers of the desktop app */
+/** the mzPeak, MGF and mzML writers of the desktop app */
 function mzpeakApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: string) => Error} */ fail) {
   return {
-    /** desktop app: the mzPeak archive (or with `fmt` "mgf" the MGF) of the mzML number `mzml` (`mzlabId` of `nativeToMzml`), or of the opened mzML `name`; an empty Blob that carries `mzlabId`, as above. `onProgress({pc})` (the site: `LETTORI_MOD.toMzpeak`) */
+    /** desktop app: the mzPeak archive (or with `fmt` "mgf" the MGF, with "mzml" the mzML written again) of the mzML number `mzml` (`mzlabId` of `nativeToMzml`), or of the opened mzML `name`; an empty Blob that carries `mzlabId`, as above. `onProgress({pc})` (the site: `LETTORI_MOD.toMzpeak`) */
     async nativeToMzpeak(/** @type {string} */ name, /** @type {string} */ title, /** @type {number | undefined} */ mzml, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, fmt = "mzpeak") {
       const w = h.current(), dest = `${title}.${fmt}`, onAbort = () => { if (w && w === h.current()) h.abort(w, dest); };
       if (signal) signal.addEventListener("abort", onAbort, { once: true });
@@ -28,7 +28,7 @@ function mzpeakApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: 
       if (signal) signal.removeEventListener("abort", onAbort);
       if (r.cancelled || signal && signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
       if (r.dead || r.error) throw fail(r, `err.file.${fmt}Write`, h.base(name));
-      return Object.assign(new Blob([]), { mzlabId: r.tid, mzlabSize: r.size });
+      return Object.assign(new Blob([]), { mzlabId: r.tid, mzlabSize: r.size, mzlabLost: r.lost || 0 });
     },
   };
 }

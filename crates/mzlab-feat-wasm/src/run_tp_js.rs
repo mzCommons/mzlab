@@ -16,9 +16,8 @@ use std::cell::RefCell;
 /// A SMILES or a formula in the parent file, as `{"formula","smiles","adduct","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
-pub fn tp_parent(parent: &str) -> String {
-    let bytes = parent.as_bytes();
-    let p = read_parent(bytes);
+pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    let p = read_parent(parent.as_bytes()).map_err(crate::js_err)?;
     let mut o = mzlab_core::json::Out::default();
     o.raw("{\"formula\":")
         .str(&p.formula)
@@ -35,17 +34,18 @@ pub fn tp_parent(parent: &str) -> String {
         None => o.raw("null"),
     };
     o.raw("}");
-    o.0
+    Ok(o.0)
 }
 
-/// The m/z of the parent ion of `formula` with `adduct` (`tp.fragscan`): the number the app and the CLI give `raw ms2 parent`; an error is `{error_key, params}`.
+/// The m/z of the parent ion of `formula` with `adduct`, `smiles` (empty for a formula) refusing an ion of two charges (`tp.fragscan`): the number the app and the CLI give `raw ms2 parent`; an error is `{error_key, params}`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_parent_mz(
+    smiles: &str,
     formula: &str,
     adduct: &str,
 ) -> std::result::Result<f64, wasm_bindgen::JsValue> {
-    mzlab_feat::parent_formula::ion_mz_of(formula, adduct).map_err(crate::js_err)
+    mzlab_feat::parent_formula::parent_ion_mz(smiles, formula, adduct).map_err(crate::js_err)
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
@@ -66,7 +66,7 @@ pub fn tp_generate(
         for text in &imported {
             list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
         }
-        let p = read_parent(parent.as_bytes());
+        let p = read_parent(parent.as_bytes())?;
         let set = parse(params.as_bytes())?;
         if let Some(polymer) = &p.polymer {
             let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
@@ -182,7 +182,7 @@ pub fn tp_link_evidence(
     progress: Option<js_sys::Function>,
 ) -> std::result::Result<LinkEvidence, wasm_bindgen::JsValue> {
     let run = || -> Result<LinkEvidence> {
-        let file = read_parent(parent.as_bytes());
+        let file = read_parent(parent.as_bytes())?;
         let formula = parent_formula(&file, structure)?;
         let p = LinkParent {
             formula: &formula,

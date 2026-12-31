@@ -1,5 +1,6 @@
 """Loading table with mixed files: no group lines, the rows keep the order of arrival; each row carries its group (instrument, experiment) in data-grp and an HR tag;
 a DDA/IDA file is never grouped with the plain MS2 files. A loading that went well leaves no summary box."""
+# covers: mzlab/web/groups-tab.js, mzlab/web/upload-rows.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

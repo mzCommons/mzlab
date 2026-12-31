@@ -1,3 +1,4 @@
+# covers: mzlab/web/mrm-rebind.js
 # e2e_mrm_windows: a scheduled MRM method measures one pair of masses in two time windows: two transitions in the list and on the chart, each with its name, its times, its integration and its own trace of the reference
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *

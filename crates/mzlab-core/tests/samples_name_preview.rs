@@ -131,3 +131,9 @@ fn a_labelled_identifier_is_read_and_a_bare_code_is_not() {
         "{out}"
     );
 }
+
+#[test]
+fn a_cads_name_proposes_the_end_of_adsorption() {
+    assert!(fields("X_cads").contains(&("phase".into(), "adsorbed".into())));
+    assert!(fields("X_scads").iter().all(|(k, _)| k != "phase"));
+}

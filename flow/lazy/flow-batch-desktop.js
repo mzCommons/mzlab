@@ -12,7 +12,8 @@
   const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   const call = (/** @type {string} */ op, /** @type {any} */ body) => F.desktopPost("flow/batch/" + op, body || {}).then((/** @type {string} */ t) => ({ text: t, value: JSON.parse(t) }));
   /** @type {any} */ let last = null;
-  let running = false, cancelled = false;
+  /** the run that is read: "" is the last batch */ let open = "";
+  /** `busy`: the run of the last start */ let running = false, cancelled = false, busy = "";
 
   /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
   const make = async q => {
@@ -29,11 +30,11 @@
     } finally { b.free(); }
   };
 
-  /** the bytes of an output, piece by piece: each piece begins with the size of the file @param {string} path under the folder of the batch */
-  const read = async path => {
+  /** the bytes of an output, piece by piece: each piece begins with the size of the file @param {string} path under the folder of the batch @param {string} [run] */
+  const read = async (path, run = open) => {
     /** @type {Uint8Array | null} */ let all = null;
     for (let at = 0; ;) {
-      const r = await fetch(BASE + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", path, at }) });
+      const r = await fetch(BASE + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", run, path, at }) });
       if (r.status !== 200) { const e = await r.json().catch(() => ({})); throw oops(e.error_key || "err.flow.run", e.params); }
       const got = new Uint8Array(await r.arrayBuffer()), size = Number(new DataView(got.buffer).getBigUint64(0, true));
       if (!all) all = new Uint8Array(size);
@@ -43,19 +44,19 @@
       if (got.length === 8) throw oops("err.flow.run");      // the file became shorter while it was read
     }
   };
-  const readText = async (/** @type {string} */ path) => new TextDecoder().decode(await read(path));
+  const readText = async (/** @type {string} */ path, /** @type {string} */ run) => new TextDecoder().decode(await read(path, run));
 
-  /** what a group left: the texts its steps wrote, as `F.batch.start` of the site gives them, and its record @param {any} g a group of flowbatch/1 */
-  const left = async g => {
+  /** what a group left: the texts its steps wrote, as `F.batch.start` of the site gives them, and its record @param {any} g a group of flowbatch/1 @param {string} run */
+  const left = async (g, run) => {
     const none = { group: g.group, files: [], samples: null, record: null };
     if (!g.run) return none;
-    const prov = await readText(g.run + "/prov.json").catch(() => "");
+    const prov = await readText(g.run + "/prov.json", run).catch(() => "");
     if (!prov) return none;
     const made = Object.values(JSON.parse(prov).entity || {}).map((/** @type {any} */ e) => String(e.label || "")), files = [];
-    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html|svg)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
+    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html|svg)$/i.test(name)) await readText(g.run + "/" + name, run).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
     // the workbook of the element classes, as its bytes
-    for (const name of new Set(made)) if (/\.classes\.xlsx$/.test(name)) await read(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* a file that failed */ });
-    return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
+    for (const name of new Set(made)) if (/\.classes\.xlsx$/.test(name)) await read(g.run + "/" + name, run).then(text => files.push({ name, text }), () => { /* a file that failed */ });
+    return { group: g.group, files, samples: await readText(g.group + "/samples.json", run), record: { prov, run_report: await readText(g.run + "/report.json", run).catch(() => null), plan: await readText(g.run + "/plan.json", run).catch(() => null) } };
   };
 
   /** the steps whose output the page draws while the run goes on, and the file of the run folder each one leaves */
@@ -77,16 +78,18 @@
       const current = () => !cancelled && seen.stages?.get(group) === stage;
       o.onStage({ group, stage, read: async () => {
         if (!current()) return null;
-        const bytes = await read(group + "/run/" + e.instance + made[1]).catch(() => null);
+        const bytes = await read(group + "/run/" + e.instance + made[1], o.run || "").catch(() => null);
         return current() ? bytes : null;
       } });
     }
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, run?: string, label?: string }} [o] */
   const start = async (q, o = {}) => {
+    const run = web.named(o.run || "");
     if (running) throw oops("err.cli.run.busy", { path: web.DIR });
-    running = true; cancelled = false; last = q;
+    running = true; cancelled = false; last = { q, run, label: o.label }; busy = run;
+    if (!run) open = "";
     const seen = { n: 0, stages: /** @type {Map<string, string> | null} */ (new Map()) };
     let timer = 0, over = false;
     try {
@@ -95,21 +98,24 @@
       const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
       b.free();
       const follow = async () => { await tell(o, seen, ids, steps).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
-      const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text, kind: l.kind })) });
+      const job = call("start", { run, label: o.label || "", made: new Date().toISOString(), files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text, kind: l.kind })) });
       timer = window.setTimeout(follow, 300);
       if (cancelled) call("cancel");
       const { text, value: doc } = await job.finally(() => { over = true; clearTimeout(timer); });
       await tell(o, seen, ids, steps).catch(() => { /* the document says how each file ended */ });
       const groups = [];
-      for (const g of doc.groups) groups.push(await left(g));
+      for (const g of doc.groups) groups.push(await left(g, run));
       return { json: text, doc, groups };
     } finally { seen.stages = null; running = false; }
   };
 
-  const signals = async (/** @type {string} */ group, /** @type {string[]} */ files, /** @type {number} */ most) => (await call("signals", { group, files, most })).value;
+  const signals = async (/** @type {string} */ group, /** @type {string[]} */ files, /** @type {number} */ most) => (await call("signals", { run: busy, group, files, most })).value;
   const cancel = () => { cancelled = true; if (running) call("cancel").catch(() => { /* nothing runs any more */ }); };
-  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
-  const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { path, text }); };
+  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last.q, { ...o, run: last.run, label: last.label }); };
+  const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { run: open, path, text }); };
+  const use = (/** @type {string} */ run) => { open = web.named(run); };
+  const runs = async () => web.inOrder((await call("runs")).value);
+  const forget = async (/** @type {string} */ run) => { await call("forget", { run: web.named(run) }); if (open === run) open = ""; };
 
   /** as `tables` of the site, with the engine of the app: it is given a table once, by its SHA-256, and opens the indexes by the name of the file */
   const tables = async () => {
@@ -129,14 +135,14 @@
     };
   };
 
-  /** as on the site, from the run folders of the last batch and the files open in Data @param {any} search @param {Map<string, Uint8Array>} files */
+  /** as on the site, from the folder of the run that is read and the files open in Data @param {any} search @param {Map<string, Uint8Array>} files */
   const libraryRows = async (search, files) => {
     const members = [...files].map(([path, bytes]) => /** @type {[string, Uint8Array]} */ (["run/" + path, bytes]));
     const body = G.QTOOLS.guided.package.pack([["prov.json", files.get("prov.json")], ...members]);
-    const r = await fetch(BASE + "flow/library-rows?step=" + encodeURIComponent(search.instance), { method: "POST", body });
+    const r = await fetch(BASE + "flow/library-rows?step=" + encodeURIComponent(search.instance) + "&run=" + open, { method: "POST", body });
     if (r.status !== 200) { const e = await r.json().catch(() => ({})); throw oops(e.error_key || "err.flow.run", e.params); }
     return r.text();
   };
 
-  F.batch = { ...web, signals, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+  F.batch = { ...web, signals, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables, runs, use, forget };
 })();

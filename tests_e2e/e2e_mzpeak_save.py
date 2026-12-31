@@ -1,5 +1,5 @@
 # e2e_mzpeak_save: «Save as mzPeak» of the menu of an mzML file and «mzPeak» of the download menu give one archive (draft 0.9) with the hashes its index says; the choice of the
-# compression stays as it was, «MGF» saves the MS/MS spectra, only the module `valida` is loaded, the page opens its own archive with the same scans. The bytes are compared with the CLI in tests/test_mzpeak_write_wasm.py.
+# compression stays as it was, «MGF» saves the MS/MS spectra, «Save as mzML (reindexed)» an indexed copy, with a notice when the file was cut, only the module `valida` is loaded, the page opens its own archive with the same scans. The bytes are compared with the CLI in tests/test_mzpeak_write_wasm.py.
 # Needs the site and the modules: tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static
 import hashlib, io, json, os, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -56,10 +56,29 @@ try:
             assert d.value.suggested_filename == "ms2.mgf", d.value.suggested_filename
             assert path.read_bytes().startswith(b"BEGIN IONS\n") and path.read_bytes().count(b"END IONS\n") > 100
         step("«MGF» of the download menu saves the MS/MS spectra", mgf)
+        def again():
+            if not pg.is_visible("#flst"): pg.click("#stbar [data-cmd=file]")
+            pg.wait_for_selector("#flst .fl", state="visible"); pg.click("#flst .fl .nm", button="right")
+            item = pg.locator("#ctx [role^=menuitem]", has_text="Save as mzML"); item.wait_for(state="visible", timeout=10000)
+            with pg.expect_download(timeout=60000) as d: item.click()
+            path = Path(folder.name) / "again.mzML"; d.value.save_as(str(path)); made = path.read_text(encoding="utf-8")
+            assert d.value.suggested_filename == "FullScan-10min-reindexed.mzML", d.value.suggested_filename
+            assert made.count("<spectrum ") == SCANS and "<indexList" in made and "<fileChecksum>" in made
+            assert pg.locator("#up .fail").count() == 0
+        step("«Save as mzML (reindexed)» saves an indexed copy", again)
+        def cut():
+            text = EXAMPLE.read_text(encoding="utf-8")
+            with pg.expect_download(timeout=60000) as d:
+                pg.evaluate("t => { CONV.valid = async () => true; CONV.files.set('cut.mzML', new Blob([t])); MZPEAK.save(['cut.mzML'], 'mzml'); }", text[:len(text) // 2])
+            assert d.value.suggested_filename == "cut-reindexed.mzML", d.value.suggested_filename
+            # the graphs cover the box of the loading: the notice is a toast
+            note = pg.locator(".toast-msg", has_text="cut-reindexed.mzML"); note.wait_for(state="visible", timeout=10000)
+            assert "damaged spectra" in note.inner_text(), note.inner_text()
+        step("a cut mzML is saved with what is whole, and a notice says so", cut)
         def damaged():
             text = EXAMPLE.read_text(encoding="utf-8"); at = text.index("<binary>", len(text) // 2) + 8
             pg.evaluate("([n, t]) => { CONV.valid = async () => true; CONV.files.set(n, new Blob([t])); return MZPEAK.save([n]); }", ["bad.mzML", text[:at] + "!!!!" + text[at + 4:]])
-            assert "bad.mzpeak" in pg.inner_text("#up .fail"), pg.inner_text("#up")
+            pg.locator(".toast-msg", has_text="bad.mzpeak").wait_for(state="visible", timeout=10000)
         step("a damaged mzML gives an error with the name of the file and no archive", damaged)
         def back():
             q = r.page(p); path = Path(folder.name) / "back.mzpeak"; path.write_bytes(saved["menu"])

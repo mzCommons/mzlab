@@ -26,7 +26,7 @@
   "err.tablediff.files": "Error of the table comparison (table diff, Compare with another table): the two feature tables come from different files; {shared} = files of both, {a}, {b} = files of each table.",
   "err.tablediff.param": "Error of the table comparison: a parameter name that does not exist or a value out of range; {name} = the parameter.",
   "err.tablems2.none": "Error of the export of the MS2 spectra of a feature table (table spectra): no row has one, so no file is written; no placeholders.",
-  "err.tablediff.table": "Error of the table comparison: one of the two files is not a readable feature table (.mzfeat); {table} = A or B, {detail} = the key of the read error.",
+  "err.tablediff.table": "Error of the table comparison: one of the two files is not a readable feature table (.mzfeat); {table} = A or B, {detail} = why it could not be read, in words.",
   "err.suspects.polymer": "Error of screen.suspects: a polymer row of a suspect CSV has a cell that cannot be read; {value} = the text of the cell. smiles, repeat_unit, n, ends, loss and acid are words of the file: do not translate them.",
   "err.suspects.polymerLimit": "Error of screen.suspects: one polymer row of a suspect CSV makes too many oligomers; {count} = how many, {max} = the limit.",
   "err.suspects.param": "Error of tp.suspects: rt, rt_win or rt_end is not a number of minutes, zero or more; {name} = the parameter.",

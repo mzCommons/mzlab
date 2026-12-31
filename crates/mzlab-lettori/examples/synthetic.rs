@@ -39,6 +39,8 @@ mod common_jcamp;
 mod common_leco;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
+#[path = "../tests/common_minitdf/mod.rs"]
+mod common_minitdf;
 #[path = "../tests/common_peak_text/mod.rs"]
 mod common_peak_text;
 #[path = "../tests/common_rare/mod.rs"]
@@ -99,6 +101,10 @@ fn main() {
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
     tims_folders(&w);
+    // a miniTDF export: one survey frame and one product spectrum
+    for (name, bytes) in common_minitdf::folder(0) {
+        w(&format!("bruker_mini/synt.d/{name}"), bytes);
+    }
     // five frames, the copy of `tdf_bin` cut inside the fourth block: three spectra read, two counted as missing
     let b = common_sqlite::block2();
     let n = b.len() as i64;

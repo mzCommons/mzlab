@@ -19,17 +19,22 @@ case " $* " in
   *" -p mzlab-search-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 ;;
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
-# `raw` and `lettori-aperti` build mzlab-core at "s" (WASM-JOIN-RAW, WASM-JOIN-OPEN): 7 and 4 % smaller, the same time on real files (docs/agenti/wasm-join.md).
-case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-lettori-wasm "*"--features aperti"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `raw` and `lettori-aperti` build mzlab-core at "s" (WASM-JOIN-RAW, WASM-JOIN-OPEN): 7 and 4 % smaller, the same time on real files (docs/agenti/wasm-join.md). `lettori-valida` too (MZML-REWRITE): 2 %
+# smaller, the same time on a 45 MB mzML; at "z" the validator takes 34 % longer.
+case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-lettori-wasm "*"--features aperti"*|*" -p mzlab-lettori-wasm "*"--features valida"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
 # `search` stays at 3: at "z" it is 49 kB less after gzip, but a list of 3,000 ions or 1,000 sample names takes twice as long (docs/agenti/wasm-join.md).
 # `flowplan`: names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).
 # `publink`: a link and a file list of a few kB in; only the MD5 of a download is long, and the network is slower.
 # `lettori-shimadzu` and `lettori-sciexmetodo` too: 12 and 16 % smaller, 6 % slower on real files (section 16).
-case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-publink-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
-# "s" for modules that were over their cap: Thermo (section 17), `lettori-agilent` (20), `lettori-waters` and `hr` (21); 3 to 8 % smaller. "z" saves more but the
+# `lettori-waters`: 6 % smaller than at "s", 0.99-1.06 times the time on real files (wasm-caps-log.d/AG-WASM-SIZE-START.md). The space after the feature ends its name.
+case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-publink-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*|*" -p mzlab-lettori-wasm "*"--features waters "*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
+# "s" for modules that were over their cap: Thermo (section 17), `lettori-agilent` (20) and `hr` (21); 3 to 8 % smaller. "z" saves more but the
 # method of a Thermo file and the formulas take 40 % longer. Not `lettori-sciex`: its scans take 87 % longer. The space after a feature ends its name.
-case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features waters "*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `rotte`, `msngrafo` and `flowcal` at "s": 11, 5 and 5 % smaller, the same time on their heavy calls
+# (wasm-caps-log.d/AG-WASM-SIZE-START.md). "z" takes `rotte` 25 % down, but its compound and union routes take up to 1.7 times as long.
+case " $* " in *" -p mzlab-rotte-wasm "*|*" -p mzlab-msngrafo-wasm "*|*" -p mzlab-flowcal-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `molkit`: its time is in `mzlab-mol`, so "s" for mzlab-core costs nothing (#9767).
 case " $* " in *" -p mzlab-mol-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `lettori-agilent` reads only small metadata texts with quick-xml: "s" makes it smaller than "z" (wasm-caps-log.md).

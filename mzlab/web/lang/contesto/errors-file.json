@@ -22,6 +22,7 @@
   "err.file.recordVariant": "Waters .raw folder whose only function with data uses a record width that is not yet decoded. {name} = folder name; {function} = function number; {type} = function type byte in hexadecimal (e.g. 0x10).",
   "err.file.headerCut": "Waters .raw folder with a truncated _HEADER.TXT (interrupted copy). {name} = folder name; {file} = header file name.",
   "err.file.index": "{detail} = technical reason (English text from the engine).",
+  "err.file.mzmlDraft": "mzML is the name of a file format; no placeholder.",
   "err.file.mgfDraft": "mzML and MGF are names of file formats; no placeholder.",
   "err.file.mgfNoMsms": "MS/MS = tandem mass spectrometry; MGF = name of a file format.",
   "err.file.mgfWrite": "MGF = name of a file format; {detail} = technical cause, English.",

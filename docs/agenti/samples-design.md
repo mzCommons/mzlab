@@ -27,5 +27,8 @@ Engine side of the check of the experimental design before TP inference. Code: `
 - `samples::check({"samples","file"?})`: `from_file`, then `validate3`, in one document with `status` (`ok`, `warnings`, `blocked`). Same bytes from `mzlab-cli sample check SAMPLES.json [FILE...] --json`, the site (`api/samples/check`) and the app. Without `file` it checks the table alone.
 - `from_file` gives an entry to the one row its SHA-256 (or name) fits. A key that fits several rows, and a second file for one row, stay in `unmatched`: every key is resolved before anything is written.
 
+## In the page
+- **Conflicts in the load table** (`samples-conflicts.js`, lazy, `SAMPCONF`; `e2e_sample_conflicts`): with two files or more `api/samples/check` compares them; a file that differs from its experiment (instrument, method, m/z range, concentration unit, same sample twice, polarities that disagree) has a focusable mark in the cell concerned. Nothing is changed or refused.
+
 ## Not here
 Ranking of parents, manual choices and the suspension of dependent steps belong to Flow (`crates/mzlab-feat`); this layer only gives the findings.

@@ -1,3 +1,4 @@
+# covers: mzlab/web/idx-worker.js
 # e2e_mzml_label: the site opens an mzML whatever encoding its prolog names. A Latin label over ASCII bytes (OpenMS, the first ProteoWizard, ReAdW) was taken
 # by neither the module nor the engine. Each file gives the same spectra as its UTF-8 twin. Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data.
 import gzip, os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

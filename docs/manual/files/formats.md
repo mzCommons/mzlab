@@ -22,7 +22,7 @@
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Waters UNIFI and waters_connect | `.uep` packages exported with the raw data. Every injection of the package opens as its own run, with the lock mass correction already applied. Runs with ion mobility drift times are not read yet | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, `.mcf` files of an FT-ICR image, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, `.mcf` files of an FT-ICR image, `analysis.yep` of the esquire, HCT and amaZon ion traps), and the miniTDF folders ProteoScape exports (`.parquet` tables with their `.bin` files) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | LECO Pegasus (GC and GCxGC time-of-flight) | `.peg` and `.smp` files of ChromaTOF. Older files hold integer masses, newer ones (ChromaTOF 5) hold profiles, which mzLab opens as peaks | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |

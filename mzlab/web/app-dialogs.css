@@ -44,6 +44,8 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 /* the actions stay in view when the table scrolls sideways in a narrow window */
 .ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:sticky;right:0;background:var(--panel)}
 .ldtab td:last-child{white-space:nowrap}
+.samp-conflict{color:var(--warn)}td:has(>[data-exp]){position:relative}[data-exp]~.samp-conflict{position:absolute;right:-6px;top:50%;transform:translateY(-50%);font-size:12px}
+.samp-conflict:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .ldtab .ldname{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .ldtab col.c-x{width:120px}
 .samphead #colsbtn{margin-left:8px}

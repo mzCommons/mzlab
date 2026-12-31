@@ -44,7 +44,7 @@
   const parentIon = async (S, inst) => {
     const { hr, text, structure } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text)), formula = pf.formula || (structure && JSON.parse(structure).formula) || "";
     if (!formula) throw fail("error.hypo.noParent");
-    try { return hr.tp_parent_mz(formula, pf.adduct || "[M+H]+"); } catch (e) { throw asError(e); }
+    try { return hr.tp_parent_mz(pf.smiles || "", formula, pf.adduct || "[M+H]+"); } catch (e) { throw asError(e); }
   };
 
   /** the indexes of the series of the live session `x`, in the order of its items (the centroids of a profile file when the plan centroids) @param {any} x @returns {string[]} */

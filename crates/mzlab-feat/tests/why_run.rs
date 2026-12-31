@@ -3,7 +3,7 @@
 use mzlab_core::json::Value;
 use mzlab_feat::table::CELL_FILLED;
 use mzlab_feat::tp::{NOTE_T0, ST_CONTROL, ST_TP};
-use mzlab_feat::why::{Peak, Signal, Used};
+use mzlab_feat::why::{route, Peak, Signal, Used};
 
 mod why_common;
 use why_common::*;
@@ -157,6 +157,16 @@ fn the_molecule_of_the_run_is_searched_with_its_adduct() {
     };
     assert_eq!(planned(339.1461), Some(true));
     assert_eq!(planned(317.1642), Some(false));
+}
+
+/// An adduct the table does not hold is refused by its name, never left out of the search without a word.
+#[test]
+fn an_unknown_adduct_of_the_molecule_is_refused() {
+    let t = table(ONE_ROW);
+    let parent = esc("{\"formula\":\"C13H24N4O3S\",\"adduct\":\"[M+XYZ]+\"}");
+    let r = format!("{{\"mz\":339.1461,\"parent\":\"{parent}\"}}");
+    let e = route(&t, &samples(&NAMES), &r, &mut Fake::default()).expect_err("refused");
+    assert_eq!(e.key, "err.adduct.unknown");
 }
 
 /// The table of the products numbers its rows again: the filter that fits it is its own view, never the one of the plain table.

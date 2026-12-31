@@ -2,6 +2,7 @@
 the engine, which `tests/test_feat_slots_wasm.py` and `crates/mzlab-feat/tests/tags_view.rs` prove): a right-click on a row opens the menu, a new tag is sent to the session and the Tags column and the
 filter «With / Without tag» appear, the rule `tag` and the `tags` key ride in the spec, Remove and Undo work, the button «Tag open row…» does the same from the keyboard, Escape closes the menu, and a table
 without tags has no filter and no tag in its spec. Run from the repo root: python3 tests_e2e/e2e_tabui_tags.py"""
+# covers: TP_Mine/js/37_feature_tags.js
 import json, os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

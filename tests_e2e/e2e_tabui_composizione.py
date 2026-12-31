@@ -2,6 +2,7 @@
 `untargeted::formula_id` from a pattern computed with the natural abundances): the block waits for the click on «Suggest compositions», shows the candidates with «Neutral formula» and
 «Ion formula» (never the word formula alone), the choice of the program and the reasons, lets the chemist pick another candidate (it says so and why), reports the error of the engine,
 and its buttons are at least 24 px. The block alone on a blank page (no site, no wasm). Run from the repo root."""
+# covers: TP_Mine/js/46_tp_composizione.js
 import os
 import json, re, sys
 from pathlib import Path

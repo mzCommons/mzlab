@@ -7,6 +7,7 @@ cache, and an engine .wasm that never arrives (a server that does not answer sta
 5 ?reset=engine as an address does the same as the button and leaves no ?reset in the address (no loop);
 6 another tab holds a stored-data lock this page waits for: the bar names the other tab, not a broken profile.
 Build the site first: python3 tools/prepara_sito.py. Run from the repo root: python3 tests_e2e/e2e_guardia_avvio.py"""
+# covers: mzlab/web/reset.js
 import os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

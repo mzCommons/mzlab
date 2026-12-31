@@ -8,7 +8,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 use mzlab_feat::parent::parent_of;
-use mzlab_feat::parent_formula::ion_mz_of;
+use mzlab_feat::parent_formula::parent_ion_mz;
 
 use crate::flow::{all_inputs, read_one, write_made, FileRunner};
 
@@ -58,7 +58,7 @@ pub fn fragscan_step() -> Step {
 /// The m/z of the parent ion: its neutral formula with the adduct of the file.
 fn parent_mz(bytes: &[u8]) -> Result<f64> {
     let p = parent_of(bytes)?;
-    ion_mz_of(&p.formula, &p.adduct)
+    parent_ion_mz(&p.smiles, &p.formula, &p.adduct)
 }
 
 /// `tp.fragscan`: `raw-ms2/1` written next to the other outputs of the run.

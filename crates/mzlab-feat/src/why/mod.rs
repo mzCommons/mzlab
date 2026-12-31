@@ -159,18 +159,23 @@ fn query_of(v: &Value, unit: impl FnOnce() -> Result<bool>) -> Result<Query> {
 }
 
 /// The ion of `parent.json` (`{formula, adduct}`): with no adduct [M-H]- when the hypotheses were made in negative mode, else [M+H]+.
-fn parent_ion(parent: Option<&Value>, hyp: Option<&Value>) -> Option<f64> {
-    let formula = parent?.get("formula")?.str()?;
+fn parent_ion(parent: Option<&Value>, hyp: Option<&Value>) -> Result<Option<f64>> {
+    let Some(parent) = parent else {
+        return Ok(None);
+    };
+    let written = crate::parent_formula::written_adduct(parent)?;
+    let Some(formula) = parent.get("formula").and_then(Value::str) else {
+        return Ok(None);
+    };
     let neg = hyp
         .and_then(|h| h.get("polarity"))
         .and_then(Value::f64)
         .is_some_and(|p| p < 0.0);
-    let adduct = parent?
-        .get("adduct")
-        .and_then(Value::str)
-        .filter(|a| !a.is_empty())
+    let adduct = written
+        .as_deref()
         .unwrap_or(if neg { "[M-H]-" } else { "[M+H]+" });
-    ion_mz(mass(&parse_formula(formula).ok()?), adduct)
+    let neutral = parse_formula(formula).ok();
+    Ok(neutral.and_then(|f| ion_mz(mass(&f), adduct)))
 }
 
 fn docs_of(v: &Value, n_files: usize) -> Result<Docs> {
@@ -187,7 +192,7 @@ fn docs_of(v: &Value, n_files: usize) -> Result<Docs> {
     d.filter = doc(v, "filter")?;
     d.filter_products = doc(v, "filter_products")?;
     d.hypotheses = doc(v, "hypotheses")?;
-    d.parent_mz = parent_ion(doc(v, "parent")?.as_ref(), d.hypotheses.as_ref());
+    d.parent_mz = parent_ion(doc(v, "parent")?.as_ref(), d.hypotheses.as_ref())?;
     Ok(d)
 }
 

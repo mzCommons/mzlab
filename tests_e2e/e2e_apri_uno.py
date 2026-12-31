@@ -1,3 +1,4 @@
+# covers: mzlab/web/open-now.js, mzlab/web/lista-file.js
 # e2e_apri_uno: a mixed low-resolution load (Full Scan + MS2 + MRM) opens only the first file of the list; the others stay in the list and a click opens them
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

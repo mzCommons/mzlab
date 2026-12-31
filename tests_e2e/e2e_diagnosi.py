@@ -1,5 +1,6 @@
 """Loading errors: a short message with the cause, a closed «Details» button (aria-expanded) with the phase, the format, the original error and the header (never the data), and «Copy diagnosis».
 Real failures of the engine: a truncated mzML and a file that is not XML (synthetic, tools/mzml_msconvert_synthetic.py). Needs the site and the .wasm. Run from the repo root: python3 tests_e2e/e2e_diagnosi.py"""
+# covers: mzlab/web/diagnosi.js
 import os, re, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -1,3 +1,4 @@
+# covers: mzlab/web/tic-provvisorio.js
 # e2e_scan_provvisorio: the scan under the provisional TIC of a Thermo .raw while its index is HELD BACK (the page's lr_index rpc waits for a gate). The
 # scan at the apex of the TIC comes with the TIC from one reading of the file's head (idx-worker.js `early`, `early_first` of the thermo module): it is
 # shown with no index, it is the scan of the TIC's first highest point, and the cursor put elsewhere on the panel reads the scan nearest to that time
