@@ -25,7 +25,7 @@ fn odd<T>(values: &[(usize, T)], same: impl Fn(&T, &T) -> bool) -> Vec<usize> {
 }
 
 /// The name of a method without its folder, in lower case: the same method is read from another path on another computer.
-fn method_name(m: &str) -> String {
+pub fn method_name(m: &str) -> String {
     let name = m.rsplit(['/', '\\']).next().unwrap_or(m);
     name.trim().to_lowercase()
 }
