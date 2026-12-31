@@ -99,6 +99,8 @@ I18N.add("en", {
   "conv.dlall": "Download all the mzML files",
   "conv.fmt.mzml": "mzML",
   "conv.fmt.numpress": "mzML + Numpress",
+  "conv.fmt.mgf": "MGF (MS/MS)",
+  "conv.fmt.mgf.title": "The MS/MS spectra as text, for database and library searches",
   "conv.fmt.mzpeak": "mzPeak",
   "conv.fmt.mzpeak.title": "New HUPO-PSI format, draft 0.9: keep the original file",
   "conv.q.done": "mzML ready ✓",
