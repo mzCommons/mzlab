@@ -37,21 +37,5 @@
       "tests/data/llm/demo/body.sha256"
     ],
     "seen": 1798711405
-  },
-  "WATERS-PROFILE-ZEROS": {
-    "branch": "claude/project-thread-a7kvgs",
-    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
-    "created": 1798710717,
-    "expires": 1798725117,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/dat.rs",
-      "crates/mzlab-lettori/src/waters/dat_tests.rs",
-      "crates/mzlab-lettori/src/waters/lockmass.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798710717
   }
 }
