@@ -21,6 +21,7 @@
   },
   "FLOW-STUDY-PHASES": {
     "branch": "claude/phase-suggest",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798725231,
     "expires": 1798732431,
     "lease": 7200,
