@@ -75,7 +75,12 @@ fn args(out: &Path, extra: &[&str]) -> Args {
 }
 
 /// Writes the files under `root/data`, runs the batch into `root/<out>` and returns the code and `batch.json`.
-pub(super) fn batch(root: &Path, files: &[(&str, Vec<u8>)], out: &str, extra: &[&str]) -> (u8, Value) {
+pub(super) fn batch(
+    root: &Path,
+    files: &[(&str, Vec<u8>)],
+    out: &str,
+    extra: &[&str],
+) -> (u8, Value) {
     batch_of(root, files, "full", out, extra)
 }
 
