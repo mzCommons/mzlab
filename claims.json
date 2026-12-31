@@ -1,14 +1,1 @@
-{
-  "WIFF-EQUAL-STARTS-2": {
-    "branch": "claude/project-thread-nyswtk",
-    "checkout": "91e0dad832f84c80b77bc88459524cdd",
-    "created": 1798721341,
-    "expires": 1798724941,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/scan.rs"
-    ],
-    "seen": 1798721341
-  }
-}
+{}
