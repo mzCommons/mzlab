@@ -1,1 +1,31 @@
-{}
+{
+  "ADDUCT-10318": {
+    "branch": "claude/project-thread-5lsibq",
+    "created": 1798726750,
+    "expires": 1798748350,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-cli/src/flow_fragscan.rs",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-cli/src/flow_generate.rs",
+      "crates/mzlab-cli/src/flow_lr_tests.rs",
+      "crates/mzlab-cli/src/flow_tp_args.rs",
+      "crates/mzlab-core/src/flow/auto_input.rs",
+      "crates/mzlab-feat-wasm/src/run_dig_js.rs",
+      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
+      "crates/mzlab-feat/src/parent.rs",
+      "crates/mzlab-feat/src/parent_formula.rs",
+      "crates/mzlab-feat/src/why/mod.rs",
+      "crates/mzlab-feat/tests/why_run.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_parts.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs",
+      "docs/agenti/parent-card.md",
+      "tests/test_tp_generate_wasm.py"
+    ],
+    "seen": 1798726750
+  }
+}
