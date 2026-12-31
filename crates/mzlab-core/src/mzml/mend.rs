@@ -6,7 +6,7 @@
 use std::io::{BufRead, Read, Result};
 
 /// Name of the empty element that stands for a broken place.
-pub(super) const TORN: &str = "mzlab-torn";
+pub const TORN: &str = "mzlab-torn";
 const MARK: &[u8] = b"<mzlab-torn/>";
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 const BLOCK: usize = 1 << 16;
@@ -15,7 +15,7 @@ const DOCTYPE_MAX: usize = 1 << 20;
 /// A tag longer than this is not one (a hole of zeros after a `<`): it is never held whole.
 const TAG_MAX: usize = 1 << 24;
 
-pub(super) struct Mend<R> {
+pub struct Mend<R> {
     inner: R,
     buf: Vec<u8>,
     /// `buf[at..ok]` is checked and not read yet, `buf[ok..n]` is not checked.
@@ -34,6 +34,7 @@ pub(super) struct Mend<R> {
     first: bool,
     /// The file says it is in ISO-8859-1 or windows-1252.
     latin: bool,
+    assume_latin: bool,
 }
 
 /// What the check finds at `buf[ok..]`.
@@ -257,7 +258,7 @@ fn find(h: &[u8], pat: &[u8]) -> Option<usize> {
 }
 
 impl<R: Read> Mend<R> {
-    pub(super) fn new(inner: R) -> Self {
+    pub fn new(inner: R) -> Self {
         Mend {
             inner,
             buf: Vec::new(),
@@ -271,7 +272,15 @@ impl<R: Read> Mend<R> {
             marked: false,
             first: true,
             latin: false,
+            assume_latin: false,
         }
+    }
+
+    /// As `new`, for a file that is written again: a tag that is not UTF-8 is read as windows-1252 whatever the file says, and nothing is marked there.
+    pub fn any_latin(inner: R) -> Self {
+        let mut m = Self::new(inner);
+        m.assume_latin = true;
+        m
     }
 
     /// Reads another block after the unchecked bytes, which go to the start of the buffer (nothing checked is waiting).
@@ -351,7 +360,7 @@ impl<R: Read> Mend<R> {
                 None => Step::More,
             };
         }
-        tag(h, self.eof, self.latin)
+        tag(h, self.eof, self.latin || self.assume_latin)
     }
 
     /// Checks on until there is something to give or the file ends.

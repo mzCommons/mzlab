@@ -28,7 +28,7 @@ mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
-pub use mend::{in_utf8, in_value, windows_1252};
+pub use mend::{in_utf8, in_value, windows_1252, Mend, TORN};
 use std::borrow::Cow;
 use std::io::Read;
 

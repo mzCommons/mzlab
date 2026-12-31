@@ -145,11 +145,11 @@ pub(crate) fn definition(name: &str, description: &str, input: Value) -> Value {
 }
 
 /// What a tool does and how it is called: the usage line without `mzlab-cli` and the words of the command, which are the name of the tool
-/// (`rpc::INSTRUCTIONS` says so once for all).
-fn description(e: &Entry) -> String {
+/// (`rpc::INSTRUCTIONS` says so once for all), and without the optional flags that `input`, its schema, explains.
+fn description(e: &Entry, input: &Value) -> String {
     let u = usage_of(e);
     let line = u.synopsis.strip_prefix(e.name).unwrap_or(&u.synopsis);
-    match line.trim_start() {
+    match super::schema::short_usage(line, input).as_str() {
         "" => u.summary.to_string(),
         line => format!("{} Usage: {line}", u.summary).trim_start().into(),
     }
@@ -165,11 +165,8 @@ pub(crate) fn list() -> Value {
 pub(crate) fn list_with(peaks: bool) -> Value {
     let mut out: Vec<Value> = tool_entries_with(peaks)
         .map(|e| {
-            definition(
-                &tool_name(e),
-                &description(e),
-                super::schema::input_schema(e),
-            )
+            let input = super::schema::input_schema(e);
+            definition(&tool_name(e), &description(e, &input), input)
         })
         .collect();
     out.extend(plan::tools());
