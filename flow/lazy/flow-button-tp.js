@@ -199,12 +199,12 @@
     seen.hidden = true;
     box.append(node("legend", I18N.t("flow.tp.lc")), pick, name, seen);
     /** @type {any} */ let method = null;
-    /** The method the files carry: its first and last %B are shown, the engine reads the whole program. @param {any} lcm */
+    /** The method the files carry: the range of its %B is shown, the engine reads the whole program. @param {any} lcm */
     const read = lcm => {
-      const g = lcm?.lc?.gradient || [], first = g[0]?.B_pct, last = g[g.length - 1]?.B_pct;
+      const b = (lcm?.lc?.gradient || []).map((/** @type {any} */ q) => q.B_pct).filter((/** @type {any} */ x) => typeof x === "number");
       method = lcm;
-      seen.hidden = !(first != null && last != null);
-      if (!seen.hidden) seen.textContent = I18N.t("flow.tp.lc.read", { from: Math.round(first), to: Math.round(last) });
+      seen.hidden = !b.length;
+      if (b.length) seen.textContent = I18N.t("flow.tp.lc.read", { from: Math.round(Math.min(...b)), to: Math.round(Math.max(...b)) });
     };
     /** what the request carries @returns {Record<string, any>} */
     const request = () => ({ ...(phase.value !== "auto" ? { phase: phase.value } : {}), ...(column.value.trim() ? { column: column.value.trim() } : {}), ...(method ? { lc_method: method } : {}) });

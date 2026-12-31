@@ -59,8 +59,8 @@
 #flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-lc,.flow-profile~label){grid-column:1/-1;margin:0}
 /* the chromatography: the phase and the column name on one line */
 #flow-review .flow-setup .flow-lc{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;padding:0;border:0}
-#flow-review .flow-setup .flow-lc>legend{float:inline-start;padding:0}
-#flow-review .flow-setup .flow-lc>label{display:flex;align-items:center;gap:.4rem}
+#flow-review .flow-setup .flow-lc>legend{float:inline-start;padding:0;white-space:nowrap}
+#flow-review .flow-setup .flow-lc>label{display:flex;align-items:center;gap:.4rem;white-space:nowrap}
 #flow-review .flow-setup .flow-lc input{min-width:9rem}
 #flow-review .flow-setup .flow-lc .flow-lc-read{color:var(--muted);font-size:.85em}
 #flow-review .flow-setup .flow-molecule select{width:100%}
