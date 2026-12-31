@@ -42,6 +42,7 @@
   },
   "FLOW-TP-PARENT-LOGP": {
     "branch": "claude/project-thread-qzoku9",
+    "checkout": "49d2f9ece7e94ef59589cea878d0150f",
     "created": 1798743618,
     "expires": 1798758018,
     "lease": 14400,
