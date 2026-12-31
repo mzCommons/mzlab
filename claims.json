@@ -38,6 +38,24 @@
     ],
     "seen": 1798705891
   },
+  "FLOW-STUDY-IMPORT": {
+    "branch": "claude/sample-column-types",
+    "created": 1798706023,
+    "expires": 1798709623,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/columns.rs",
+      "crates/mzlab-core/src/samples/import_study_tests.rs",
+      "crates/mzlab-core/src/samples/json3.rs",
+      "crates/mzlab-core/tests/samples3/mod.rs",
+      "docs/agenti/samples.md",
+      "docs/schemi/sample-import-1.json",
+      "docs/schemi/samples-1.json",
+      "flow/lazy/flow-meta-grid.js"
+    ],
+    "seen": 1798706023
+  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/samples-experiment-9063",
     "checkout": "164634e4bbd648919cd702ac6fd05193",
