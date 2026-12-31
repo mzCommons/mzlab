@@ -104,16 +104,5 @@
       "crates/mzlab-lib/tests/parse.rs"
     ],
     "seen": 1798700083
-  },
-  "TP-GROUPED-IONS-10226": {
-    "branch": "claude/project-thread-gnc2mc",
-    "created": 1798700489,
-    "expires": 1798707689,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/mod.rs"
-    ],
-    "seen": 1798700489
   }
 }
