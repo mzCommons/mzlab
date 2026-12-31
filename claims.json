@@ -17,39 +17,5 @@
       "tests_e2e/e2e_sample_series.py"
     ],
     "seen": 1798703444
-  },
-  "MGF-OTHER-READERS": {
-    "branch": "claude/mgf-other-readers",
-    "checkout": "3cf3e6ed7726473791c2f4fdfd980ca9",
-    "created": 1798705523,
-    "expires": 1798712723,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "TP_Mine/js/27_untarget_ui.js",
-      "crates/mzlab-cli/tests/mgf_readers.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/mgf_text.rs",
-      "crates/mzlab-core/src/mgf_text_tests.rs",
-      "crates/mzlab-feat/src/attributio/export/sirius.rs",
-      "crates/mzlab-feat/src/attributio/export/sirius_tests.rs",
-      "crates/mzlab-feat/src/attributio/readers/ms2.rs",
-      "crates/mzlab-feat/src/attributio/review/bench.rs",
-      "crates/mzlab-feat/src/attributio/review/libraries.rs",
-      "crates/mzlab-feat/src/attributio/review/propose.rs",
-      "crates/mzlab-feat/src/attributio/sources.rs",
-      "crates/mzlab-feat/src/import/flow.rs",
-      "crates/mzlab-feat/src/import/join.rs",
-      "crates/mzlab-feat/src/import/mgf.rs",
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/src/peaktext/book/mgf.rs",
-      "crates/mzlab-lettori/src/peaktext/kind.rs",
-      "crates/mzlab-lettori/src/peaktext/line.rs",
-      "crates/mzlab-lettori/src/peaktext/mod.rs",
-      "docs/agenti/mzfinder-untargeted.md",
-      "docs/agenti/peak-text.md"
-    ],
-    "seen": 1798705523
   }
 }
