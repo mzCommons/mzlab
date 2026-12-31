@@ -1,6 +1,7 @@
 //! One response of many features against one experimental variable, with the independent unit counted once. A unit is what the table
 //! names (`reactor_id` unless another column is given) inside its experiment; repeats and times of a unit never add to `n`, strata
-//! (condition and phase) are never pooled, and what cannot carry an estimate stays descriptive with its reason.
+//! (condition, phase, polarity and method) are never pooled, and what cannot carry an estimate stays descriptive with its reason.
+//! A variable that changes inside the units is read as a path of each unit (`covariate_design`).
 
 use std::collections::BTreeMap;
 
@@ -8,6 +9,10 @@ use crate::stat::benjamini_hochberg;
 use mzlab_core::rng::Pcg64;
 use mzlab_core::samples::{Cell, Sample};
 use mzlab_core::stats::rankdata;
+
+#[path = "covariate_design.rs"]
+mod design;
+pub use design::{FOLLOWS_TIME, MIN_PATHS, MIN_TIMES};
 
 /// Units below this give no estimate: with four, the smallest two-sided p of a rank correlation is 0.083.
 pub const MIN_UNITS: usize = 5;
@@ -35,6 +40,8 @@ pub struct Point {
     pub unit: String,
     pub x: f64,
     pub y: f64,
+    /// The time of the observation, only for a variable that changes inside the units.
+    pub time: Option<f64>,
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -44,14 +51,20 @@ pub enum Descriptive {
     ConstantResponse,
     /// The units were not sampled at the same times, so the variable cannot be told apart from time.
     TimesDiffer,
+    /// Inside the units the variable rises or falls with time, so the two cannot be told apart.
+    FollowsTime,
 }
 
 #[derive(Debug)]
 pub struct Result1 {
     pub id: String,
     pub stratum: String,
-    /// Every unit with a response, in unit order; `points.len()` is the independent sample count.
+    /// Every unit with a response, in unit order; a variable that changes inside the units gives one point per time.
     pub points: Vec<Point>,
+    /// The independent sample count: the units with a response.
+    pub units: usize,
+    /// Of a variable that changes inside the units: its rank correlation with time inside them.
+    pub time_rho: Option<f64>,
     /// Units of the stratum without a response of this feature.
     pub missing: usize,
     pub descriptive: Option<Descriptive>,
@@ -72,14 +85,25 @@ pub struct Report {
     pub results: Vec<Result1>,
     /// The values of a text variable, sorted; a point's `x` is the place here. Empty for a number.
     pub categories: Vec<String>,
+    /// The variable changes inside most units: each unit is read as a path, not as one point.
+    pub within: bool,
+    /// What the strata keep apart besides condition and phase.
+    pub apart: design::Apart,
 }
 
 struct Unit {
     stratum: String,
     name: String,
-    x: f64,
+    /// The variable of each sample of the unit, by sample index.
+    rows: Vec<(usize, f64)>,
     /// Sample indices by minutes (bits of the number; `None` = no time).
     times: BTreeMap<Option<u64>, Vec<usize>>,
+}
+
+impl Unit {
+    fn changes(&self) -> bool {
+        self.rows.iter().any(|r| r.1 != self.rows[0].1)
+    }
 }
 
 fn text_of(s: &Sample, column: &str) -> String {
@@ -131,12 +155,14 @@ fn x_of(s: &Sample, variable: &str, categories: &[String]) -> Option<f64> {
     categories.iter().position(|c| c == t).map(|i| i as f64)
 }
 
+/// The units with their samples, the samples left out for every response, and whether the variable changes inside most units.
 fn units(
     samples: &[Sample],
     variable: &str,
     unit: &str,
     categories: &[String],
-) -> (Vec<Unit>, Vec<(usize, Excluded)>) {
+    suffix: &[String],
+) -> (Vec<Unit>, Vec<(usize, Excluded)>, bool) {
     let mut excluded = Vec::new();
     let mut found: BTreeMap<(String, String), Vec<(usize, f64)>> = BTreeMap::new();
     for (i, s) in samples.iter().enumerate() {
@@ -152,7 +178,7 @@ fn units(
                 "" => &s.group,
                 id => id,
             };
-            let stratum = format!("{condition}|{}", s.phase);
+            let stratum = format!("{condition}|{}{}", s.phase, suffix[i]);
             let name = format!("{}|{name}", s.experiment_id);
             found.entry((stratum, name)).or_default().push((i, x));
             continue;
@@ -163,13 +189,6 @@ fn units(
     }
     let mut out = Vec::new();
     for ((stratum, name), rows) in found {
-        if rows.iter().any(|r| r.1 != rows[0].1) {
-            excluded.extend(
-                rows.iter()
-                    .map(|r| (r.0, Excluded::VariableChangesWithinUnit)),
-            );
-            continue;
-        }
         let mut times: BTreeMap<Option<u64>, Vec<usize>> = BTreeMap::new();
         for &(i, _) in &rows {
             let time = samples[i].time_min.map(f64::to_bits);
@@ -179,12 +198,22 @@ fn units(
         out.push(Unit {
             stratum,
             name,
-            x: rows[0].1,
+            rows,
             times,
         });
     }
+    let within = categories.is_empty() && design::changes_within(samples, &out);
+    if !within {
+        out.retain(|u| {
+            if u.changes() {
+                let rows = u.rows.iter();
+                excluded.extend(rows.map(|r| (r.0, Excluded::VariableChangesWithinUnit)));
+            }
+            !u.changes()
+        });
+    }
     crate::sortc::by(&mut excluded, |a, b| a.0.cmp(&b.0));
-    (out, excluded)
+    (out, excluded, within)
 }
 
 fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
@@ -261,6 +290,7 @@ fn estimate(r: &mut Result1, orders: &mut Orders, category: bool) {
     let constant = |v: &[f64]| v.iter().all(|a| *a == v[0]);
     // a category with one unit cannot be told apart from that unit
     let lone = category && x.iter().any(|a| x.iter().filter(|b| *b == a).count() < 2);
+    r.units = n;
     r.descriptive = r
         .descriptive
         .or(if n < MIN_UNITS || (lone && !constant(&x)) {
@@ -317,21 +347,32 @@ fn compare_groups(r: &mut Result1, x: &[f64], ranks: &[f64], orders: &[Vec<usize
 }
 
 /// Each response against `variable`, per stratum, with `unit` naming the column of the independent unit (empty = `reactor_id`).
-pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Response]) -> Report {
+/// Two polarities are never pooled; `methods_apart` keeps different LC-MS methods in strata of their own.
+pub fn compare(
+    samples: &[Sample],
+    variable: &str,
+    unit: &str,
+    methods_apart: bool,
+    responses: &[Response],
+) -> Report {
     let unit = if unit.is_empty() { "reactor_id" } else { unit };
     let categories = categories(samples, variable);
-    let (units, excluded) = units(samples, variable, unit, &categories);
+    let apart = design::apart(samples, methods_apart);
+    let (units, excluded, within) = units(samples, variable, unit, &categories, &apart.suffix);
     let mut strata: BTreeMap<&str, Vec<&Unit>> = BTreeMap::new();
     for u in &units {
         strata.entry(&u.stratum).or_default().push(u);
     }
     let (mut results, mut orders) = (Vec::new(), Orders::default());
+    let mut paths = design::Paths::default();
     for response in responses {
         for (stratum, members) in &strata {
             let mut r = Result1 {
                 id: response.id.to_string(),
                 stratum: stratum.to_string(),
                 points: Vec::new(),
+                units: 0,
+                time_rho: None,
                 missing: 0,
                 descriptive: None,
                 rho: None,
@@ -340,6 +381,11 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
                 p: None,
                 q: None,
             };
+            if within {
+                paths.fill(&mut r, samples, members, response.values);
+                results.push(r);
+                continue;
+            }
             let mut schedule: Option<Vec<Option<u64>>> = None;
             for u in members {
                 let Some((y, at)) = response_of(u, response.values) else {
@@ -351,8 +397,9 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
                 }
                 r.points.push(Point {
                     unit: u.name.clone(),
-                    x: u.x,
+                    x: u.rows[0].1,
                     y,
+                    time: None,
                 });
             }
             estimate(&mut r, &mut orders, !categories.is_empty());
@@ -367,6 +414,8 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
         excluded,
         results,
         categories,
+        within,
+        apart,
     }
 }
 

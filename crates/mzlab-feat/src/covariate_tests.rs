@@ -29,7 +29,7 @@ fn values(samples: &[Sample], f: impl Fn(f64) -> f64) -> Vec<Option<f64>> {
 }
 
 fn run(samples: &[Sample], y: &[Option<f64>]) -> Report {
-    compare(samples, "pH", "", &[Response { id: "a", values: y }])
+    compare(samples, "pH", "", true, &[Response { id: "a", values: y }])
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn a_text_variable_compares_its_categories() {
         id: "1",
         values: &y,
     }];
-    let report = compare(&samples, "lamp", "", &responses);
+    let report = compare(&samples, "lamp", "", true, &responses);
     assert_eq!(report.categories, ["led", "uv"]);
     let r = &report.results[0];
     // two separated groups of three: H = 27/7 with 5 degrees of the ranks, exact p = 2 / 20
@@ -173,3 +173,6 @@ fn a_text_variable_compares_its_categories() {
     assert!((r.p.unwrap() - 0.1).abs() < 1e-12, "{:?}", r.p);
     assert!(r.rho.is_none() && r.interval.is_none());
 }
+
+#[path = "covariate_design_tests.rs"]
+mod design_tests;
