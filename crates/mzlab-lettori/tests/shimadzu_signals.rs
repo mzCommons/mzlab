@@ -130,7 +130,10 @@ fn channels_of_older_lists_are_read() {
         list = list.replace(&format!("<DII ID=\"{n}\">"), "<DII>");
     }
     let mut bytes = list.into_bytes();
-    let at = bytes.windows(16).position(|w| w == b"Oven Temperature").unwrap();
+    let at = bytes
+        .windows(16)
+        .position(|w| w == b"Oven Temperature")
+        .unwrap();
     bytes[at..at + 16].copy_from_slice(&[0x83; 16]);
     s[0].1 = bytes;
     let mut r = open("a.lcd", ole(&s));

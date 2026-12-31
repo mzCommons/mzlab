@@ -132,11 +132,7 @@ fn channel_list(wide: &[u8], narrow: &[u8]) -> (String, bool) {
         .collect();
     let utf16 = String::from_utf16_lossy(&units);
     let other = String::from_utf8_lossy(narrow).into_owned();
-    let whole = |list: &str| {
-        items(list)
-            .filter(|item| item.contains("</DII>"))
-            .count()
-    };
+    let whole = |list: &str| items(list).filter(|item| item.contains("</DII>")).count();
     let (w, n) = (whole(&utf16), whole(&other));
     let short = !wide.is_empty() && !narrow.is_empty() && w != n;
     (if w > 0 && w >= n { utf16 } else { other }, short)
@@ -147,9 +143,14 @@ fn name(item: &str) -> String {
     let get = |t| tag(item, t).unwrap_or_default();
     let mut name = get("DN").to_string();
     // older files have only the code page of the computer: a name lost to it is told by the module and the channel
-    let lost = name.chars().filter(|c| *c == char::REPLACEMENT_CHARACTER).count();
+    let lost = name
+        .chars()
+        .filter(|c| *c == char::REPLACEMENT_CHARACTER)
+        .count();
     if lost > 1 && lost >= name.chars().filter(char::is_ascii_alphanumeric).count() {
-        return format!("{} channel {}", get("UDDSN"), get("CN")).trim().to_string();
+        return format!("{} channel {}", get("UDDSN"), get("CN"))
+            .trim()
+            .to_string();
     }
     let more = [get("ADN"), get("UDDSN")];
     if let Some(m) = more.iter().find(|m| !m.is_empty())
