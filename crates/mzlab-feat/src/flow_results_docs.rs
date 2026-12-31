@@ -162,7 +162,7 @@ impl Docs {
     /// What supports or speaks against the link to the molecule.
     /// The tier of the location of row `id` (`answer`, `hypothesis`, `none`), the atoms of the parent from 1 (tied first zones apart with `/`, none when
     /// no order is told) and the rules of the generation that give its formula.
-    pub(crate) fn location(&self, id: u32) -> [String; 3] {
+    pub(crate) fn location(&self, id: u32) -> [String; 4] {
         let row = self
             .hyp
             .as_ref()
@@ -199,7 +199,19 @@ impl Docs {
             .filter_map(Value::str)
             .collect::<Vec<_>>()
             .join("; ");
-        [tier, where_, rules]
+        let places = list(row, "rule_atoms")
+            .iter()
+            .map(|set| {
+                set.arr()
+                    .iter()
+                    .filter_map(Value::f64)
+                    .map(|a| (a as u32 + 1).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect::<Vec<_>>()
+            .join(" / ");
+        [tier, where_, rules, places]
     }
 
     pub(crate) fn evidence(&self, id: u32) -> String {
@@ -335,5 +347,21 @@ impl Docs {
             })
             .collect::<Vec<_>>()
             .join("; ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Docs;
+
+    #[test]
+    fn the_places_of_the_reaction_go_out_apart_from_those_of_the_spectrum() {
+        const HYP: &str = r#"{"schema":"tp-hypotheses/1","rows":{"2":{"tier":"hypothesis","zones":[{"rank":1,"atoms":[4,5]}],
+"rules":["n_demethylation"],"rule_atoms":[[0],[2,3]]}}}"#;
+        let docs = Docs::read(&[("tp-hypotheses.json", HYP)]);
+        assert_eq!(
+            docs.location(2),
+            ["hypothesis", "5 6", "n_demethylation", "1 / 3 4"]
+        );
     }
 }
