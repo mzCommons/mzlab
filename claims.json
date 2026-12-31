@@ -117,6 +117,19 @@
     ],
     "seen": 1798678802
   },
+  "SHIMADZU-9959": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798679775,
+    "expires": 1798686975,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu",
+      "crates/mzlab-lettori/tests/shimadzu_pda.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798679775
+  },
   "WATERS-SIR": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
