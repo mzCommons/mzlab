@@ -18,6 +18,7 @@
   },
   "MZML-REWRITE": {
     "branch": "claude/project-thread-xndwfp",
+    "checkout": "626f902e2a83440eb4787bf250ecb5b3",
     "created": 1798719067,
     "expires": 1798733467,
     "lease": 14400,
