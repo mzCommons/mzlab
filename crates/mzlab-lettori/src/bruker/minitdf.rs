@@ -314,10 +314,10 @@ impl MiniTdf {
             return;
         }
         for k in 0..self.rows.len() {
-            if self.rows[k].ms2 {
-                if let Ok(s) = self.spectrum(k) {
-                    self.indice[k].tic = s.intensity.iter().map(|&x| f64::from(x)).sum();
-                }
+            if self.rows[k].ms2
+                && let Ok(s) = self.spectrum(k)
+            {
+                self.indice[k].tic = s.intensity.iter().map(|&x| f64::from(x)).sum();
             }
         }
     }

@@ -109,7 +109,10 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
         || COMPANIONS.contains(file)
         || container(file)
         || nu(file)
-        || MINITDF.iter().chain(&MINITDF_COMPANIONS).any(|e| file.ends_with(e))
+        || MINITDF
+            .iter()
+            .chain(&MINITDF_COMPANIONS)
+            .any(|e| file.ends_with(e))
         || WATERS.iter().any(|w| file.starts_with(w));
     let holds = dirs.iter().position(|d| *d == "acqdata");
     holds

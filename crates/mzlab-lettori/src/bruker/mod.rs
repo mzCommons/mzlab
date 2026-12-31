@@ -19,13 +19,13 @@ mod hystar;
 pub mod lc;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 pub mod lc_only;
+/// miniTDF folders (ProteoScape exports): docs/agenti/bruker-minitdf.md.
+pub mod minitdf;
+mod minitdf_tables;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 mod per_frame;
-/// miniTDF folders (ProteoScape exports): docs/agenti/bruker-minitdf.md.
-pub mod minitdf;
-mod minitdf_tables;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod recal;
 #[cfg(any(feature = "bruker", feature = "tutte"))]

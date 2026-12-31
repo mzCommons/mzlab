@@ -31,7 +31,7 @@ fn folder(msms_offset: i64) -> FileSet {
 
 #[test]
 fn reads_the_survey_frame_and_the_product_spectrum() {
-    let mut r = open(folder(0)).map_err(|e| e.key).ok().expect("opens");
+    let mut r = open(folder(0)).map_err(|e| e.key).expect("opens");
     let ix: Vec<_> = r.index(0).map_or_else(
         |_| Vec::new(),
         |i| {
@@ -49,7 +49,7 @@ fn reads_the_survey_frame_and_the_product_spectrum() {
     );
     let s = r.scan(0, 0).map(|s| (s.mz, s.intensity)).ok();
     assert_eq!(s, Some((vec![8.0, 32.0], vec![10.0, 25.0])));
-    let s = r.scan(0, 1).ok().expect("reads");
+    let s = r.scan(0, 1).map_err(|e| e.key).expect("reads");
     assert_eq!(
         (s.mz.clone(), s.intensity.clone(), s.precursor),
         (vec![150.5, 250.25], vec![7.0, 9.0], Some(500.5))
@@ -67,7 +67,7 @@ fn reads_the_survey_frame_and_the_product_spectrum() {
 
 #[test]
 fn a_block_past_the_end_is_left_out_and_counted() {
-    let mut r = open(folder(1 << 20)).ok().expect("opens");
+    let mut r = open(folder(1 << 20)).map_err(|e| e.key).expect("opens");
     assert_eq!(r.missing(0), 1);
     assert_eq!(r.index(0).map(|i| i.len()).ok(), Some(1));
 }
