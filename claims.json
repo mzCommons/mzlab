@@ -22,5 +22,24 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798687653
+  },
+  "UI-LINK-RETRY": {
+    "branch": "claude/kbd-focus-10075",
+    "created": 1798690438,
+    "expires": 1798719238,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-cards.css",
+      "mzlab/web/eventi.js",
+      "mzlab/web/lang/contesto/public-link.json",
+      "mzlab/web/lang/en/public-link.js",
+      "mzlab/web/liste-lab.js",
+      "mzlab/web/public-link.js",
+      "tests_e2e/e2e_calc.py",
+      "tests_e2e/e2e_contaminanti.py",
+      "tests_e2e/e2e_public_link.py"
+    ],
+    "seen": 1798690438
   }
 }
