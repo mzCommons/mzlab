@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "covariate/1",
+  "title": "covariate/1: every feature against one variable of the experiments",
+  "description": "table.covariate@1: every feature against one variable of the samples file, each independent unit counted once. Rank correlation per condition and phase; it says nothing about cause and no row is removed.",
+  "type": "object",
+  "required": ["schema", "table", "table_sha256", "samples_sha256", "variable", "unit", "quantity", "samples", "excluded", "unmatched", "choices", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "covariate/1"},
+    "table": {"type": "string"},
+    "table_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "samples_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "variable": {"type": "string"},
+    "unit": {"type": "string"},
+    "quantity": {"enum": ["area", "height"]},
+    "samples": {"type": "integer", "minimum": 0, "description": "Columns of the table with a row in the samples file."},
+    "excluded": {"type": "array", "items": {
+      "type": "object", "required": ["file", "reason"], "additionalProperties": false,
+      "properties": {"file": {"type": "string"}, "reason": {"enum": ["control", "unconfirmed_phase", "no_unit", "no_variable", "variable_changes_within_unit"]}}
+    }},
+    "unmatched": {"type": "array", "items": {"type": "string"}, "description": "Columns of the table the samples file does not name."},
+    "choices": {"type": "array", "items": {
+      "type": "object", "required": ["key", "value", "reason"],
+      "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
+    }},
+    "rows": {"type": "array", "items": {
+      "type": "object", "required": ["id", "mz", "rt_min", "rank", "strata"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "mz": {"type": "number"},
+        "rt_min": {"type": "number"},
+        "rank": {"type": "integer", "minimum": 1},
+        "strata": {"type": "array", "items": {
+          "type": "object", "required": ["stratum", "n_units", "missing", "descriptive", "rho", "interval", "p", "q", "points"], "additionalProperties": false,
+          "properties": {
+            "stratum": {"type": "string", "description": "condition|phase"},
+            "n_units": {"type": "integer", "minimum": 0},
+            "missing": {"type": "integer", "minimum": 0},
+            "descriptive": {"enum": [null, "few_units", "constant_variable", "constant_response", "times_differ"]},
+            "rho": {"type": ["number", "null"]},
+            "interval": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "p": {"type": ["number", "null"]},
+            "q": {"type": ["number", "null"]},
+            "points": {"type": "array", "items": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "number"}, {"type": "number"}], "minItems": 3, "maxItems": 3}, "description": "unit, variable, mean response"}
+          }
+        }}
+      }
+    }}
+  }
+}

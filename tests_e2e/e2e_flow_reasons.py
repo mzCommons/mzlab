@@ -56,10 +56,11 @@ with sync_playwright() as pw:
     page.set_content('<div id="flow-review"><article class="flow-one"></article></div>')
     page.add_style_tag(path=WEB / "app-flow-results.css")
     page.evaluate(SETUP)
-    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-compound", "flow-button", "draw"):
+    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-where", "flow-losses", "flow-compound", "flow-button", "draw"):
         page.add_script_tag(path=WEB / f"lang/en/{name}.js")
     for module in ("structures", "reasons", "ions"):
         page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
+    page.add_script_tag(path=LAZY / "product-losses.js")
     page.evaluate(READY)
     one = page.locator(".flow-one")
     verdict = one.locator(".tp-said")
@@ -148,6 +149,19 @@ with sync_playwright() as pw:
     expect(ions.locator("tbody tr").nth(0)).to_contain_text("Shifted")
     expect(ions.locator("tbody tr").nth(1)).to_contain_text("1 other ion(s) fit too")
     expect(ions.locator("tbody tr").nth(2)).to_contain_text("Measurement not assessable")
+    # pointing at one ion of the product: the parent ion it keeps or moves, and the groups the rules link to its loss; nothing for an ion no evidence names
+    link = page.evaluate("""() => {
+      const e = {ions: [{parent_mz: 105.0335, outcome: "shifted", product_mz: 121.0284, shift: 15.9949}, {parent_mz: 93.0573, outcome: "retained", product_mz: 93.0573},
+        {parent_mz: 51.023, outcome: "unobserved", cause: "unassessable_acquisition"}]};
+      const set = {arcs: [{mz: 121.0284, report: {direct: [{rule: {loss: "H2O", all_groups: ["alcohol"], any_groups: [], refs: [{key: "ref1"}]}}]}, support: [{group: "alcohol", weak_only: false, ions: []}]}]};
+      const g = QTOOLS.guided;
+      return {shifted: g.ions.about(e, 121.0285), kept: g.ions.about(e, 93.0573), absent: g.ions.about(e, 51.023), other: g.ions.about(e, 200), none: g.ions.about(null, 93),
+        arc: g.losses.about(set, 121.0284), noarc: g.losses.about(set, 93.0573), skipped: g.losses.about({skipped: "no_ms2"}, 121.0284), nothing: g.losses.about(null, 1)};
+    }""")
+    assert link["shifted"] == ["Shifted: the precursor ion m/z 105.0335 is here, moved by +15.9949."], link
+    assert link["kept"] == ["Kept: the precursor ion m/z 93.0573 is in the product at m/z 93.0573."], link
+    assert link["absent"] == [] and link["other"] == [] and link["none"] == [], link
+    assert link["arc"] and link["arc"][0].startswith("m/z 121.0284") and not link["noarc"] and not link["skipped"] and not link["nothing"], link
     ions.get_by_role("button", name="Copy fragments").click()
     assert page.evaluate("copied").startswith("Not assessable: method not given")
     for width in (1440, 1024, 768, 390):
@@ -174,6 +188,26 @@ with sync_playwright() as pw:
         "OC2 \u2014 Left out \u2014 the ion at m/z 121.0284 is not explained by it \u2014 unstable by a fixed rule, not measured", "2 more left out"])
     detail.get_by_role("button", name="Copy detail").click()
     assert page.evaluate("copied").splitlines()[0] == "Observed change: +15.9949 Da" and "Left out" in page.evaluate("copied")
+    # where the change can be (`where` of the engine) joins the same list and the same copy; a record without it reads as before, and a reason says why nothing is placed
+    page.evaluate("""() => {
+      const d = {delta: -43.9898, composition: {formula: "C9H13N", from: "formula"}, level: "hypothesis", zone: [[2], [5]], more: 0, alternatives: []};
+      const copy = (name, text) => Object.assign(document.createElement("button"), {textContent: name, onclick: () => { window.copied = text()["text/plain"]; }});
+      const at = (w) => QTOOLS.guided.ions.detail(d, copy, w);
+      window.placed = at({skipped: null, stays: [0, 1], changes: [4, 5], ions: [], lost: "CO2"}).querySelectorAll("li");
+      window.placed = [...window.placed].map(li => li.textContent);
+      window.reasoned = [...at({skipped: "unit_resolution", stays: [], changes: [], ions: [], lost: null}).querySelectorAll("li")].map(li => li.textContent);
+      window.empty = [...at({skipped: null, stays: [], changes: [], ions: [], lost: null}).querySelectorAll("li")].map(li => li.textContent);
+      window.plain = [...at(undefined).querySelectorAll("li")].map(li => li.textContent);
+      document.querySelector("article").replaceChildren(at({skipped: null, stays: [0], changes: [4], ions: [], lost: null}));
+    }""")
+    assert page.evaluate("placed").count("Possible site of the change: Atoms 5, 6") == 1 and "Kept in the ions of the product: Atoms 1, 2" in page.evaluate("placed")
+    assert "Formula taken away: CO2" in page.evaluate("placed")
+    assert "Where the change can be: not placed (not measured at unit resolution)" in page.evaluate("reasoned")
+    assert "Where the change can be: no atoms placed" in page.evaluate("empty")
+    assert not [x for x in page.evaluate("plain") if x.startswith("Where the change")]
+    one.locator("details.tp-detail summary").press("Enter")
+    one.locator("details.tp-detail").get_by_role("button", name="Copy detail").click()
+    assert "Possible site of the change: Atoms 5" in page.evaluate("copied")
     for width in (1440, 1024, 768, 390):
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width

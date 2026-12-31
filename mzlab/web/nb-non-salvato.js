@@ -21,10 +21,26 @@ async function retry() {
   return ok;
 }
 
+let previous = /** @type {HTMLElement | null} */ (null);
+function dismiss() {
+  if (!box) return;
+  const held = box.contains(document.activeElement);
+  box.remove(); box = null;
+  if (held) {
+    previous?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) document.getElementById("np-set")?.focus();
+  }
+  previous = null;
+}
+
 function show() {
   timer = null;
   if (!lostAt || box) return;
   const d = box = document.createElement("div"); d.id = "nb-lost"; d.setAttribute("role", "alert");
+  previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  d.addEventListener("focusin", e => {
+    if (e.relatedTarget instanceof HTMLElement && !d.contains(e.relatedTarget)) previous = e.relatedTarget;
+  });
   d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:7000;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)";
   const msg = document.createElement("div"); msg.textContent = t("nb.lost.text");
   const state = document.createElement("div"); state.className = "nbl-state"; state.setAttribute("aria-live", "polite");
@@ -38,7 +54,7 @@ function show() {
       W.saveBlob(new Blob([JSON.stringify(current)], { type: "application/json" }), "mzLab-notebook.json", 30000);
     } catch (_) { state.textContent = t("nb.lost.copyFailed"); }
   };
-  const close = document.createElement("button"); close.type = "button"; close.textContent = t("update.close"); close.onclick = () => { d.remove(); box = null; };
+  const close = document.createElement("button"); close.type = "button"; close.textContent = t("update.close"); close.onclick = dismiss;
   bar.append(again, copy, close); d.append(msg, state, bar); document.body.appendChild(d);
 }
 
@@ -55,7 +71,7 @@ export function safe(/** @type {string} */ body) {
   if (!lostAt || stamp(body) < lostAt) return;
   snapshot = ""; lostAt = 0; setDirty("notebook", false);
   if (timer) { clearTimeout(timer); timer = null; }
-  if (box) { box.remove(); box = null; }
+  dismiss();
 }
 
 W.NBL = { lost, safe };

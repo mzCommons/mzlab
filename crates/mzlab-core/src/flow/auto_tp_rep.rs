@@ -13,6 +13,13 @@ fn glob_of(file: &str) -> Option<String> {
         .then(|| format!("{stem}.*"))
 }
 
+/// A JSON string: the step writer puts the value of a parameter into the plan as it is.
+fn quoted(s: &str) -> String {
+    let mut o = crate::json::Out::default();
+    o.str(s);
+    o.0
+}
+
 fn list(files: &[usize], samples: &[Sample]) -> Option<String> {
     let globs: Option<Vec<String>> = files.iter().map(|&i| glob_of(&samples[i].file)).collect();
     globs.map(|g| g.join(","))
@@ -31,7 +38,8 @@ pub(super) fn params(samples: &[Sample]) -> Rep {
         .copied()
         .collect();
     let mut points: Vec<((&str, u64), Vec<usize>)> = Vec::new();
-    for &i in &p.treated {
+    // files with no time (a study of one unnamed time) are one point of their series, as `tp.link` takes them
+    for &i in p.treated.iter().chain(&p.untimed) {
         let key = (
             samples[i].series.as_str(),
             samples[i].time_min.map_or(0, f64::to_bits),
@@ -46,56 +54,13 @@ pub(super) fn params(samples: &[Sample]) -> Rep {
     match (list(&controls, samples), parts) {
         (Some(blank), Some(parts)) if !controls.is_empty() && !parts.is_empty() => vec![
             ("replicates", "true".to_string()),
-            ("blank_pattern", blank),
-            ("replicate_groups", parts.join(";")),
+            ("blank_pattern", quoted(&blank)),
+            ("replicate_groups", quoted(&parts.join(";"))),
         ],
         _ => Vec::new(),
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn s(file: &str, kind: &str, minutes: Option<f64>) -> Sample {
-        let mut x = Sample::new(file, "", 1);
-        x.kind = kind.into();
-        x.set_time(minutes, "min");
-        x
-    }
-
-    #[test]
-    fn replicates_of_a_point_and_the_controls_become_the_lists() {
-        let list = [
-            s("a1.mzML", "sample", Some(60.0)),
-            s("a2.mzML", "sample", Some(60.0)),
-            s("b1.mzML", "sample", Some(120.0)),
-            s("z.mzML", "blank", None),
-            s("t0.mzML", "sample", Some(0.0)),
-        ];
-        let p = params(&list);
-        assert_eq!(p.len(), 3);
-        assert_eq!(p[1], ("blank_pattern", "t0.*,z.*".to_string()));
-        assert_eq!(p[2], ("replicate_groups", "a1.*,a2.*".to_string()));
-    }
-
-    #[test]
-    fn no_replicates_no_controls_or_a_glob_character_plan_nothing() {
-        assert!(params(&[
-            s("a.mzML", "sample", Some(60.0)),
-            s("z.mzML", "blank", None)
-        ])
-        .is_empty());
-        assert!(params(&[
-            s("a1.mzML", "sample", Some(60.0)),
-            s("a2.mzML", "sample", Some(60.0))
-        ])
-        .is_empty());
-        let odd = [
-            s("a*1.mzML", "sample", Some(60.0)),
-            s("a2.mzML", "sample", Some(60.0)),
-            s("z.mzML", "blank", None),
-        ];
-        assert!(params(&odd).is_empty());
-    }
-}
+#[path = "auto_tp_rep_tests.rs"]
+mod tests;

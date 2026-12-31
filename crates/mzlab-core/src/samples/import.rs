@@ -133,7 +133,15 @@ fn cell<'a>(row: &'a super::csv_fields::Cells, index: Option<usize>) -> &'a str 
 
 /// The writer splits a role such as wash into kind=blank and blank_kind=wash.
 fn import_role(word: &str, subtype: &str, row: usize) -> Result<String> {
-    let subtype = subtype.trim().to_ascii_lowercase();
+    let mut subtype = subtype.trim().to_ascii_lowercase();
+    let mut word = word.trim();
+    // `blank/wash`, as `sample table --text` writes a blank with a subtype
+    if subtype.is_empty()
+        && let Some((kind, blank)) = word.split_once('/')
+        && kind.eq_ignore_ascii_case("blank")
+    {
+        (word, subtype) = (kind, blank.trim().to_ascii_lowercase());
+    }
     if subtype.is_empty() {
         return Ok(word.trim().into());
     }

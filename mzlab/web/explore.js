@@ -985,7 +985,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   m._ret = m._from; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
-  PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
+  PLACE.event(m, ev, off);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
   m.querySelector('div[role^=menuitem]:not(.dim)')?.focus({ preventScroll: true });
 }
 document.addEventListener("pointerup", () => { const m = Q("#ctx"); if (m._lp && !m.hidden) m._up = Date.now(); }, true);

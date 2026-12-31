@@ -138,10 +138,36 @@
   }
   /** the setting an answer of the results named (`U.goal`), until the canvas shows it @param {any} F */
   function target(F) {
-    /** @type {{ group: string, step: string, param: string } | null} */ let goal = U.goal || null;
+    /** @type {{ group: string, step: string, param: string, parent?: string, rt?: number } | null} */ let goal = U.goal || null;
     U.goal = null;
     const drop = () => { goal = null; };
-    return { drop, group: () => goal?.group, reach() { if (goal) F.current?.reveal?.(goal.step, goal.param); drop(); } };
+    async function reach(/** @type {string | undefined} */ id) {
+      const S = F.current, pick = goal;
+      if (!pick || !S) return;
+      if (pick.rt == null) { drop(); return S.reveal?.(pick.step, pick.param); }
+      if (pick.group !== id) { drop(); return; }
+      const input = S.plan.inputs.find((/** @type {any} */ i) => i.type === "structure" && i.name === "parent.json");
+      if (input && pick.parent && S.parents?.[input.name] === pick.parent) {
+        try {
+          const parent = JSON.parse(pick.parent);
+          const next = { ...input }, draft = /** @type {any} */ ({});
+          await F.parentSet(draft, next, JSON.stringify({ ...parent, rt: pick.rt }));
+          if (goal !== pick || F.current !== S || !S.plan.inputs.includes(input) || S.parents[input.name] !== pick.parent) return;
+          Object.assign(S.parents, draft.parents);
+          Object.assign(S.samplesJson, draft.samplesJson);
+          input.sha256 = next.sha256;
+          drop();
+          S.note = I18N.t("flow.choice.applied", { rt: pick.rt });
+          S.refresh(null);
+          return;
+        } catch { /* keep the plan open for manual editing */ }
+      }
+      if (goal !== pick) return;
+      drop();
+      S.note = I18N.t("flow.choice.check");
+      S.refresh(null);
+    }
+    return { drop, group: () => goal?.group, reach };
   }
 
   /** nothing changed by hand is left: there is no work to lose @param {any} F */
@@ -174,6 +200,7 @@
       if (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan)) return;
       fill(S, g); S.refresh(null); F.planSafe(S);
       shown = { id, plan: essence(F, S.plan), texts: same(held(S)) };
+      return id;
     }
     /** takes back what the user changed on the canvas @returns {boolean} whether something changed */
     function take() {
@@ -208,7 +235,7 @@
     return {
       plans: () => own.length ? [...own] : undefined,
       clear() { own.length = 0; shown = null; file.told = ""; automatic(F); },
-      end: () => ends.abort(),
+      end() { goal.drop(); ends.abort(); },
       /** after each check of the plan @param {any[]} plans @param {any} doc @param {any[]} libraries */
       update(plans, doc, libraries) {
         const texts = Object.fromEntries(libraries.map((/** @type {any} */ l) => [l.name, l.text]));
@@ -233,5 +260,33 @@
       },
     };
   }
-  U.canvas = { link, lines };
+  /** @param {HTMLElement} host @param {any} group @param {any} plan @param {any} change */
+  function parentChoices(host, group, plan, change) {
+    for (const f of group?.files || []) {
+      if (!f.name.endsWith(".pairing.json")) continue;
+      let doc;
+      try { doc = JSON.parse(f.text); } catch { continue; }
+      const c = doc?.parent_choice;
+      if (doc?.schema !== "tp-pairing/1" || !Number.isFinite(c?.rt) || !Array.isArray(c.alternatives)) continue;
+      const box = node("details"), list = node("ul");
+      const title = c.by === "given" ? "flow.choice.given" : "flow.choice.area";
+      box.append(node("summary", I18N.t(title, { rt: c.rt, count: c.products })));
+      if (c.differs) box.append(node("p", I18N.t("flow.choice.warning")));
+      for (const alt of c.alternatives) {
+        if (!Number.isFinite(alt?.rt) || alt.rt < 0) continue;
+        const label = alt.differs == null ? I18N.t("flow.choice.unknown") :
+          I18N.t(alt.differs ? "flow.choice.different" : "flow.choice.same", { count: alt.products });
+        const item = node("li", I18N.t("flow.choice.time", { rt: alt.rt, label }) + " ");
+        if (change && plan?.parent && alt.rt !== c.rt) {
+          item.append(button(I18N.t("flow.choice.use", { rt: alt.rt }), () => change({ parent: plan.parent, rt: alt.rt })));
+        }
+        list.append(item);
+      }
+      if (!list.childElementCount) continue;
+      box.append(list);
+      if (c.differs) box.open = true;
+      host.append(box);
+    }
+  }
+  U.canvas = { link, lines, parentChoices };
 })();

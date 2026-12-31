@@ -261,6 +261,7 @@ pub use outcome::{
 };
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use reduced::PROFILE_REDUCED;
+pub use shown::other_mz_words;
 pub use shown::NO_INDEX;
 pub use shown::{CUT_END, SETTINGS_CUT, START_DAMAGED, TEXT_COPY, TRACES_ONLY, TRAILER_LOST};
 pub use sim::filter_with_ions;

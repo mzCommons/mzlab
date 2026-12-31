@@ -87,6 +87,7 @@ What needs a raw file that is still closed waits with `U.programs.whenOpened(pla
 A row opens a page of its own inside the results (`flow-button-compound.js`, class `flow-single` on the dialog hides the table). Each datum stands there once; a part without data is not drawn. The other ions come from `ion_groups` (`ionnet/1`), matched by m/z and RT because the search for products numbers the rows again.
 
 `flow-button-structures.js` shows the structures a product can have (`tp-structures/1` with `pieces`, made by `worker-flow-structures.js` on the site) for a [M+H]+ or [M-H]- row with a formula, an MS2 of its own and the SMILES of the parent. It draws the MS2 over the one of the parent (`figures.annotated`), the drawing (`draw-image/1`, whose `atoms_px` and `bonds` link atoms and peaks), the structures kept and the table of the peaks.
+Where no drawing can be shown, the Structure cell of a product says the net change of the neutral formula (`proposal.net`, the same text as the Δm/z column) or "Same formula", with the reason in its tooltip; a dash only when the engine states no change or the formula is tentative (#9071). It is a net change of composition, never a reaction or a site.
 
 It replaces `.flow-ms2` and `.flow-zone`; `.flow-zone` (`tp.position`, high resolution only) stays when there is no such answer, or when the two methods point at different parts, which the page says.
 Its drawings are SVG (`flow-button-figures.js`). `flow-button-traces.js` reads `row_traces/2` from the indexes in OPFS and draws the library
