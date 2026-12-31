@@ -8,6 +8,9 @@ export function mountTint(d) {
   const selected = 'button[class*="ActionButton-module_selected"]:enabled,#tp-bar button.tp-sel:enabled';
   st.textContent = '.active,[class*="ActionButton-module_selected"]{background-color:var(--k-tint,#d6ecef)!important;color:var(--k-acc,#157171)!important}' +
     '.active svg,[class*="ActionButton-module_selected"] svg{color:var(--k-acc,#157171)!important}' +
+    // Darken only the pale element labels on the white toolbar and its grey selection. The drawing keeps its atom colours.
+    '[data-testid="right-toolbar"]{--k-symbol-ink:color-mix(in srgb,currentColor 60%,black)}' +
+    '[data-testid="right-toolbar"] :is([data-testid="O-button"],[data-testid="S-button"],[data-testid="P-button"],[data-testid="F-button"],[data-testid="Cl-button"])>span{color:var(--k-symbol-ink)}' +
     // Keep the toolbar footprint, including when its groups wrap on a tablet.
     '[class*="App-module_top"]{--k-divider:color-mix(in srgb,var(--k-muted) 65%,transparent)}' +
     '[class*="App-module_top"] hr{border-color:var(--k-divider);background:var(--k-divider);opacity:1}' +

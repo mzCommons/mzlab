@@ -10,6 +10,7 @@
   "publink.listing": "Status while the archive answers.",
   "publink.find": "Placeholder and name of the filter field above a long list.",
   "publink.files": "Accessible name of the list of files.",
+  "publink.progress": "Accessible name of the progress bar, while the list is read and while the files download.",
   "publink.look": "Button on the line of a .zip in the list: shows the files inside it.",
   "publink.look.tip": "Tooltip of «Look inside».",
   "publink.look.aria": "Accessible name of «Look inside»; {name} = the archive.",
