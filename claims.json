@@ -1,1 +1,14 @@
-{}
+{
+  "FLOW-INFUSION-CLI": {
+    "branch": "claude/project-thread-tfb0ns",
+    "created": 1798721962,
+    "expires": 1798736362,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "flow/lazy/flow-button-msn.js",
+      "mzlab/web/app-flow-results.css"
+    ],
+    "seen": 1798721962
+  }
+}
