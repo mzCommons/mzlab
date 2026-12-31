@@ -44,5 +44,19 @@
       "tests/test_cli_output_safety.py"
     ],
     "seen": 1798714371
+  },
+  "NIGHT-FLOW-LC": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798714384,
+    "expires": 1798721584,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/release/CHECKLIST-v1.5.0.md",
+      "docs/release/NOTES-v1.5.0.md",
+      "flow/lazy/flow-button-tp.js",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1798714384
   }
 }
