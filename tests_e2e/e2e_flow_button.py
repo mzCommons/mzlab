@@ -1,4 +1,5 @@
 """Guided Flow with a synthetic batch. The engine parity suite is e2e_flow_web_batch."""
+# covers: flow/lazy/flow-button
 from pathlib import Path
 import re
 import sys

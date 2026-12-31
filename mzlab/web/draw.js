@@ -426,24 +426,26 @@ async function showInfo1() {
   const pc = Q("#prop-card"); if (!K || !pc) return;
   if (shownPiece()) { pc.hidden = true; return; }
   await loadOCL(); if (!K.editor) return;
-  const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
+  const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set((sel.atoms || []).filter((/** @type {number} */ i) => st.atoms.has(i)));
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
   if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
   const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => atomsOf(st, p.ids)), arrows: [] });
+  // the user can erase or replace the drawing while the engine answers: then the run starts again on what is there now
+  const same = () => { if (run === infoRun && !infoAgain && (K.editor.struct() !== st || ps.some(p => p.ids.some(i => !st.atoms.has(i))))) infoAgain = true; return run === infoRun && !infoAgain; };
+  if (!same()) return;
   const vsub = new Set(variablesOf(K).map(m => m.sub));                      // a piece with a variable bond: the position is unknown, so are these properties
   const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null, vb: p.ids.some((/** @type {number} */ x) => vsub.has(x)) }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
     p.mol = null; if (p.vb) continue;
-    p.smi = await pieceSmiles(p.ids);
+    p.smi = await pieceSmiles(p.ids); if (!same()) return;
     if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi, NO_XY); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
     if (neutOn && p.c && p.c.q !== 0 && !p.counter) {                          // neutral form (charge excluded)
-      const plan = neutralPlan(p.ids, p.c.q), nsmi = plan ? await pieceSmiles(p.ids, plan) : null;
+      const plan = neutralPlan(p.ids, p.c.q), nsmi = plan ? await pieceSmiles(p.ids, plan) : null; if (!same()) return;
       if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi, NO_XY); } catch (_) { /* permanent */ } }
     }
   }
-  if (run !== infoRun || infoAgain) return;                                                 // the selection changed meanwhile: a newer call wins
   // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false, vbOff = false;
