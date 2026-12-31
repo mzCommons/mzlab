@@ -1,6 +1,7 @@
 {
   "CLI-CACHE-DIFF": {
     "branch": "claude/project-thread-42ox78",
+    "checkout": "fd7696ea9f1749c6b9d7cb74fa992e16",
     "created": 1798725047,
     "expires": 1798739447,
     "lease": 14400,
