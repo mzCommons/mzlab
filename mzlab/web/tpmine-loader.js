@@ -332,12 +332,12 @@
       host, visible, show, headed, ensure: ensureLoaded, cancel: null, more: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
     };
+    const checkLast = watchLastBatch(buttons.last, visible, held);
     // a run in progress keeps the page; the last batch is offered while its results are not in view
     function look() {
       headed(host.querySelector("#flow-review[open]"));
       /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
-      if (held()) buttons.last.hidden = true;
-      else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
+      checkLast();
     }
     /** @param {File | File[] | "last"} source */
     function load(source) {
@@ -391,6 +391,22 @@
       refresh();
     }
     return { refresh, load };
+  }
+  /** @param {HTMLElement} last @param {() => boolean} visible @param {() => boolean} held */
+  function watchLastBatch(last, visible, held) {
+    let checkId = 0;
+    function checkLast() {
+      const id = ++checkId;
+      if (held()) last.hidden = true;
+      else lastBatch().then(there => { if (id === checkId) last.hidden = !there || held(); });
+    }
+    // A different tab can write or remove the batch while this page keeps its settings.
+    function onReturn() {
+      if (!document.hidden && visible() && !held()) checkLast();
+    }
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return checkLast;
   }
   /** Whether a batch left its results in the storage of the browser (flow-web-batch.js). */
   async function lastBatch() {
