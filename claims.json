@@ -45,6 +45,17 @@
     ],
     "seen": 1798696897
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-load-order",
+    "created": 1798697160,
+    "expires": 1798700760,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_load_order.py"
+    ],
+    "seen": 1798697160
+  },
   "TP-ION-LINK-8987": {
     "branch": "claude/project-thread-2jy2l0",
     "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
