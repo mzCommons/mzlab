@@ -56,6 +56,8 @@ pub struct Result1 {
     pub missing: usize,
     pub descriptive: Option<Descriptive>,
     pub rho: Option<f64>,
+    /// Of a category: the share of the rank variance between the categories (Kruskal-Wallis H / (n - 1)).
+    pub effect: Option<f64>,
     /// Approximate 95 % interval (Fisher z); none at a perfect rank order.
     pub interval: Option<[f64; 2]>,
     pub p: Option<f64>,
@@ -68,6 +70,8 @@ pub struct Report {
     /// Index of the sample and the reason, in sample order.
     pub excluded: Vec<(usize, Excluded)>,
     pub results: Vec<Result1>,
+    /// The values of a text variable, sorted; a point's `x` is the place here. Empty for a number.
+    pub categories: Vec<String>,
 }
 
 struct Unit {
@@ -102,7 +106,37 @@ fn number_of(s: &Sample, variable: &str) -> Option<f64> {
     .filter(|v| v.is_finite())
 }
 
-fn units(samples: &[Sample], variable: &str, unit: &str) -> (Vec<Unit>, Vec<(usize, Excluded)>) {
+/// The values of a text variable among the samples, sorted; empty for a number column.
+fn categories(samples: &[Sample], variable: &str) -> Vec<String> {
+    let mut found: Vec<String> = samples
+        .iter()
+        .filter_map(|s| match s.extra_of(variable) {
+            Some(Cell::Text(t)) if !t.is_empty() && variable != "concentration" => Some(t.clone()),
+            _ => None,
+        })
+        .collect();
+    crate::sortc::slice_ord(&mut found);
+    found.dedup();
+    found
+}
+
+/// The number of the variable in one sample: its value, or the place of its category.
+fn x_of(s: &Sample, variable: &str, categories: &[String]) -> Option<f64> {
+    if categories.is_empty() {
+        return number_of(s, variable);
+    }
+    let Some(Cell::Text(t)) = s.extra_of(variable) else {
+        return None;
+    };
+    categories.iter().position(|c| c == t).map(|i| i as f64)
+}
+
+fn units(
+    samples: &[Sample],
+    variable: &str,
+    unit: &str,
+    categories: &[String],
+) -> (Vec<Unit>, Vec<(usize, Excluded)>) {
     let mut excluded = Vec::new();
     let mut found: BTreeMap<(String, String), Vec<(usize, f64)>> = BTreeMap::new();
     for (i, s) in samples.iter().enumerate() {
@@ -113,7 +147,7 @@ fn units(samples: &[Sample], variable: &str, unit: &str) -> (Vec<Unit>, Vec<(usi
             Excluded::UnconfirmedPhase
         } else if name.is_empty() {
             Excluded::NoUnit
-        } else if let Some(x) = number_of(s, variable) {
+        } else if let Some(x) = x_of(s, variable, categories) {
             let condition = match s.condition_id.as_str() {
                 "" => &s.group,
                 id => id,
@@ -220,21 +254,29 @@ fn unit_ranks(v: &[f64]) -> Vec<f64> {
     r
 }
 
-fn estimate(r: &mut Result1, orders: &mut Orders) {
+fn estimate(r: &mut Result1, orders: &mut Orders, category: bool) {
     let n = r.points.len();
     let x: Vec<f64> = r.points.iter().map(|p| p.x).collect();
     let y: Vec<f64> = r.points.iter().map(|p| p.y).collect();
     let constant = |v: &[f64]| v.iter().all(|a| *a == v[0]);
-    r.descriptive = r.descriptive.or(if n < MIN_UNITS {
-        Some(Descriptive::FewUnits)
-    } else if constant(&x) {
-        Some(Descriptive::ConstantVariable)
-    } else if constant(&y) {
-        Some(Descriptive::ConstantResponse)
-    } else {
-        None
-    });
+    // a category with one unit cannot be told apart from that unit
+    let lone = category && x.iter().any(|a| x.iter().filter(|b| *b == a).count() < 2);
+    r.descriptive = r
+        .descriptive
+        .or(if n < MIN_UNITS || (lone && !constant(&x)) {
+            Some(Descriptive::FewUnits)
+        } else if constant(&x) {
+            Some(Descriptive::ConstantVariable)
+        } else if constant(&y) {
+            Some(Descriptive::ConstantResponse)
+        } else {
+            None
+        });
     if r.descriptive.is_some() {
+        return;
+    }
+    if category {
+        compare_groups(r, &x, &unit_ranks(&y), orders.of(n));
         return;
     }
     let (a, b) = (unit_ranks(&x), unit_ranks(&y));
@@ -252,10 +294,33 @@ fn estimate(r: &mut Result1, orders: &mut Orders) {
     }
 }
 
+/// Kruskal-Wallis by permutation. `ranks` are centred and of unit length, so the sum over the categories of (sum of ranks)^2 / size is H / (n - 1),
+/// ties corrected.
+fn compare_groups(r: &mut Result1, x: &[f64], ranks: &[f64], orders: &[Vec<usize>]) {
+    let mut groups: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+    for (i, a) in x.iter().enumerate() {
+        groups.entry(a.to_bits()).or_default().push(i);
+    }
+    let between = |order: &[usize]| {
+        groups
+            .values()
+            .map(|g| {
+                let sum: f64 = g.iter().map(|&i| ranks[order[i]]).sum();
+                sum * sum / g.len() as f64
+            })
+            .sum::<f64>()
+    };
+    let seen = between(&(0..x.len()).collect::<Vec<_>>());
+    let reached = orders.iter().filter(|o| between(o) >= seen - 1e-12).count();
+    r.effect = Some(seen.min(1.0));
+    r.p = Some(reached as f64 / orders.len() as f64);
+}
+
 /// Each response against `variable`, per stratum, with `unit` naming the column of the independent unit (empty = `reactor_id`).
 pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Response]) -> Report {
     let unit = if unit.is_empty() { "reactor_id" } else { unit };
-    let (units, excluded) = units(samples, variable, unit);
+    let categories = categories(samples, variable);
+    let (units, excluded) = units(samples, variable, unit, &categories);
     let mut strata: BTreeMap<&str, Vec<&Unit>> = BTreeMap::new();
     for u in &units {
         strata.entry(&u.stratum).or_default().push(u);
@@ -270,6 +335,7 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
                 missing: 0,
                 descriptive: None,
                 rho: None,
+                effect: None,
                 interval: None,
                 p: None,
                 q: None,
@@ -289,7 +355,7 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
                     y,
                 });
             }
-            estimate(&mut r, &mut orders);
+            estimate(&mut r, &mut orders, !categories.is_empty());
             results.push(r);
         }
     }
@@ -297,7 +363,11 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
     for (r, q) in results.iter_mut().zip(benjamini_hochberg(&p)) {
         r.q = q.is_finite().then_some(q);
     }
-    Report { excluded, results }
+    Report {
+        excluded,
+        results,
+        categories,
+    }
 }
 
 #[cfg(test)]
