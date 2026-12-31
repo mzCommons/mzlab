@@ -58,7 +58,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, ion mobility runs, and `.uep` packages of UNIFI with ion mobility, MRM or a UV detector.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-Two kinds of file cannot be read whatever we receive, because they are encrypted: SCIEX `.wiff2` and Thermo Qtegra `.imexp`. Export the first to mzML and the LabBook of Qtegra to CSV, with the instrument software.
+Two kinds of file cannot be read whatever we receive, because they are encrypted: SCIEX `.wiff2` and Thermo Qtegra `.imexp`. Export the first to mzML and the LabBook of Qtegra to CSV, with the instrument software. For a `.wiff2`, if ProteoWizard is installed, you can also run `mzlab-cli file convert FILE.wiff2 --out FOLDER`.
 
 ## How to offer a file
 

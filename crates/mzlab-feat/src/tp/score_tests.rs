@@ -327,15 +327,15 @@ fn the_second_arm_takes_the_best_twentieth_of_a_run_and_never_more_than_fifty() 
     let run =
         |n: usize| -> Vec<(usize, f64)> { (0..n).map(|r| (r, -10.0 - r as f64 / 100.0)).collect() };
     // none reaches the threshold: 400 scored rows give the best twentieth, 4,000 give the cap
-    let mid = shown_rows(&run(400), -1.0);
+    let mid = shown_rows(&run(400), -1.0, &[]);
     assert!((19..=21).contains(&mid.len()), "{} rows", mid.len());
-    assert_eq!(shown_rows(&run(4000), -1.0).len(), TOP_ROWS);
+    assert_eq!(shown_rows(&run(4000), -1.0, &[]).len(), TOP_ROWS);
     // the best rows are the ones kept
     assert!(mid.contains(&0) && !mid.contains(&399));
     // the threshold still adds its rows to the shortlist
     let mut rows = run(400);
     rows[399].1 = 0.0;
-    assert!(shown_rows(&rows, -1.0).contains(&399));
+    assert!(shown_rows(&rows, -1.0, &[]).contains(&399));
 }
 
 #[test]
@@ -499,3 +499,6 @@ fn per_file_traces_preserve_transient_missing_and_imported_rows() {
 
 #[path = "score_panel_tests.rs"]
 mod panel;
+
+#[path = "score_flat_tests.rs"]
+mod flat;

@@ -26,6 +26,7 @@ fn evidence(input: &Value) -> Evidence {
                 nlib: num(c, "nlib"),
                 explained: num(c, "explained"),
                 ent_denoised: num(c, "entDn"),
+                chains: c.get("chains").and_then(Value::bool) == Some(true),
             })
             .collect(),
         analogs: analogs

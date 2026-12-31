@@ -1,14 +1,12 @@
 //! Several result tables of one study, joined by the sample IDs the user wrote (`study/1`): an audit of the join (what is missing, what conflicts, batch
-//! against group) and, between tables, rank correlations with the chosen factors removed, BH over all tests and permuted controls.
+//! against group).
 //! Nothing is matched by guess. Same bytes in the site, the app and `mzlab-cli study`. Docs: docs/agenti/study.md.
 
 mod join;
-mod link;
 mod read;
 mod text;
 
 pub use join::{join, Joined};
-pub use link::{links, Factors, LinkOpts, Links};
 pub use read::{read_sheet, read_table, Sheet, Table};
 
 use mzlab_core::error::{Error, Result};
@@ -32,23 +30,22 @@ pub fn open(files: &[(&str, &[u8])], sheet: &[u8]) -> Result<Joined> {
     join(tables, &sheet)
 }
 
-/// The route of the site and the app: `op` is what follows `study.`: `sheet` (a sheet to fill in), `join` (JSON), `join.csv`, `links` (JSON),
-/// `links.csv`. `opts` is `name=value` pairs joined by `&`, as `LinkOpts::parse` reads them.
-pub fn route_packed(op: &str, opts: &str, body: &[u8]) -> Result<Vec<u8>> {
+/// The route of the site and the app: `op` is what follows `study.`: `sheet` (a sheet to fill in), `join` (JSON) or `join.csv`.
+pub fn route_packed(op: &str, body: &[u8]) -> Result<Vec<u8>> {
     let files = mzlab_core::zip::unpack(body).map_err(|e| bad("err.study.input", &e))?;
     let files: Vec<(&str, &[u8])> = files.iter().map(|f| (f.0, f.1)).collect();
-    route(op, opts, &files)
+    route(op, &files)
 }
 
-/// The app's `flow/import`: `study.*` operations are this module (options in `pol`), the rest is `import::flow::route`.
+/// The app's `flow/import`: `study.*` operations are this module, the rest is `import::flow::route`.
 pub fn or_import(op: &str, pol: &str, body: &[u8]) -> Result<Vec<u8>> {
     match op.strip_prefix("study.") {
-        Some(op) => route_packed(op, pol, body),
+        Some(op) => route_packed(op, body),
         None => crate::import::flow::route(op, pol, body),
     }
 }
 
-pub fn route(op: &str, opts: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>> {
+pub fn route(op: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>> {
     if op == "sheet" {
         return text::template(files).map(String::into_bytes);
     }
@@ -64,18 +61,10 @@ pub fn route(op: &str, opts: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>> {
     let out = match op {
         "join" => joined.json(),
         "join.csv" => joined.csv(),
-        "links" | "links.csv" => {
-            let found = links(&joined, &LinkOpts::parse(opts)?)?;
-            if op == "links" {
-                found.json(&joined)
-            } else {
-                found.csv(&joined)
-            }
-        }
         _ => {
             return Err(bad(
                 "err.study.input",
-                "the operation is sheet, join, join.csv, links or links.csv",
+                "the operation is sheet, join or join.csv",
             ))
         }
     };

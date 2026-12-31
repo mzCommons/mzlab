@@ -8,7 +8,7 @@ use std::io::Cursor;
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::mzmlwrite::Options;
-use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, DETECTOR_LOST};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, DETECTOR_LOST, NO_INDEX};
 use mzlab_core::readers_mzml::Conversion;
 use mzlab_core::Result;
 use mzlab_lettori_wasm::session::Sessions;
@@ -283,7 +283,8 @@ fn a_detector_cut_off_with_the_end_of_the_file_is_never_silent() {
             let l = a.losses(0).unwrap();
             assert_eq!(l, a.losses(0).unwrap(), "asked twice: {end}");
             cuts += 1;
-            if a.chromatograms(0).unwrap().len() < channels {
+            // a run whose index is lost has no trace of any detector, and says so as a whole
+            if a.chromatograms(0).unwrap().len() < channels && l.cause != NO_INDEX {
                 assert!(l.detectors > 0 && l.partial(), "silent cut at {end}: {l:?}");
                 lost += 1;
             }

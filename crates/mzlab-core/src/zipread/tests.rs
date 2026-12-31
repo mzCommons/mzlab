@@ -407,3 +407,27 @@ fn peak_lists_are_kept_only_when_the_archive_has_no_run() {
     );
     assert_eq!(kept(&["notes.txt", "s.1.1.2.dta"]), Err("err.zip.noKnown"));
 }
+
+#[test]
+fn a_damaged_file_gives_no_bytes_and_a_cut_one_keeps_those_before_the_cut() {
+    let data: Vec<u8> = (0..5000u32).flat_map(u32::to_le_bytes).collect();
+    for method in [0, 8] {
+        let good = zip(&[("a.UV", method, &data)], 0);
+        let read = |z: Vec<u8>| {
+            let len = z.len() as u64;
+            let mut a = Archive::open(Box::new(z), len, &crate::readers::Limits::sito()).unwrap();
+            let e = a.entries[0].clone();
+            a.read_sound(&e).unwrap()
+        };
+        assert_eq!(read(good.clone()), (data.clone(), true));
+        // one bit of the stored or packed bytes
+        let mut bad = good.clone();
+        bad[30 + 4 + 2000] ^= 64;
+        assert_eq!(read(bad), (Vec::new(), false), "method {method}");
+        let (kept, whole) = read(good[..2000].to_vec());
+        assert!(
+            !whole && !kept.is_empty() && data.starts_with(&kept),
+            "method {method}"
+        );
+    }
+}

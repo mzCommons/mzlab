@@ -193,6 +193,8 @@ const PALETTE = (() => {
   }
 
   function open() {
+    // A dialog may have opened while the palette or combobox script was loading.
+    if (document.querySelector("dialog:modal")) return Promise.resolve();
     if (typeof COMBO === "undefined") return loadScript("combobox.js").then(open);      // the field and its list are the page's combobox (lazy)
     loadScript("ricerca.js").catch(e => console.error(e));
     loadScript("search-commands.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // the commands only this box lists
@@ -219,7 +221,7 @@ const PALETTE = (() => {
 
   document.addEventListener("keydown", e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
-      if (document.documentElement.classList.contains("phone")) return;
+      if (document.documentElement.classList.contains("phone") || document.querySelector("dialog:modal")) return;
       e.preventDefault();
       if (box && !box.hidden) close(true); else open();
     }

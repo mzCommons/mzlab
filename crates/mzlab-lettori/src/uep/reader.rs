@@ -3,9 +3,10 @@
 use super::broken;
 use super::channels::{self, Channels, DERIVED, RESULTS};
 use super::doc::{About, Facts};
-use super::lock::{ppm, Origin};
+use super::lock::Origin;
 use super::package::{read_until, read_xml, Injection, Package, MAGIC};
 use super::run::{self, Run};
+use crate::lockratio::ppm;
 use crate::tof_frames;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::lock_mass::{OFF, PARAM as LOCK};

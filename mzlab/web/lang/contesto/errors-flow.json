@@ -48,6 +48,8 @@
   "err.flow.insilico.piece": "Engine error message; {file} = file name.",
   "err.flow.instance": "Engine error message; {field} = field.",
   "err.flow.instance.id": "Engine error message; {instance} = name of the step rejected because it becomes a file name.",
+  "err.flow.competition.param": "Engine error message; {name} = parameter name, {value} = value written.",
+  "err.flow.competition.runs": "Engine error message; {detail} = line and column of the runs table.",
   "err.flow.kinetics.areas": "Engine error message; {detail} = technical detail.",
   "err.flow.kinetics.param": "Engine error message; {name} = parameter name, {value} = value written.",
   "err.flow.kinetics.row": "Engine error message; {file} = areas or uv, {detail} = row and technical detail.",

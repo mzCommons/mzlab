@@ -96,8 +96,9 @@ fn channels(
     let can = f.f.channels();
     // A function with a product unlike its precursor is MRM, so a channel with Q3 = Q1 there is a transition too (a parent
     // that is not fragmented). In a SIR function every Q3 is Q1 or zero.
-    let mrm = can.iter().any(|c| c.1 > 0.0 && c.1 != c.0);
-    let product = |c: (f32, f32)| c.1 > 0.0 && (mrm || c.1 != c.0);
+    let sir = f.f.sir();
+    let mrm = !sir && can.iter().any(|c| c.1 > 0.0 && c.1 != c.0);
+    let product = |c: (f32, f32)| !sir && c.1 > 0.0 && (mrm || c.1 != c.0);
     let out = col
         .into_iter()
         .enumerate()

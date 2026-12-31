@@ -846,6 +846,44 @@
         }
       }
     },
+    "vendor_peaks": {
+      "type": "object",
+      "description": "The peak table the program that wrote the file left in it (ANDI chromatography), apart from mzLab's integration. Times in minutes; the other numbers are the file's, in its units.",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rt_min": { "type": "number" },
+              "start_min": { "type": "number" },
+              "end_min": { "type": "number" },
+              "width_min": { "type": "number" },
+              "baseline_start_min": { "type": "number" },
+              "baseline_stop_min": { "type": "number" },
+              "name": { "type": "string" },
+              "amount": { "type": "number" },
+              "amount_unit": { "type": "string" },
+              "area": { "type": "number" },
+              "area_percent": { "type": "number" },
+              "height": { "type": "number" },
+              "height_percent": { "type": "number" },
+              "baseline_start_value": { "type": "number" },
+              "baseline_stop_value": { "type": "number" },
+              "start_code": { "type": "string" },
+              "stop_code": { "type": "string" },
+              "retention_index": { "type": "number" },
+              "asymmetry": { "type": "number" },
+              "efficiency": { "type": "number" },
+              "manually_reintegrated": { "type": "number" }
+            }
+          }
+        },
+        "rows_total": { "type": "number" },
+        "name": { "type": "string" },
+        "amount_unit": { "type": "string" }
+      }
+    },
     "fields": {
       "type": "array",
       "description": "Ogni campo del file che le sezioni non portano, con il posto da cui viene (nessuna perdita). Ordinati per (origine, chiave).",

@@ -105,3 +105,17 @@ def test_a_format_with_its_own_reason_names_a_text_of_the_catalog():
 
 def test_wiff2_is_never_a_reader():
     assert node("F.FORMATI.filter(f=>f.ext==='.wiff2').map(f=>f.st)") == ["unsupported"]
+
+
+@pytest.mark.parametrize("platform,must,must_not", [
+    ("Win32", ["wiff2.how.win.1"], ["docker run"]),
+    ("MacIntel", ["wiff2.how.mac.2", "--platform linux/amd64", "/data/FILE.wiff2"], ["wiff2.how.win.1"]),
+    ("Linux x86_64", ["wiff2.how.linux.1", "docker run"], ["--platform"]),
+    ("Linux armv8l", ["wiff2.how.other"], ["docker run"]),
+    ("iPad", ["wiff2.how.other"], ["docker run"]),
+])
+def test_wiff2_conversion_steps_follow_the_computer(platform, must, must_not):
+    html = node(f"F.wiff2How(k => k, {json.dumps(platform)})")
+    assert "wiff2.how.pair" in html
+    assert all(x in html for x in must), html
+    assert not any(x in html for x in must_not), html

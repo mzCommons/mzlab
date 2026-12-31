@@ -415,3 +415,16 @@ fn the_zip_unicorn_exports() {
     assert_eq!(listed(&mut *r, 0)[0].0, "UV 1_280");
     assert!(lost(&mut *r, 0) > 0);
 }
+
+#[test]
+fn an_injection_with_a_file_that_fails_its_check_is_told_and_not_read() {
+    let mut bytes = dx::run(&[]);
+    let uv = common_traces::uv();
+    let at = bytes.windows(uv.len()).position(|w| w == uv).unwrap();
+    // one bit of the last value of the diode array
+    bytes[at + uv.len() - 2] ^= 64;
+    let mut r = open("a.dx", &bytes).unwrap();
+    assert!(r.dad_data(0).unwrap().is_none());
+    assert!(listed(&mut *r, 0).iter().all(|t| t.0 != "DAD TWC"));
+    assert!(lost(&mut *r, 0) > 0);
+}

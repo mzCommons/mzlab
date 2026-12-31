@@ -94,6 +94,7 @@ pub mod positions;
 #[cfg(feature = "check")]
 pub mod proposal;
 pub mod protomer;
+mod rule_sites;
 pub mod rules;
 mod rules_site;
 #[cfg(feature = "check")]
