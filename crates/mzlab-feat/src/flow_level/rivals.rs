@@ -46,7 +46,7 @@ pub fn rank(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Result<Ra
     let Some(best) = list.first().copied() else {
         return Ok(Ranking::default());
     };
-    let common_label = shared(&list, &p, gates, score);
+    let common_label = shared(&list, &p, gates, score).or_else(|| supported(&best.name));
     let mut out: Vec<Rival> = Vec::new();
     for c in list.iter().skip(1) {
         if same(best, c) || out.iter().any(|r| same(&r.cand, c)) {
@@ -80,6 +80,15 @@ fn failures(c: &Cand, p: &Value, gates: &[Value]) -> Vec<String> {
         .filter(|g| !g.ok)
         .map(|g| g.id)
         .collect()
+}
+
+/// What an MS2 match alone supports of a lipid name: the chains without their sn position, double-bond position, geometry or configuration. None when
+/// the name says no more than that, or is not a lipid shorthand. A passed standard of the user is named by its own path.
+fn supported(name: &str) -> Option<String> {
+    let label = name
+        .contains(':')
+        .then(|| crate::import::lipid_structure::common_label(&[name]))??;
+    (label != name).then_some(label)
 }
 
 /// Check every tied hit before the display limit, including ties beyond MAX.
