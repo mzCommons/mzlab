@@ -40,6 +40,14 @@ pub fn row_json(r: &RowInterp, parent: &Parent) -> String {
         Some(s) => o.str(s),
         None => o.raw("null"),
     };
+    // the logP of the parent, for the RT pillar of `tp.pillars` (a typed `parent_logp` wins there)
+    if let Some(p) = parent
+        .smiles
+        .as_deref()
+        .and_then(crate::chem::logp_pred::of)
+    {
+        o.raw(",\"logp_pred\":").num(p);
+    }
     // flow_tab reads the stored graph order without linking the chemistry engine.
     if let Some(site) = &r.site
         && matches!(site.confidence, "site" | "region")
