@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 #[derive(Debug)]
 pub struct Report {
     pub rows: Vec<(String, Assignment)>,
+    /// Per row, in the order of `rows`: m/z, RT, then the area cell of each sample ("" = absent), as the table writes them.
+    pub cells: Vec<Vec<String>>,
     pub samples: Vec<Sample>,
 }
 
@@ -159,18 +161,24 @@ impl Sample {
     }
 }
 
+fn features_by_id(features: &[Value]) -> Result<BTreeMap<&str, &Value>> {
+    let mut by_id = BTreeMap::new();
+    for feature in features {
+        let id = feature
+            .get("id")
+            .and_then(Value::str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(bad)?;
+        if by_id.insert(id, feature).is_some() {
+            return Err(bad());
+        }
+    }
+    Ok(by_id)
+}
+
 /// Summarise a full CSV or .mzfeat table with the corresponding formula.ms1 output.
 /// Empty cells are absent. A measured zero counts but carries no ratio weight.
 pub fn summarize(table: &[u8], formulas: &[u8], limits: &Limits) -> Result<Report> {
-    collect(table, formulas, limits, |_, _, _| {})
-}
-
-fn collect(
-    table: &[u8],
-    formulas: &[u8],
-    limits: &Limits,
-    mut measured: impl FnMut(usize, usize, f64),
-) -> Result<Report> {
     let table = read_table(table)?;
     if table.areas.is_empty() {
         return Err(Error::new("err.flow.formula.table").with("column", "datafile:*:area"));
@@ -184,17 +192,7 @@ fn collect(
     let Some(Value::Arr(features)) = doc.get("features") else {
         return Err(bad());
     };
-    let mut by_id = BTreeMap::new();
-    for feature in features {
-        let id = feature
-            .get("id")
-            .and_then(Value::str)
-            .filter(|s| !s.is_empty())
-            .ok_or_else(bad)?;
-        if by_id.insert(id, feature).is_some() {
-            return Err(bad());
-        }
-    }
+    let mut by_id = features_by_id(features)?;
     let mut samples: Vec<_> = table
         .areas
         .iter()
@@ -204,7 +202,10 @@ fn collect(
         })
         .collect();
     let mut rows = Vec::with_capacity(table.rows.len());
+    let mut cells = Vec::with_capacity(table.rows.len());
     for (index, row) in table.rows.iter().enumerate() {
+        let text = |col: usize| row.get(col).map_or("", |v| v.trim()).to_string();
+        let mut shown = vec![text(table.mz), text(table.rt)];
         let id = row
             .get(table.id)
             .ok_or_else(|| Error::new("error.badTable"))?;
@@ -215,8 +216,9 @@ fn collect(
             Assignment::Assigned(d) if !limits.allows(&d)? => Assignment::Outside(d),
             other => other,
         };
-        for (file, ((name, col), sample)) in table.areas.iter().zip(&mut samples).enumerate() {
-            let cell = row.get(*col).map_or("", |v| v.trim());
+        for ((name, col), sample) in table.areas.iter().zip(&mut samples) {
+            let cell = text(*col);
+            shown.push(cell.clone());
             if cell.is_empty() {
                 continue;
             }
@@ -230,19 +232,22 @@ fn collect(
                         .with("column", format!("datafile:{name}:area"))
                 })?;
             sample.add(&assigned, area)?;
-            measured(file, index, area);
         }
+        cells.push(shown);
         rows.push((id.clone(), assigned));
     }
     if !by_id.is_empty() {
         return Err(Error::new("error.badMzfeat"));
     }
-    Ok(Report { rows, samples })
+    Ok(Report {
+        rows,
+        cells,
+        samples,
+    })
 }
 
 mod export;
 mod limits;
-pub mod points;
 mod step;
 pub use limits::Limits;
 pub use step::{classes_texts, Texts};

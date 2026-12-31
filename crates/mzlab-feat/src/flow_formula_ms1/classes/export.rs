@@ -38,8 +38,12 @@ impl Report {
             "DBE",
             "carbon_oxidation",
         ];
-        let mut rows = vec![Vec::from(head.map(word))];
-        for (id, assignment) in &self.rows {
+        let mut names: Vec<Cell> = head.map(word).into();
+        names.extend([word("mz"), word("rt")]);
+        let areas = self.samples.iter();
+        names.extend(areas.map(|s| text(&format!("datafile:{}:area", s.name))));
+        let mut rows = vec![names];
+        for ((id, assignment), cells) in self.rows.iter().zip(&self.cells) {
             let mut row = vec![text(id)];
             match assignment {
                 Assignment::Missing => row.push(word("missing")),
@@ -59,6 +63,10 @@ impl Report {
                 ]),
             }
             row.resize(head.len(), Cell::Empty);
+            row.extend(cells.iter().map(|c| match c.parse::<f64>() {
+                Ok(n) if n.is_finite() => Cell::Num(n),
+                _ => Cell::Empty,
+            }));
             rows.push(row);
         }
         Sheet::new("Features", rows)

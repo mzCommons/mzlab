@@ -175,9 +175,21 @@
     doc.parentMissing = dig.parent_ok === false;
     return true;
   }
+  /** Shows the rows of one signal in the table of a result, for a view beside it that points at one; false when the table has none.
+   * @param {any} doc @param {HTMLElement} filters its tabs @param {HTMLElement} view the table @param {() => void} clear the search by mass @param {(rows: any[]) => void} draw */
+  const picker = (doc, filters, view, clear, draw) => (/** @type {(row: any) => boolean} */ match) => {
+    const found = doc.rows.filter(match);
+    if (!found.length) return false;
+    clear();
+    for (const el of filters.children) el.setAttribute("aria-pressed", "false");
+    draw(found);
+    view.scrollIntoView({ block: "nearest" });
+    view.querySelector("button")?.focus();
+    return true;
+  };
   U.rows = {
     align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
     identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.identify.legend", IDENTIFY, sets, changed),
-    skipped, kept, hidden, same, formulas, proposals, accurate,
+    skipped, kept, hidden, same, formulas, proposals, accurate, picker,
   };
 })();

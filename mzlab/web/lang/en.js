@@ -36,6 +36,7 @@
     "flow-button",
     "flow-cal",
     "flow-card",
+    "flow-classes",
     "flow-compound",
     "flow-conditions",
     "flow-course",

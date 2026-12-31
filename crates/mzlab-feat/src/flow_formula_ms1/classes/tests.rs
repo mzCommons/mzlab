@@ -182,10 +182,10 @@ fn exports_distinguish_missing_cells_zero_area_and_unresolved_formulas() {
     assert_eq!(
         report.features_csv(),
         concat!(
-            "id,status,formula,class,O/C,H/C,DBE,carbon_oxidation\n",
-            "x,assigned,C2H6O,CHO,0.5,3,0,-2\n",
-            "y,assigned,C2H4O2,CHO,1,2,1,0\n",
-            "z,ambiguous,,,,,,\na,missing,,,,,,\n"
+            "id,status,formula,class,O/C,H/C,DBE,carbon_oxidation,mz,rt,datafile:first:area,datafile:second:area\n",
+            "x,assigned,C2H6O,CHO,0.5,3,0,-2,42,1,1,0\n",
+            "y,assigned,C2H4O2,CHO,1,2,1,0,61,2,3,\n",
+            "z,ambiguous,,,,,,,72,3,5,\na,missing,,,,,,,83,4,,8\n"
         )
     );
     assert_eq!(
@@ -211,6 +211,7 @@ fn exports_distinguish_missing_cells_zero_area_and_unresolved_formulas() {
 fn exports_keep_untrusted_names_as_text() {
     let mut report = Report {
         rows: vec![("=1+1".into(), Assignment::Missing)],
+        cells: vec![vec!["1".into(), "1".into(), "=2".into()]],
         samples: vec![Sample {
             name: "@a,\"b\"".into(),
             ..Sample::default()
@@ -225,6 +226,7 @@ fn exports_keep_untrusted_names_as_text() {
     assert!(xml.contains(">=1+1</t>"));
     assert!(!xml.contains("<f>"));
     report.rows.clear();
+    report.cells.clear();
     assert_eq!(report.features_csv().lines().count(), 1);
 }
 

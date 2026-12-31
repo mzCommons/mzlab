@@ -1,0 +1,7 @@
+{
+  "flow.classes.plot": "Accessible name of the van Krevelen plot; {n} = points, {file} = data file name.",
+  "flow.classes.point": "Line under the plot for the chosen point; {formula} molecular formula, {cls} element class such as CHNO, {oc} {hc} ratios, {area} peak area, {mz} m/z, {rt} retention time.",
+  "flow.classes.noRow": "Said when the chosen point has no row in the results table; {formula} = molecular formula.",
+  "flow.classes.table": "Caption of the class table; {file} = data file name.",
+  "flow.classes.apart": "Line with the features not in any class; counts of features."
+}

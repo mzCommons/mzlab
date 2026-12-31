@@ -128,18 +128,24 @@ fn an_edit_of_identify_adds_its_step_to_the_accurate_mass_presets_only() {
         );
         let ids = r.groups[0].plan.steps.iter().map(|s| s.id.clone());
         Ok::<_, mzlab_core::error::Error>(
-            ids.filter(|i| ["frm", "flt", "hal", "bkg"].contains(&i.as_str()))
+            ids.filter(|i| ["frm", "cls", "flt", "hal", "bkg"].contains(&i.as_str()))
                 .collect::<Vec<_>>(),
         )
     };
-    assert_eq!(has("dda", "hr", &["frm.tol_ppm=5"]).unwrap(), ["frm"]);
+    assert_eq!(
+        has("dda", "hr", &["frm.tol_ppm=5"]).unwrap(),
+        ["frm", "cls"]
+    );
     let both = ["frm.tol_ppm=5", "flt.blank_ratio=3"];
-    assert_eq!(has("full", "hr", &both).unwrap(), ["frm", "flt"]);
+    assert_eq!(has("full", "hr", &both).unwrap(), ["frm", "cls", "flt"]);
     assert!(has("dda", "hr", &[]).unwrap().is_empty());
     let all = ["frm.tol_ppm=5", "bkg.ppm=5", "hal.ppm=5"];
-    assert_eq!(has("dia", "hr", &all).unwrap(), ["hal", "bkg", "frm"]);
+    assert_eq!(
+        has("dia", "hr", &all).unwrap(),
+        ["hal", "bkg", "frm", "cls"]
+    );
     // a nominal mass has no formula, contaminant or isotope pattern: the edit names a step this preset does not know
-    for one in all {
+    for one in all.into_iter().chain(["cls.oc_max=2"]) {
         assert!(has("full", "lr", &[one]).is_err());
     }
 }
