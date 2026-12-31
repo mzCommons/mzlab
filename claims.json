@@ -30,6 +30,30 @@
     ],
     "seen": 1798719692
   },
+  "FLOW-RUNS-STORE": {
+    "branch": "claude/project-thread-7btpia",
+    "created": 1798720540,
+    "expires": 1798734940,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_args.rs",
+      "crates/mzlab-cli/src/flow_batch_page.rs",
+      "crates/mzlab-desktop/src/flow_batch.rs",
+      "crates/mzlab-desktop/src/flow_runs.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/protocol.rs",
+      "crates/mzlab-desktop/tests/flow_batch/kept.rs",
+      "crates/mzlab-desktop/tests/parity_flow_batch.rs",
+      "docs/agenti/flow-batch.md",
+      "flow/lazy/flow-batch-desktop.js",
+      "flow/lazy/flow-web-batch.js",
+      "tests_e2e/e2e_flow_batch_desktop.py",
+      "tests_e2e/e2e_flow_web_batch.py"
+    ],
+    "seen": 1798720540
+  },
   "WIFF-EQUAL-STARTS": {
     "branch": "claude/project-thread-nyswtk",
     "checkout": "91e0dad832f84c80b77bc88459524cdd",
