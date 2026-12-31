@@ -80,6 +80,30 @@ fn a_trial_is_the_batch_with_its_values_and_shared_steps_run_once() {
             .count(),
         3
     );
+    // the page gives the document and the points of each trial, and gets the bytes of the command
+    let mut trials = Vec::new();
+    for v in ["0.1", "0.3"] {
+        let t = s.join(format!("gap.rt_tol={v}"));
+        let batch = std::fs::read_to_string(t.join("batch.json")).unwrap();
+        let rows = of_run(&t.join("g1"), &Request::default()).unwrap();
+        let points = mzlab_feat::flow_sweep::points_json(&rows.points());
+        trials.push(format!(
+            "{{\"doc\":{batch},\"tables\":{{\"g1\":{points}}}}}"
+        ));
+    }
+    let page = format!(
+        "{{\"vary\":[\"gap.rt_tol=0.1,0.3\"],\"max\":9,\"steps\":[{},{}],\"trials\":[{}]}}",
+        steps("total"),
+        steps("different"),
+        trials.join(",")
+    );
+    let page = mzlab_feat::flow_sweep::from_page(&page).unwrap();
+    let disk = |f: &str| std::fs::read_to_string(s.join(f)).unwrap();
+    assert_eq!(page.json, disk("sweep.json"));
+    assert_eq!(page.files.len(), 2);
+    for (path, text) in &page.files {
+        assert_eq!(*text, disk(path), "{path}");
+    }
     // a value added in front takes the shared steps too, and the finished trials are not done again
     let (code, more, _) = sweep(&root, "s", &["--vary", "gap.rt_tol=0.05,0.1,0.3"]);
     assert_eq!(code, 0);
@@ -136,6 +160,12 @@ fn a_wrong_value_stops_before_the_first_trial_and_a_dry_run_writes_nothing() {
         code == exit::INTEGRITY && !root.join("s").exists(),
         "{code}"
     );
+    // the refusal names the parameter and its value, once for the values that share a problem
+    let (code, _, o) = sweep(&root, "s", &["--vary", "det.algorithm=a/b", "--dry-run"]);
+    assert_eq!(code, exit::INTEGRITY);
+    let want = "err.flow.algorithm.unknown at det (algorithm=a/b)";
+    assert_eq!(o.stderr.matches(want).count(), 1, "{}", o.stderr);
+    assert_eq!(o.error.unwrap().key, "err.flow.check");
     let dry = [
         "--vary",
         "ali.rt_gap=0.1:0.3:0.1",

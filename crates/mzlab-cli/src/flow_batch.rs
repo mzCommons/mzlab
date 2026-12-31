@@ -360,6 +360,9 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     res.code = batch.code();
     if batch.auto.groups.is_empty() {
         res.stderr = super::flow_auto::none_planned(&batch.auto);
+    } else if res.code != 0 && res.stderr.is_empty() {
+        res.stderr = own::unfinished(batch, "");
+        res = crate::flow_json::refused(res, batch.auto.groups.iter(), batch.registry());
     }
     res
 }

@@ -6,6 +6,7 @@ mod batch;
 mod input;
 pub use batch::FlowBatch;
 use input::{auto_from_json, facts_list, facts_of_info, options};
+use mzlab_core::flow::sweep;
 use mzlab_core::json::Out;
 use wasm_bindgen::prelude::*;
 
@@ -97,4 +98,55 @@ pub fn flow_auto_tp(
     let mut opts = options(preset, libraries_json, sets).map_err(js_err)?;
     opts.tp = Some(input::tp_request(tp_json).map_err(js_err)?);
     auto_from_json(&files, &opts, steps_json).map_err(js_err)
+}
+
+/// The trials of `flow sweep`: `vary` has one `INSTANCE.NAME=V1,V2` for each line. `[{"id","sets":[]}]`.
+#[wasm_bindgen]
+pub fn sweep_trials(
+    vary: &str,
+    one_at_a_time: bool,
+    max: usize,
+) -> std::result::Result<String, JsValue> {
+    let make = || {
+        let list: Vec<_> = vary
+            .lines()
+            .map(sweep::vary)
+            .collect::<std::result::Result<_, _>>()?;
+        let mut o = Out::default();
+        o.raw("[");
+        for (k, t) in sweep::trials(&list, one_at_a_time, max)?.iter().enumerate() {
+            o.raw(if k > 0 { ",{\"id\":" } else { "{\"id\":" })
+                .str(&t.id);
+            o.raw(",\"sets\":[");
+            for (i, s) in t.sets(&list).iter().enumerate() {
+                o.raw(if i > 0 { "," } else { "" }).str(s);
+            }
+            o.raw("]}");
+        }
+        o.raw("]");
+        Ok(o.0)
+    };
+    make().map_err(|m: String| js_err(Error::new("err.cli.usage").with("message", m)))
+}
+
+/// How many steps the plans of the trials have and how many are different: `plans_json` is `[["g1",<mzflow/2>]]`. `[total,different]`.
+#[wasm_bindgen]
+pub fn sweep_work(plans_json: &str, steps_json: &str) -> std::result::Result<String, JsValue> {
+    let make = || {
+        let list = mzlab_core::json::parse(plans_json.as_bytes())?;
+        let mut plans = Vec::new();
+        for x in list.arr() {
+            let [group, plan] = x.arr() else { continue };
+            let mut text = Out::default();
+            mzlab_core::json::write_value(&mut text, plan);
+            let plan = mzlab_core::flow::parse(text.0.as_bytes())?;
+            plans.push((group.str().unwrap_or(""), plan));
+        }
+        let (all, different) = sweep::work(
+            plans.iter().map(|(g, p)| (*g, p)),
+            &input::registry(steps_json)?,
+        );
+        Ok(format!("[{all},{different}]"))
+    };
+    make().map_err(js_err)
 }
