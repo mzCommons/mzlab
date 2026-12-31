@@ -3,7 +3,7 @@
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::Options;
-use mzlab_core::flow::auto_tp::{Candidate, PolymerReq, TpRequest};
+use mzlab_core::flow::auto_tp::{adduct_of, Candidate, PolymerReq, TpRequest};
 use mzlab_core::json::{self, Value};
 
 use crate::Outcome;
@@ -59,7 +59,14 @@ pub(super) fn flag(
     }
     Some(match flag {
         "--tp" => value().map(|v| tp_mut(o).query = v),
-        "--tp-adduct" => value().map(|v| tp_mut(o).adduct = v),
+        "--tp-adduct" => value().and_then(|v| {
+            adduct_of(&v, 0)
+                .is_some()
+                .then(|| tp_mut(o).adduct = v.clone())
+                .ok_or_else(|| {
+                    format!("unknown adduct {v}: --tp-adduct is [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]-")
+                })
+        }),
         "--tp-max" => value().and_then(|v| {
             let n = v.parse::<u32>().ok().filter(|n| (1..=1000).contains(n));
             n.map(|n| tp_mut(o).max_per_generation = n)

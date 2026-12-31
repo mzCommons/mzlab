@@ -112,6 +112,11 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
             "the TP option needs the molecule: name, synonym, formula or SMILES",
         ));
     }
+    // an unknown name is refused here: in the plan it would read as an adduct of the other polarity
+    let adduct = text(&doc, "adduct");
+    if super::auto_tp::adduct_of(&adduct, 0).is_none() {
+        return Err(Error::new("err.adduct.unknown").with("adduct", adduct));
+    }
     let max = doc.get("max").and_then(Value::f64).unwrap_or(0.0);
     if !(0.0..=1000.0).contains(&max) {
         return Err(
@@ -121,7 +126,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
     Ok(TpRequest {
         query: text(&doc, "query"),
         candidates,
-        adduct: text(&doc, "adduct"),
+        adduct,
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
