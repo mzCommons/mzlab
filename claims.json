@@ -13,6 +13,25 @@
     ],
     "seen": 1798716201
   },
+  "FLOW-STUDY-PHASES": {
+    "branch": "claude/phase-boundary",
+    "created": 1798716879,
+    "expires": 1798720479,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-conditions.md",
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-course.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/lang/contesto/flow-goal.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "tests_e2e/e2e_flow_trend_point.py"
+    ],
+    "seen": 1798716879
+  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/project-thread-419rjh",
     "checkout": "26250c66ec1043c7b2c1c762a5e8e01c",
