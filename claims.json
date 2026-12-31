@@ -23,18 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "FLOW-TP-ADDUCT-PRODUCTS": {
-    "branch": "claude/project-thread-2lvlld",
-    "checkout": "a962630b5f6d4762a09785e25d690e87",
-    "created": 1798696024,
-    "expires": 1798710424,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-finder-lr-wasm/tests"
-    ],
-    "seen": 1798696024
-  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
