@@ -44,21 +44,5 @@
       "crates/mzlab-ops/src/run/feat/run_tp.rs"
     ],
     "seen": 1798691115
-  },
-  "FLOW-TP-CHANGE-COVERAGE": {
-    "branch": "claude/project-thread-3amd2x",
-    "checkout": "283806cd1c84461dacf58e17bd553ab0",
-    "created": 1798691786,
-    "expires": 1798706186,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-previews.js",
-      "mzlab/web/lang/contesto/flow-card.json",
-      "mzlab/web/lang/en/flow-card.js",
-      "tests_e2e/e2e_flow_previews.py",
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798691786
   }
 }
