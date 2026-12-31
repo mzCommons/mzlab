@@ -43,5 +43,17 @@
       "tools/verifica_aree.py"
     ],
     "seen": 1798715162
+  },
+  "WATERS-CAL-0X48": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798715307,
+    "expires": 1798729707,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/idx.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798715307
   }
 }
