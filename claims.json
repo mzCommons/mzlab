@@ -72,16 +72,5 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798700430
-  },
-  "TP-GROUPED-IONS-10226": {
-    "branch": "claude/project-thread-gnc2mc",
-    "created": 1798700945,
-    "expires": 1798708145,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/grouped_ions_tests.rs"
-    ],
-    "seen": 1798700945
   }
 }
