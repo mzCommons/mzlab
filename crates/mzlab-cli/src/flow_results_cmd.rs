@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
-use mzlab_feat::flow_results::{rows, Filter, Inputs, Request};
+use mzlab_feat::flow_results::{rows, Filter, Inputs, Request, Results};
 
 use super::Entry;
 use crate::Outcome;
@@ -144,12 +144,13 @@ fn table_of(run: &Path, plan: &Value, prov: &Value) -> Result<PathBuf> {
         .ok_or_else(|| Error::new("err.cli.file").with("path", run.join("*.mzfeat").display()))
 }
 
-fn made(a: &Args) -> Result<Outcome> {
-    let inside = a.dir.join("run");
-    let run = if !a.dir.join("plan.json").is_file() && inside.join("plan.json").is_file() {
+/// The rows of the run in `dir` (a run folder, or the group folder that holds one) that `request` keeps.
+pub(super) fn of_run(dir: &Path, request: &Request) -> Result<Results> {
+    let inside = dir.join("run");
+    let run = if !dir.join("plan.json").is_file() && inside.join("plan.json").is_file() {
         inside
     } else {
-        a.dir.clone()
+        dir.to_path_buf()
     };
     let (plan, prov) = (doc(&run.join("plan.json"))?, doc(&run.join("prov.json"))?);
     let table = read(&table_of(&run, &plan, &prov)?)?;
@@ -175,18 +176,22 @@ fn made(a: &Args) -> Result<Outcome> {
         .zip(&texts)
         .map(|(n, t)| (n.as_str(), t.as_str()))
         .collect();
-    let request = Request {
-        filter: a.filter.clone(),
-        ids: None,
-        left_out: a.left_out,
-    };
     let input = Inputs {
         table: &table,
         samples: &samples,
         parent: &parent,
         files: &files,
     };
-    let results = rows(&input, &request)?;
+    rows(&input, request)
+}
+
+fn made(a: &Args) -> Result<Outcome> {
+    let request = Request {
+        filter: a.filter.clone(),
+        ids: None,
+        left_out: a.left_out,
+    };
+    let results = of_run(&a.dir, &request)?;
     let xlsx = a.format.as_deref() == Some("xlsx")
         || a.format.is_none()
             && a.out

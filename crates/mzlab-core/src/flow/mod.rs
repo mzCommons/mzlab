@@ -40,6 +40,7 @@ mod run_report_reg;
 pub mod sched;
 mod sched_route;
 pub mod states;
+pub mod sweep;
 mod write;
 
 pub use auto_facts::{facts_of_info, facts_of_samples};
