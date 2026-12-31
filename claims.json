@@ -82,33 +82,6 @@
     ],
     "seen": 1798680671
   },
-  "FLOW-TP-PRODUCT-ISF": {
-    "branch": "claude/project-thread-0mff7v",
-    "checkout": "21c0492d8c1744178c905b7aa616d699",
-    "created": 1798678802,
-    "expires": 1798693202,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class_cells.rs",
-      "crates/mzlab-feat/src/tp/gates.rs",
-      "crates/mzlab-feat/src/tp/isf_product.rs",
-      "crates/mzlab-feat/src/tp/meta.rs",
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp/table.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-feat/tests/kinetic_class_rebound.rs",
-      "crates/mzlab-feat/tests/tp_isf_short.rs",
-      "docs/agenti/index/tp-short-series.md",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/agenti/tp-short-series.md",
-      "docs/schemi/kinetic-class-1.json",
-      "docs/schemi/tp-2.json",
-      "docs/schemi/tptab-1.json"
-    ],
-    "seen": 1798678802
-  },
   "MZPEAK-ARRAY-NAMES": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
