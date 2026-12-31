@@ -43,24 +43,5 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798688002
-  },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-stable-31dec",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798688742,
-    "expires": 1798692342,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/cli/ref-file.md",
-      "flow/js/flow-tool.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/bug-report.js",
-      "mzlab/web/lang/en/settings.js",
-      "tests_e2e/e2e_flow_load_order.py",
-      "tools/ci_night_plan.py",
-      "tools/pytest_night.txt"
-    ],
-    "seen": 1798688742
   }
 }
