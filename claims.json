@@ -110,22 +110,5 @@
       "docs/agenti/tp-structures.md"
     ],
     "seen": 1798702216
-  },
-  "WATERS-VERSION-PRESET": {
-    "branch": "claude/project-thread-a7kvgs",
-    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
-    "created": 1798703498,
-    "expires": 1798717898,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/mod.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/known_formats.rs",
-      "crates/mzlab-lettori/tests/waters_newer.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798703498
   }
 }
