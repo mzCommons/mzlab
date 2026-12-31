@@ -1,22 +1,4 @@
 {
-  "10272": {
-    "branch": "claude/thermo-column-text-179872576821767",
-    "checkout": "e3d3302886484b62860d6e7e143cc193",
-    "created": 1798725775,
-    "expires": 1798740175,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw.rs",
-      "crates/mzlab-core/src/method_raw/legacy_lc.rs",
-      "crates/mzlab-core/src/method_raw/meth.rs",
-      "crates/mzlab-core/src/method_raw/meth_tests.rs",
-      "docs/agenti/flow-batch.md",
-      "docs/schemi/file_method-1.json",
-      "mzlab/web/metodo-file.js"
-    ],
-    "seen": 1798725775
-  },
   "CLI-CACHE-DIFF": {
     "branch": "claude/project-thread-42ox78",
     "checkout": "fd7696ea9f1749c6b9d7cb74fa992e16",
