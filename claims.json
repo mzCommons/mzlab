@@ -1,4 +1,21 @@
 {
+  "FLOW-STUDY-COVARIATE": {
+    "branch": "claude/covariate-view",
+    "created": 1798710006,
+    "expires": 1798713606,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-conditions.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-report.js",
+      "flow/lazy/flow-views-covariate.js",
+      "mzlab/web/lang/contesto/flow-conditions.json",
+      "mzlab/web/lang/en/flow-conditions.js",
+      "tests_e2e/e2e_flow_covariate_view.py"
+    ],
+    "seen": 1798710006
+  },
   "FLOW-STUDY-PARENT": {
     "branch": "claude/project-thread-419rjh",
     "checkout": "26250c66ec1043c7b2c1c762a5e8e01c",
