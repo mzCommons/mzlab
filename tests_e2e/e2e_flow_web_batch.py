@@ -171,6 +171,29 @@ try:
             same(r["json"], full["json"]); same(r["files"]["csv.csv"], full["files"]["csv.csv"])
         step("the same batch again is taken from OPFS, and its folder holds only its own files", again)
 
+        def kept():
+            """Two runs side by side: each keeps its results when another batch starts, and shares the steps that are the same."""
+            csv = full["doc"]["groups"][0]["group"] + "/run/csv.csv"
+            r = pg.evaluate("""async ([names, csv]) => {
+              const B = FLOW.batch, q = await B.fromData(names), text = async p => new TextDecoder().decode(await B.read(p)), ev = [];
+              const high = await B.start({ ...q, sets: ["det.min_height=100000"] }, { run: "high", label: "High", onEvent: e => ev.push([e.passo, e.stato]) });
+              const same = await B.start(q, { run: "same", label: "Same" });
+              const last = await text(csv), list = await B.runs(), bad = [];
+              B.use("high"); const inHigh = [await text(csv), await text("batch.json") === high.json];
+              B.use("same"); const inSame = [await text(csv), await text("batch.json") === same.json], det = same.groups[0].record && Object.values(JSON.parse(same.groups[0].record.prov).entity).map(e => e.label).find(l => /^det-.*mzfeatf$/.test(l));
+              const signals = det ? (await B.read(csv.replace("csv.csv", det))).length : -1;
+              await B.forget("same"); const after = [await text(csv), (await B.runs()).map(x => x.run)];
+              for (const run of ["../x", "A", "a/b", "-a"]) await B.start(q, { run }).catch(e => bad.push(e.key));
+              await B.forget("high");
+              return { last, list, inHigh, inSame, signals, after, bad, end: await B.runs(), ev };
+            }""", [NAMES, csv])
+            want = full["files"]["csv.csv"]
+            same(r["last"], want); same(r["inSame"][0], want); same(r["after"][0], want)
+            assert r["inHigh"][0] != want and r["inHigh"][1] and r["inSame"][1] and r["signals"] > 0, (r["inHigh"][1], r["inSame"][1], r["signals"])
+            assert [(x["run"], x["label"], x["done"]) for x in r["list"]] == [("high", "High", True), ("same", "Same", True)], r["list"]
+            assert r["after"][1] == ["high"] and r["end"] == [] and r["bad"] == ["err.file.notAccepted"] * 4, (r["after"][1], r["end"], r["bad"])
+        step("runs kept side by side stay when another batch starts, and one is deleted alone", kept)
+
         def partial():
             pg.evaluate(CLEAR); idx = next(n for n in pg.evaluate(INDEXES) if n.startswith("FullScan_t10"))
             pg.evaluate(BREAK, idx)

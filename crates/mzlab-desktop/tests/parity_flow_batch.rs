@@ -7,6 +7,9 @@ use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 
+#[path = "flow_batch/kept.rs"]
+mod kept;
+
 const FILES: [(&str, &str); 2] = [
     ("q_0.mzML", "FullScan-0min.mzML"),
     ("q_30.mzML", "FullScan-30min.mzML"),

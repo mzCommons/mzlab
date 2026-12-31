@@ -12,7 +12,7 @@ SETUP = """() => {
   const plan = {steps: [{id: "g", step: "features.gapfill@1"}, {id: "p", step: "tp.link@1"}]};
   const batch = {groups: () => 2, group: k => JSON.stringify({id: String(k), plan}), free() {}};
   window.FLOW = {
-    batch: {own: b => b, ownOf: () => null}, registry: () => plan, planWasm: {batch: async () => batch},
+    batch: {own: b => b, ownOf: () => null, named: run => run}, registry: () => plan, planWasm: {batch: async () => batch},
     desktopPost: async op => {
       if (op === "flow/batch/start") {
         started.resolve();

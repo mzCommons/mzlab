@@ -105,7 +105,9 @@ fn flow_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) 
     match route {
         "library-rows" => {
             let step = decode(q.get("step").unwrap_or(&""));
-            raw(state.library_rows(&step, body).map(String::into_bytes))
+            raw(state
+                .library_rows(q.get("run").unwrap_or(&""), &step, body)
+                .map(String::into_bytes))
         }
         // the package of a run and the search of a saved one with a new library: the same two routes of `rpc`, with the packed files as the body of the POST,
         // because `rpc` reads its whole body as JSON and these carry bytes (the page of the app: flow-button-package.js)
