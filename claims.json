@@ -119,6 +119,7 @@
   },
   "TP-GROUPED-ADDUCT-ROWS-10249": {
     "branch": "claude/project-thread-gnc2mc",
+    "checkout": "988f6bb37f6649429ab4be624c88ba1b",
     "created": 1798706302,
     "expires": 1798720702,
     "lease": 14400,
