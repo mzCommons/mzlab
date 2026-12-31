@@ -72,6 +72,7 @@
   },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/samples-experiment-9063",
+    "checkout": "164634e4bbd648919cd702ac6fd05193",
     "created": 1798703444,
     "expires": 1798717844,
     "lease": 14400,
