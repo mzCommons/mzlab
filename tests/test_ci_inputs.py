@@ -227,6 +227,37 @@ def test_the_site_sources_that_name_the_app_are_known():
     assert named == SITE_NAMES_APP
 
 
+def test_the_mac_tests_run_on_a_pull_request_that_changes_mac_code(tmp_path, monkeypatch, capsys):
+    def mac(*f, diff="", pr=True):
+        return ci.mac_flags(list(f), pr, diff)["mac_tests"] == "true"
+    app = "crates/mzlab-desktop/"
+    for f in ("src/assoc_mac.rs", "src/assoc_mac_tests.rs", "Info.plist", "tauri.macos.conf.json"):
+        assert (ROOT / app / f).exists() and mac(app + f), f
+    assert mac("crates/mzlab-chem/src/lib.rs") and mac(".github/workflows/desktop.yml")
+    assert not mac(app + "src/main.rs", app + "src/assoc_win.rs", app + "tauri.conf.json", "mzlab/web/app.css", "crates/mzlab-core/src/lib.rs", diff="+let a = 1;\n--- a/macos.rs\n@@ fn macos()\n")
+    assert mac(app + "src/main.rs", diff='+#[cfg(target_os = "macos")]\n') and mac(app + "Cargo.toml", diff='-objc2 = "0.6"\n')
+    assert not mac(app + "src/assoc_mac.rs", pr=False)  # the macOS build of main and of the night has these tests already
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    src = tmp_path / app / "src/deep"
+    src.mkdir(parents=True)
+    git("init", "-q")
+    seen = []
+    for text in ("fn a() {}\n", "fn b() {}\n", "fn b() {}\n#[cfg(target_os = \"macos\")]\nfn c() {}\n"):
+        (src / "x.rs").write_text(text, encoding="utf-8")
+        git("add", ".")
+        git("commit", "-qm", "x")
+        if text != "fn a() {}\n":
+            assert ci.main(["mac", "HEAD^1", "HEAD"]) == 0
+            seen.append(capsys.readouterr().out.strip())
+    assert seen == ["mac_tests=false", "mac_tests=true"]
+    assert ci.main(["mac", "none", "HEAD"]) == 0 and capsys.readouterr().out.strip() == "mac_tests=true"  # a git error runs the tests
+    assert "python3 tools/ci_inputs.py mac HEAD^1 HEAD" in (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
+
+
 def test_the_shim_runs_on_a_pull_request_for_the_app_and_the_scripts_its_tests_read():
     def shim(*f):
         return ci.shim_flags(list(f), True)["shim"] == "true"
