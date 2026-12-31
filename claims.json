@@ -14,6 +14,7 @@
   },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
+    "checkout": "108d4e05babb4c36b52aacddcf63b784",
     "created": 1798711405,
     "expires": 1798722205,
     "lease": 10800,
