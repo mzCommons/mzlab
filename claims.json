@@ -1,6 +1,7 @@
 {
   "AG-INTERRUPT-ALL": {
     "branch": "claude/project-thread-h6r9fv",
+    "checkout": "9080f401ac3746c083f725a5cb1bae22",
     "created": 1798679672,
     "expires": 1798708472,
     "lease": 28800,
