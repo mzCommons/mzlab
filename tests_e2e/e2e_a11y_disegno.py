@@ -21,7 +21,7 @@ NAME = """() => (%s)().filter(e => { const n = (e.getAttribute('aria-label') || 
   .map(e => e.tagName + '#' + (e.id || e.className))""" % VISIBLE
 # Ketcher's white toolbar keeps its own background in both page themes.
 SYMBOLS = """() => {
-  const ctx = document.createElement('canvas').getContext('2d');
+  const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
   const lum = color => {
     ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
     const [r,g,b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, c => c / 255)
