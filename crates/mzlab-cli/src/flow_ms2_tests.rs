@@ -210,7 +210,7 @@ fn descriptor_export_is_up_to_date() {
         crate::flow::table_step(),
         crate::flow_centroid::centroid_step(),
         crate::flow_ms2::ms2_step(),
-        crate::flow_fragscan::fragscan_step(),
+        crate::flow_digl::fragscan::fragscan_step(),
         crate::flow_msngraph::msn_graph_step(),
         crate::flow_msnlib::library_step(),
         crate::flow_msnlib::table_step(),

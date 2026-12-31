@@ -347,7 +347,7 @@ const EXECUTORS: &[(&str, Exec)] = &[
     ("spectra.ms2", Exec::Made(ms2_job)),
     (
         "tp.fragscan",
-        Exec::File("scans", crate::flow_fragscan::fragscan_job),
+        Exec::File("scans", crate::flow_digl::fragscan::fragscan_job),
     ),
     ("spectra.msn_graph", Exec::File("graph", msn_graph_job)),
     ("tp.dig_lr", Exec::File("dig", crate::flow_digl::dig_job)),
