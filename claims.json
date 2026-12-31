@@ -70,17 +70,5 @@
       "tools/moduli/flowtab.toml"
     ],
     "seen": 1798676963
-  },
-  "WIFF2-KBD": {
-    "branch": "claude/project-thread-nyswtk",
-    "checkout": "91e0dad832f84c80b77bc88459524cdd",
-    "created": 1798677598,
-    "expires": 1798684798,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_keyboard_only.py"
-    ],
-    "seen": 1798677598
   }
 }
