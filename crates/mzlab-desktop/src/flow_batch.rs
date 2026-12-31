@@ -17,6 +17,7 @@ use mzlab_core::{Error, Result};
 use serde_json::{json, Value};
 
 use crate::engine::State;
+use crate::flow_runs as runs;
 use crate::flow_stage::stage_inputs;
 use crate::libraries::Folder;
 use crate::rpc::{io_error, text, Answer};
@@ -26,9 +27,10 @@ const PIECE: u64 = 8 << 20;
 /// The end of the name of what SIRIUS or GNPS2 said of a table.
 const HITS: &str = ".hits.json";
 
-/// The batch that runs, or the last one.
+/// The batch that runs, or the last one; `run` is its name among the kept runs.
 #[derive(Default)]
 struct Now {
+    run: String,
     running: bool,
     stop: Arc<AtomicBool>,
     events: Arc<Mutex<Vec<Value>>>,
@@ -38,6 +40,10 @@ static NOW: Mutex<Option<Now>> = Mutex::new(None);
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn busy(out: &Path) -> Error {
+    Error::new("err.cli.run.busy").with("path", out.display())
 }
 
 /// Says that no batch runs, whichever way `start` ends.
@@ -53,15 +59,18 @@ impl State {
     /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, sha256, text, kind?}], plans: [{group, plan, texts}], tp?, unreadable}` runs the
     /// batch and answers `flowbatch/1` (`files`: the facts the page keeps; a `text` can be `installed:ID`); `events {since}` the `flowlive/1` events after the first `since`, each `{group, event}`; `cancel {}` starts no other
     /// job; `signals {group, files, most}` the `signals/1` of each file the group has read; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8; `keep {path, text}` writes what another program said of
-    /// a table beside it (`TABLE.hits.json`), or takes it away without a text.
+    /// a table beside it (`TABLE.hits.json`), or takes it away without a text. `run` in `start`, `signals`, `read` and `keep` names a kept run (`flow_runs.rs`), nothing is the
+    /// last batch; `runs {}` lists the kept ones and `forget {run}` deletes one.
     pub(crate) fn flow_batch(&self, op: &str, p: &Value) -> Result<Answer> {
+        let run = runs::named(p)?;
+        let out = runs::out(&self.flow_root(), run);
         match op {
             "room" => {
                 let r = page::room();
                 text(json!({ "mb": r.budget_mb, "workers": r.workers }).to_string())
             }
             "start" => {
-                let r = self.batch_start(p);
+                let r = self.batch_start(run, p);
                 crate::job_signal::note_result(&r);
                 r
             }
@@ -79,25 +88,33 @@ impl State {
                 }
                 text("{}")
             }
-            "signals" => signals(&self.batch_root(), p),
-            "read" => read(&self.batch_root(), p),
-            "keep" => keep(&self.batch_root(), p),
+            "signals" => signals(&out, p),
+            "read" => read(&out, p),
+            "keep" => keep(&out, p),
+            "runs" => text(runs::list(&self.flow_root()).to_string()),
+            "forget" => {
+                // held to the end: no start can take the folder meanwhile
+                let now = lock(&NOW);
+                if now.as_ref().is_some_and(|n| n.running && n.run == run) {
+                    return Err(busy(&out));
+                }
+                runs::forget(&self.flow_root(), run)?;
+                text("{}")
+            }
             _ => Err(Error::new("err.route.unavailable")),
         }
     }
 
-    fn batch_root(&self) -> PathBuf {
-        self.flow_root().join("batch")
-    }
-
-    fn batch_start(&self, p: &Value) -> Result<Answer> {
-        let out = self.batch_root();
+    fn batch_start(&self, run: &str, p: &Value) -> Result<Answer> {
+        let root = self.flow_root();
+        let out = runs::out(&root, run);
         let (stop, events) = {
             let mut now = lock(&NOW);
             if now.as_ref().is_some_and(|n| n.running) {
-                return Err(Error::new("err.cli.run.busy").with("path", out.display()));
+                return Err(busy(&out));
             }
             let n = now.insert(Now {
+                run: run.into(),
                 running: true,
                 ..Now::default()
             });
@@ -105,7 +122,6 @@ impl State {
         };
         let _end = Ends;
         let _busy = crate::busy::hold(crate::busy::Kind::Flow);
-        let root = self.flow_root();
         let given = |kind: &str, folder: &str| {
             let list = p["libraries"].as_array().into_iter().flatten();
             // a library has no kind, or one this engine does not know
@@ -120,6 +136,7 @@ impl State {
         let suspects = given("suspects", "batch-suspects")?;
         let lists = given("lists", "batch-lists")?;
         let plans = plans(&root.join("batch-plans"), &p["plans"], &self.libs)?;
+        runs::begin(&root, run, p)?;
         forget_hits(&out);
         let sets: Vec<&str> = p["sets"]
             .as_array()
@@ -148,6 +165,7 @@ impl State {
             suspects,
             lists,
             plans,
+            lent: runs::others(&root, run),
             out,
         };
         let tell: page::Tell = Box::new(move |group, line| {
@@ -158,16 +176,17 @@ impl State {
         text(page::run(request, page::Host { stop, tell })?)
     }
 
-    /// The spectra that the search `step` of a saved run read from the indexes (`body` is the packed run of `flow_library_needs`): from the folders of the last
-    /// batch, or from the files open in Data that the run names. Empty when one of them is not there.
-    pub(crate) fn library_rows(&self, step: &str, body: &[u8]) -> Result<String> {
+    /// The spectra that the search `step` of a saved run read from the indexes (`body` is the packed run of `flow_library_needs`): from the folder of the
+    /// run `run` (empty: the last batch), or from the files open in Data that the run names. Empty when one of them is not there.
+    pub(crate) fn library_rows(&self, run: &str, step: &str, body: &[u8]) -> Result<String> {
         let bad = || Error::new("err.flow.json");
         let all = mzlab_core::zip::unpack(body).map_err(|_| bad())?;
         let prov = all.iter().find(|f| f.0 == "prov.json").ok_or_else(bad)?;
         let prov: Value = serde_json::from_slice(prov.1).map_err(|_| bad())?;
         let list = |d: PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten();
-        let runs = list(self.batch_root()).flat_map(|g| list(g.path().join("run")));
-        let mut near: Vec<PathBuf> = runs.map(|f| f.path()).filter(|p| p.is_file()).collect();
+        let out = runs::out(&self.flow_root(), runs::named(&json!({ "run": run }))?);
+        let groups = list(out).flat_map(|g| list(g.path().join("run")));
+        let mut near: Vec<PathBuf> = groups.map(|f| f.path()).filter(|p| p.is_file()).collect();
         for key in prov["entity"]
             .as_object()
             .into_iter()

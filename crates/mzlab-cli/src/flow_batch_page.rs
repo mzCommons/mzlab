@@ -40,6 +40,8 @@ pub struct Request {
     pub lists: Vec<PathBuf>,
     /// The group and the file of each plan the user made (`--plan`).
     pub plans: Vec<(String, PathBuf)>,
+    /// The output folders of other runs, whose finished steps count as done.
+    pub lent: Vec<PathBuf>,
     pub out: PathBuf,
 }
 
@@ -72,7 +74,7 @@ pub fn run(mut q: Request, host: Host) -> Result<String> {
     q.opts.lists.clear();
     (a.opts, a.plans) = (q.opts, q.plans);
     (a.libs, a.suspects, a.lists) = (q.libs, q.suspects, q.lists);
-    (a.json, a.host) = (true, Some(host));
+    (a.json, a.host, a.lent) = (true, Some(host), q.lent);
     let o = super::run_with(a, q.files, q.unreadable);
     if let Some(f) = o.error.filter(|_| o.stdout.is_empty()) {
         let mut e = Error::new(intern(&f.key));

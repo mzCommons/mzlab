@@ -38,6 +38,11 @@ Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core
 - `FLOW.batch.retry(o)`: the last request again. What is done comes from OPFS.
 - `FLOW.batch.cancel()`: no job starts, the workers of the running jobs are closed and their memory goes with them. `start` then resolves with the groups `stopped`.
 
+**Runs kept side by side** (`#10256`, `#10257`): `start(request, { run, label })` writes the run `run` (small letters, digits, `-`, `_`) in `mzlab/flow/runs/<run>/`: `out/` is the folder of `flow batch`, `run.json` the label and the time, `detections.json` where its detections are. A start without `run` replaces only the last batch.
+- `runs()` lists them, the oldest first (`{ run, label, made, done }`), `forget(run)` deletes one. `use(run)` chooses what `read`, `keep` and `libraryRows` work on (`""` is the last batch), so an old run can be read while another one is computed.
+- Steps that two runs share are computed once: on the site they are in `mzlab/flow/live/` by their key, in the app they are taken from the folders of the other runs (`Request::lent`, as the trials of `flow sweep`).
+- App: the same folders under `flow/`, the routes `runs` and `forget`, and `run` in `start`, `signals`, `read` and `keep` (`flow_runs.rs`).
+
 A caller without the Flow page loads the package first: `await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate;`.
 
 The browser does not do every step (`table.match` with some libraries, `spectra.ms2` of an mzML that is not open). A step it leaves to a computer ends the group `partial`, with `problem` `err.flow.unavailable` and the table as it is. While a batch runs the live session does not follow the plan of the Flow page. Tests: `batch_tests.rs`, `tests/test_flowplan_wasm.py` (bytes of the CLI), `tests_e2e/e2e_flow_web_batch.py` (a run, partial, retry, cancel).

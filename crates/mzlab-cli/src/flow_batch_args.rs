@@ -81,6 +81,8 @@ pub(super) struct Args {
     pub(super) jsonl: bool,
     /// Set by the page of the app (`page.rs`).
     pub(super) host: Option<page::Host>,
+    /// The output folders of other batches whose finished steps count as done (the kept runs of the page).
+    pub(super) lent: Vec<PathBuf>,
 }
 
 impl Args {
@@ -138,6 +140,7 @@ pub(super) fn args_of(args: Vec<String>) -> Result<Args, String> {
         json: false,
         jsonl: false,
         host: None,
+        lent: Vec::new(),
     };
     let mut it = args.into_iter();
     while let Some(x) = it.next() {
