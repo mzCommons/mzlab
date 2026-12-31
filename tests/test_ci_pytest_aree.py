@@ -306,5 +306,5 @@ def test_the_real_crates_answer_again_after_an_invented_repository():
 
 def test_the_programs_are_built_when_a_browser_test_starts_one():
     """The job `e2e-cambiati` takes mzlab-cli from the native group: it is built also when only a browser test needs it."""
-    assert aree.browser_tests_need_programs({"tests_e2e/e2e_flow_terminal.py"})
+    assert aree.browser_tests_need_programs({"tests_e2e/e2e_msn_figura.py"})
     assert not aree.browser_tests_need_programs({"tests_e2e/e2e_foglia.py"})
