@@ -298,6 +298,18 @@ pub fn sample_steps() -> Vec<Value> {
     steps.extend(texts.map(|t| {
         json!({"op": "lr_samples", "cop": "csv_over", "body": json!({"text": t, "samples": open}).to_string()})
     }));
+    // the check of the design with what the headers say: another method, a copy of a file, a file with no row; then a bad request
+    let said = |n: &str, m: &str| json!({"name": n, "polarity": [1], "mz_min": 100, "mz_max": 800, "instrument": "Model A", "method": m});
+    let read = [
+        said("MQ_blk.mzML", "scan.meth"),
+        said("MQ_wash_1.mzML", "other.meth"),
+        said("TW_blk.mzML", "scan.meth"),
+        said("TW_blk.mzML", "scan.meth"),
+        said("ghost.mzML", "scan.meth"),
+    ];
+    steps.extend([json!({"samples": open, "file": read}), json!({"file": read})].map(
+        |b| json!({"op": "lr_samples", "cop": "check", "body": b.to_string()}),
+    ));
     steps
 }
 

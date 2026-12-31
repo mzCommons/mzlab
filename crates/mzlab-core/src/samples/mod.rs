@@ -5,6 +5,7 @@
 
 mod blank_words;
 pub mod carryover;
+mod check;
 #[cfg(test)]
 mod carryover_tests;
 mod columns;
@@ -53,10 +54,12 @@ mod time_token;
 mod validate;
 mod validate3;
 mod validate_design;
+mod validate_files;
 mod variable_classes;
 mod variables;
 
 pub use columns::{Cell, Column, ColumnType, FileData, Table};
+pub use check::check;
 pub use csv::{csv_read, csv_write};
 pub use csv_over::csv_over;
 pub use file_names::{clean_sample_name, default_names, mzml_names, Item as NameItem, Named};
@@ -229,6 +232,7 @@ type NumberKey<'a> = (
     Option<&'a str>,
     Option<i8>,
     &'a str,
+    &'a str,
 );
 
 impl Sample {
@@ -238,7 +242,7 @@ impl Sample {
     }
 }
 
-/// The replicates counted again: 1-based among the files with the same series, role, minutes, concentration with its unit, polarity and matrix.
+/// The replicates counted again: 1-based among the files of one experiment with the same series, role, minutes, concentration with its unit, polarity and matrix.
 pub fn number_replicates(cs: &mut [Sample]) {
     // NaN never equals itself, so those files keep the pairwise comparison
     if cs
@@ -263,6 +267,7 @@ pub fn number_replicates(cs: &mut [Sample]) {
                 c.conc_unit(),
                 c.polarity,
                 c.matrix.as_str(),
+                c.experiment_id.as_str(),
             );
             let n = seen.entry(key).or_insert(0);
             *n += 1;
@@ -287,6 +292,7 @@ fn number_replicates_pairwise(cs: &mut [Sample]) {
                     && o.conc_unit() == c.conc_unit()
                     && o.polarity == c.polarity
                     && o.matrix == c.matrix
+                    && o.experiment_id == c.experiment_id
             })
             .count();
         cs[i].replicate = same as u32 + 1;
@@ -376,6 +382,7 @@ pub fn route_finder(op: &str, input: &str) -> Result<String> {
 pub fn route_all(op: &str, input: &str) -> Result<String> {
     match op {
         "from_file" => from_file(input),
+        "check" => check(input),
         "model" => apply_model(input),
         "csv_read" => csv_read(input),
         "csv_write" => csv_write(input),
