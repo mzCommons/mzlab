@@ -2482,6 +2482,8 @@
                   "parent_rt",
                   "polarity_margin",
                   "rt_margin",
+                  "phase",
+                  "column",
                   "order",
                   "drop_outside",
                   "rt_logp_k",
@@ -2515,6 +2517,15 @@
                     "minimum":0,
                     "default":0.2,
                     "description":"A change of RT within this margin gives no direction"
+                  },
+                  {
+                    "enum":["auto","reversed","hilic","other","unknown"],
+                    "default":"auto",
+                    "description":"How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else unknown (no direction)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase"
                   },
                   {
                     "enum":["none","residual"],
@@ -4498,7 +4509,22 @@
           {
             "properties":{
               "step":{"const":"tp.pillars@1"},
-              "name":{"enum":["cos_min","shared_min","rt_margin","condition","factor","pseudocount","floor","drop"]},
+              "name":{
+                "enum":[
+                  "cos_min",
+                  "shared_min",
+                  "rt_margin",
+                  "phase",
+                  "column",
+                  "lc_gradient",
+                  "parent_logp",
+                  "condition",
+                  "factor",
+                  "pseudocount",
+                  "floor",
+                  "drop"
+                ]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -4519,6 +4545,23 @@
                     "minimum":0,
                     "default":0.2,
                     "description":"A shift from the parent RT within this margin gives no side, so the RT pillar has no data"
+                  },
+                  {
+                    "enum":["auto","reversed","hilic","other","unknown"],
+                    "default":"auto",
+                    "description":"How the column separates, to read a later or earlier product as less or more polar: reversed (later = less polar), hilic (later = more polar), other or unknown (the RT says nothing about polarity: the RT pillar has no data). auto: the column text, else the gradient, else unknown (the RT pillar has no data)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase and a gradient that does not fit it is noted"
+                  },
+                  {
+                    "type":"string",
+                    "description":"The %B profile of the organic channel as t:%B pairs separated by semicolons (minutes, ascending), e.g. 0:5;10:95; used to check the phase, never to change a result"
+                  },
+                  {
+                    "type":"number",
+                    "description":"Crippen logP of the parent (as Drawing gives it): a row whose rules give no side, and whose structure has a predicted logP, is then read by the change of logP"
                   },
                   {
                     "type":"string",

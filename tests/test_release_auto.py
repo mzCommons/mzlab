@@ -216,10 +216,13 @@ def test_a_version_that_cannot_be_written_says_so_in_an_issue(monkeypatch):
 def test_publish_takes_only_the_draft_of_the_checked_commit(monkeypatch):
     step = ra.decide(facts(branches=[branch()]))
     draft = {"id": 3, "tag_name": "v4.5.7", "draft": True, "target_commitish": HEAD}
-    hub = GitHub(monkeypatch, releases=[draft])
+    hub = GitHub(monkeypatch, releases=[draft], pulls=[])
     ra.act(step)
     assert hub.sent[0] == ("PATCH", "releases/3", {"draft": False, "make_latest": "true"})
     assert hub.started() == {"pages.yml": ("main", {}), "store.yml": ("v4.5.7", {"versione": "4.5.7"}), "packaging.yml": ("v4.5.7", {"tag": "v4.5.7"}), "swh.yml": ("v4.5.7", {"dry_run": "false"})}
+    # the way back to main opens with the release, not at the next run
+    back = [body for method, path, body in hub.sent if path == "pulls"]
+    assert [(b["head"], b["base"]) for b in back] == [("release/4.5.7", "main")]
     for wrong in ([], [draft | {"target_commitish": C}], [draft | {"draft": False}]):
         hub = GitHub(monkeypatch, releases=wrong)
         with pytest.raises(ra.Refused):

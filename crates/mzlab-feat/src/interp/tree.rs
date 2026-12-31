@@ -6,6 +6,7 @@ use mzlab_core::elements::{self, parse_formula};
 use mzlab_core::idxread::{Index, ReadAt};
 
 use super::edit::Candidate;
+use super::parent_msn::{spectra_of, MsnSpectrum};
 use super::site::{self, Candidates, TreeVotes};
 use crate::finder_base::fragtree::vec_of;
 use crate::finder_base::ms2::Consensus;
@@ -91,19 +92,28 @@ pub struct TreeCtx {
     pub lib: Library,
 }
 
-/// `(nodes, entries, tree)` of `library_of`.
-pub type Built = (Vec<LibNode>, Vec<LibNode>, Option<TreeCtx>);
+/// `(nodes, entries, tree, spectra)` of `library_of`.
+pub type Built = (
+    Vec<LibNode>,
+    Vec<LibNode>,
+    Option<TreeCtx>,
+    Vec<MsnSpectrum>,
+);
 
-/// The tree of the infusion and the library with the DDA of the parent: `(nodes, entries, tree)`, empty without an infusion.
+/// The tree of the infusion files and the library with the DDA of the parent: `(nodes, entries, tree, spectra)`, empty without an infusion. The scans of
+/// every file go into one tree: the same path of the filter string is one node, another energy is another node.
 pub fn library_of<R: ReadAt>(
-    infusion: Option<&mut Index<R>>,
+    infusions: &mut [Index<R>],
     parent: &Parent,
     dda: &Consensus,
 ) -> Result<Built, String> {
-    let Some(ix) = infusion else {
-        return Ok((vec![], vec![], None));
-    };
-    let scans = msn::scans_of(ix)?;
+    if infusions.is_empty() {
+        return Ok((vec![], vec![], None, vec![]));
+    }
+    let mut scans = Vec::new();
+    for ix in infusions.iter_mut() {
+        scans.extend(msn::scans_of(ix)?);
+    }
     let ion = elements::fmt(&parent.ion);
     let tree = msn::build_tree(&scans, &ion, parent.smiles.as_deref(), "auto")?;
     let lib = library::build(
@@ -119,7 +129,13 @@ pub fn library_of<R: ReadAt>(
             mz: ion_mass(&e.vec, &tree.els),
         })
         .collect();
-    Ok((nodes_of(&tree), entries, Some(TreeCtx { tree, lib })))
+    let spectra = spectra_of(&scans, Some(&tree));
+    Ok((
+        nodes_of(&tree),
+        entries,
+        Some(TreeCtx { tree, lib }),
+        spectra,
+    ))
 }
 
 /// The votes of the tree for the sites of a change: `localize_sites` over the masks of the candidates. None without a usable tree (negative

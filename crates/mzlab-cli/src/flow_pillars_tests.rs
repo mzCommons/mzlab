@@ -127,9 +127,14 @@ fn by_hand(params: &[(String, Value)]) -> String {
 #[test]
 fn the_plan_gives_the_engine_text_and_the_same_bytes_twice() {
     let d = dir("default", true);
-    let got = run(&d, "{}");
-    assert_eq!(got, by_hand(&[]));
-    assert_eq!(got, run(&d, "{}"));
+    // the phase is said, so the RT pillar judges the rows (with nothing said it judges none)
+    let reversed = r#"{"phase":"reversed"}"#;
+    let got = run(&d, reversed);
+    assert_eq!(
+        got,
+        by_hand(&[("phase".into(), Value::Str("reversed".into()))])
+    );
+    assert_eq!(got, run(&d, reversed));
     assert!(got.contains("\"schema\":\"pillars/1\""), "{got}");
     assert!(got.contains("\"n_supports\":3"), "{got}");
     let _ = std::fs::remove_dir_all(&d);

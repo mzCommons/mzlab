@@ -104,7 +104,7 @@ fn parent_gives_delta_logp_and_direction() {
     let dir = fixture("parent", 20);
     let v = run_plan(
         &dir,
-        r#"{"parent":"CCCCCO","parent_rt":3.5}"#,
+        r#"{"parent":"CCCCCO","parent_rt":3.5,"phase":"reversed"}"#,
         "logp_window",
     )
     .unwrap();

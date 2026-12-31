@@ -4,7 +4,7 @@
 
 ## File (`blocks.rs`)
 - The file starts with `Yellop`; when those bytes are overwritten the blocks are still found by their marker and the read says `warn.bruker.startDamaged`. Then a chain of blocks: marker `FA 0B DB DB`, eleven `u32` (compressed length, spare room, kind, number, two flags, five keys), zlib data. The tables that point at the blocks are not needed.
-- Kinds read: `0x106` run and start date (UTC), `0x136` software and operator, `0x113` model and serial number, `0x115` instrument, `0x125` sample, `0x13B` spectra, `0x13D` the table written when the run ends. A file without that table is cut or still being written (`TRUNCATED`).
+- Kinds read: `0x106` run and start date (UTC), `0x136` software and operator, `0x113` model and serial number, `0x115` instrument, `0x125` sample, `0x13B` spectra, `0x13D` the table written when the run ends. A file without that table is cut or still being written: `TRUNCATED` when numbers are missing inside, else `warn.file.cutUnknown`, as nothing says how many spectra followed.
 - In a `0x13B` block the third key is the number of the spectrum, the fourth what it holds: 2010 the profile, 2000 the lines. Spectrum 0 holds the dictionary of the parameters (1010).
 
 ## Spectrum (`spectrum.rs`)

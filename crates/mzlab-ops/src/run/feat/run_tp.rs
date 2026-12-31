@@ -219,13 +219,13 @@ pub struct LinkParent<'a> {
 }
 
 /// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
-/// the polarity and the time of the parent, and the position of the infusion file in the series.
+/// the polarity and the time of the parent, and the positions of the infusion files in the series.
 pub struct LinkRun {
     pub with_tp: Vec<u8>,
     pub registry: String,
     pub parent: String,
     pub polarity: i8,
-    pub infusion: Option<usize>,
+    pub infusion: Vec<usize>,
     /// The `parent_choice` member of the pairing document (see `pairing_of`), else None.
     pub choice: Option<String>,
 }
@@ -510,7 +510,7 @@ pub fn link_evidence<I: ReadAt>(
         registry: hypo.registry.to_json(),
         parent: parent_json(p, adduct, rt),
         polarity,
-        infusion: roles.infusion.first().copied(),
+        infusion: roles.infusion.clone(),
         choice,
     })
 }

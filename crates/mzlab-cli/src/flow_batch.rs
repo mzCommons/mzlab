@@ -275,11 +275,11 @@ fn run_with(mut a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>)
     answer(&ctx, &batch)
 }
 
-/// Looks the molecule up and reads the libraries of `a` into its options.
+/// Looks up the molecule and the gradient of the method, and reads the libraries of `a` into its options.
 fn settle(a: &mut Args) -> Result<Libs, Outcome> {
     // the page has looked the molecule up already, and the user may have chosen among the records
     if a.host.is_none() {
-        tp_args::resolve(&mut a.opts)?;
+        tp_args::prepare(&mut a.opts, &a.files)?;
     }
     let mut libs = Vec::new();
     for (from, to) in [

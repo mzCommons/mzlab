@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parentmsn/1",
+  "title": "parentmsn/1: the MSn spectra of the parent from its infusion files, one per level and collision energy",
+  "description": "The value of `parent.msn` in the meta block `interp` of the `.mzfeat` that `tp.link` writes (crates/mzlab-feat/src/interp/parent_msn.rs), next to `parent.infusions` (how many files with the role `infusion` it read). Several infusion files make one list: the scans of the same path of the filter string (precursor, activation, energy at each stage) are one spectrum, another energy is another spectrum. Peaks are the mean of the scans, those under 0.5 % of the base peak left out. The formula of a peak is the one the MSn tree gave it (sub-formula of the precursor, within 5 ppm), null when it has none; nothing here is a score or an identification. The block is absent without an infusion file, so a run without one keeps its bytes.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "level", "activation", "collision_energy", "precursor_mz", "formula", "scans", "peaks", "formulas"],
+    "properties": {
+      "id": { "type": "string", "description": "the path of the filter string, as the Fragmentation graph names a node: 195@cid30>138@cid35" },
+      "level": { "type": "integer", "minimum": 2, "description": "MS level of the spectrum" },
+      "activation": { "type": "string", "description": "of the last stage: CID, HCD, ..." },
+      "collision_energy": { "type": "number", "description": "of the last stage, as the file writes it" },
+      "precursor_mz": { "type": "number", "description": "the mass of the node the MSn tree calibrated, else the nominal one of the path" },
+      "formula": { "type": ["string", "null"], "description": "formula of the precursor ion, when the tree gave one" },
+      "scans": { "type": "integer", "description": "scans of the path, over all the infusion files" },
+      "peaks": { "type": "array", "description": "[m/z, percent of the base peak], in order of m/z", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } },
+      "formulas": { "type": "array", "description": "one entry for each peak: its formula or null", "items": { "type": ["string", "null"] } }
+    }
+  }
+}

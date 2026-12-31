@@ -1,0 +1,13 @@
+{
+  "flow.grouped.title": "Title of the closed part of a product that lists the ions the feature table joined into one row (adducts, isotopes, in-source fragments).",
+  "flow.grouped.tip": "Tooltip of that list: what it is, which ion is marked, how the area is read.",
+  "flow.grouped.main": "Note after the ion that stands for the row.",
+  "flow.grouped.area": "Peak area of an ion; {area} = the number in scientific notation.",
+  "flow.grouped.role.M": "What an ion is: the molecular ion of the row.",
+  "flow.grouped.role.isotope": "What an ion is: an isotopologue of the molecular ion.",
+  "flow.grouped.role.adduct": "What an ion is: an adduct of the molecule, when the adduct is not named.",
+  "flow.grouped.role.isf": "What an ion is: a fragment made in the ion source.",
+  "flow.grouped.role.dimer": "What an ion is: a dimer.",
+  "flow.grouped.role.undetermined": "What an ion is: linked to the row but with two possible readings.",
+  "flow.grouped.role.none": "What an ion is when its role is not known."
+}

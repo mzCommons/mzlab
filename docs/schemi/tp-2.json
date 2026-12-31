@@ -113,6 +113,35 @@
     }
    }
   },
+  "ions": {
+   "description": "the ions the table groups under the parent and under each accepted product with more than one ion (isotopologues, adducts, in-source fragments), reference ion first; absent when no row has more than one. Shown, never scored. The area of the reference ion is the one of the row, the area of another ion is read in the table of the same files per ion (absent when no row of it is found)",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["row", "list"],
+    "additionalProperties": false,
+    "properties": {
+     "row": {"type": "integer", "minimum": 1, "description": "row of the table, from 1"},
+     "list": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+       "type": "object",
+       "required": ["mz", "rt", "role", "main"],
+       "additionalProperties": false,
+       "properties": {
+        "mz": {"type": "number"},
+        "rt": {"type": "number", "description": "minutes"},
+        "role": {"enum": ["M", "isotope", "adduct", "isf", "dimer", "undetermined", ""], "description": "the role of the ion in the family of the row"},
+        "adduct": {"type": "string", "description": "the adduct the m/z step to the reference ion names (`[M+Na]+`); written for an ion of role adduct and for the reference ion it is read against"},
+        "area": {"type": "number", "description": "largest area of the ion over the files, counts x seconds"},
+        "main": {"type": "boolean", "description": "the ion that stands for the row: the reference ion, or for a parent that is a member of its row the ion at `parent_mz`"}
+       }
+      }
+     }
+    }
+   }
+  },
   "fit_candidates": {
    "description": "formula candidates of the rows formed and not explained (high resolution only): at most 3 per row, sorted by total, a lead and never a verdict",
    "type": "array",

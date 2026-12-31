@@ -56,7 +56,12 @@
 .flow-setup .flow-molecule .flow-parent-preview{grid-area:2/1}
 #flow-review .flow-setup .flow-molecule>.flow-tp-said{grid-area:2/2;align-self:center}
 #flow-review .flow-setup .flow-tp-said p{margin:.2rem 0}
-#flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-profile~label){grid-column:1/-1;margin:0}
+#flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-lc,.flow-profile~label){grid-column:1/-1;margin:0}
+/* the chromatography: the phase and the column name on one line */
+#flow-review .flow-setup .flow-lc{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;padding:0;border:0}
+#flow-review .flow-setup .flow-lc>legend{float:inline-start;padding:0}
+#flow-review .flow-setup .flow-lc>label{display:flex;align-items:center;gap:.4rem}
+#flow-review .flow-setup .flow-lc input{min-width:9rem}
 #flow-review .flow-setup .flow-molecule select{width:100%}
 #flow-review .flow-setup .flow-molecule>.flow-polymer:not([hidden]){grid-area:1/1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;align-content:start;padding:0}
 .flow-setup .flow-polymer>div:nth-of-type(3){grid-column:1/-1}

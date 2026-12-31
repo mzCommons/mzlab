@@ -193,7 +193,7 @@
     const smi = ($("#pipe-psmi").value || "").trim(), neutral = ($("#pipe-pf").value || "").trim(), pol = st.ctx.values().polarity;
     if (!out.evid || !(smi || neutral)) return null;
     const rt = parseFloat($("#pipe-prt").value);
-    return { parent: JSON.stringify({ ...(smi ? { smiles: smi } : { neutral }), adduct: pol < 0 ? "[M-H]-" : "[M+H]+", ...(Number.isFinite(rt) ? { rt } : {}) }), registry: out.registry || "", pol, infusion: st.cs ? st.cs.findIndex(c => c.kind === "infusion") : -1 };
+    return { parent: JSON.stringify({ ...(smi ? { smiles: smi } : { neutral }), adduct: pol < 0 ? "[M-H]-" : "[M+H]+", ...(Number.isFinite(rt) ? { rt } : {}) }), registry: out.registry || "", pol, infusion: st.cs ? st.cs.flatMap((c, i) => c.kind === "infusion" ? [i] : []) : [] };
   }
   /** level of the best identity of each row of the table (row id = position + 1), none without the gate */
   function levelMap() {

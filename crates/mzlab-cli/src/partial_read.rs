@@ -206,6 +206,7 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
         }
         mzlab_core::readers::SETTINGS_CUT => l.with_settings_cut(headers > 0),
         mzlab_core::readers::START_DAMAGED => l.with_start_damaged(headers > 0),
+        mzlab_core::readers::CUT_UNKNOWN => l.with_cut_unknown(headers > 0),
         mzlab_core::readers::TRAILER_LOST if headers > 0 => {
             l.with_other_mz(mzlab_core::readers::TRAILER_LOST)
         }
