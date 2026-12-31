@@ -308,6 +308,7 @@ const SAMPLES = (() => {
       if ("conc" in e) { f.conc = e.conc; if (e.conc == null) f.cunit = null; }
       if ("cunit" in e) f.cunit = e.cunit;
       if (e.phaseInfo && f.cx?.phaseInfo) f.cx.phaseInfo = e.phaseInfo;
+      if (e.series && !f.cx?.series) f.cx = { ...f.cx, series: e.series };      // from the names: a series already saved stays
       if ("rep" in e) f.rep = e.rep || undefined;
       n++; srv.push(f, ...partsFollow(f, files()));
     });
