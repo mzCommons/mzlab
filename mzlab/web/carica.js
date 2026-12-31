@@ -70,12 +70,12 @@
   var opening = false;
   document.addEventListener("keydown", function (e) {
     if (window.PALETTE || opening || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== "k" && e.key !== "K")) return;
-    if (document.documentElement.classList.contains("phone")) return;
+    if (document.documentElement.classList.contains("phone") || document.querySelector("dialog:modal")) return;
     e.preventDefault(); opening = true;
     // keys typed while the script loads are kept and replayed into the box, so the first Ctrl/Cmd+K loses nothing; a key aimed at another field is left alone
     var typed = [], keep = function (k) {
       var t = /** @type {HTMLElement | null} */ (k.target); if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
-      if (k.ctrlKey || k.metaKey || k.altKey) return;
+      if (k.ctrlKey || k.metaKey || k.altKey || document.querySelector("dialog:modal")) return;
       if (k.key.length === 1 || k.key === "Backspace" || k.key === "Enter") { k.preventDefault(); k.stopPropagation(); typed.push(k.key); }
     };
     var replay = function (/** @type {number} */ left) {
@@ -89,7 +89,7 @@
     };
     document.addEventListener("keydown", keep, true);
     add("paletta.js").then(function () { return window.PALETTE.open(); }).then(function () {
-      document.removeEventListener("keydown", keep, true); replay(1);
+      document.removeEventListener("keydown", keep, true); if (window.PALETTE.isOpen) replay(1);
     }).catch(function (x) { console.error(x); }).then(function () { document.removeEventListener("keydown", keep, true); opening = false; });
   }, true);
   // a smartphone gets only the card: no Dati, Disegno or shell
