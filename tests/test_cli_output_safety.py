@@ -107,6 +107,7 @@ CASES = {
 FOLDERS = {
     "flow auto": "msn.mzML",
     "flow batch": "msn.mzML",
+    "flow sweep": "msn.mzML --vary gap.rt_tol=0.1,0.2",
     "flow run": "RUN/plan.json --in RUN/../samples.json --in msn.mzML",
     "flow open": "RUN/../saved.mzflow",
     "layout render": "layout.json msn.mzML",

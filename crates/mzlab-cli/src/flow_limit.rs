@@ -169,9 +169,9 @@ pub(crate) fn set(l: Option<Arc<Limit>>) {
     LIMIT.with(|c| *c.borrow_mut() = l);
 }
 
-/// The limit of the command `name`; `flow run` and `flow batch` read their own `--max-runtime`.
+/// The limit of the command `name`; `flow run`, `flow batch` and `flow sweep` read their own `--max-runtime`.
 pub(crate) fn start(name: &str, args: &mut Vec<String>) -> Result<(), String> {
-    if matches!(name, "flow run" | "flow batch") {
+    if matches!(name, "flow run" | "flow batch" | "flow sweep") {
         set(None);
         return Ok(());
     }
