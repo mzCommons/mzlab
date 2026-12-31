@@ -272,7 +272,7 @@ pub(super) fn covariate() -> Step {
     let params = vec![
         Param::text("variable", "Variable")
             .default_str("concentration")
-            .doc("concentration, or a column of the samples file (a text column compares its categories)"),
+            .doc("concentration, or a number column of the samples file"),
         Param::text("unit", "Independent unit")
             .default_str("reactor_id")
             .doc("Column that names the independent sample; its repeats and times count once"),

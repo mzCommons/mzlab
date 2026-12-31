@@ -3430,7 +3430,7 @@
                   {
                     "type":"string",
                     "default":"concentration",
-                    "description":"concentration, or a column of the samples file (a text column compares its categories)"
+                    "description":"concentration, or a number column of the samples file"
                   },
                   {
                     "type":"string",
