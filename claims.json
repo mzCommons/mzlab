@@ -1,1 +1,16 @@
-{}
+{
+  "NIGHT-STABLE": {
+    "branch": "claude/mac-tests-in-prs",
+    "created": 1798730447,
+    "expires": 1798734047,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "docs/agenti/rust-desktop.md",
+      "tests/test_ci_inputs.py",
+      "tools/ci_inputs.py"
+    ],
+    "seen": 1798730447
+  }
+}
