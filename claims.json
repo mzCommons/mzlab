@@ -15,6 +15,7 @@
   },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/project-thread-419rjh",
+    "checkout": "26250c66ec1043c7b2c1c762a5e8e01c",
     "created": 1798716240,
     "expires": 1798723440,
     "lease": 7200,
