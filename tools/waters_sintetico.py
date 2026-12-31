@@ -107,6 +107,19 @@ def write_lockmass(root: Path, name: str = "lock.raw", n: int = 6) -> Path:
     return d
 
 
+def write_sir(root: Path, name: str = "sir.raw", n: int = 8) -> Path:
+    """One SIR function (type 1): a channel of one mass, m/z 163, with 2-byte records (13-bit mantissa above a 3-bit power of 4)."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    dat, idx = bytearray(), bytearray()
+    for k in range(n):
+        idx += struct.pack("<IIff", len(dat), 0x08000000 | 1, float(100 + k), 0.5 + 0.25 * k) + bytes(6)
+        dat += struct.pack("<H", (100 + k) << 3)
+    for f, x in (("_FUNCTNS.INF", func_record(0x21, 0x09, 0.5, [(163.0, 0.1, 0.05)])), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx)):
+        (d / f).write_bytes(bytes(x))
+    return d
+
+
 def uv_record(nm: float, counts: int, power: int) -> bytes:
     """A 6-byte record: absorbance (i16) or ion count, then the wavelength or m/z as a 4-byte word with the power of 4 of the first number in its low nibble."""
     e = math.floor(math.log2(nm)) + 1
