@@ -101,6 +101,16 @@ fn fields(name: &str, p: &Proposal) -> Vec<Field> {
             status: "proposed",
         });
     }
+    if !s.phase.is_empty() {
+        out.push(Field {
+            field: "phase",
+            value: s.phase.clone(),
+            unit: None,
+            span: None,
+            rule: "names/phase",
+            status: "proposed",
+        });
+    }
     out.extend(labelled(name));
     // a word the lexicon knows but the table does not read: only a note, the role stays the one of the table
     if !out.iter().any(|f| f.field == "role") {
