@@ -50,10 +50,11 @@ const METODO_DOC = (() => {
 
   // the `method/1.warnings` keys of the readers; another is shown as it is, with its place
   const NOTE_KEYS = ["meta.notDecoded", "meta.missing", "meta.truncated", "meta.damaged", "meta.ionDiscarded", "meta.fromTable", "meta.noPeaks", "meta.versionGuessed", "meta.headerChecksum", "meta.headerRebuilt", "meta.textCopy"];
+  const line = (/** @type {any} */ x) => NOTE_KEYS.includes(x.key) ? T(x.key, { place: x.place || "" }) : join([x.key, x.place], ": ");
+  const ofPeaks = (/** @type {any} */ x) => String(x.place || "").startsWith("vendor_peaks");      // said under the peak table of the file, once
   function notes(/** @type {any} */ d) {
-    const a = (d.warnings || []).filter((/** @type {any} */ x) => x && x.key);
+    const a = (d.warnings || []).filter((/** @type {any} */ x) => x && x.key && !ofPeaks(x));
     if (!a.length) return "";
-    const line = (/** @type {any} */ x) => NOTE_KEYS.includes(x.key) ? T(x.key, { place: x.place || "" }) : join([x.key, x.place], ": ");
     // closed by default: a count on one line, the sentences only when asked for
     return `<details class="sm" role="note" data-mnotes="${a.length}" style="margin:0 0 6px"><summary title="${EH(T("method.doc.notes.tip"))}">${EH(T("method.doc.notes", { n: a.length }))}</summary><ul style="margin:4px 0 8px">${a.map((/** @type {any} */ x) => `<li>${EH(line(x))}</li>`).join("")}</ul></details>`;
   }
@@ -64,7 +65,6 @@ const METODO_DOC = (() => {
     const log = window.METODO_REGISTRO && METODO_REGISTRO.timed(reg).length ? METODO_REGISTRO.html(reg, f) : reg.length ? `<table>${reg.map((/** @type {any} */ x, /** @type {number} */ i) => rowOf(join([x.at, x.source, x.clock_min == null ? "" : T("method.doc.log.clock", { t: n(x.clock_min) })]) || String(i + 1), x.text)).join("")}</table>` : "";
     return fold(T("method.doc.fields", { n: c.length }), fields) + fold(T("method.doc.log"), log);
   }
-
 
   /** Where the run sits in a sequence loaded with the files (the module of the order column, only when there is one). */
   async function order(/** @type {any} */ f, /** @type {any} */ sample) {
@@ -84,7 +84,8 @@ const METODO_DOC = (() => {
     const rows = head(d, org) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "") + await order(f, d.sample);
     // the parameters by segment (file_method/1): a lazy module, never a reason to lose the rest of the section
     if (seg == null) seg = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.html(f), () => "");
-    return `<section class="msec">${title}${notes(d)}${seg}${METODO_INCL.html(d, f)}${rows ? `<table>${rows}</table>` : ""}${detectors(d)}${all(d, f)}</section>`;
+    const peaks = d.vendor_peaks || (d.warnings || []).some(ofPeaks) ? await loadScript("m:metodo-picchi.js").then(() => /** @type {any} */ (window).METODO_PEAKS.html(d, shown, line, ofPeaks), () => "") : "";      // the table of the file's program: lazy, its own section
+    return `<section class="msec">${title}${notes(d)}${seg}${METODO_INCL.html(d, f)}${rows ? `<table>${rows}</table>` : ""}${detectors(d)}${all(d, f)}</section>${peaks}`;
   }
   return { html, bind: METODO_INCL.bind, shown };
 })();
