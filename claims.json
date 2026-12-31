@@ -13,24 +13,6 @@
     ],
     "seen": 1798675130
   },
-  "RAW-LCQ-SOURCE-CHARGE": {
-    "branch": "claude/project-thread-16yoro",
-    "checkout": "33a3830993cb4a0cae3619050a73c2e3",
-    "created": 1798674347,
-    "expires": 1798688747,
-    "lease": 14400,
-    "owner": "claude-thermo-raw",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-lettori/tests/thermo_zoom_charge.rs",
-      "crates/vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "crates/vendor/opentfraw/src/reader/head.rs",
-      "crates/vendor/opentfraw/src/reader/templates.rs",
-      "crates/vendor/opentfraw/src/scan_event.rs",
-      "docs/agenti/readers-thermo-precursors.md"
-    ],
-    "seen": 1798674347
-  },
   "TP-REACTION-ATOMS": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
