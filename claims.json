@@ -79,6 +79,25 @@
     ],
     "seen": 1798716850
   },
+  "MENU-ZOOM-KEEP": {
+    "branch": "claude/zoom-export-menu",
+    "created": 1798716962,
+    "expires": 1798745762,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/menu.rs",
+      "crates/mzlab-desktop/src/menu_table.rs",
+      "crates/mzlab-desktop/src/menu_table_tests.rs",
+      "crates/mzlab-desktop/src/zoom_app.rs",
+      "docs/agenti/rust-desktop.md",
+      "flow/lazy/flow-button-find.js",
+      "flow/lazy/flow-button-grid.js",
+      "mzlab/web/app-flow-results.css",
+      "tests_e2e/e2e_flow_columns_focus.py"
+    ],
+    "seen": 1798716962
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-31dec-race",
     "checkout": "1752d31940e447258fc541b46b5172d7",
