@@ -29,6 +29,7 @@ I18N.add("en", {
   "bug.what.tip": "What you did and what happened",
   "bug.public": "Reports are public on GitHub. Leave out personal, patient and confidential data. GitHub opens a blank form.",
   "bug.privacy": "Privacy",
+  "bug.data.tip": "How mzLab treats your data",
   "bug.review": "Review report",
   "bug.confirm": "Publish this text publicly on GitHub via Cloudflare? Anyone can read it.",
   "bug.info.tip": "Choose optional diagnostics",
