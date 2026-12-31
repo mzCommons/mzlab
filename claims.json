@@ -19,6 +19,23 @@
     ],
     "seen": 1798725047
   },
+  "FLOW-STUDY-PHASES": {
+    "branch": "claude/phase-suggest",
+    "created": 1798725231,
+    "expires": 1798732431,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/name_preview.rs",
+      "crates/mzlab-core/tests/samples_name_preview.rs",
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/samples-phase.js",
+      "mzlab/web/samples.js",
+      "tests_e2e/e2e_samples_phase.py"
+    ],
+    "seen": 1798725231
+  },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
     "checkout": "cd7a51421c02438da139b2460f4b6b02",
