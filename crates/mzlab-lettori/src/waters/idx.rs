@@ -9,8 +9,9 @@ use mzlab_core::readers::Limits;
 pub(super) const A: usize = 22;
 pub(super) const B: usize = 30;
 /// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions and the centroid scans of a quadrupole,
-/// 0x4C centroid scans the acquisition stored already calibrated, 0x5C the same for the MS2 scans of a Fast DDA run.
-const MARKS: [u8; 4] = [0x18, 0x4c, 0x08, 0x5c];
+/// 0x4C centroid scans the acquisition stored already calibrated, 0x5C the same for the MS2 scans of a Fast DDA run,
+/// 0x48 the calibrated peaks of a UNIFI export.
+const MARKS: [u8; 5] = [0x18, 0x4c, 0x08, 0x5c, 0x48];
 /// The bit of the mark that says the acquisition already calibrated the m/z: the polynomial of `_HEADER.TXT` is not applied again. The other bits do not
 /// change the m/z.
 const CALIBRATED: u8 = 0x40;
