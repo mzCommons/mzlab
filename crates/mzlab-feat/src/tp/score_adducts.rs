@@ -75,6 +75,22 @@ pub(super) fn plain(polarity: i8) -> &'static str {
     }
 }
 
+/// The adduct a hypothesis was made as. A registry read back from the stored state keeps no adduct name (`adduct` is empty), so the name is found by the
+/// shift of its m/z over its neutral mass: the same registry gives the same adduct in memory, under a budget and in the .wasm.
+pub(in crate::tp) fn adduct_of(h: &Hypothesis) -> &'static str {
+    if !h.adduct.is_empty() {
+        return h.adduct;
+    }
+    let names: &[&'static str] = if h.polarity < 0 { &NEGATIVE } else { &POSITIVE };
+    names
+        .iter()
+        .copied()
+        .find(|n| {
+            Adduct::of(n, h.polarity).is_some_and(|a| (h.mz - h.neutral - a.shift).abs() < 1e-4)
+        })
+        .unwrap_or_else(|| plain(h.polarity))
+}
+
 /// What the parent shows. The first adduct is the primary one (the one the hypotheses were made as, the plain one by default), then the others the parent
 /// shows, plain ion first. A row that holds the parent with its adducts as members counts them as shown; a row of its own counts when its area is
 /// `SHOWN_SHARE` of the strongest ion of the parent. Nothing else in the table is read, so a parent that shows one ion gives that adduct alone.
@@ -225,7 +241,7 @@ impl Ranker<'_, '_> {
                 continue;
             };
             for (k, a) in self.adducts.iter().enumerate() {
-                let at_mz = if h.adduct == a.name {
+                let at_mz = if adduct_of(h) == a.name {
                     h.mz
                 } else {
                     h.neutral + a.shift
@@ -262,13 +278,13 @@ pub(in crate::tp) fn under_other_adducts(
         aligned,
         parent.0,
         parent.1 - own,
-        first.adduct,
+        adduct_of(first),
         (first.polarity, rt_tol),
     );
     let mut more = Vec::new();
-    for a in adducts.iter().filter(|a| a.name != first.adduct) {
+    for a in adducts.iter().filter(|a| a.name != adduct_of(first)) {
         for h in hyps {
-            if h.adduct == first.adduct && h.sources & (SRC_RULE | SRC_CLEAVAGE) != 0 {
+            if adduct_of(h) == adduct_of(first) && h.sources & (SRC_RULE | SRC_CLEAVAGE) != 0 {
                 more.push(Hypothesis {
                     mz: h.neutral + a.shift,
                     adduct: a.name,

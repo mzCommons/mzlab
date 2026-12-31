@@ -428,7 +428,7 @@ impl TpBlock {
     pub fn rank_with_support(&mut self, inp: &Rank, support: &[Support]) {
         let plain = adducts::plain(inp.polarity);
         // the adduct the hypotheses were made as; a parent that is an ion keeps no ranking
-        let primary = inp.hyps.first().map_or(plain, |h| h.adduct);
+        let primary = inp.hyps.first().map_or(plain, adducts::adduct_of);
         if mzlab_core::adduct_table::BARE_IONS.contains(&primary) {
             return;
         }

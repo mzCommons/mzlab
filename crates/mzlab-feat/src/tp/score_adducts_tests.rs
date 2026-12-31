@@ -197,3 +197,19 @@ fn a_row_under_another_adduct_is_tested_against_the_hypotheses_only() {
         .all(|c| c.neutral_formula != "C14H18N2O5S"));
     assert_eq!(b.status[2], ST_UNEXPLAINED);
 }
+
+#[test]
+fn a_registry_read_back_from_the_stored_state_gives_the_same_adducts() {
+    // the stored state keeps no adduct name: the hypotheses of a run under a budget or in the .wasm have an empty one
+    let (t, _) = series(&[("[M+Na]+", 4e6)]);
+    let named = under_other_adducts(&[rule_hyp()], &t, (0, mz(PARENT, "[M+H]+")), 0.3);
+    let unnamed = Hypothesis {
+        adduct: "",
+        ..rule_hyp()
+    };
+    assert_eq!(super::adducts::adduct_of(&unnamed), "[M+H]+");
+    let again = under_other_adducts(&[unnamed], &t, (0, mz(PARENT, "[M+H]+")), 0.3);
+    assert_eq!(named.len(), again.len());
+    assert_eq!(named[0].adduct, again[0].adduct);
+    assert_eq!(named[0].mz, again[0].mz);
+}
