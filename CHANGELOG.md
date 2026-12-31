@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Try many values of a Flow parameter at once** (`flow sweep`, and the same tool for AI agents): give a list or a range of values, for example the lowest height of a peak, and mzLab runs Flow once for each one and compares the results. A table says how many features and products each value gives, which ones are always there and which ones appear with one value only. The steps the runs have in common are computed once (#10256).
 - **Short names of compounds**: `DEGDMA`, `HEMA`, `SMX`, `ATZ` and about 470 more find their compound in the search boxes, in Flow and with `mol find`. The catalog has 120 new compounds, most of them monomers and plastic additives. When a short name belongs to several compounds (`CBZ` is carbamazepine and carbendazim), Draw and `mol draw` show them all and draw none until you choose (#10219).
 - **Repair an mzML**: an mzML can be saved again with a new index and checksum, correct counts and ids and current term names, from the menu of the file and with `file mzml`. Every other piece of information stays, and a damaged file keeps all its whole spectra (#10265).
 - **A whole run as MGF**: the MS/MS spectra of any file mzLab opens can be saved as one MGF, from the download menu, from the menu of an mzML file and with `file mgf` (#9894).

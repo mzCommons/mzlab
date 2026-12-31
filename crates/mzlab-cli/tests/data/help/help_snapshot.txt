@@ -49,6 +49,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   run feature tables
@@ -287,6 +288,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   run feature tables
@@ -525,6 +527,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   run feature tables
@@ -745,6 +748,7 @@ exit 0
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   run feature tables
@@ -773,6 +777,7 @@ exit 0
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
+       mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   run feature tables
@@ -800,7 +805,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
-hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow missing, flow signals, flow preview, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow results, flow save, flow open, flow import, flow verify, flow recipe, flow command
+hint: one of: flow run, flow auto, flow batch, flow sweep, flow check, flow steps, flow tables, flow missing, flow signals, flow preview, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow results, flow save, flow open, flow import, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help

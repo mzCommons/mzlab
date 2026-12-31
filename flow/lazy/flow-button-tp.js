@@ -191,6 +191,7 @@
     column.placeholder = I18N.t("flow.tp.lc.column.example");
     column.title = I18N.t("flow.tp.lc.column.tip");
     column.addEventListener("input", e => e.stopPropagation());   // the plan waits for the whole name: `change` asks for it
+    column.addEventListener("change", () => box.dispatchEvent(new Event("input", { bubbles: true })));
     pick.append(phase);
     name.append(column);
     box.className = "flow-lc";

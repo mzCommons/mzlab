@@ -96,6 +96,7 @@ embed!(
     "methods-check-1.json",
     "flowauto-1.json",
     "flowbatch-1.json",
+    "flowsweep-1.json",
     "flowpreview-1.json",
     "flowcommand-1.json",
     "recipes-1.json",

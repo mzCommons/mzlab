@@ -13,6 +13,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::Error;
 
 use crate::emit::write_whole as whole;
+use crate::flow_cache::Reuse;
 use crate::flow_json::{fail, Style, JSONL_MARK};
 use crate::flow_run::{fill_inputs, prepare, problem_text, prov_text, run_checked};
 use crate::Outcome;
@@ -36,6 +37,7 @@ pub(crate) fn write_run(
     meter: Option<Meter>,
     opts: (bool, Option<f64>, Style, Option<Limit>),
 ) -> Outcome {
+    let opts = (opts.0.into(), opts.1, opts.2, opts.3);
     write_run_kept(plan, ready, found, out, (workers, None), meter, opts).0
 }
 
@@ -61,7 +63,7 @@ pub(crate) fn write_run_kept(
     out: PathBuf,
     (workers, tell): (usize, Option<Tell>),
     meter: Option<Meter>,
-    (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
+    (reuse, budget_mb, st, limit): (Reuse, Option<f64>, Style, Option<Limit>),
 ) -> (Outcome, Option<Run>) {
     if let Err(e) = std::fs::create_dir_all(&out) {
         return (unwritten(&out, e), None);
@@ -88,7 +90,9 @@ pub(crate) fn write_run_kept(
     if st.jsonl {
         order.push(JSONL_MARK.into());
     }
-    let runner = FileRunner::located(&out, found, order, meter, fresh).armed(budget_mb, limit);
+    let runner = FileRunner::located(&out, found, order, meter, reuse.fresh)
+        .borrowing(&reuse.from)
+        .armed(budget_mb, limit);
     let mut lost = None;
     if let Err(e) = whole(&out.join("plan.json"), text.as_bytes()) {
         return (unwritten(&out.join("plan.json"), e), None);

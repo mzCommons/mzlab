@@ -1,4 +1,5 @@
 """Guided Flow with a synthetic batch. The engine parity suite is e2e_flow_web_batch."""
+# covers: flow/lazy/flow-button
 from pathlib import Path
 import re
 import sys
@@ -197,6 +198,11 @@ def check_results(modal):
     modal.get_by_role("button", name="New run").click()
 
 
+def ion_list(modal):
+    """The Ion list of the molecule block: the chromatography group below it has a list of its own."""
+    return modal.locator(".flow-goal label", has_text=re.compile("^Ion")).locator("select")
+
+
 def check_molecule(pg, modal):
     """The molecule at the top of the settings: the text waits for its end, the page sends the records that have this name, and the engine says what it read."""
     field, said = modal.get_by_label("Molecule to study"), modal.locator(".flow-tp-said")
@@ -205,7 +211,7 @@ def check_molecule(pg, modal):
     modal.get_by_label("One molecule").check()
     expect(field).to_be_focused()
     expect(said).to_have_text("")   # no words until a molecule is read
-    expect(modal.locator(".flow-goal select")).to_be_hidden()
+    expect(ion_list(modal)).to_be_hidden()
     field.press_sequentially("Nothing")
     assert pg.evaluate("'tp' in window.asked") is False, "a letter is not a molecule yet"
     field.press("Enter")
@@ -230,7 +236,7 @@ def check_molecule(pg, modal):
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
     modal.get_by_label("One molecule").check()
     expect(preview).to_be_visible()
-    modal.locator(".flow-goal select").select_option("[M+Na]+")
+    ion_list(modal).select_option("[M+Na]+")
     expect(said).to_contain_text("[M+Na]+")
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
@@ -341,7 +347,7 @@ def check_full_disk(pg, modal, start, desktop):
 
 def check_run(pg, page, modal, start, desktop):
     study(modal)
-    modal.locator(".flow-goal select").select_option("[M+Na]+")
+    ion_list(modal).select_option("[M+Na]+")
     pg.wait_for_function("window.asked.tp?.adduct === '[M+Na]+'")
     tab(modal, "Find peaks").click()
     modal.get_by_label("Noise floor").fill("7")

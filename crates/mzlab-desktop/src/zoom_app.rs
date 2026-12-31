@@ -1,4 +1,4 @@
-//! Interface zoom of the window: the command `ui_zoom` (keys of the page),
+//! Interface zoom of the window: the command `ui_zoom` (keys of the page) and the View menu of macOS (`menu.rs`),
 //! the level kept in the data folder of the app and applied at the start. WebKit and WebView2 scale text and charts together
 //! (devicePixelRatio follows, so the canvases stay sharp). The site never gets this: there the browser zoom does the job.
 

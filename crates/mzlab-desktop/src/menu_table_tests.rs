@@ -208,12 +208,19 @@ fn every_help_key_has_its_modifier_and_its_name() {
 }
 
 #[test]
-fn zoom_steps_stay_in_range() {
-    assert!((zoom_step(1.0, 1) - 1.1).abs() < 1e-9);
-    assert!((zoom_step(1.1, -1) - 1.0).abs() < 1e-9);
-    assert_eq!(zoom_step(3.0, 1), 3.0);
-    assert_eq!(zoom_step(0.5, -1), 0.5);
-    assert_eq!(zoom_step(2.3, 0), 1.0);
+fn the_zoom_items_walk_the_saved_steps() {
+    let level = |from: f64, id: &str| crate::zoom_level::next(from, zoom_action(id).unwrap());
+    assert_eq!(level(1.1, "view.zoom.in"), 1.25);
+    assert_eq!(level(1.25, "view.zoom.out"), 1.1);
+    assert_eq!(level(1.25, "view.zoom.reset"), 1.0);
+    for i in items() {
+        assert_eq!(
+            zoom_action(i.id).is_some(),
+            i.id.starts_with("view.zoom."),
+            "{}",
+            i.id
+        );
+    }
 }
 
 /// The help shows the three zoom keys with the modifier of the system, and the key lists the shim binds do not repeat them.
