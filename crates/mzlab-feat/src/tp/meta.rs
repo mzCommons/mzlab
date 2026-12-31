@@ -74,6 +74,7 @@ impl TpBlock {
             j.raw("]");
         }
         background_json(&mut j, &self.background);
+        crate::grouped_ions::ions_json(&mut j, &self.ions);
         if let Some((structure, ms2)) = self.scale {
             j.raw(",\"scale\":{\"structure\":")
                 .raw(if structure { "true" } else { "false" })
@@ -157,6 +158,7 @@ impl TpBlock {
                     ((num(x, "row", 0.0) as u32).wrapping_sub(1), measured)
                 })
                 .collect(),
+            ions: crate::grouped_ions::ions_from(v),
             network: v
                 .get("network")
                 .map(Value::arr)

@@ -225,6 +225,13 @@
     });
   }
 
+  const GROUPED_ROLES = /** @type {Record<string, string>} */ ({ M: "flow.grouped.role.M", isotope: "flow.grouped.role.isotope", adduct: "flow.grouped.role.adduct", isf: "flow.grouped.role.isf", dimer: "flow.grouped.role.dimer", undetermined: "flow.grouped.role.undetermined" });
+  /** One ion the table groups under the row (`ions` of rete/1): its m/z, what it is, its time and its largest area; the ion that stands for the row says so. @param {any} x @param {number} digits */
+  function groupedLine(x, digits) {
+    const what = [x.adduct, I18N.t(GROUPED_ROLES[x.role] || "flow.grouped.role.none")].filter(Boolean).join(", ");
+    return [x.main ? el("b", "", "m/z " + x.mz.toFixed(digits)) : "m/z " + x.mz.toFixed(digits), ", " + what, ", RT " + x.rt.toFixed(2) + NB + "min", x.area ? ", " + I18N.t("flow.grouped.area", { area: I18N.sciE(x.area) }) : "", x.main ? " (" + I18N.t("flow.grouped.main") + ")" : ""];
+  }
+
   /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
   function closed(host, r, d) {
     const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
@@ -255,6 +262,8 @@
     for (const s of d.traits(r).series) more(host, I18N.t("flow.traits.unit", { unit: s.unit }), s.members.length, [items(s.members.map((/** @type {any} */ x) => ["m/z " + x.mz.toFixed(d.digits) + ", RT " + x.rt.toFixed(2) + NB + "min"]))]);
     const ions = ionsOf(r, d);
     more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);
+    const grouped = /** @type {any[]} */ (p.ions || []);
+    more(host, I18N.t("flow.grouped.title"), grouped.length, grouped.length ? [Object.assign(items(grouped.map(x => groupedLine(x, d.digits))), { title: I18N.t("flow.grouped.tip") })] : []);
     if (r.tp !== "parent" && p.net && d.parent) {
       const box = node("div"), line = el("p", "", signed(r.rt - d.parent.rt, 2) + NB + "min " + t("fromParent"));
       box.append(line);
