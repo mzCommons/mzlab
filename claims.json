@@ -1,17 +1,1 @@
-{
-  "FLOW-STUDY-QUEUE": {
-    "branch": "claude/project-thread-hyr5xa",
-    "checkout": "d63a0554dd6e4e2c84f5679aa2b33dfa",
-    "created": 1798747204,
-    "expires": 1798761604,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/catalog.rs",
-      "docs/agenti/cli-agenti.md",
-      "tests/test_cli_doc.py"
-    ],
-    "seen": 1798747204
-  }
-}
+{}
