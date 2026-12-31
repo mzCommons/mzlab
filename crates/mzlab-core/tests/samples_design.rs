@@ -184,3 +184,135 @@ fn the_file_binding_tells_a_polarity_switching_file() {
     assert!(a.file_data.as_ref().is_some_and(|d| d.polarity_mixed));
     assert!(b.file_data.as_ref().is_some_and(|d| !d.polarity_mixed));
 }
+
+/// Six files of one experiment, all of one method; `edit` changes what the headers say.
+fn headers(edit: impl Fn(&mut Vec<samples::FileData>)) -> Vec<Sample> {
+    let mut cs = confirmed(many(&["t0", "S-t5", "S-t10", "S-t20", "blank", "X_dark"]));
+    let one = samples::FileData {
+        instrument: "Model A".into(),
+        method: "scan.meth".into(),
+        mz: Some((100.0, 800.0)),
+        ..Default::default()
+    };
+    let mut all = vec![one; cs.len()];
+    edit(&mut all);
+    for (c, d) in cs.iter_mut().zip(all) {
+        c.polarity = Some(1);
+        c.file_data = Some(d);
+    }
+    cs
+}
+
+fn on_files(cs: &[Sample], code: &str) -> Vec<(Option<usize>, String)> {
+    let all = validate(cs).into_iter().filter(|w| w.code == code);
+    all.map(|w| (w.file, w.column)).collect()
+}
+
+#[test]
+fn a_file_of_another_instrument_method_or_range_is_flagged() {
+    let same = headers(|d| d[1].method = r"D:\Methods\SCAN.meth".into());
+    for code in ["instrumentMixed", "methodMixed", "rangeMixed"] {
+        assert!(on_files(&same, code).is_empty(), "{code}");
+    }
+    let cs = headers(|d| {
+        d[0].instrument = "Model B".into();
+        d[2].method = "other.meth".into();
+        d[3].mz = Some((50.0, 300.0));
+        // a slightly wider range still measures the same ions, and a header that says nothing is no difference
+        d[4].mz = Some((80.0, 900.0));
+        d[5] = samples::FileData::default();
+    });
+    // the first file departs from the others: the value most files have is the reference
+    assert_eq!(
+        on_files(&cs, "instrumentMixed"),
+        [(Some(0), "instrument".into())]
+    );
+    assert_eq!(on_files(&cs, "methodMixed"), [(Some(2), "method".into())]);
+    assert_eq!(on_files(&cs, "rangeMixed"), [(Some(3), "mz".into())]);
+}
+
+#[test]
+fn methods_are_compared_inside_one_polarity_and_one_experiment() {
+    let mut cs = headers(|d| (3..6).for_each(|i| d[i].method = "other.meth".into()));
+    assert_eq!(on_files(&cs, "methodMixed").len(), 3);
+    (3..6).for_each(|i| cs[i].polarity = Some(-1));
+    assert!(on_files(&cs, "methodMixed").is_empty());
+    (3..6).for_each(|i| cs[i].polarity = Some(1));
+    (0..6).for_each(|i| cs[i].experiment_id = if i < 3 { "E1" } else { "E2" }.into());
+    assert!(on_files(&cs, "methodMixed").is_empty());
+}
+
+#[test]
+fn a_mass_and_an_amount_concentration_do_not_compare() {
+    let mut cs = confirmed(many(&["std a", "std b", "std c", "t0", "S-t5", "blank"]));
+    for (i, unit) in [(0, "mg/L"), (1, "ng/mL"), (2, "nM")] {
+        cs[i].kind = "std".into();
+        cs[i].conc = Some(5.0);
+        cs[i].unit = Some(unit.into());
+    }
+    assert_eq!(
+        on_files(&cs, "concUnitMixed"),
+        [(Some(2), "concentration_unit".into())]
+    );
+    cs[2].unit = Some("ppb".into());
+    assert!(on_files(&cs, "concUnitMixed").is_empty());
+}
+
+#[test]
+fn files_of_two_experiments_are_no_replicates_of_each_other() {
+    let mut cs = vec![
+        tagged("a5", "sample", Some(5.0), "E1", ""),
+        tagged("b5", "sample", Some(5.0), "E2", ""),
+        tagged("a5 again", "sample", Some(5.0), "E1", ""),
+    ];
+    samples::number_replicates(&mut cs);
+    assert_eq!(
+        cs.iter().map(|c| c.replicate).collect::<Vec<_>>(),
+        [1, 1, 2]
+    );
+}
+
+fn check(rows: Vec<Sample>, file: &str) -> Value {
+    let table = samples::Table {
+        samples: rows,
+        columns: Vec::new(),
+    };
+    let input = format!(
+        r#"{{"samples":{},"file":{file}}}"#,
+        samples::table_to_json(&table)
+    );
+    serde_json::from_str(&samples::route_all("check", &input).unwrap()).unwrap()
+}
+
+#[test]
+fn the_check_gives_a_file_to_one_row_or_to_none() {
+    let rows = || {
+        confirmed(many(&[
+            "a_t0.mzML",
+            "a_t5.mzML",
+            "a_t10.mzML",
+            "blank.mzML",
+            "dark.mzML",
+        ]))
+    };
+    let clean = check(rows(), "[]");
+    assert_eq!(
+        (clean["schema"].as_str(), clean["status"].as_str()),
+        (Some("sample-check/1"), Some("ok"))
+    );
+    // two rows of one name: the entry is not given to the first of them
+    let mut twice = rows();
+    twice[2].file = "a_t5.mzML".into();
+    let v = check(twice, r#"[{"name":"a_t5.mzML","polarity":[1]}]"#);
+    assert_eq!(v["unmatched"], serde_json::json!([0]));
+    assert_eq!(v["status"], "blocked"); // duplicateKey
+    assert!(v["samples"]["samples"][1]["polarity"].is_null());
+    // two copies of one file: the row keeps what the first one says
+    let v = check(
+        rows(),
+        r#"[{"name":"a_t5.mzML","polarity":[1]},{"name":"a_t5.mzML","polarity":[-1]}]"#,
+    );
+    assert_eq!(v["unmatched"], serde_json::json!([1]));
+    assert_eq!(v["status"], "warnings");
+    assert_eq!(v["samples"]["samples"][1]["polarity"], 1);
+}

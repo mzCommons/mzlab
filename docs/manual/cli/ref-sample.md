@@ -167,6 +167,25 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 See also: [`sample table`](#sample-table), [`sample import`](#sample-import), `tp.dig_lr`.
 
+## `sample check`
+
+Design conflicts.
+
+```
+mzlab-cli sample check S.json [FILE...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `S.json` | path | yes |
+| `FILE...` | path | no |
+
+Output: JSON, schema `sample-check/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), [`sample design validate`](#sample-design-validate).
+
 ## `sample list`
 
 Samples of a file.

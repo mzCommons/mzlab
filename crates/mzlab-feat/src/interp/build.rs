@@ -12,6 +12,7 @@ use super::edit::{self, Candidate, IsoCheck};
 use super::filters::{self, FileCal, RowFacts};
 use super::ms2link::{self, Isomers, LinkParams, Ms2Scan, Pooled};
 use super::parent_msn;
+use super::qc_evidence::{self, Apart, QcEvidence};
 use super::site::{self, SiteReport};
 use super::tree::{self, LibNode, NodeState, TreeCtx};
 use crate::chem::positions::{Peak, Pol};
@@ -58,6 +59,8 @@ pub struct RowInterp {
     pub drawing: Option<Drawing>,
     /// The code of the filter that hid the row after the interpretation (F5).
     pub hidden: Option<&'static str>,
+    /// What the `qc` and `pool` files say of the row (None without such a file); never part of the series.
+    pub qc: Option<QcEvidence>,
 }
 
 pub struct Output {
@@ -86,7 +89,7 @@ struct Work {
 }
 
 /// The window of the peak of `row` in file `k`: the edges of the row around the apex of that file; `NaN` where the row has no peak there.
-fn limits(t: &Aligned, row: usize, k: usize) -> (f64, f64) {
+pub(super) fn limits(t: &Aligned, row: usize, k: usize) -> (f64, f64) {
     let cell = row * t.n_files + k;
     if no_peak(t.state[cell]) {
         return (f64::NAN, f64::NAN);
@@ -109,11 +112,11 @@ fn limits(t: &Aligned, row: usize, k: usize) -> (f64, f64) {
     (apex - ok(lo), apex + ok(hi))
 }
 
-fn best_file(t: &Aligned, row: usize) -> usize {
+fn best_file(t: &Aligned, row: usize, apart: &Apart) -> usize {
     // a peak with no usable area comes after every measured one
     let area = |k: usize| t.measured(row, k).unwrap_or(0.0);
     (0..t.n_files)
-        .filter(|&k| !no_peak(t.state[t.cell(row, k)]))
+        .filter(|&k| !apart.has(k) && !no_peak(t.state[t.cell(row, k)]))
         .max_by(|&a, &b| area(a).total_cmp(&area(b)))
         .unwrap_or(0)
 }
@@ -141,7 +144,12 @@ fn fragment_errors(scans: &[Ms2Scan], entries: &[LibNode]) -> Vec<f64> {
     out
 }
 
-fn delta_mass(parent: &Formula, cand: Option<&Candidate>, mz: f64, parent_mz: f64) -> f64 {
+pub(super) fn delta_mass(
+    parent: &Formula,
+    cand: Option<&Candidate>,
+    mz: f64,
+    parent_mz: f64,
+) -> f64 {
     match cand.and_then(|c| parse_formula(&c.neutral_formula).ok()) {
         Some(f) => mass(&f) - mass(parent),
         None => mz - parent_mz,
@@ -218,19 +226,13 @@ fn read_file<R: ReadAt>(
     Ok((parent_scans, perr))
 }
 
-/// The whole pass. `open(k)` gives the index of file `k` of the series; `infusions` the indexes of the files with the role `infusion` (none, one or
-/// several: one tree of all their scans).
-pub fn build<R: ReadAt>(
-    inp: &Inputs,
-    open: &mut dyn FnMut(usize) -> Res<Index<R>>,
-    infusions: &mut [Index<R>],
-) -> Res<Output> {
-    let t = inp.table;
-    if t.tp.is_empty() {
-        return Err("error.interp.noTp".into());
-    }
-    let mut facts = filters::row_facts(t);
-    let mut registry = filters::Registry::default();
+/// The rows worth interpreting (the filters hide the others into `registry`), each with its window in every file and the file where it is highest.
+fn work_rows(
+    t: &Aligned,
+    facts: &[RowFacts],
+    registry: &mut filters::Registry,
+    apart: &Apart,
+) -> Vec<Work> {
     let mut work: Vec<Work> = vec![];
     for (r, f) in facts.iter().enumerate() {
         match filters::first_hidden(f) {
@@ -239,7 +241,7 @@ pub fn build<R: ReadAt>(
                 work.push(Work {
                     row: r,
                     limits: (0..t.n_files).map(|k| limits(t, r, k)).collect(),
-                    best: best_file(t, r),
+                    best: best_file(t, r, apart),
                     scans: vec![],
                     iso: None,
                 })
@@ -247,9 +249,31 @@ pub fn build<R: ReadAt>(
             _ => {}
         }
     }
+    work
+}
+
+/// The whole pass. `open(k)` gives the index of file `k` of the series; `infusions` the indexes of the files with the role `infusion` (none, one or
+/// several: one tree of all their scans).
+pub fn build<R: ReadAt>(
+    inp: &Inputs,
+    open: &mut dyn FnMut(usize) -> Res<Index<R>>,
+    infusions: &mut [Index<R>],
+    apart: Apart,
+) -> Res<Output> {
+    let t = inp.table;
+    if t.tp.is_empty() {
+        return Err("error.interp.noTp".into());
+    }
+    let mut facts = filters::row_facts(t);
+    let mut registry = filters::Registry::default();
+    let mut work = work_rows(t, &facts, &mut registry, &apart);
     let parent_row = (t.tp.parent_row != NO_PARENT).then_some(t.tp.parent_row as usize);
     let (mut parent_scans, mut perr) = (vec![], vec![None; t.n_files]);
     for (k, slot) in perr.iter_mut().enumerate() {
+        if apart.has(k) {
+            parent_scans.push(vec![]);
+            continue;
+        }
         let mut ix = time("open", || open(k))?;
         let (ps, pe) = read_file(&mut ix, k, inp, &mut work, parent_row)?;
         parent_scans.push(ps);
@@ -268,7 +292,7 @@ pub fn build<R: ReadAt>(
         .collect();
     let hyps: Vec<&Hyp> = inp.hyps.iter().collect();
     let changes = Changes::of(inp, &hyps);
-    let rows = work
+    let mut rows: Vec<RowInterp> = work
         .into_iter()
         .map(|w| {
             interpret(
@@ -285,6 +309,7 @@ pub fn build<R: ReadAt>(
             )
         })
         .collect();
+    qc_evidence::attach(inp, open, apart.qc, &mut rows, (&dda, &nodes, &entries))?;
     registry.decoys = time("decoys", || {
         filters::table_decoys(inp.hyps, &t.mz, &t.tp.status, &facts)
     });
@@ -375,6 +400,7 @@ fn interpret(
         site,
         drawing,
         hidden,
+        qc: None,
     }
 }
 
@@ -425,7 +451,7 @@ fn position(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn compare(
+pub(super) fn compare(
     inp: &Inputs,
     dda: &Consensus,
     nodes: &[LibNode],

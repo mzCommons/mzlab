@@ -226,6 +226,8 @@ pub struct LinkRun {
     pub parent: String,
     pub polarity: i8,
     pub infusion: Vec<usize>,
+    /// The positions of the `qc` and `pool` files.
+    pub qc: Vec<usize>,
     /// The `parent_choice` member of the pairing document (see `pairing_of`), else None.
     pub choice: Option<String>,
 }
@@ -455,7 +457,6 @@ pub fn link_evidence<I: ReadAt>(
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
     let chosen = parent_check::resolve(table, mz, p.rt, roles)?;
-    let rt = chosen.rt;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
@@ -497,7 +498,7 @@ pub fn link_evidence<I: ReadAt>(
         )
     };
     let mut with_tp = Vec::new();
-    evidence(rt, &mut with_tp)?;
+    evidence(chosen.rt, &mut with_tp)?;
     lap("evidence");
     let main = parent_choice::products(&with_tp)?;
     let choice = parent_choice::of(&chosen, &main, |alt| {
@@ -508,9 +509,10 @@ pub fn link_evidence<I: ReadAt>(
     Ok(LinkRun {
         with_tp,
         registry: hypo.registry.to_json(),
-        parent: parent_json(p, adduct, rt),
+        parent: parent_json(p, adduct, chosen.rt),
         polarity,
         infusion: roles.infusion.clone(),
+        qc: roles.qc.clone(),
         choice,
     })
 }

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sample-check/1",
+  "title": "sample-check/1: whether the files of a samples/1 can be compared",
+  "description": "The answer of `mzlab-cli sample check --json` and of the samples op `check` of the site and the app. `check` is the answer of the op `validate`; `samples` is the samples/1 with what the files say of themselves (`file_data`, polarity, date). Nothing is refused: `status` tells whether there is a conflict. Code: crates/mzlab-core/src/samples/check.rs, validate_files.rs.",
+  "type": "object",
+  "required": ["schema", "status", "check", "mismatches", "unmatched", "samples"],
+  "properties": {
+    "schema": {"const": "sample-check/1"},
+    "status": {"enum": ["ok", "warnings", "blocked"], "description": "blocked: a finding is an error; warnings: a finding is a warning, or a value was replaced or a file has no row; ok: neither."},
+    "check": {
+      "type": "object",
+      "required": ["warnings", "blocking"],
+      "properties": {
+        "blocking": {"type": "boolean"},
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "severity", "file", "series"],
+            "properties": {
+              "code": {"type": "string", "description": "Stable code (docs/agenti/samples.md, samples-design.md)."},
+              "severity": {"enum": ["error", "warning", "info"]},
+              "file": {"type": ["integer", "null"], "description": "0-based row of `samples`; null for a finding about a group."},
+              "series": {"type": "string"},
+              "column": {"type": "string", "description": "The field the finding is about."},
+              "experiment": {"type": "string"},
+              "reactor": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "mismatches": {
+      "type": "array",
+      "description": "Values of the table the file contradicts, replaced by what the file says.",
+      "items": {
+        "type": "object",
+        "required": ["index", "field", "before", "after"],
+        "properties": {
+          "index": {"type": "integer"},
+          "field": {"enum": ["polarity", "acquired"]},
+          "before": {"type": "string"},
+          "after": {"type": "string"}
+        }
+      }
+    },
+    "unmatched": {"type": "array", "items": {"type": "integer"}, "description": "0-based positions of the files that fit no row, several rows, or a row another file already has."},
+    "samples": {"$ref": "samples/1"}
+  }
+}

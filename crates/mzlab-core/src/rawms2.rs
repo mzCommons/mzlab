@@ -74,6 +74,8 @@ pub enum Op {
     Where,
     /// Purity of the precursor and isotope fit of ion formulas on the MS1 scan before its MS2 scans (`rawms2_checks.rs`).
     Checks,
+    /// The ions of a parent looked for in every product-ion scan, in groups, with the control of chance (`rawms2_parent.rs`).
+    Parent,
 }
 
 /// The question of `raw ms2` as the route reads it; `xic` keeps the question of `raw xic` (products as `mz`, its window and thresholds).
@@ -96,6 +98,8 @@ pub struct Ask {
     pub find: Option<crate::rawms2_find::Find>,
     /// `op=checks`: the ion formulas and their charge.
     pub checks: Option<crate::rawms2_checks::Checks>,
+    /// `op=parent`: the parent's ions and the thresholds.
+    pub parent: Option<crate::rawms2_parent::Parent>,
 }
 
 /// `a,b` as two finite numbers, `a < b`.
@@ -132,6 +136,7 @@ impl Ask {
             Some("find") => Op::Find,
             Some("where") => Op::Where,
             Some("checks") => Op::Checks,
+            Some("parent") => Op::Parent,
             v => return Err(bad("op", v.unwrap_or(""))),
         };
         let tol = match (num("tol", 1e-6, 5.0)?, num("ppm", 1e-3, 1e4)?) {
@@ -145,7 +150,7 @@ impl Ask {
         if op == Op::Where && mz.is_none() {
             return Err(bad("mz", ""));
         }
-        if !matches!(op, Op::List | Op::Find | Op::Where) && precursor.is_none() {
+        if !matches!(op, Op::List | Op::Find | Op::Where | Op::Parent) && precursor.is_none() {
             return Err(bad("precursor", ""));
         }
         let bin = match q.some("bin") {
@@ -168,12 +173,7 @@ impl Ask {
         } else {
             None
         };
-        let find = (op == Op::Find)
-            .then(|| crate::rawms2_find::Find::of(q))
-            .transpose()?;
-        let checks = (op == Op::Checks)
-            .then(|| crate::rawms2_checks::Checks::of(q))
-            .transpose()?;
+        let (find, checks, parent) = crate::rawms2_parent::own_questions(op, q)?;
         // the tolerance written in the text form of `find` stands when neither `tol` nor `ppm` is given
         let tol = tol.or(find.as_ref().and_then(|f| f.tol));
         Ok(Ask {
@@ -189,6 +189,7 @@ impl Ask {
             points: q.some("points") == Some("1"),
             find,
             checks,
+            parent,
         })
     }
 }
@@ -280,6 +281,7 @@ impl<R: ReadAt> Routes<R> {
             Op::Xic => self.ms2_xic(ask),
             Op::Find => self.ms2_find(ask),
             Op::Where => self.ms2_where(ask),
+            Op::Parent => self.ms2_parent(ask),
             // `op=checks` is answered by `raw_checks_route` (`/api/rawchecks`, the lazy `raw` module): this route does not carry it
             Op::Checks => Err(bad("op", "checks")),
         }
@@ -416,6 +418,7 @@ pub(crate) fn members_head(ask: &Ask, g: &Groups) -> String {
         Op::Find => "find",
         Op::Where => "where",
         Op::Checks => "checks",
+        Op::Parent => "parent",
     });
     o.raw(",\"ms_level\":")
         .int(i64::from(LEVEL))

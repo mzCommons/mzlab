@@ -123,6 +123,9 @@ fn column(j: &mut Out, c: &Column) {
     if c.required {
         j.raw(",\"required\":true");
     }
+    if let Some(u) = &c.unit {
+        j.raw(",\"unit\":").str(u);
+    }
     if let Some(v) = &c.values {
         let mut v = v.clone();
         crate::sortc::slice_ord(&mut v);
@@ -230,6 +233,7 @@ fn read_column(v: &Value) -> Result<Column> {
     let kind = ColumnType::from_name(&text(v, "kind")?).ok_or_else(bad)?;
     let mut c = Column::new(&text(v, "name")?, kind);
     c.required = v.get("required").and_then(|x| x.bool()).unwrap_or(false);
+    c.unit = opt_text(v, "unit", &[])?.filter(|u| !u.trim().is_empty());
     if let Some(a) = v.get("values") {
         c.values = Some(
             a.arr()

@@ -23,7 +23,7 @@ pub fn molecules(op: &str, input: &str) -> Result<String, JsValue> {
     mzlab_core::molecules::route(op, input).map_err(|e| error_json(&e))
 }
 
-/// `op` is `propose`, `validate`, `per_tp`, `canonical`, `digest`, `model`, `from_file`, `csv_read`, `csv_write`, `mzml_names` or one of the design ops `design_propose`, `design_validate`, `design_canonical`, `design_digest` (see `samples::route_all`); JSON in, JSON out, an error is JSON with a key.
+/// `op` is `propose`, `validate`, `per_tp`, `canonical`, `digest`, `model`, `from_file`, `check`, `csv_read`, `csv_write`, `mzml_names` or one of the design ops `design_propose`, `design_validate`, `design_canonical`, `design_digest` (see `samples::route_all`); JSON in, JSON out, an error is JSON with a key.
 #[wasm_bindgen]
 pub fn samples(op: &str, input: &str) -> Result<String, JsValue> {
     mzlab_core::samples::route_all(op, input).map_err(|e| error_json(&e))

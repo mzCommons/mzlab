@@ -3,9 +3,9 @@ use crate::cmd::entries;
 use crate::{
     execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd::tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
-    samples_pair::tests::MISSING as PAIR, spectrum_cmd::match_tests::MISSING as MATCH,
-    spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
-    Outcome,
+    samples_pair::check::tests::MISSING as CHECK, samples_pair::tests::MISSING as PAIR,
+    spectrum_cmd::match_tests::MISSING as MATCH, spectrum_cmd::residual_tests::MISSING as RESID,
+    spectrum_cmd::HEADER_MISSING as HEADER, Outcome,
 };
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -433,6 +433,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         .chain(RAW)
         .chain(IMPORT)
         .chain(PAIR)
+        .chain(CHECK)
         .chain(FIT)
         .chain(RESID)
         .chain(MATCH)

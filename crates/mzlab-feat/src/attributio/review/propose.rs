@@ -4,7 +4,9 @@
 
 use super::isotopes::round_to;
 use super::settings::ReviewSettings;
-use std::collections::{BTreeMap, HashMap};
+use crate::attributio::readers::ms2::feature_id;
+use mzlab_core::mgf_text::{self, Block};
+use std::collections::BTreeMap;
 
 /// What `propose` reads of a feature (the dictionary `r` of the reference tool).
 #[derive(Clone, Debug, Default)]
@@ -319,9 +321,9 @@ fn json_strings(t: &str) -> Vec<String> {
     out
 }
 
-fn source_scans(hdr: &HashMap<String, String>) -> Vec<(String, i64)> {
+fn source_scans(usi: &str) -> Vec<(String, i64)> {
     let mut srcs = Vec::new();
-    for u in json_strings(hdr.get("SOURCE_SCAN_USI").map_or("[]", |s| s.as_str())) {
+    for u in json_strings(usi) {
         let parts: Vec<&str> = u.split(':').collect();
         if parts.len() < 4 {
             break;
@@ -344,69 +346,32 @@ fn source_scans(hdr: &HashMap<String, String>) -> Vec<(String, i64)> {
     srcs
 }
 
-fn block_of(hdr: &HashMap<String, String>, mz: &[f64], it: &[f64]) -> MgfBlock {
-    let get = |k: &str| hdr.get(k).cloned();
+fn block_of(b: Block) -> MgfBlock {
+    let get = |k: &str| b.get(k).map(str::to_string);
     MgfBlock {
-        mz: mz.to_vec(),
-        it: it.to_vec(),
-        prec: hdr
-            .get("PEPMASS")
-            .and_then(|s| s.split_whitespace().next())
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0.0),
+        prec: b.header.precursor().unwrap_or(0.0),
         file: get("FILENAME"),
-        srcs: source_scans(hdr),
-        rt: hdr
-            .get("RTINSECONDS")
-            .and_then(|s| s.trim().parse::<f64>().ok())
-            .unwrap_or(f64::NAN)
-            / 60.0,
+        srcs: source_scans(b.get("SOURCE_SCAN_USI").unwrap_or("[]")),
+        rt: b.header.time().unwrap_or(f64::NAN),
         n_samples: get("MERGED_ACROSS_N_SAMPLES"),
         iso: get("ISOLATION_WINDOW"),
         ce: get("COLLISION_ENERGY"),
+        mz: b.mz,
+        it: b.it,
     }
 }
 
 /// `{feature id: block}`: the largest MS2 block of each feature (the first of equal size), only for `wanted` ids when given.
-pub fn read_mgf_blocks(text: &str, wanted: Option<&[i64]>) -> BTreeMap<i64, MgfBlock> {
+pub fn read_mgf_blocks(mgf: &[u8], wanted: Option<&[i64]>) -> BTreeMap<i64, MgfBlock> {
     let mut out: BTreeMap<i64, MgfBlock> = BTreeMap::new();
-    let (mut hdr, mut mzs, mut its): (HashMap<String, String>, Vec<f64>, Vec<f64>) =
-        Default::default();
-    for line in text.lines() {
-        let line = line.trim();
-        if line == "BEGIN IONS" {
-            (hdr, mzs, its) = Default::default();
-        } else if line == "END IONS" {
-            let Some(fid) = hdr
-                .get("FEATURE_ID")
-                .and_then(|s| s.trim().parse::<f64>().ok())
-                .map(|v| v as i64)
-            else {
-                continue;
-            };
-            let lvl = hdr.get("MSLEVEL").map_or("2", |s| s.trim());
-            if lvl != "2" && !lvl.is_empty() {
-                continue;
-            }
-            let want = wanted.is_none_or(|w| w.contains(&fid));
-            if want && !mzs.is_empty() && out.get(&fid).is_none_or(|b| mzs.len() > b.mz.len()) {
-                out.insert(fid, block_of(&hdr, &mzs, &its));
-            }
-        } else if line.contains('=') && !line.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            if let Some((k, v)) = line.split_once('=') {
-                hdr.insert(k.to_uppercase(), v.to_string());
-            }
-        } else {
-            let p: Vec<&str> = line.split_whitespace().collect();
-            if let (Some(a), Some(b)) = (
-                p.first().and_then(|s| s.parse::<f64>().ok()),
-                p.get(1).and_then(|s| s.parse::<f64>().ok()),
-            ) && p.len() >= 2
-            {
-                mzs.push(a);
-                its.push(b);
-            }
+    mgf_text::read(mgf, |b| {
+        let Some(fid) = feature_id(&b).filter(|f| wanted.is_none_or(|w| w.contains(f))) else {
+            return;
+        };
+        let most = |o: &MgfBlock| b.mz.len() > o.mz.len();
+        if b.level() == 2 && !b.mz.is_empty() && out.get(&fid).is_none_or(most) {
+            out.insert(fid, block_of(b));
         }
-    }
+    });
     out
 }

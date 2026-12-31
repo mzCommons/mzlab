@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "removal/1",
+  "title": "removal/1: removal of every feature between the confirmed phases of each reactor",
+  "description": "table.removal@1: apparent adsorption, light-phase and total removal of every feature of a table, from the measured areas (relative signal, not concentration). No row is removed; a ratio the measures do not support is null.",
+  "type": "object",
+  "required": ["schema", "table", "table_sha256", "samples_sha256", "quantity", "excluded", "choices", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "removal/1"},
+    "table": {"type": "string"},
+    "table_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "samples_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "quantity": {"enum": ["area", "height"]},
+    "excluded": {"type": "array", "items": {
+      "type": "object", "required": ["file", "reason"], "additionalProperties": false,
+      "properties": {"file": {"type": "string"}, "reason": {"enum": ["not_in_samples", "no_confirmed_phase", "no_reactor"]}}
+    }},
+    "choices": {"type": "array", "items": {
+      "type": "object", "required": ["key", "value", "reason"],
+      "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
+    }},
+    "rows": {"type": "array", "items": {
+      "type": "object", "required": ["id", "mz", "rt_min", "observations"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "mz": {"type": "number"},
+        "rt_min": {"type": "number"},
+        "observations": {"type": "array", "items": {
+          "type": "object",
+          "required": ["file", "reactor", "phase", "adsorption_min", "irradiation_min", "area", "reconstructed", "apparent_adsorption", "light_removal", "total_removal"],
+          "additionalProperties": false,
+          "properties": {
+            "file": {"type": "string"},
+            "reactor": {"type": "string"},
+            "phase": {"enum": ["initial", "adsorption", "adsorbed", "light", "parallel_dark", "blank"]},
+            "adsorption_min": {"type": ["number", "null"]},
+            "irradiation_min": {"type": ["number", "null"]},
+            "area": {"type": ["number", "null"]},
+            "reconstructed": {"type": "boolean"},
+            "apparent_adsorption": {"$ref": "#/$defs/ratio"},
+            "light_removal": {"$ref": "#/$defs/ratio"},
+            "total_removal": {"$ref": "#/$defs/ratio"}
+          }
+        }}
+      }
+    }}
+  },
+  "$defs": {
+    "ratio": {"oneOf": [{"type": "null"}, {
+      "type": "object", "required": ["baseline", "endpoint", "percent"], "additionalProperties": false,
+      "properties": {"baseline": {"type": "string"}, "endpoint": {"type": "string"}, "percent": {"type": "number"}}
+    }]}
+  }
+}

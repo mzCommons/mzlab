@@ -20,7 +20,7 @@ pub(crate) mod delay;
 #[path = "convert_lock.rs"]
 mod lock;
 #[path = "msconvert.rs"]
-mod msconvert;
+pub mod msconvert;
 use crate::convert_report::fail;
 use crate::convert_report::{compression_sets, head_of, summary, write_report, Info, Item};
 use crate::flow::{steps, DoneFn, FileRunner};

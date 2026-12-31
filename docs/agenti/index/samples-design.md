@@ -1,1 +1,1 @@
-| design checks of `samples::validate`: groups by series, experiment and reactor, wash blank, re-injection, dilution, volume, mixed polarity | `docs/agenti/samples-design.md` |
+| design checks of `samples::validate`: groups by series, experiment and reactor, wash blank, re-injection, dilution, volume, mixed polarity, files of another instrument, method or m/z range, `sample check` | `docs/agenti/samples-design.md` |

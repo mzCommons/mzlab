@@ -30,8 +30,13 @@
       "enum": [
        "text",
        "number",
-       "category"
+       "category",
+       "date"
       ]
+     },
+     "unit": {
+      "type": "string",
+      "description": "the unit the values are in, as written; absent = none said"
      },
      "values": {
       "type": "array",

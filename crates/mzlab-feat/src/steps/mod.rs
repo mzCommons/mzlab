@@ -97,6 +97,7 @@ pub fn registry() -> Vec<Step> {
         stats::kinetic_class(),
         stats::trend(),
         stats::covariate(),
+        stats::removal(),
         stats::conditions(),
         pillars::pillars(),
         chains::chains(),

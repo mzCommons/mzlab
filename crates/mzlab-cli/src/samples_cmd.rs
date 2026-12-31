@@ -22,6 +22,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
        mzlab-cli sample preview (NAME... | --names FILE|-) [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
+       mzlab-cli sample check SAMPLES.json [FILE...] [--json]   (sample check --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
        mzlab-cli sample select FILE (--sample LIST | --default [--budget-mb N]) [--json]   (sample select --help)
        mzlab-cli sample removal INPUT.json [--json]   report from reactor observations
@@ -116,14 +117,16 @@ usage: mzlab-cli sample list FILE... [--json] [--probe]
            (ok | short: the copy is cut, exit 1 | longer: bytes after the last indexed section | n/a: no data file)
 Per sample: id, name, scans (as the index counts them), size (bytes of its section), kinds (ms, ms2, sim, mrm, dad) and types (the scan types as text: Full scan, SIM, MRM, Product ion, ...; what the page chooser shows), polarity, rt [min, max] and
 tic {apex_rt, apex, sum} (minutes), method (the .dam file), missing (index rows past the end of the data file), why (refused | inferred | empty),
-refused. Per file: format, bytes, scan {bytes, indexed_end}, and only when the pair disagrees with itself consistency {status short|unlisted, scan_bytes, indexed_end, wiff_bytes, samples_listed, sections_unlisted, age_s, recent_s, still_writing}. No hashes, no log text, no operator. Nothing is written.
+refused. Per file: format, bytes, scan {bytes, indexed_end}, and only when the pair disagrees with itself cut {lost_streams, streams} only for a .wiff copy cut short (its spectra may not open), consistency {status short|unlisted, scan_bytes, indexed_end, wiff_bytes, samples_listed, sections_unlisted, age_s, recent_s, still_writing}. No hashes, no log text, no operator. Nothing is written.
 Streams: data on stdout; progress (one line per file) and warnings on stderr.
-Exit codes: 0 listed; 1 a file or sample refused, a cut .wiff.scan, or sections the index lacks in a pair not modified for 10 s; 2 usage; 4 a file missing or unreadable; 8 the same finding in a pair modified in the last 10 s (it may still be written). The listing is printed in every case.";
+Exit codes: 0 listed; 1 a file or sample refused, a cut .wiff or .wiff.scan, or sections the index lacks in a pair not modified for 10 s; 2 usage; 4 a file missing or unreadable; 8 the same finding in a pair modified in the last 10 s (it may still be written). The listing is printed in every case.";
 
 struct Listed {
     json: String,
     refused: bool,
     cut: bool,
+    /// `(lost, all)` streams of a `.wiff` copy cut short (`cut` in the JSON).
+    lost: Option<(u64, u64)>,
     /// The `.wiff` index and the `.wiff.scan` disagree (`consistency` in the JSON); `still_writing` adds a member modified in the last `RECENT_S` seconds.
     mismatch: Option<mzlab_core::wiff::Completeness>,
 }
@@ -151,8 +154,9 @@ fn list_one(path: &Path, probe: bool) -> Result<Listed, (u8, Error)> {
         attach(&mut json, c);
     }
     let mut cut = false;
+    let facts = l.listing();
     if probe {
-        let (p, status) = probe_json(l.listing().scan);
+        let (p, status) = probe_json(facts.scan);
         cut = status == "short";
         json.pop();
         json += &format!(",\"probe\":{p}}}");
@@ -161,6 +165,7 @@ fn list_one(path: &Path, probe: bool) -> Result<Listed, (u8, Error)> {
         json,
         refused,
         cut,
+        lost: facts.cut,
         mismatch,
     })
 }
@@ -325,6 +330,34 @@ fn select_ids(file: &Path, text: Option<&str>, budget: f64, json: bool) -> Outco
     }
 }
 
+/// The stderr lines of one listed file, but the verdict of `consistency`: refused samples, a `.wiff` copy cut short, the size of the `.wiff.scan`.
+fn file_warnings(file: &str, l: &Listed) -> String {
+    let mut err = String::new();
+    if l.refused {
+        err += &format!("warning: {file}: a sample is refused (see its `refused`)\n");
+    }
+    if let Some((lost, all)) = l.lost {
+        let notice = crate::convert::Notice {
+            key: "warn.wiff.cut",
+            params: vec![
+                ("file", file.to_string()),
+                ("lost", lost.to_string()),
+                ("all", all.to_string()),
+            ],
+        };
+        err += &format!("warning: {}\n", crate::error_text::warning(&notice));
+    }
+    if l.cut && l.mismatch.is_none() {
+        err += &format!(
+            "warning: {file}: the .wiff.scan is shorter than the index says: a copy cut short\n"
+        );
+    }
+    if l.mismatch.is_none() && l.json.contains("\"status\":\"longer\"") {
+        err += &format!("warning: {file}: the .wiff.scan holds bytes after the last indexed section (a copy made while acquiring, or padding)\n");
+    }
+    err
+}
+
 /// `sample list FILE... [--json] [--probe]`.
 fn list_run(args: Vec<String>) -> Outcome {
     let (mut files, mut json, mut probe) = (Vec::<PathBuf>::new(), false, false);
@@ -355,19 +388,8 @@ fn list_run(args: Vec<String>) -> Outcome {
                     table += &list_table(&l.json, &f.display().to_string());
                 }
                 err += &crate::method_cmd::hint_line(&f.display().to_string(), " --sample ID");
-                if l.refused {
-                    err += &format!(
-                        "warning: {}: a sample is refused (see its `refused`)\n",
-                        f.display()
-                    );
-                }
-                if l.cut && l.mismatch.is_none() {
-                    err += &format!("warning: {}: the .wiff.scan is shorter than the index says: a copy cut short\n", f.display());
-                }
-                if l.mismatch.is_none() && l.json.contains("\"status\":\"longer\"") {
-                    err += &format!("warning: {}: the .wiff.scan holds bytes after the last indexed section (a copy made while acquiring, or padding)\n", f.display());
-                }
-                code = code.max(u8::from(l.refused || l.cut));
+                err += &file_warnings(&f.display().to_string(), &l);
+                code = code.max(u8::from(l.refused || l.cut || l.lost.is_some()));
                 if let Some(c) = &l.mismatch {
                     err += &consistency_warning(&f.display().to_string(), c);
                     code = code.max(if c.recent() { crate::exit::GROWING } else { 1 });
@@ -425,7 +447,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     let (op, body) = match sub {
         Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
-        Some(w @ ("import" | "pair")) => return crate::samples_pair::route(w, it.collect()),
+        Some(w @ ("import" | "pair" | "check")) => {
+            return crate::samples_pair::route(w, it.collect())
+        }
         Some("roles") => (
             "role_suggest",
             crate::samples_table::roles_args(it.collect()),

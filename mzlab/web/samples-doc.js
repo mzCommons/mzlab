@@ -40,10 +40,10 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
       time: original ? x.sourceTime : t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
       concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: original ? x.sourceUnit : "min", rep: f.rep || undefined, oldId: f.oldId, ...x.phaseInfo };
   }
-  /** the replicates counted as the Rust does: among the files with the same series, role (a sample at 0 min is a t0), minutes, concentration and unit */
+  /** the replicates counted as the Rust does: among the files of one experiment with the same series, role (a sample at 0 min is a t0), minutes, concentration and unit, and polarity */
   function number(/** @type {any[]} */ es) {
     const role = (/** @type {any} */ e) => (e.kind === "sample" && e.time_min === 0 ? "t0" : e.kind);
-    es.forEach((e, i) => { e.replicate = 1 + es.slice(0, i).filter(o => o.series === e.series && role(o) === role(e) && o.time_min === e.time_min && o.concentration === e.concentration && o.concentration_unit === e.concentration_unit).length; });
+    es.forEach((e, i) => { e.replicate = 1 + es.slice(0, i).filter(o => o.series === e.series && (o.experiment_id || "") === (e.experiment_id || "") && (o.polarity ?? null) === (e.polarity ?? null) && role(o) === role(e) && o.time_min === e.time_min && o.concentration === e.concentration && o.concentration_unit === e.concentration_unit).length; });
     return es;
   }
   /** the entries (NB.session) of the files */

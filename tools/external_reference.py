@@ -233,6 +233,17 @@ def _points_key(c: dict) -> tuple:
     return tuple((round(t, 6), float(f"{v:.6g}")) for t, v in zip(c["time"] or [], c["intensity"] or []) if v != 0)
 
 
+def _same_trace(a: dict, b: dict, tol: dict) -> bool:
+    """One transition by its labels, with points that agree within the tolerances: rounded keys may still differ."""
+    if a["id"] != b["id"] or b["polarity"] not in (None, a["polarity"]):
+        return False
+    if any(_q_class(a[q], b[q], tol) != "exact" for q in ("q1", "q3")):
+        return False
+    if any(len(c["time"] or []) != len(c["intensity"] or []) for c in (a, b)):
+        return False
+    return compare_points(a, b, tol)[0] is None
+
+
 def compare_points(a: dict, b: dict, tol: dict) -> tuple:
     """(first difference or None, zeros left out) of two chromatograms, point by point at the same time. A point one side
     does not have is a difference unless its intensity is zero: those are counted apart, not taken for measured zeros."""
@@ -281,16 +292,22 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
     pool = {}
     for c in mine:
         pool.setdefault(_data_key(c), []).append(c)
-    for b in ref:
+    # those with equal data first, so that a pair found within the tolerances never takes their trace
+    for b in sorted(ref, key=lambda c: _data_key(c) not in pool):
         # traces that are all zero pair among themselves, by their labels alone
-        cands = pool.get(_data_key(b), [])
+        key = _data_key(b)
+        if not pool.get(key):
+            key = next((k for k, group in pool.items() if any(_same_trace(c, b, tol) for c in group)), key)
+        cands = pool.get(key, [])
+        if key != _data_key(b):
+            cands = [c for c in cands if _same_trace(c, b, tol)]
         res.add("chrom_paired", bool(cands), f"{b['id']}: no mzLab trace with the same data")
         if not cands:
             continue
         # Among traces with equal data, the one with its data at the same times, then the one whose labels are closest.
         at = _points_key(b)
         a = min(cands, key=lambda c: (_points_key(c) != at, abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0))))
-        cands.remove(a)
+        pool[key].remove(a)
         ta, tb = a["time"] or [], b["time"] or []
         res.add("chrom_time", len(ta) == len(tb) and all(abs(x - y) <= tol["rt_min"] for x, y in zip(ta, tb)),
                 f"{b['id']}: time axis {ta[:3]}.. ({len(ta)}) vs {tb[:3]}.. ({len(tb)}) min")

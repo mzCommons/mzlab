@@ -12,6 +12,7 @@ use crate::aligned::Aligned;
 use crate::hypo::{Hypothesis, SRC_CLEAVAGE, SRC_RULE};
 use crate::sortc::SortC;
 use crate::table::ROLE_ADDUCT;
+use crate::tp_block::VIA_FORMULA;
 
 /// Adducts of a series, the plain ion first: the ones a parent can show.
 const POSITIVE: [&str; 4] = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+"];
@@ -150,17 +151,30 @@ fn member_of(aligned: &Aligned, row: usize, mz: f64) -> bool {
     })
 }
 
+/// The rows `merged` took out, each with the row it was joined into.
+#[derive(Default)]
+pub(super) struct Merged(std::collections::BTreeMap<usize, usize>);
+
+impl Merged {
+    pub(super) fn contains(&self, r: &usize) -> bool {
+        self.0.contains_key(r)
+    }
+    /// (row joined, row it was joined into), by joined row.
+    pub(super) fn pairs(&self) -> Vec<(u32, u32)> {
+        self.0.iter().map(|(&a, &b)| (a as u32, b as u32)).collect()
+    }
+}
+
 /// The rows that are one compound seen under several adducts: same best neutral formula, retention times within `rt_tol`, at least two different adducts.
-/// The row with the largest area stays; the others are returned and are not counted as products of their own (their formula and adduct stay on them as
-/// evidence). The areas are never added: the ionisations differ. `free(row)` says whether nothing else (a rule, an imported list) explains the row: only
-/// such a row is ever returned.
+/// The row with the largest area stays; the others are returned, each with the row it was joined into, and are not counted as products of their own (their formula and adduct stay on them as
+/// evidence). The areas are never added: the ionisations differ. A row is only returned when nothing else (a rule, an imported list: a bit of `via` other than the formula) explains it.
 pub(super) fn merged(
     best: &[(usize, String, Option<String>)],
     aligned: &Aligned,
     rt_tol: f64,
-    free: impl Fn(usize) -> bool,
-) -> std::collections::BTreeSet<usize> {
-    let mut out = std::collections::BTreeSet::new();
+    via: &[u8],
+) -> Merged {
+    let mut out = Merged::default();
     let mut by: std::collections::BTreeMap<&str, Vec<usize>> = std::collections::BTreeMap::new();
     for (i, (_, formula, _)) in best.iter().enumerate() {
         by.entry(formula.as_str()).or_default().push(i);
@@ -187,8 +201,8 @@ pub(super) fn merged(
                 .copied()
                 .max_by(|&a, &b| area(a).total_cmp(&area(b)).then(b.cmp(&a)));
             for &i in cluster {
-                if Some(i) != keep && free(best[i].0) {
-                    out.insert(best[i].0);
+                if let Some(k) = keep.filter(|&k| k != i && via[best[i].0] & !VIA_FORMULA == 0) {
+                    out.0.insert(best[i].0, best[k].0);
                 }
             }
         }

@@ -140,6 +140,7 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
         1,
         &mut |k| open(k),
         &mut Vec::<Index<std::fs::File>>::new(),
+        Default::default(),
         &mut sink,
     )
     .unwrap();
@@ -194,6 +195,7 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
         1,
         &mut |k| open(k),
         &mut Vec::<Index<std::fs::File>>::new(),
+        Default::default(),
         &mut again,
     )
     .unwrap();
@@ -239,6 +241,7 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
             1,
             &mut |k| open(k),
             &mut none,
+            Default::default(),
             &mut sink,
         )
         .unwrap();
@@ -363,6 +366,7 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
         1,
         &mut |k| open(k),
         &mut none,
+        Default::default(),
         &mut sink,
     )
     .unwrap();

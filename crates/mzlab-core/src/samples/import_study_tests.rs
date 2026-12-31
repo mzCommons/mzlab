@@ -82,3 +82,35 @@ fn two_role_columns_that_disagree_refuse_the_table() {
     let err = run("file,role,sample_type\na.mzML,blank,qc\n").unwrap_err();
     assert_eq!(err.key, "error.badCsv", "{err:?}");
 }
+
+#[test]
+fn a_date_column_keeps_its_unit_and_refuses_what_is_not_an_iso_date() {
+    use crate::samples::{table_from_json, table_to_json, Cell, Column, ColumnType};
+    let date = Column::new("started", ColumnType::Date);
+    for ok in [
+        "2024-02-29",
+        "2026-03-01T09:30",
+        "2026-03-01T09:30:05Z",
+        "2026-03-01T09:30+01:00",
+    ] {
+        assert!(date.accepts(&Cell::Text(ok.into())), "{ok}");
+    }
+    for no in [
+        "2026-02-29",
+        "01/03/2026",
+        "2026-13-01",
+        "2026-03-01 09:30",
+        "2026-03-01T24:00",
+        "2026-03-01T09:30+0100",
+        "",
+    ] {
+        assert!(!date.accepts(&Cell::Text(no.into())), "{no}");
+    }
+    let doc = br#"{"schema":"samples/1","columns":[{"kind":"date","name":"started"},{"kind":"number","name":"temperature","unit":"degC"}],"samples":[]}"#;
+    let table = table_from_json(doc).unwrap();
+    assert_eq!(table.columns[1].unit.as_deref(), Some("degC"));
+    assert_eq!(
+        table_from_json(table_to_json(&table).as_bytes()).unwrap(),
+        table
+    );
+}

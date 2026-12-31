@@ -9,6 +9,7 @@ use crate::attributio::error::{CampaignError, Result};
 use crate::attributio::io::{join, Io};
 use crate::sortc::SortC;
 use mzlab_core::json::{self, Value};
+use mzlab_core::mgf_text::{self, Block};
 use std::collections::HashMap;
 
 /// A centroid spectrum with its precursor m/z (infinite when unknown).
@@ -39,80 +40,29 @@ fn py_float(s: &str) -> Option<f64> {
     s.trim().parse::<f64>().ok()
 }
 
-/// `int(float(v))`, `None` when it fails.
-fn py_int(s: &str) -> Option<i64> {
-    py_float(s).filter(|v| v.is_finite()).map(|v| v as i64)
-}
-
-#[derive(Default)]
-struct Block {
-    fid: Option<i64>,
-    prec: Option<f64>,
-    level: i64,
-    mz: Vec<f64>,
-    it: Vec<f64>,
-}
-
-impl Block {
-    fn new() -> Block {
-        Block {
-            level: 2,
-            ..Block::default()
-        }
-    }
-}
-
-fn add_header(b: &mut Block, line: &str) {
-    let (k, v) = line.split_once('=').unwrap_or((line, ""));
-    match k.to_uppercase().as_str() {
-        "FEATURE_ID" => b.fid = py_int(v).or(b.fid),
-        "PEPMASS" => b.prec = v.split_whitespace().next().and_then(py_float).or(b.prec),
-        "MSLEVEL" => b.level = py_int(v).unwrap_or(b.level),
-        _ => {}
-    }
-}
-
-fn add_peak(b: &mut Block, line: &str) {
-    let mut p = line.split_whitespace();
-    if let (Some(a), Some(i)) = (p.next(), p.next())
-        && let (Some(a), Some(i)) = (py_float(a), py_float(i))
-    {
-        b.mz.push(a);
-        b.it.push(i);
-    }
+/// `int(float(v))`, `None` when it fails: the feature id of a block.
+pub(crate) fn feature_id(b: &Block) -> Option<i64> {
+    let v = py_float(b.get("FEATURE_ID")?)?;
+    v.is_finite().then_some(v as i64)
 }
 
 /// `{feature id: spectrum}` for the MS2 blocks of an MGF; of several blocks with one id the one with the most peaks stays.
-pub fn read_feature_spectra(text: &str) -> HashMap<i64, Spectrum> {
+pub fn read_feature_spectra(mgf: &[u8]) -> HashMap<i64, Spectrum> {
     let mut out: HashMap<i64, Spectrum> = HashMap::new();
-    let mut cur = Block::new();
-    for raw in text.replace("\r\n", "\n").replace('\r', "\n").split('\n') {
-        let line = raw.trim();
-        if line.is_empty() {
-            continue;
+    mgf_text::read(mgf, |b| {
+        if let (Some(fid), 2, false) = (feature_id(&b), b.level(), b.mz.is_empty())
+            && out.get(&fid).is_none_or(|s| b.mz.len() > s.mz.len())
+        {
+            out.insert(
+                fid,
+                Spectrum {
+                    precursor: b.header.precursor().unwrap_or(f64::INFINITY),
+                    mz: b.mz,
+                    intensity: b.it,
+                },
+            );
         }
-        if line == "BEGIN IONS" {
-            cur = Block::new();
-        } else if line == "END IONS" {
-            if let (Some(fid), 2, false) = (cur.fid, cur.level, cur.mz.is_empty())
-                && out.get(&fid).is_none_or(|s| cur.mz.len() > s.mz.len())
-            {
-                let b = std::mem::replace(&mut cur, Block::new());
-                out.insert(
-                    fid,
-                    Spectrum {
-                        mz: b.mz,
-                        intensity: b.it,
-                        precursor: b.prec.unwrap_or(f64::INFINITY),
-                    },
-                );
-            }
-        } else if line.contains('=') && !line.starts_with(|c: char| c.is_ascii_digit()) {
-            add_header(&mut cur, line);
-        } else {
-            add_peak(&mut cur, line);
-        }
-    }
+    });
     out
 }
 

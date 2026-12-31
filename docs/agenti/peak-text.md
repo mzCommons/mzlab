@@ -12,12 +12,16 @@
 
 A file in UTF-16 with a byte order mark (the "Unicode" of Windows programs) is converted to UTF-8 in memory first, here and in the library parser (`mzlab-lib/src/parse/text.rs`); the file and its SHA-1 stay as they are (#9895).
 
+**One set of rules for every MGF (#10248)**: what a line, a number and a field mean is in `mzlab-core/src/mgf_text.rs`. The run reader takes the lines from it and keeps their places in the file. `mgf_text::read` gives whole blocks, from memory, to the import of feature tables (`mzlab-feat/src/import/mgf.rs`), the review (`attributio/readers/ms2.rs`, `review/propose.rs`) and the SIRIUS export. A new key goes there and nowhere else. `mzlab-cli/tests/mgf_readers.rs` reads one text with all of them and with the library parser.
+- The library parser stays apart on purpose: it decides decimal commas over the whole file, shares its fields with MSP and MassBank, drops a block that the next one interrupts and reads `RETENTION_TIME` as minutes.
+- The Flow steps that take the MGF of an earlier step (`flow_fbmn.rs`, `flow_chimeric.rs`, `flow_level/extra.rs`, `flow_screen_suspects/evidence.rs`, `background/fragments.rs`) read only what mzLab wrote and keep their own few lines.
+
 ## What is read (`book.rs`)
 - The file is read in blocks: the index keeps the place of the points, not the points. Points are put in order of m/z. A number may have a decimal comma. What follows the intensity in a line is not read.
-- MGF: the key of the Mascot guide first, then what other programs write instead (`book/mgf.rs`). `SCANS`, `TITLE`; every other parameter stays with its spectrum, those before the first spectrum describe the run.
+- MGF: the key of the Mascot guide first, then what other programs write instead (`mgf_text::Header`). `SCANS`, `TITLE`; every other parameter stays with its spectrum, those before the first spectrum describe the run.
   - Precursor: `PEPMASS` (m/z, intensity, charge; the first of several), else `PRECURSOR_MZ` and `PRECURSOR_INTENSITY`.
   - Time: `RTINSECONDS` (the start of a range), else `RTINMINUTES`. `RETENTION_TIME` states no unit and stays a field.
-  - `CHARGE` is one charge (`2+ and 3+` stays a text). Polarity: its sign, else `IONMODE` / `ION_MODE`, else the sign of `ADDUCT` / `ION`.
+  - `CHARGE` is one charge (`2+ and 3+` stays a text). Polarity: `IONMODE` / `ION_MODE`, else its sign, else the sign of `ADDUCT` / `ION`.
   - Level: `MSLEVEL` / `MS_LEVEL` as `2` or `MS2`, else 2.
   - Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
 - MS1 / MS2: `S` (scan, m/z of the precursor), `I RTime` or `RetTime` (minutes), `Z` (charge; two or more lines are two guesses, kept as the field `charges`), `H`.

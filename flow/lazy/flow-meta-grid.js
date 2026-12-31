@@ -26,8 +26,10 @@
     replicates: "Replicates found", noTreated: "No treated sample", noInfusion: "No infusion file",
     washBlankOnly: "Only a wash blank", mixedPolarity: "Scans of both polarities", dilutionInvalid: "Dilution is not a positive number", volumeInvalid: "Volume is not a positive number",
     dilutionMixed: "Dilution missing in some samples", volumeMixed: "Volume missing in some samples",
+    instrumentMixed: "Instrument differs from most files", methodMixed: "Method differs from most files", rangeMixed: "m/z range differs from most files", concUnitMixed: "Concentration unit cannot be compared with the others",
   });
-  const CELL_OF = /** @type {Record<string, string>} */ ({ timeMissing: "time", timeUnconfirmed: "time", t0WithTime: "time", duplicateKey: "file", pairMissing: "sample_id", pairMismatch: "sample_id" });
+  const CELL_OF = /** @type {Record<string, string>} */ ({ timeMissing: "time", timeUnconfirmed: "time", t0WithTime: "time", duplicateKey: "file", pairMissing: "sample_id", pairMismatch: "sample_id",
+    instrumentMixed: "instrument", methodMixed: "file", rangeMixed: "mz", concUnitMixed: "concentration_unit" });
   const CSS = `.mg{display:flex;flex-direction:column;gap:6px;min-width:0}.mg-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mg-bar select,.mg-bar input{min-height:28px;font:inherit;max-width:100%}
 .mg-sc{position:relative;overflow:auto;height:${VIEW}px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px}.mg-hd{position:sticky;top:0;z-index:2;background:var(--panel)}
 .mg-r{display:flex;height:${ROW}px;width:max-content;min-width:100%;box-sizing:border-box}.mg-bd{position:relative}.mg-bd .mg-r{position:absolute;left:0}.mg-c{flex:0 0 auto;box-sizing:border-box;height:${ROW}px;padding:0 6px;display:flex;align-items:center;gap:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -122,7 +124,7 @@
     }, "Confirm guesses");
     mg.confirm.hidden = true; mg.confirm.style.alignSelf = "flex-start";
     mg.note = el("p", { class: "fl-note", role: "status", "aria-live": "polite" });
-    mg.cols = () => [...FIXED, ...mg.doc.columns.map((/** @type {any} */ c) => ({ id: "x:" + c.name, label: c.name, w: 110, kind: c.kind === "category" ? "xcat" : c.kind === "number" ? "xnum" : "text", opts: c.values }))].concat(FROMFILE);
+    mg.cols = () => [...FIXED, ...mg.doc.columns.map((/** @type {any} */ c) => ({ id: "x:" + c.name, label: c.unit ? c.name + " (" + c.unit + ")" : c.name, w: 110, kind: c.kind === "category" ? "xcat" : c.kind === "number" ? "xnum" : "text", opts: c.values }))].concat(FROMFILE);
 
     /** the text a cell shows @param {any} r @param {any} c */
     mg.show = (r, c) => {
@@ -177,7 +179,7 @@
         if (a.severity === "error") e++; else if (a.severity === "warning") w++;
         if (a.code === "timeUnconfirmed" && a.file != null) mg.guessed.add(a.file);
         if (a.file == null) { if (a.severity !== "info") series.push(`${MSG[a.code] || a.code}${a.series ? " in " + a.series : ""}`); continue; }
-        const col = a.column ? (FIXED.some(f => f.id === a.column) ? a.column : "x:" + a.column) : CELL_OF[a.code] || "file", k = a.file + "|" + col;
+        const col = CELL_OF[a.code] || (a.column ? (FIXED.some(f => f.id === a.column) ? a.column : "x:" + a.column) : "file"), k = a.file + "|" + col;
         mg.warns.set(k, [...(mg.warns.get(k) || []), { code: a.code, sev: a.severity }]);
         if (a.code === "pairMissing") mg.pairRows.add(a.file);
       }

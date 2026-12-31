@@ -35,6 +35,9 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
   find      the MS2 scans that hold a fragment (--product) and/or lose a neutral mass (--loss): a peak within the tolerance, at least min_rel % of
             the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm;
             several files: their rows one after the other, in the order given (each row tagged with its file and sample)
+  parent    the ions of a parent (--parent MZ --ions LIST) looked for in every MS2 scan of a high-resolution run: kept (same m/z) or shifted (same loss);
+            3 ions or more with a chance under --alpha (1e-6) make a scan found; found scans of one ion are a group; `control` is what the same rule finds
+            with every ion moved by 15 offsets that mean nothing (a chance level for this run); --reference FILE leaves out the scans it already has
   checks    two checks on one precursor, read from the MS1 scan before its MS2 scans: purity (share of the ion current of the isolation window that
             lies on the precursor; chimeric under 0.8) and, per ion formula, the isotope fit of its pattern to the MS1 peaks (high resolution only)
 
@@ -43,6 +46,7 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--ion M] [--points] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--at RT] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 find FILE... [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 parent FILE... --parent MZ --ions LIST [--alpha P] [--min-rel P] [--reference FILE] [--rt A,B] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
@@ -68,12 +72,15 @@ const SET_KEYS: &[&str] = &[
     "min_rel",
 ];
 
+#[derive(Clone)]
 struct Ms2Ask {
-    /// one file, or several for `find`
+    /// one file, or several for `find` and `parent`
     files: Vec<PathBuf>,
     ask: Ask,
     limit: usize,
     pol: Option<i8>,
+    /// `parent`: a run whose fragmented ions are not searched (`--reference`)
+    reference: Option<PathBuf>,
 }
 
 fn usage(key: &'static str) -> Error {
@@ -105,6 +112,14 @@ fn own_flags(op: &str) -> &'static [&'static str] {
             "--ppm",
         ],
         "checks" => &["--precursor", "--rt", "--formula", "--at", "--tol", "--ppm"],
+        "parent" => &[
+            "--parent",
+            "--ions",
+            "--alpha",
+            "--min-rel",
+            "--reference",
+            "--rt",
+        ],
         _ => &["--product", "--loss", "--set", "--rt", "--tol", "--ppm"],
     }
 }
@@ -112,7 +127,7 @@ fn own_flags(op: &str) -> &'static [&'static str] {
 /// A flag that belongs to another operation is refused: it would change nothing.
 fn check_flags(op: &str, p: &Parsed) -> std::result::Result<(), String> {
     let own = own_flags(op);
-    for op2 in ["spectrum", "xic", "checks", "find"] {
+    for op2 in ["spectrum", "xic", "checks", "find", "parent"] {
         for f in own_flags(op2).iter().filter(|f| !own.contains(f)) {
             if p.get(f).is_some() || p.flag(f) {
                 return Err(format!("{f} is for raw ms2 {op2}, not {op}"));
@@ -124,25 +139,11 @@ fn check_flags(op: &str, p: &Parsed) -> std::result::Result<(), String> {
 
 fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
-    if files.is_empty() || (files.len() > 1 && op != "find") {
+    if files.is_empty() || (files.len() > 1 && !matches!(op, "find" | "parent")) {
         return Err(usage("err.cli.rawms2.needsFile"));
     }
     let mut query = format!("op={}", enc(op));
-    for (flag, key) in [
-        ("--rt", "rt"),
-        ("--tol", "tol"),
-        ("--ppm", "ppm"),
-        ("--precursor", "precursor"),
-        ("--ce", "ce"),
-        ("--top", "top"),
-        ("--bin", "bin"),
-        ("--product", "product"),
-        ("--da", "da"),
-        ("--ion", "ion"),
-        ("--loss", "loss"),
-        ("--formula", "formula"),
-        ("--at", "at"),
-    ] {
+    for (flag, key) in asked::FLAG_KEYS {
         if let Some(v) = p.get(flag) {
             // `find` looks for the products asked as fragments
             let key = if op == "find" && key == "product" {
@@ -175,7 +176,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
     if p.flag("--points") {
         query += "&points=1";
     }
-    if op == "find" {
+    if matches!(op, "find" | "parent") {
         // every match comes back from the route; `--limit` cuts the rows and `n_total` counts them all
         query += "&limit=0";
     }
@@ -200,6 +201,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
         ask,
         limit,
         pol,
+        reference: p.get("--reference").map(PathBuf::from),
     })
 }
 
@@ -293,6 +295,12 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
         let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
+        let mut ask = a.clone();
+        if let (Some(r), Some(pd)) = (&a.reference, ask.ask.parent.as_mut()) {
+            // the scans a reference run already fragmented are not searched: what is left is new
+            pd.seen = asked::reference_seen(r, a.pol)?;
+        }
+        let a = &ask;
         // `checks` is the route `/api/rawchecks` (the lazy `raw` module on the site), not `raw_ms2`
         let out = if a.ask.op == mzlab_core::rawms2::Op::Checks {
             s.routes.ms2_checks(&a.ask)?
@@ -428,6 +436,11 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--sample",
         "--limit",
         "--out",
+        "--parent",
+        "--ions",
+        "--alpha",
+        "--min-rel",
+        "--reference",
     ];
     let p = match extract::parse(args, &valued, &["--dry-run", "--points"]) {
         Ok(Some(p)) => p,
@@ -482,7 +495,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
 /// `raw ms2 OP FILE ...`: the operation is the first word.
 pub fn ms2_run(args: Vec<String>) -> Outcome {
     match args.first().map(String::as_str) {
-        Some(op @ ("list" | "spectrum" | "xic" | "find" | "checks")) => {
+        Some(op @ ("list" | "spectrum" | "xic" | "find" | "checks" | "parent")) => {
             let op = op.to_string();
             run_op(&op, args[1..].to_vec())
         }
@@ -491,6 +504,9 @@ pub fn ms2_run(args: Vec<String>) -> Outcome {
     }
 }
 
+#[cfg(test)]
+#[path = "raw_ms2_parent_cmd_tests.rs"]
+mod parent_tests;
 #[cfg(test)]
 #[path = "raw_ms2_cmd_tests.rs"]
 pub(crate) mod tests;

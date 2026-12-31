@@ -1,6 +1,6 @@
 //! `analysis.tsf` + `analysis.tsf_bin` (timsTOF fleX MALDI, TIMS off): one block per frame at `Frames.TimsId`, `u32` length of the whole block (header included, as in the TDF),
 //! `u32` size of the line spectrum, then the line spectrum (zstd: `NumPeaks` `f64` TOF positions and as many `f32` intensities) and the profile in the rest of the block
-//! (zstd: `DigitizerNumSamples` `u32` samples). Same tables and calibration as the TDF.
+//! (zstd: `DigitizerNumSamples` `u32` samples, byte-transposed). Same tables and calibration as the TDF.
 
 use super::block::zstd;
 
@@ -14,7 +14,7 @@ fn broken(m: &str) -> Error {
     Error::new("err.file.brukerDamaged").with("detail", format!("tsf_bin: {m}"))
 }
 
-/// A frame as TOF positions and intensities; `profilo` when there was no line spectrum and the samples of the profile stand in.
+/// A frame as TOF positions and intensities; `profile` when they are the samples of the profile.
 pub struct Lines {
     pub tof: Vec<f64>,
     pub int: Vec<f64>,
@@ -54,21 +54,28 @@ pub fn read_frame(
         d.read_at(da, &mut b)?;
         Ok(b)
     };
-    if row > 0 && peaks > 0 {
+    // a profile wins over the lines of the same frame, as in msconvert and in a BAF run; the lines are read when there is
+    // no profile, it holds only zeros or it cannot be unpacked
+    let lined = row > 0 && peaks > 0;
+    if prof > 0 && samples > 0 {
+        let n = limits.ok_entries(samples)?;
+        let z = read(d, pos + HEADER + row, prof)?;
+        match profilo(&z, n, limits) {
+            Ok(l) if !(lined && l.tof.is_empty()) => return Ok(l),
+            Err(e) if !lined => return Err(e),
+            _ => {}
+        }
+    }
+    if lined {
         let n = limits.ok_entries(peaks)?;
         let z = read(d, pos + HEADER, row)?;
         return lines(&z, n, limits);
     }
-    if prof == 0 {
-        return Ok(Lines {
-            tof: Vec::new(),
-            int: Vec::new(),
-            profile: false,
-        });
-    }
-    let n = limits.ok_entries(samples)?;
-    let z = read(d, pos + HEADER + row, prof)?;
-    profilo(&z, n, limits)
+    Ok(Lines {
+        tof: Vec::new(),
+        int: Vec::new(),
+        profile: false,
+    })
 }
 
 /// The line spectrum of a block: `n` TOF positions (f64) then `n` intensities (f32).
@@ -92,14 +99,17 @@ fn lines(z: &[u8], n: usize, limits: &Limits) -> Result<Lines> {
     })
 }
 
-/// The profile of a block: `n` samples (u32), kept where there is signal or a neighbour has it (the rest is zero).
+/// The profile of a block: `n` samples (u32, byte-transposed), kept where there is signal or a neighbour has it (the rest is zero).
 fn profilo(z: &[u8], n: usize, limits: &Limits) -> Result<Lines> {
     let b = zstd(
         z,
         n.checked_mul(4).ok_or_else(|| broken("samples"))?,
         limits,
     )?;
-    let v: Vec<u32> = b.chunks_exact(4).map(u32_le).collect();
+    // the bytes of the samples are stored by rank, as in a TDF block: the `n` lowest first, then the `n` next
+    let v: Vec<u32> = (0..n)
+        .map(|i| u32::from_le_bytes([b[i], b[n + i], b[2 * n + i], b[3 * n + i]]))
+        .collect();
     let (mut tof, mut int) = (Vec::new(), Vec::new());
     for i in 0..v.len() {
         if v[i] > 0 || v.get(i + 1).is_some_and(|&x| x > 0) || (i > 0 && v[i - 1] > 0) {

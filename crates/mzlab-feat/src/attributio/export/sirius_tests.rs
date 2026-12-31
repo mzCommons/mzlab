@@ -168,11 +168,16 @@ fn reads_every_block_of_a_feature() {
 BEGIN IONS\nFEATURE_ID=5\nMSLEVEL=2\nCOLLISION_ENERGY=30\n50.0 1\n60 2\nEND IONS\n\
 BEGIN IONS\nFEATURE_ID=5\nMSLEVEL=2\n70.0 3\nEND IONS\n\
 BEGIN IONS\nFEATURE_ID=6\nMSLEVEL=1\n100.0 10\nEND IONS\n";
-    let s = read_spectra(t);
+    let s = read_spectra(t.as_bytes());
     assert_eq!(s[&5].ms2.len(), 2);
     assert_eq!(s[&5].ms2[0].collision, Some(30.0));
     assert_eq!(s[&5].ms2[1].collision, None);
     assert_eq!(s[&5].ms1.len(), 1);
+    // the same block cut in the last number, saved as UTF-16
+    let cut = "BEGIN IONS\nFEATURE_ID=5\nMS_LEVEL=MS2\n50,5 1\n60 2";
+    let wide = std::iter::once(0xFEFF).chain(cut.encode_utf16());
+    let wide: Vec<u8> = wide.flat_map(u16::to_le_bytes).collect();
+    assert_eq!(read_spectra(&wide)[&5].ms2[0].peaks, [(50.5, 1.0)]);
     // A feature with MS1 only has no MS2 and is skipped by `collect`.
     assert!(s[&6].ms2.is_empty());
 }

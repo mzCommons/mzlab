@@ -10,6 +10,7 @@ Reader in `crates/mzlab-lettori/src/waters/` (feature `waters`, `ENTRY` `id: "wa
 
 ## The reader
 - `riconosci`: a `_FUNCnnn.DAT` present (any function: a shared copy may keep only some) = `Forse`; with `_FUNCTNS.INF` of whole records (416 B) = `Si`. `open`: error `err.file.raw` (`detail`) if `_FUNCTNS.INF` or every `_FUNCnnn.DAT` is missing. A scan with a record word, a size or a range that no acquisition writes (`dat::whole`) stays out, counted (`warn.waters.damaged`) and named ("function N: k damaged scans left out"); the check reads every scan once, at the first index or scan request (`scans::ready`). One sample per folder. The `.DAT` files are read by position.
+- A record with an m/z and no counts is a stored point. A profile spectrum keeps it, as msconvert does (the zeros beside each group of points, so a drawing does not join distant peaks); peak lists, mobility functions and the lock mass measurement leave it out.
 - A record of zeros only (`dat::blank`) is a hole a stopped download left, not a point: its scan is left out and counted in the same way.
 - An end of a file that was never written (zeros) is told. 35 whole runs have none of these signs:
   - a scan after the first at 0 minutes (`mend::ends_blank`: lost, with its row), a SIR/MRM scan of no counts with a TIC (`mrm::off_tic`);
@@ -86,3 +87,5 @@ Reader in `crates/mzlab-lettori/src/waters/` (feature `waters`, `ENTRY` `id: "wa
 - Folder with empty `_FUNCTNS.INF` (lipidomics MTBLS1584): gives `err.file.functionsEmpty` [executed] (the cyclic IMS PXD052561 opens [executed]); the function list is not rebuilt from the `_FUNCnnn.*`. Synthetic tests: `crates/mzlab-lettori/tests/waters_variants.rs`.
 - Module build: `tools/build_lettori_wasm.sh` (family `waters`; modules and caps listed by `python3 tools/moduli.py --list lettori`). What is not extracted: `raw-not-extracted.md`.
 - Speed of the points (`dat.rs`): the check of a whole scan before the index (`whole`, `sound`) tests the marker bits of each record without computing its numbers, and the powers of two of a record come from their bits (`pow2`, the value `powi` gives); same points bit for bit (`dat_tests.rs`, and the 10 public folders of the corpus hashed before and after). Three public folders (0.85-1.57 M points, native, best of 3): index 17.4-26.1 -> 4.0-7.0 ms, read of every scan 23.3-35.3 -> 9.3-15.0 ms.
+
+A `_HEADER.TXT` whose `Version` is not 01.00 is read as that one and the method says so (`meta.versionGuessed`, `waters::VERIFIED_HEADER`, `tests/waters_newer.rs`).

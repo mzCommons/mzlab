@@ -38,6 +38,17 @@ fn the_interpretation_refuses_an_old_registry_with_the_new_format_key() {
     let mut table = Slice(&[][..]);
     let mut sink = Vec::new();
     let mut open = |_k: usize| -> Result<Index<std::fs::File>> { unreachable!() };
-    let err = run_to(&mut table, 0, parent, old, 1, &mut open, &mut [], &mut sink).unwrap_err();
+    let err = run_to(
+        &mut table,
+        0,
+        parent,
+        old,
+        1,
+        &mut open,
+        &mut [],
+        Default::default(),
+        &mut sink,
+    )
+    .unwrap_err();
     assert_eq!(err.key, "error.hypo.registryFormat");
 }

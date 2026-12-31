@@ -63,7 +63,7 @@
     if (!files.length) return;
     say("Reading the files...");
     try {
-      for (const f of files) { const k = st.files.findIndex(x => x.name === f.name); const rec = { name: f.name, file: f, text: await f.text() }; if (k >= 0) st.files[k] = rec; else st.files.push(rec); }
+      for (const f of files) { const k = st.files.findIndex(x => x.name === f.name); const rec = { name: f.name, file: f, text: FILESICURI.decode(new Uint8Array(await f.arrayBuffer())) }; if (k >= 0) st.files[k] = rec; else st.files.push(rec); }
       await build();
     } catch (e) { say(""); $("#unt-sum").innerHTML = `<span class="err">${esc(e.message || e)}</span>`; }
   }

@@ -241,6 +241,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--targets", "CSV or JSON"),
     ("--min-sn", "min S/N"),
     ("--min-rel", "lowest %"),
+    ("--parent", "parent m/z"),
+    ("--reference", "run to subtract"),
     ("--offset", "m/z offset"),
     ("--blank-pattern", "blank globs"),
     ("--rt-ref", "rt-ref"),

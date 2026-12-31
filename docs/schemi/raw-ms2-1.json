@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-ms2/1",
   "title": "raw-ms2/1: which precursors were fragmented, what is the mean product spectrum of one, does a product trace follow it? `mzlab-cli raw ms2`",
-  "description": "One file, one sample; `find` takes several files, their rows one after the other in the order given. `query.op` is list, spectrum, xic, find or checks. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). checks: one row for one precursor, read from the MS1 scan before its MS2 scans: `purity` (mean share of the ion current of the isolation window on the precursor over the `n_purity` scans read, `purity_min_scan` the worst, `n_chimeric` those under `purity_min`) and `isotope`, one fit per ion formula asked (`score` of `isoscore::isotope_score`, null without peaks; `isotope_status` is `low_resolution` at unit resolution). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
+  "description": "One file, one sample; `find` and `parent` take several files, their rows one after the other in the order given. `query.op` is list, spectrum, xic, find, parent or checks. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). parent: the ions of a parent (`query.parent`) looked for in every product-ion scan of a high-resolution run: an ion is `kept` (a peak at its m/z) or `shifted` (a peak at its m/z plus the difference of the two precursors, the same loss); a scan with 3 ions or more whose chance of that many hits is at most `alpha` is found, found scans of one ion (5 ppm, 0.3 min) are one row, the best scan of the group with its `ions`, `log10_p` and the counts; `control` of the sample is the number of groups the same rule finds with every ion moved by each of 15 offsets (what the run gives by chance); `--reference` leaves out the scans a reference run has. checks: one row for one precursor, read from the MS1 scan before its MS2 scans: `purity` (mean share of the ion current of the isolation window on the precursor over the `n_purity` scans read, `purity_min_scan` the worst, `n_chimeric` those under `purity_min`) and `isotope`, one fit per ion formula asked (`score` of `isoscore::isotope_score`, null without peaks; `isotope_status` is `low_resolution` at unit resolution). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, rawms2_parent.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -97,6 +97,7 @@
                         "spectrum",
                         "xic",
                         "find",
+                        "parent",
                         "checks"
                       ]
                     },
@@ -222,6 +223,49 @@
                     "min_rel": {
                       "type": "number",
                       "description": "find: the least % of the scan's base peak a peak must reach"
+                    },
+                    "parent": {
+                      "type": "number",
+                      "description": "parent: the precursor m/z of the parent"
+                    },
+                    "ions": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "parent: the ions of the parent looked for"
+                    },
+                    "min_ions": {
+                      "type": "integer",
+                      "description": "parent: the fewest distinct ions of a found scan"
+                    },
+                    "alpha": {
+                      "type": "number",
+                      "description": "parent: the most chance a found scan may have"
+                    },
+                    "control": {
+                      "type": "object",
+                      "description": "parent: groups found with every ion moved by each offset: the chance level of this run",
+                      "properties": {
+                        "offsets": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "groups_found": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "mean": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "integer"
+                        }
+                      }
                     }
                   }
                 }
@@ -302,6 +346,30 @@
           },
           "limit": {
             "type": "integer"
+          },
+          "n_searched": {
+            "type": "integer",
+            "description": "parent: n searched"
+          },
+          "n_skipped_precursor": {
+            "type": "integer",
+            "description": "parent: n skipped precursor"
+          },
+          "n_skipped_parent": {
+            "type": "integer",
+            "description": "parent: n skipped parent"
+          },
+          "n_skipped_reference": {
+            "type": "integer",
+            "description": "parent: n skipped reference"
+          },
+          "n_groups_searched": {
+            "type": "integer",
+            "description": "parent: n groups searched"
+          },
+          "n_groups_found": {
+            "type": "integer",
+            "description": "parent: n groups found"
           }
         }
       }
@@ -440,11 +508,17 @@
             "type": "integer"
           },
           "purity": {
-            "type": ["number", "null"],
+            "type": [
+              "number",
+              "null"
+            ],
             "description": "checks: mean share of the isolation window ion current that lies on the precursor"
           },
           "purity_min_scan": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "n_chimeric": {
             "type": "integer"
@@ -454,39 +528,95 @@
             "description": "checks: true when a scan gave no isolation window and +-0.5 m/z was assumed"
           },
           "ms1_rt": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "isolated": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "description": "Only when `at` was asked: what the scan nearest to that time isolated. Null when no scan of the precursor with a window of its own is near.",
-            "required": ["scan", "rt", "isotope", "monoisotopic", "better"],
+            "required": [
+              "scan",
+              "rt",
+              "isotope",
+              "monoisotopic",
+              "better"
+            ],
             "additionalProperties": false,
             "properties": {
-              "scan": {"type": "integer"},
-              "rt": {"type": "number"},
-              "isotope": {"type": "integer", "minimum": 0, "description": "0 is M, 1 is M+1."},
-              "monoisotopic": {"type": "boolean", "description": "Whether M lies in the window."},
+              "scan": {
+                "type": "integer"
+              },
+              "rt": {
+                "type": "number"
+              },
+              "isotope": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "0 is M, 1 is M+1."
+              },
+              "monoisotopic": {
+                "type": "boolean",
+                "description": "Whether M lies in the window."
+              },
               "better": {
-                "type": ["object", "null"],
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "description": "The scan of the same chromatographic peak that isolated M where the precursor was highest.",
-                "required": ["scan", "rt"],
+                "required": [
+                  "scan",
+                  "rt"
+                ],
                 "additionalProperties": false,
-                "properties": {"scan": {"type": "integer"}, "rt": {"type": "number"}}
+                "properties": {
+                  "scan": {
+                    "type": "integer"
+                  },
+                  "rt": {
+                    "type": "number"
+                  }
+                }
               }
             }
           },
           "isotope_status": {
-            "enum": ["ok", "low_resolution", "no_formula"]
+            "enum": [
+              "ok",
+              "low_resolution",
+              "no_formula"
+            ]
           },
           "isotope": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["formula", "score", "n_missing"],
+              "required": [
+                "formula",
+                "score",
+                "n_missing"
+              ],
               "properties": {
-                "formula": {"type": "string"},
-                "score": {"type": ["number", "null"]},
-                "n_missing": {"type": ["number", "null"]}
+                "formula": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "n_missing": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
               }
             }
           },
@@ -537,6 +667,55 @@
                 }
               }
             }
+          },
+          "delta": {
+            "type": "number",
+            "description": "parent: precursor of the group minus the parent's"
+          },
+          "n_found": {
+            "type": "integer",
+            "description": "parent: scans of the group that were found"
+          },
+          "n_kept": {
+            "type": "integer"
+          },
+          "n_shifted": {
+            "type": "integer"
+          },
+          "n_both": {
+            "type": "integer",
+            "description": "parent: ions seen kept and shifted (not counted)"
+          },
+          "log10_p": {
+            "type": "number",
+            "description": "parent: log10 of the chance of that many hits"
+          },
+          "ions": {
+            "type": "array",
+            "description": "parent: the ions found in the best scan",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ion": {
+                  "type": "number"
+                },
+                "kind": {
+                  "enum": [
+                    "kept",
+                    "shifted"
+                  ]
+                },
+                "mz": {
+                  "type": "number"
+                },
+                "error_ppm": {
+                  "type": "number"
+                },
+                "rel": {
+                  "type": "number"
+                }
+              }
+            }
           }
         }
       }
@@ -566,7 +745,10 @@
             "properties": {
               "op": {
                 "not": {
-                  "const": "find"
+                  "enum": [
+                    "find",
+                    "parent"
+                  ]
                 }
               }
             }

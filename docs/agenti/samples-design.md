@@ -18,5 +18,14 @@ Engine side of the check of the experimental design before TP inference. Code: `
 ## Polarity per scan
 - `FileSummary.polarity_mixed` and `file_data.polarity_mixed` (JSON key written only when true) say that the scans of the file have both polarities; the polarity of the sample stays empty. `mixedPolarity` (warning, on the file).
 
+## Files compared with each other (`validate_files.rs`)
+- Per experiment (a file that names none is in all of them), warnings on the file with the field in `column`: `instrumentMixed`, `methodMixed` (name without folder, any case) and `rangeMixed` (less than half of the wider m/z range in common) among the samples, time zeros, blanks and dark controls of one polarity; `concUnitMixed` (a mass unit, an amount unit or none) among all the files with a concentration.
+- The value most files have is the reference, the first one on a tie; each file that departs from it gets the finding. What a header does not say is never a difference.
+- `number_replicates` counts inside one `experiment_id`; `number` of `mzlab/web/samples-doc.js` does the same.
+
+## One call (`check`, `sample-check/1`)
+- `samples::check({"samples","file"?})`: `from_file`, then `validate3`, in one document with `status` (`ok`, `warnings`, `blocked`). Same bytes from `mzlab-cli sample check SAMPLES.json [FILE...] --json`, the site (`api/samples/check`) and the app. Without `file` it checks the table alone.
+- `from_file` gives an entry to the one row its SHA-256 (or name) fits. A key that fits several rows, and a second file for one row, stay in `unmatched`: every key is resolved before anything is written.
+
 ## Not here
 Ranking of parents, manual choices and the suspension of dependent steps belong to Flow (`crates/mzlab-feat`); this layer only gives the findings.
