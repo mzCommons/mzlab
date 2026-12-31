@@ -3,7 +3,7 @@
 #![cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 
 use mzlab_core::flexname::is_spot;
-use mzlab_core::runfolder::{main_file, waters_data};
+use mzlab_core::runfolder::{main_file, waters_run};
 use mzlab_core::sortc::SortC as _;
 use std::path::{Path, PathBuf};
 
@@ -78,7 +78,7 @@ pub fn lost_suffix(dir: &Path) -> Option<&'static str> {
         return None;
     }
     let mut files = std::fs::read_dir(dir).into_iter().flatten().flatten();
-    let waters = files.any(|e| waters_data(&e.file_name().to_string_lossy()));
+    let waters = files.any(|e| waters_run(&e.file_name().to_string_lossy()));
     Some(if waters { ".raw" } else { ".D" })
 }
 

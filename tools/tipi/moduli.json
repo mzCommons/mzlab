@@ -361,6 +361,7 @@
     "../../mzlab/web/metodo-registro.js",
     "../../mzlab/web/metodo-file.js",
     "../../mzlab/web/metodo-origine.js",
+    "../../mzlab/web/metodo-picchi.js",
     "../../mzlab/web/registro-serie.js",
     "../../mzlab/web/row-filter.js",
     "../../mzlab/web/sottrazione.js",

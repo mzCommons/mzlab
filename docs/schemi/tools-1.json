@@ -65,6 +65,7 @@
           "table.background",
           "table.compare",
           "table.conditions",
+          "table.covariate",
           "table.drift",
           "table.filter",
           "table.halogen",
@@ -154,6 +155,7 @@
               "table.background@1",
               "table.compare@1",
               "table.conditions@1",
+              "table.covariate@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -277,6 +279,7 @@
               "table.background@1",
               "table.compare@1",
               "table.conditions@1",
+              "table.covariate@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -3398,6 +3401,32 @@
           },
           {
             "properties":{
+              "step":{"const":"table.covariate@1"},
+              "name":{"enum":["variable","unit","quantity"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"string",
+                    "default":"concentration",
+                    "description":"concentration, or a number column of the samples file"
+                  },
+                  {
+                    "type":"string",
+                    "default":"reactor_id",
+                    "description":"Column that names the independent sample; its repeats and times count once"
+                  },
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.drift@1"},
               "name":{"enum":["method","span"]},
               "value":{
@@ -4757,6 +4786,7 @@
                 "table.background@1",
                 "table.compare@1",
                 "table.conditions@1",
+                "table.covariate@1",
                 "table.drift@1",
                 "table.filter@2",
                 "table.halogen@1",

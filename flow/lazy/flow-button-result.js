@@ -428,7 +428,7 @@
       U.canvas.parentChoices(host, group, plan, change);
     }
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
-    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), chains: U.chains.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group, !!group?.bytes), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), chains: U.chains.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -494,7 +494,7 @@
       const saves = U.saves.files(F, g, group, plans.find(p => p.id === g.group)?.plan.steps || [], prefix, () => packed(F, g, group));
       out.append(...saves);
       // a table of another program had no run here
-      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + U.saves.named(g.group) + "-methods.xlsx" }));
+      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + U.saves.named(g.group, !!group?.bytes) + "-methods.xlsx" }));
       if (!g.table) continue;
       try {
         const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, both, result.libraries);

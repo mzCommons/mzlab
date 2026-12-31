@@ -172,3 +172,17 @@ fn the_read_report_of_a_file_names_its_damaged_headers() {
     let rr = parse(whole.as_bytes()).unwrap();
     assert_eq!(rr.get("complete").and_then(|v| v.bool()), Some(true));
 }
+
+/// A read whose "damaged headers" stand for another calibration or a lost part says that, not that the headers are damaged.
+#[test]
+fn a_calibration_not_used_is_not_called_a_damaged_header() {
+    use crate::partial_read::heads_said;
+    let said = heads_said(mzlab_core::readers::BRUKER_RECALIBRATION, 8);
+    assert_eq!(said, ", m/z of the acquisition calibration");
+    assert!(!heads_said(mzlab_core::readers::START_DAMAGED, 8).contains("header"));
+    assert_eq!(
+        heads_said("warn.raw.headerDamaged", 3),
+        ", 3 with a damaged header"
+    );
+    assert_eq!(heads_said("warn.raw.headerDamaged", 0), "");
+}

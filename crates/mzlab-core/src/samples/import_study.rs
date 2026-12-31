@@ -1,5 +1,5 @@
 //! The study fields a metadata table may give (`sample import`), as the web export writes them: `sample_type`, `time` with `time_unit` (or `time_min`),
-//! `concentration` with `concentration_unit`, `replicate` and `time_confirmed`. An empty cell keeps what the sample had.
+//! `concentration` with `concentration_unit`, `replicate`, `time_confirmed` and `series`. An empty cell keeps what the sample had.
 
 use crate::error::Result;
 use crate::samples::csv::{bad, flag, num};
@@ -7,19 +7,20 @@ use crate::samples::csv_fields::Cells;
 use crate::samples::{number_replicates, Sample, TIME_UNITS};
 
 /// The fields a header can name, each with the columns that name it.
-const HEADERS: [(&str, &[&str]); 6] = [
+const HEADERS: [(&str, &[&str]); 7] = [
     ("time", &["time", "time_min"]),
     ("time_unit", &["time_unit"]),
     ("concentration", &["concentration"]),
     ("concentration_unit", &["concentration_unit"]),
     ("replicate", &["replicate"]),
     ("time_confirmed", &["time_confirmed"]),
+    ("series", &["series"]),
 ];
 
 /// Which column of the table holds each field of `HEADERS`, and whether the time is in minutes by its name.
 #[derive(Default)]
 pub(super) struct Columns {
-    at: [Option<usize>; 6],
+    at: [Option<usize>; 7],
     minutes: bool,
 }
 
@@ -49,6 +50,7 @@ pub(super) struct Given {
     unit: Option<String>,
     replicate: Option<u32>,
     confirmed: Option<bool>,
+    series: Option<String>,
 }
 
 fn text<'a>(row: &'a Cells, at: Option<usize>) -> &'a str {
@@ -58,7 +60,10 @@ fn text<'a>(row: &'a Cells, at: Option<usize>) -> &'a str {
 
 /// The time in its unit: minutes when none is written. A negative time is a dark's alone, which the validation of the table checks.
 fn time(row: &Cells, columns: &Columns, n: usize) -> Result<Option<(f64, String)>> {
-    let value = text(row, columns.at[0]);
+    // `sample table --text` writes `-` for a sample with no time: it is missing, not an error
+    let value = Some(text(row, columns.at[0]))
+        .filter(|v| *v != "-")
+        .unwrap_or_default();
     let unit = text(row, columns.at[1]).to_lowercase();
     if value.is_empty() {
         return Ok(None);
@@ -94,6 +99,7 @@ pub(super) fn read(row: &Cells, columns: &Columns, n: usize) -> Result<Given> {
         unit: filled(3).map(String::from),
         replicate,
         confirmed,
+        series: filled(6).map(String::from),
     })
 }
 
@@ -106,6 +112,10 @@ pub(super) fn apply(s: &mut Sample, g: &Given, change: &mut dyn FnMut(&str, &str
             .map_or_else(String::new, |t| format!("{t} {}", s.time_unit));
         change("time", &before, &format!("{t} {unit}"));
         s.set_time(Some(*t), unit);
+    }
+    if let Some(series) = &g.series {
+        change("series", &s.series, series);
+        s.series = series.clone();
     }
     if let Some(c) = g.concentration {
         change("concentration", &show(s.conc), &show(Some(c)));

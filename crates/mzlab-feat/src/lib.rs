@@ -213,6 +213,7 @@ pub use recipe_lr::NOMINAL_GRID_TOUCH;
 mod chunked;
 pub mod plausible;
 pub mod covariate;
+pub mod flow_covariate;
 pub mod stat;
 pub mod study;
 pub mod steps;
