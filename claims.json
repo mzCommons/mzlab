@@ -37,6 +37,38 @@
     ],
     "seen": 1798735476
   },
+  "FLOW-MASS-UNC-AUTO": {
+    "branch": "claude/project-thread-umcsiz",
+    "created": 1798736154,
+    "expires": 1798764954,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-cli/src/flow_link.rs",
+      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
+      "crates/mzlab-feat/src/massacc/mod.rs",
+      "crates/mzlab-feat/src/massacc/tolerance.rs",
+      "crates/mzlab-feat/src/steps/tabui_link.rs",
+      "crates/mzlab-feat/tests/massacc_tolerance.rs",
+      "crates/mzlab-ops/src/run/feat/parent_check.rs",
+      "crates/mzlab-ops/src/run/feat/parent_check_tests.rs",
+      "crates/mzlab-ops/src/run/feat/parent_choice.rs",
+      "crates/mzlab-ops/src/run/feat/parent_choice_tests.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_parts.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs",
+      "docs/agenti/qc-mass.md",
+      "docs/agenti/samples-pair.md",
+      "docs/schemi/steps-tabui-1.json",
+      "docs/schemi/tools-1.json",
+      "flow/lazy/flow-live-jobs.js",
+      "tests/link_biot_wasm_node.js",
+      "tests/test_flow_tooltip.py",
+      "tools/bench_lazy.js"
+    ],
+    "seen": 1798736154
+  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/project-thread-290bmd",
     "checkout": "fa9fcd9e83a14cb6bb2399299b5d51a8",
