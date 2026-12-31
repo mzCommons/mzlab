@@ -73,7 +73,7 @@ fn a_precursor_set_on_the_m_z_read_in_the_table_matches_the_row() {
 fn an_isotope_peak_takes_only_its_own_peak_of_the_trace() {
     let d = with_ions().1.clone();
     let p = entry(&d, 7).observed.unwrap() + 1.00335;
-    let comp = entry(&d, 67);
+    let comp = entry(&d, 68);
     assert!(
         comp.observed.is_some_and(|o| (p - o).abs() <= 0.5) && comp.ref_rt.unwrap() > 11.0,
         "no row compatible with the precursor 4 min after the isotope"
@@ -85,7 +85,7 @@ fn an_isotope_peak_takes_only_its_own_peak_of_the_trace() {
     let l = d.links.as_ref().unwrap();
     let state_of = |row: i64| l.links.iter().find(|k| k.row == row).map(|k| k.state);
     assert_eq!(
-        (state_of(7), state_of(67)),
+        (state_of(7), state_of(68)),
         (Some(State::Isotope), Some(State::Auto)),
         "{:?} {:?}",
         l.links,

@@ -242,14 +242,14 @@ fn two_rows_and_one_peak_are_ambiguous_with_the_alternatives() {
 #[test]
 fn a_peak_at_the_time_of_the_parent_with_a_lighter_precursor_is_not_a_product() {
     let mut d = base().1.clone();
-    let p = p_of(&d, 18);
+    let p = p_of(&d, 19);
     let rt = row(&d, 0).ref_rt.unwrap();
-    // the product-like row 18 coelutes with the parent in this series: not in-source (a candidate, not an unexpected ion)
-    let r18 = d.entries.iter_mut().find(|e| e.id == 18).unwrap();
-    let shift = rt + 0.02 - r18.ref_rt.unwrap();
-    r18.ref_rt = Some(rt + 0.02);
+    // the product-like row 19 coelutes with the parent in this series: not in-source (a candidate, not an unexpected ion)
+    let r19 = d.entries.iter_mut().find(|e| e.id == 19).unwrap();
+    let shift = rt + 0.02 - r19.ref_rt.unwrap();
+    r19.ref_rt = Some(rt + 0.02);
     // the peak of the feature moves with it (the match reads the start and the end of the peak)
-    for c in &mut r18.cells {
+    for c in &mut r19.cells {
         c.lo += shift;
         c.hi += shift;
         c.apex_rt = c.apex_rt.map(|a| a + shift);
@@ -266,13 +266,13 @@ fn a_peak_at_the_time_of_the_parent_with_a_lighter_precursor_is_not_a_product() 
 #[test]
 fn the_isotope_peak_of_a_row_is_shown_but_gives_no_scans() {
     let d = base().1.clone();
-    let p = ((row(&d, 89).mz_x + 1.00335) * 10.0).round() / 10.0;
+    let p = ((row(&d, 90).mz_x + 1.00335) * 10.0).round() / 10.0;
     let f = ms2_file("iso13.mzML", &[x(p, &[(6.8, 0.07, 5.0e4)])]);
     let d = matched(d, &[("iso13.mzML", None, f.clone())], &[]);
     let l = links(&d);
     assert_eq!(l.links.len(), 1, "{:?} {:?}", l.links, l.unmatched);
-    assert_eq!((l.links[0].row, l.links[0].state), (89, State::Isotope));
-    assert_eq!(scans_of(&d, 89, &f), 0);
+    assert_eq!((l.links[0].row, l.links[0].state), (90, State::Isotope));
+    assert_eq!(scans_of(&d, 90, &f), 0);
 }
 
 #[test]
@@ -319,7 +319,7 @@ fn two_collision_energies_are_two_matches_and_the_biggest_gives_the_pool() {
 #[test]
 fn the_drift_of_a_file_is_measured_and_reported() {
     let d = base().1.clone();
-    let xs: Vec<X> = [(89, 6.8), (100001, 5.2), (11, 4.4)]
+    let xs: Vec<X> = [(90, 6.8), (100001, 5.2), (11, 4.4)]
         .iter()
         .map(|(id, rt)| x(p_of(&d, *id), &[(rt + 0.1, 0.07, 1.0e5)]))
         .collect();
