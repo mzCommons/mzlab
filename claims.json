@@ -107,19 +107,5 @@
       "docs/schemi/tptab-1.json"
     ],
     "seen": 1798678802
-  },
-  "SHIMADZU-9959": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798679775,
-    "expires": 1798686975,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu",
-      "crates/mzlab-lettori/tests/shimadzu_pda.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798679775
   }
 }
