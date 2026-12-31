@@ -23,22 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "EVENTI-SPLIT": {
-    "branch": "claude/eventi-split-9767",
-    "checkout": "d403e87a922f492888554a0cefb9110b",
-    "created": 1798698277,
-    "expires": 1798701877,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/calc-box.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/eventi.js",
-      "tools/html_sicuro_base.json",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1798698277
-  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
