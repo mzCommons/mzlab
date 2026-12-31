@@ -1,4 +1,17 @@
 {
+  "DIAG-MAC-ASSOC": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798716201,
+    "expires": 1798727001,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/diag-mac-assoc.yml",
+      "docs/release/CHECKLIST-v1.5.0.md",
+      "docs/release/NOTES-v1.5.0.md"
+    ],
+    "seen": 1798716201
+  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
