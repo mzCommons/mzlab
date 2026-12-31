@@ -57,17 +57,5 @@
       "tests/data/llm/demo/body.sha256"
     ],
     "seen": 1798713664
-  },
-  "NIGHT-FLOW-ION": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798713872,
-    "expires": 1798721072,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1798713872
   }
 }
