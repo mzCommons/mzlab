@@ -1,4 +1,19 @@
 {
+  "FLOW-PHASE-FIT": {
+    "branch": "claude/phase-fit",
+    "created": 1798729843,
+    "expires": 1798737043,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_kinetic_class_cells.rs",
+      "crates/mzlab-feat/src/flow_phase_cols.rs",
+      "crates/mzlab-feat/src/flow_phase_cols_tests.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "docs/agenti/flow-conditions.md"
+    ],
+    "seen": 1798729843
+  },
   "NIGHT-STABLE": {
     "branch": "claude/e2e-covers-2",
     "checkout": "1752d31940e447258fc541b46b5172d7",
