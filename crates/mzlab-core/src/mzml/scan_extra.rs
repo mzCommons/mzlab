@@ -4,9 +4,9 @@
 use crate::mzmlwrite::SpectrumExtra;
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
-use crate::spechead::{Head, Term};
 #[cfg(feature = "precursori")]
-use crate::spechead::{Stage, Terms};
+use crate::spechead::Stage;
+use crate::spechead::{Head, Term, Terms};
 
 /// The extras of one spectrum and the `instrumentConfigurationRef` of its first scan.
 #[derive(Debug, Clone, PartialEq, Default)]
