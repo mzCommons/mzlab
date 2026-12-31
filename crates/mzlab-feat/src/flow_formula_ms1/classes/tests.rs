@@ -182,20 +182,20 @@ fn exports_distinguish_missing_cells_zero_area_and_unresolved_formulas() {
     assert_eq!(
         report.features_csv(),
         concat!(
-            "id,status,formula,class,O/C,H/C,DBE,carbon_oxidation,mz,rt,datafile:first:area,datafile:second:area\n",
-            "x,assigned,C2H6O,CHO,0.5,3,0,-2,42,1,1,0\n",
-            "y,assigned,C2H4O2,CHO,1,2,1,0,61,2,3,\n",
-            "z,ambiguous,,,,,,,72,3,5,\na,missing,,,,,,,83,4,,8\n"
+            "id,status,formula,class,O/C,H/C,DBE,carbon_oxidation,candidates,mz,rt,datafile:first:area,datafile:second:area\n",
+            "x,assigned,C2H6O,CHO,0.5,3,0,-2,1,42,1,1,0\n",
+            "y,assigned,C2H4O2,CHO,1,2,1,0,1,61,2,3,\n",
+            "z,ambiguous,,,,,,,,72,3,5,\na,missing,,,,,,,,83,4,,8\n"
         )
     );
     assert_eq!(
         report.samples_csv(),
         concat!(
-            "sample,status,class,count,area,mean_O/C,mean_H/C\n",
-            "first,assigned,CHO,2,4,0.875,2.25\n",
-            "first,ambiguous,,1,,,\nfirst,missing,,0,,,\nfirst,outside_limits,,0,,,\n",
-            "second,assigned,CHO,1,0,,\n",
-            "second,ambiguous,,0,,,\nsecond,missing,,1,,,\nsecond,outside_limits,,0,,,\n"
+            "sample,status,class,count,area,mean_O/C,mean_H/C,not_unique\n",
+            "first,assigned,CHO,2,4,0.875,2.25,0\n",
+            "first,ambiguous,,1,,,,\nfirst,missing,,0,,,,\nfirst,outside_limits,,0,,,,\n",
+            "second,assigned,CHO,1,0,,,0\n",
+            "second,ambiguous,,0,,,,\nsecond,missing,,1,,,,\nsecond,outside_limits,,0,,,,\n"
         )
     );
     let bytes = report.xlsx();
@@ -220,7 +220,7 @@ fn exports_keep_untrusted_names_as_text() {
     assert!(report.features_csv().contains("'=1+1,missing"));
     assert!(report
         .samples_csv()
-        .contains("\"'@a,\"\"b\"\"\",missing,,0,,,"));
+        .contains("\"'@a,\"\"b\"\"\",missing,,0,,,,"));
     let bytes = report.xlsx();
     let xml = String::from_utf8_lossy(&bytes);
     assert!(xml.contains(">=1+1</t>"));
@@ -284,4 +284,31 @@ fn ten_thousand_rows_are_summed() {
     )
     .unwrap();
     assert_eq!(report.samples[0].classes["CHO"].count, 10_000);
+}
+
+#[test]
+fn the_first_of_several_formulas_counts_only_when_asked_and_says_how_many() {
+    let table = format!("{HEAD}x,42,1,1,0\ny,61,2,3,\n");
+    let two = json!({"id":"y","n_candidates":4,"result":{"chosen":0,"candidates":[{"formula":"C2H4O2","rdb":1.0},{"formula":"C2H8N2","rdb":0.0}]}});
+    let formulas = ms1_join(&[hit("x", "C2H6O", 0.0), two.to_string()]);
+    let run = |params: &str| {
+        let limits = Limits::from_params(&crate_params(params)).unwrap();
+        summarize(table.as_bytes(), formulas.as_bytes(), &limits).unwrap()
+    };
+    let off = run("false");
+    assert_eq!(off.samples[0].ambiguous, 1);
+    assert_eq!(off.samples[0].classes["CHO"].not_unique, 0);
+    let on = run("true");
+    assert_eq!(on.samples[0].ambiguous, 0);
+    let cho = &on.samples[0].classes["CHO"];
+    assert_eq!((cho.count, cho.not_unique, cho.area), (2, 1, 4.0));
+    assert!(on.features_csv().contains("y,first_of_several,C2H4O2,CHO,1,2,1,0,4,61,"));
+    assert!(on.features_csv().contains("x,assigned,C2H6O,CHO,0.5,3,0,-2,1,42,"));
+}
+
+fn crate_params(count_first: &str) -> Vec<(String, mzlab_core::json::Value)> {
+    vec![(
+        "count_first".into(),
+        mzlab_core::json::Value::Bool(count_first == "true"),
+    )]
 }

@@ -37,6 +37,7 @@ impl Report {
             "H/C",
             "DBE",
             "carbon_oxidation",
+            "candidates",
         ];
         let mut names: Vec<Cell> = head.map(word).into();
         names.extend([word("mz"), word("rt")]);
@@ -49,10 +50,10 @@ impl Report {
                 Assignment::Missing => row.push(word("missing")),
                 Assignment::Ambiguous => row.push(word("ambiguous")),
                 Assignment::Assigned(d) | Assignment::Outside(d) => row.extend([
-                    word(if matches!(assignment, Assignment::Assigned(_)) {
-                        "assigned"
-                    } else {
-                        "outside_limits"
+                    word(match assignment {
+                        Assignment::Assigned(d) if d.candidates > 1 => "first_of_several",
+                        Assignment::Assigned(_) => "assigned",
+                        _ => "outside_limits",
                     }),
                     text(&d.formula),
                     text(&d.class),
@@ -60,6 +61,7 @@ impl Report {
                     number(d.hc),
                     Cell::Num(d.dbe),
                     number(d.carbon_oxidation),
+                    Cell::Num(d.candidates as f64),
                 ]),
             }
             row.resize(head.len(), Cell::Empty);
@@ -74,7 +76,7 @@ impl Report {
 
     fn sample_sheet(&self) -> Sheet {
         let head = [
-            "sample", "status", "class", "count", "area", "mean_O/C", "mean_H/C",
+            "sample", "status", "class", "count", "area", "mean_O/C", "mean_H/C", "not_unique",
         ];
         let mut rows = vec![Vec::from(head.map(word))];
         for sample in &self.samples {
@@ -87,6 +89,7 @@ impl Report {
                     Cell::Num(totals.area),
                     number(totals.mean_oc),
                     number(totals.mean_hc),
+                    Cell::Num(totals.not_unique as f64),
                 ]);
             }
             let apart = [

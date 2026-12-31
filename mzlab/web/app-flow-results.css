@@ -250,6 +250,7 @@
 .flx-classes .vk-grid { stroke: var(--line); stroke-width: 0.5; }
 .flx-classes .vk-axis { stroke: var(--ink); stroke-width: 1; }
 .flx-classes .vk-pt { fill: var(--vk); fill-opacity: 0.65; stroke: var(--vk); }
+.flx-classes .vk-several { fill-opacity: 0.12; stroke-width: 2; }
 .flx-classes .vk-ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
 .flx-classes .vk-c0 { --vk: var(--vk0); } .flx-classes .vk-c1 { --vk: var(--vk1); } .flx-classes .vk-c2 { --vk: var(--vk2); } .flx-classes .vk-c3 { --vk: var(--vk3); }
 .flx-classes .vk-c4 { --vk: var(--vk4); } .flx-classes .vk-c5 { --vk: var(--vk5); } .flx-classes .vk-c6 { --vk: var(--vk6); }

@@ -144,8 +144,10 @@ fn an_edit_of_identify_adds_its_step_to_the_accurate_mass_presets_only() {
         has("dia", "hr", &all).unwrap(),
         ["hal", "bkg", "frm", "cls"]
     );
+    // the classes read the formulas: their settings alone ask for nothing
+    assert!(has("dda", "hr", &["cls.count_first=true"]).is_err());
     // a nominal mass has no formula, contaminant or isotope pattern: the edit names a step this preset does not know
-    for one in all.into_iter().chain(["cls.oc_max=2"]) {
+    for one in all {
         assert!(has("full", "lr", &[one]).is_err());
     }
 }

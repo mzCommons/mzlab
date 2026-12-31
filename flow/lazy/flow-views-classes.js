@@ -18,11 +18,11 @@
     const at = (/** @type {string} */ k) => head.indexOf(k);
     const files = /** @type {{name: string, col: number}[]} */ ([]);
     head.forEach((/** @type {string} */ h, /** @type {number} */ col) => { const m = /^datafile:([\s\S]*):area$/.exec(h); if (m) files.push({ name: m[1], col }); });
-    const rows = body.map((/** @type {string[]} */ r) => ({ id: r[at("id")], status: r[at("status")], formula: r[at("formula")], cls: r[at("class")], oc: num(r[at("O/C")]), hc: num(r[at("H/C")]),
+    const rows = body.map((/** @type {string[]} */ r) => ({ id: r[at("id")], status: r[at("status")], formula: r[at("formula")], cls: r[at("class")], oc: num(r[at("O/C")]), hc: num(r[at("H/C")]), candidates: num(r[at("candidates")]) || 1,
       mz: num(r[at("mz")]), rt: num(r[at("rt")]), areas: files.map(f => num(r[f.col])) }));
     const [sh = [], ...sums] = F.parseCsv(samplesCsv), s = (/** @type {string[]} */ r, /** @type {string} */ k) => r[sh.indexOf(k)] || "";
     // the engine writes the files of the two tables in the same order, each one as a run of lines with the same name
-    const totals = /** @type {{classes: {cls: string, count: number, area: number | null, oc: number | null, hc: number | null}[], apart: Record<string, number>}[]} */ ([]);
+    const totals = /** @type {{classes: {cls: string, count: number, several: number, area: number | null, oc: number | null, hc: number | null}[], apart: Record<string, number>}[]} */ ([]);
     let seen = new Set();
     for (const r of sums) {
       if (!s(r, "sample")) continue;
@@ -30,20 +30,20 @@
       if (!totals.length || seen.has(key)) { totals.push({ classes: [], apart: {} }); seen = new Set(); }
       seen.add(key);
       const t = totals[totals.length - 1];
-      if (s(r, "status") === "assigned") t.classes.push({ cls: s(r, "class"), count: Number(s(r, "count")), area: num(s(r, "area")), oc: num(s(r, "mean_O/C")), hc: num(s(r, "mean_H/C")) });
+      if (s(r, "status") === "assigned") t.classes.push({ cls: s(r, "class"), count: Number(s(r, "count")), several: Number(s(r, "not_unique")), area: num(s(r, "area")), oc: num(s(r, "mean_O/C")), hc: num(s(r, "mean_H/C")) });
       else t.apart[s(r, "status")] = Number(s(r, "count"));
     }
     return { files: files.map(f => f.name), rows, totals };
   };
 
   /** the points of one file: a formula inside the limits, with carbon, in a feature that has an area there; sorted as the arrow keys walk them @param {any} doc @param {number} file */
-  F.classPoints = (doc, file) => doc.rows.filter((/** @type {any} */ r) => r.status === "assigned" && r.oc !== null && r.hc !== null && r.areas[file] !== null)
+  F.classPoints = (doc, file) => doc.rows.filter((/** @type {any} */ r) => (r.status === "assigned" || r.status === "first_of_several") && r.oc !== null && r.hc !== null && r.areas[file] !== null)
     .map((/** @type {any} */ r) => ({ ...r, area: r.areas[file] })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.oc - b.oc || a.hc - b.hc);
 
   /** colour index of each class: the frequent ones first, the rest share `COLOURS` @param {any} doc @returns {Map<string, number>} */
   const colourOf = doc => {
     const n = /** @type {Map<string, number>} */ (new Map());
-    for (const r of doc.rows) if (r.status === "assigned") n.set(r.cls, (n.get(r.cls) || 0) + 1);
+    for (const r of doc.rows) if (r.status === "assigned" || r.status === "first_of_several") n.set(r.cls, (n.get(r.cls) || 0) + 1);
     return new Map([...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c], i) => [c, Math.min(i, COLOURS)]));
   };
 
@@ -65,16 +65,16 @@
     xl.textContent = "O/C"; yl.textContent = "H/C";
     svg.append(sv("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, class: "vk-axis" }), sv("line", { x1: L, x2: L, y1: TOP, y2: H - B, class: "vk-axis" }), xl, yl);
     // the largest first, so that a small point stays on top of a large one
-    for (const p of [...points].sort((a, b) => b.area - a.area)) svg.append(sv("circle", { cx: x(p.oc), cy: y(p.hc), r: 2 + size(p), class: "vk-pt vk-c" + colours.get(p.cls) }));
+    for (const p of [...points].sort((a, b) => b.area - a.area)) svg.append(sv("circle", { cx: x(p.oc), cy: y(p.hc), r: 2 + size(p), class: "vk-pt vk-c" + colours.get(p.cls) + (p.candidates > 1 ? " vk-several" : "") }));
     const ring = sv("circle", { r: 0, class: "vk-ring" });
     svg.append(ring);
     return { svg, ring, x, y, size };
   };
 
   /** a click picks the nearest point, the arrow keys walk them, Enter or the button shows the row; returns the line that says the point and the button
-   * @param {ReturnType<typeof plot>} drawn @param {any[]} points @param {number} several features with several formulas @param {((row: any) => boolean) | undefined} onPick */
-  const behaviour = ({ svg, ring, x, y, size }, points, several, onPick) => {
-    const { el } = F, info = el("p", { class: "fl-note vk-info", role: "status", text: T(points.length ? "flow.classes.hint" : several ? "flow.classes.allSeveral" : "flow.classes.noPoints") });
+   * @param {ReturnType<typeof plot>} drawn @param {any[]} points @param {string} why the key of the line that says why there is no point @param {((row: any) => boolean) | undefined} onPick */
+  const behaviour = ({ svg, ring, x, y, size }, points, why, onPick) => {
+    const { el } = F, info = el("p", { class: "fl-note vk-info", role: "status", text: T(points.length ? "flow.classes.hint" : why) });
     const go = el("button", { type: "button", class: "fl-b", hidden: true, text: T("flow.classes.show") });
     let at = -1;
     /** @param {number} i */
@@ -82,7 +82,7 @@
       at = i;
       const p = points[i];
       ring.setAttribute("cx", String(x(p.oc))); ring.setAttribute("cy", String(y(p.hc))); ring.setAttribute("r", String(5 + size(p)));
-      info.textContent = T("flow.classes.point", { formula: p.formula, cls: p.cls, oc: fx(p.oc, 3), hc: fx(p.hc, 3), area: area(p.area), mz: fx(p.mz, 4), rt: fx(p.rt, 2) });
+      info.textContent = T("flow.classes.point", { formula: p.formula, cls: p.cls, oc: fx(p.oc, 3), hc: fx(p.hc, 3), area: area(p.area), mz: fx(p.mz, 4), rt: fx(p.rt, 2) }) + (p.candidates > 1 ? ". " + T("flow.classes.first", { n: p.candidates }) : "");
       go.hidden = !onPick;
     };
     const open = () => { if (at >= 0 && onPick && !onPick(points[at])) info.textContent = T("flow.classes.noRow", { formula: points[at].formula }); };
@@ -103,15 +103,20 @@
   /** the classes of one file as the engine summed them, what was counted apart, and the colour of each class @param {any} t @param {string} file @param {Map<string, number>} colours */
   const summary = (t, file, colours) => {
     const { el } = F, caption = T("flow.classes.table", { file });
-    const head = ["flow.classes.col.cls", "flow.classes.col.count", "flow.classes.col.area", "flow.classes.col.oc", "flow.classes.col.hc"];
+    const several = t.classes.reduce((/** @type {number} */ n, /** @type {any} */ c) => n + c.several, 0), total = t.classes.reduce((/** @type {number} */ n, /** @type {any} */ c) => n + c.count, 0);
+    const head = ["flow.classes.col.cls", "flow.classes.col.count", ...(several ? ["flow.classes.col.several"] : []), "flow.classes.col.area", "flow.classes.col.oc", "flow.classes.col.hc"];
     const table = el("table", { class: "flx-table" }, el("caption", { text: caption }), el("thead", {}, el("tr", {}, ...head.map(k => el("th", { scope: "col", text: T(k) })))),
-      el("tbody", {}, ...t.classes.map((/** @type {any} */ c) => el("tr", {}, el("th", { scope: "row", text: c.cls }), ...[String(c.count), area(c.area), fx(c.oc, 3), fx(c.hc, 3)].map(text => el("td", { text }))))));
+      el("tbody", {}, ...t.classes.map((/** @type {any} */ c) => el("tr", {}, el("th", { scope: "row", text: c.cls }), ...[String(c.count), ...(several ? [String(c.several)] : []), area(c.area), fx(c.oc, 3), fx(c.hc, 3)].map(text => el("td", { text }))))));
     const key = (/** @type {number} */ i, /** @type {string} */ text) => el("li", {}, el("span", { class: "vk-key vk-c" + i, "aria-hidden": "true" }), text);
     const legend = el("ul", { class: "vk-legend", "aria-label": T("flow.classes.legend") }, ...[...colours].filter(([, i]) => i < COLOURS).map(([c, i]) => key(i, c)),
       ...([...colours.values()].includes(COLOURS) ? [key(COLOURS, T("flow.classes.other"))] : []));
-    return [t.classes.length ? el("div", { class: "flx-tablewrap", tabindex: 0, role: "region", "aria-label": caption }, table) : "",
+    const warning = several ? el("p", { class: "fl-note vk-warning" }, T("flow.classes.notUnique", { n: several, total })) : "";
+    return [warning, t.classes.length ? el("div", { class: "flx-tablewrap", tabindex: 0, role: "region", "aria-label": caption }, table) : "",
       el("p", { class: "fl-note vk-apart", text: T("flow.classes.apart", { ambiguous: t.apart.ambiguous || 0, missing: t.apart.missing || 0, outside: t.apart.outside_limits || 0 }) }), legend];
   };
+
+  /** why a file has no point to draw, in one line @param {any} t the totals of the file */
+  const whyEmpty = t => (t.apart.ambiguous ? "flow.classes.allSeveral" : t.apart.outside_limits ? "flow.classes.allOutside" : t.apart.missing ? "flow.classes.allMissing" : "flow.classes.noPoints");
 
   /** the view of one run into `host`. `onPick(row)` shows the row of a point; it says false when the table on the page has no such row
    * @param {HTMLElement} host @param {{ features: string, samples: string, onPick?: (row: any) => boolean }} o */
@@ -123,7 +128,7 @@
     const draw = file => {
       const points = F.classPoints(doc, file), name = doc.files[file], drawn = plot(points, colours, T("flow.classes.plot", { file: name, n: points.length }));
       const t = doc.totals[file] || { classes: [], apart: {} };
-      body.replaceChildren(...summary(t, name, colours), drawn.svg, behaviour(drawn, points, t.apart.ambiguous || 0, onPick));
+      body.replaceChildren(...summary(t, name, colours), drawn.svg, behaviour(drawn, points, whyEmpty(t), onPick));
     };
     pick.addEventListener("change", () => draw(Number(/** @type {any} */ (pick).value)));
     host.append(el("div", { class: "flx-classes" }, el("label", { class: "fl-note" }, T("flow.classes.file") + " ", pick), body));

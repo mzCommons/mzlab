@@ -71,7 +71,7 @@ pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -
         Some("ms2+formulas") => ms2 && asked(&opts.sets, "frm"),
         Some("identified") => library || suspects || asked(&opts.sets, "frm"),
         // the element classes go with the formulas the user asked for
-        Some("formulas") => set || asked(&opts.sets, "frm"),
+        Some("formulas") => asked(&opts.sets, "frm"),
         Some("set") => set,
         Some(_) => false,
     }

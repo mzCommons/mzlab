@@ -66,7 +66,7 @@ try:
             for name in ("cls.classes.samples.csv", "cls.classes.features.csv", "cls.classes.xlsx"):
                 assert name in prov, name
             box = review.locator(".flow-classes"); box.locator("summary").click(); plot = box.locator("svg.flx-vk"); expect(plot).to_be_visible()
-            expect(box.locator(".vk-apart")).to_contain_text("with several formulas"); expect(box.locator(".vk-info")).to_contain_text("Fewer elements")
+            expect(box.locator(".vk-apart")).to_contain_text("with several formulas"); expect(box.locator(".vk-info")).to_contain_text("Count the first formula")
             # every mass of the examples has several formulas: the point is followed with one feature of the run given one formula
             pg.evaluate("""async () => {
                 const read = async name => { const t = await FLOW.batch.read('g1/run/' + name); return typeof t === 'string' ? t : new TextDecoder().decode(t); };
@@ -85,6 +85,12 @@ try:
             plot.focus(); pg.keyboard.press("ArrowRight"); expect(box.locator(".vk-info")).to_contain_text("O/C"); pg.keyboard.press("Enter")
             expect(review.locator(".flow-table tbody tr")).to_have_count(1)
         step("the element classes are written, drawn, and a point leads to its row", classes)
+        def first():
+            review.get_by_role("button", name=re.compile("^New run|^Run again|^Back")).first.click(); card.click(); review.get_by_label("Element classes: count the first of several formulas").check(); start.click()
+            box = review.locator(".flow-classes"); box.locator("summary").click(); expect(box.locator(".vk-warning")).to_contain_text("not unique"); assert box.locator("circle.vk-several").count() > 0
+            plot = box.locator("svg.flx-vk"); plot.focus(); pg.keyboard.press("ArrowRight"); expect(box.locator(".vk-info")).to_contain_text("first of"); pg.keyboard.press("Enter"); expect(review.locator(".flow-table tbody tr").first).to_be_visible()
+            assert review.locator(".flow-table tbody tr").count() < 5
+        step("counting the first formula draws hollow points, says how many are not unique, and a point leads to its row", first)
         def off():
             review.get_by_role("button", name=re.compile("^New run|^Run again|^Back")).first.click(); card.click(); expect(tick).to_be_checked(); tick.uncheck(); expect(start).to_be_enabled(); expect(card).not_to_contain_text("possible formulas")
         step("a new run starts from the same choice, and the tick turns off", off)
