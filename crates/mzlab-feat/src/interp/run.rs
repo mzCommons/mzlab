@@ -48,6 +48,7 @@ pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
 }
 
 /// `run_to` with the thresholds of the link; `what` = the parent, the registry and the polarity.
+#[allow(clippy::too_many_arguments)]
 pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
     table: &mut R,
     size: u64,

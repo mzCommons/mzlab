@@ -58,7 +58,7 @@ pub fn attach<R: ReadAt>(
     let mut per_row: Vec<Vec<(QcFile, Vec<Ms2Scan>)>> = rows.iter().map(|_| vec![]).collect();
     for &k in qc.iter().filter(|&&k| k < t.n_files) {
         let mut ix = time("open", || open(k))?;
-        let m2 = Ms2Sorted::of(&mut ix);
+        let m2 = Ms2Sorted::of(&ix);
         let mut all: Vec<(usize, Ms2Scan)> = vec![];
         for (i, r) in rows.iter().enumerate() {
             let lim = window(inp, r.row, k);
