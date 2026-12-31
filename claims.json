@@ -1,6 +1,7 @@
 {
   "ADDUCT-10318": {
     "branch": "claude/project-thread-5lsibq",
+    "checkout": "cfc2f50665394d85a273f02e8b11dc1b",
     "created": 1798726750,
     "expires": 1798748350,
     "lease": 21600,
