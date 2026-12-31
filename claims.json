@@ -38,6 +38,7 @@
   },
   "FRAGSCAN-PARENT-MS2": {
     "branch": "claude/project-thread-54zzpr",
+    "checkout": "108d4e05babb4c36b52aacddcf63b784",
     "created": 1798705241,
     "expires": 1798712441,
     "lease": 7200,
