@@ -137,26 +137,5 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798692833
-  },
-  "FRAGSCAN-PARENT-MS2": {
-    "branch": "claude/project-thread-54zzpr",
-    "checkout": "108d4e05babb4c36b52aacddcf63b784",
-    "created": 1798693180,
-    "expires": 1798721980,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_ms2_asked.rs",
-      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
-      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/rawms2.rs",
-      "crates/mzlab-core/src/rawms2_parent.rs",
-      "crates/mzlab-core/src/rawms2_parent_tests.rs",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/raw-ms2.md",
-      "docs/schemi/raw-ms2-1.json"
-    ],
-    "seen": 1798693180
   }
 }
