@@ -4,7 +4,6 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const MAX_ROWS = 500;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = /** @type {any} */ (globalThis).I18N; return I ? I.t(k, p) : k; };
   const finite = (/** @type {any} */ n) => n !== null && n !== undefined && Number.isFinite(Number(n));
   const fx = (/** @type {any} */ n, /** @type {number} */ d) => (finite(n) ? Number(n).toFixed(d) : "");
@@ -47,7 +46,7 @@
   /** the view of a covariate/1 document @param {HTMLElement} host @param {any} doc @param {string} label */
   F.openCovariate = (host, doc, label) => {
     const { el } = F;
-    const lines = /** @type {any[]} */ (Array.isArray(doc.rows) ? doc.rows : []).flatMap(row => (row.strata || []).map((/** @type {any} */ s) => ({ row, s, tr: /** @type {any} */ (null) })));
+    const lines = /** @type {any[]} */ (Array.isArray(doc.rows) ? doc.rows : []).flatMap(row => (row.strata || []).map((/** @type {any} */ s) => ({ row, s })));
     const excluded = /** @type {any[]} */ (doc.excluded || []), unmatched = /** @type {any[]} */ (doc.unmatched || []), choices = /** @type {any[]} */ (doc.choices || []);
     const variable = doc.unit ? `${doc.variable} (${doc.unit})` : String(doc.variable);
     host.append(el("p", { class: "fl-note", "data-covariate": "counts", text: T("flow.covariate.counts", { variable, samples: doc.samples, excluded: excluded.length, unmatched: unmatched.length }) }),
@@ -58,33 +57,7 @@
     };
     listed(T("flow.covariate.left", { n: left.length }), left, "left");
     listed(T("flow.covariate.choices"), choices.map(c => `${c.key}: ${JSON.stringify(c.value)}. ${c.reason}`), "choices");
-
-    /** @type {{ key: string, dir: number }} */
-    let sort = { key: "rank", dir: 1 };
-    let all = false;
-    const body = el("tbody", {}), caption = el("caption", { text: "" }), more = el("p", { class: "fl-note" }), said = el("p", { class: "fl-note", role: "status" }), heads = /** @type {Map<string, HTMLElement>} */ (new Map());
-    const row = (/** @type {any} */ l) => l.tr || (l.tr = el("tr", { "data-id": String(l.row.id) }, ...COLS.map(k => (k.key === "n" ? el("td", { class: "num" }, points(doc, l)) : el("td", { class: k.num ? "num" : "", text: k.text(l) })))));
-    const draw = () => {
-      const col = COLS.find(k => k.key === sort.key), f = col && col.sort;
-      const order = f ? lines.slice().sort((a, b) => (finite(f(a)) && finite(f(b)) ? sort.dir * (f(a) - f(b)) : Number(finite(f(b))) - Number(finite(f(a))))) : lines;
-      const shown = all ? order : order.slice(0, MAX_ROWS);
-      caption.textContent = T("flow.covariate.rows", { shown: shown.length, total: order.length });
-      body.replaceChildren(...shown.map(row));
-      more.replaceChildren(...(shown.length < order.length ? [F.btn("table", T("flow.covariate.showAll", { total: order.length }), () => { all = true; draw(); }, T("flow.covariate.showAll", { total: order.length }))] : []));
-      for (const [k, th] of heads) if (sort.key === k) th.setAttribute("aria-sort", sort.dir === 1 ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
-    };
-    const head = COLS.map(k => {
-      const th = el("th", { scope: "col" });
-      if (!k.sort) { th.textContent = T(k.label); return th; }
-      th.append(el("button", { type: "button", class: "fl-b", "data-sort": k.key, text: T(k.label), onclick: () => {
-        sort = { key: k.key, dir: sort.key === k.key ? -sort.dir : 1 };
-        draw();
-        said.textContent = T(sort.dir === 1 ? "flow.covariate.sortedUp" : "flow.covariate.sortedDown", { column: T(k.label) });
-      } }));
-      heads.set(k.key, th);
-      return th;
-    });
-    host.append(el("div", { class: "flx-tablewrap", tabindex: 0, role: "region", "aria-label": T("flow.covariate.label", { label }), "data-covariate": "rows" }, el("table", { class: "flx-table" }, caption, el("thead", {}, el("tr", {}, ...head)), body)), more, said);
-    draw();
+    F.sortable(host, { cols: COLS.map(k => (k.key === "n" ? { ...k, cell: (/** @type {any} */ l) => points(doc, l) } : k)), lines, id: l => String(l.row.id), mark: "covariate", label,
+      keys: { rows: "flow.covariate.rows", showAll: "flow.covariate.showAll", sortedUp: "flow.covariate.sortedUp", sortedDown: "flow.covariate.sortedDown", label: "flow.covariate.label" } });
   };
 })();
