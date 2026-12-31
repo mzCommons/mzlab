@@ -59,27 +59,5 @@
       "tests_e2e/e2e_flow_grouped_ions.py"
     ],
     "seen": 1798695071
-  },
-  "TP-ION-LINK-8987": {
-    "branch": "claude/project-thread-2jy2l0",
-    "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
-    "created": 1798695824,
-    "expires": 1798710224,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/tp-structures.md",
-      "flow/lazy/flow-button-card.js",
-      "flow/lazy/flow-button-ions.js",
-      "flow/lazy/flow-button-structures.js",
-      "flow/lazy/product-losses.js",
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/lang/contesto/flow-ions.json",
-      "mzlab/web/lang/en/flow-ions.js",
-      "tests_e2e/e2e_flow_card_hypothesis.py",
-      "tests_e2e/e2e_flow_compound.py",
-      "tests_e2e/e2e_flow_reasons.py"
-    ],
-    "seen": 1798695824
   }
 }
