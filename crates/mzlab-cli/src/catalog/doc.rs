@@ -125,7 +125,8 @@ fn flag_json(f: &Flag, show: Show) -> Value {
             note
         } else {
             match (help_of(&f.name), &f.help) {
-                (_, Some(own)) if show.own_first => own.as_str(),
+                // `--peaks` is a switch of `file method` and a choice of point source elsewhere: a command's own line says which
+                (_, Some(own)) if show.own_first || f.name == "--peaks" => own.as_str(),
                 ("", Some(own)) => own.as_str(),
                 (h, _) => h,
             }
