@@ -73,8 +73,11 @@ pub fn read(text: &str) -> Result<Vec<Series>> {
     read_table(text, None).map(|t| t.series)
 }
 
+/// The area of a file in the joined table.
+pub type AreaOf<'a> = dyn Fn(&str) -> Option<f64> + 'a;
+
 /// As `read`; with `areas` the column `area` is replaced by `file`, whose area the caller looks up.
-pub fn read_table(text: &str, areas: Option<&dyn Fn(&str) -> Option<f64>>) -> Result<Table> {
+pub fn read_table(text: &str, areas: Option<&AreaOf>) -> Result<Table> {
     let text = crate::csv_safe::past_sep(text);
     let rows = csv_records(text, csv_detect(text))?;
     let last = if areas.is_some() { "file" } else { "area" };
