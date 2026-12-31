@@ -1,6 +1,7 @@
 {
   "FLOW-STUDY-COVARIATE": {
     "branch": "claude/covariate-view",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798710006,
     "expires": 1798713606,
     "lease": 3600,
