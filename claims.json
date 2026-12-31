@@ -1,6 +1,7 @@
 {
   "BRUKER-MINITDF": {
     "branch": "claude/project-thread-fj96x7",
+    "checkout": "9596240461a242de8da191143c40c84f",
     "created": 1798719692,
     "expires": 1798734092,
     "lease": 14400,
