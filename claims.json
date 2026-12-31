@@ -1,20 +1,4 @@
 {
-  "BRUKER-DAMAGED-COUNT": {
-    "branch": "claude/project-thread-fj96x7",
-    "checkout": "9596240461a242de8da191143c40c84f",
-    "created": 1798682510,
-    "expires": 1798696910,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_partial_tests.rs",
-      "crates/mzlab-cli/src/convert_report.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/shown.rs"
-    ],
-    "seen": 1798682510
-  },
   "FLOW-TP-ADDUCT-PRODUCTS": {
     "branch": "claude/project-thread-2lvlld",
     "checkout": "a962630b5f6d4762a09785e25d690e87",
