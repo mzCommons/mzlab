@@ -4356,7 +4356,7 @@
                 "anyOf":[
                   {
                     "type":"string",
-                    "description":"The m/z of the ions of the parent MS2, separated by commas, three at least; empty: the strongest peaks of the infusion MS2 of the table"
+                    "description":"The m/z of the ions of the parent MS2, separated by commas, three at least"
                   },
                   {
                     "type":"number",

@@ -33,7 +33,7 @@ pub fn fragscan_step() -> Step {
         outs: vec![Port::new("scans", DataType::Report, "Groups of scans with the parent ions and the chance control (raw-ms2/1)")],
         params: vec![
             Param::text("ions", "Parent ions")
-                .doc("The m/z of the ions of the parent MS2, separated by commas, three at least; empty: the strongest peaks of the infusion MS2 of the table"),
+                .doc("The m/z of the ions of the parent MS2, separated by commas, three at least"),
             Param::number("alpha", "Chance of a scan")
                 .min(0.0)
                 .max(1.0)
