@@ -28,6 +28,17 @@
     ],
     "seen": 1798675815
   },
+  "SHIMADZU-10141": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798676166,
+    "expires": 1798683366,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu"
+    ],
+    "seen": 1798676166
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
     "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
