@@ -9,5 +9,15 @@ const MAPVICINO = (() => {
     for (let j = i + dir; j >= 0 && j < keys.length; j += dir) if (keys[j] !== ref) return keys[j];
     return null;
   };
-  return { vicino };
+  // Reuse the map controls to preserve the zoom and skip the difference reference.
+  function shortcut(/** @type {HTMLElement} */ panel, /** @type {KeyboardEvent} */ event) {
+    if (!event.altKey || event.shiftKey) return false;
+    const dir = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!dir) return false;
+    const button = panel.querySelector(`button[data-a="mapnav"][data-d="${dir}"]`);
+    if (!(button instanceof HTMLButtonElement)) return false;
+    button.click();
+    return true;
+  }
+  return { vicino, shortcut };
 })();
