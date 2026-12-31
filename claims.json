@@ -1,4 +1,24 @@
 {
+  "FLOW-STUDY-PHASES": {
+    "branch": "claude/removal-view",
+    "created": 1798713451,
+    "expires": 1798717051,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-conditions.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-report.js",
+      "flow/lazy/flow-sortable.js",
+      "flow/lazy/flow-views-covariate.js",
+      "flow/lazy/flow-views-removal.js",
+      "mzlab/web/lang/contesto/flow-conditions.json",
+      "mzlab/web/lang/en/flow-conditions.js",
+      "tests_e2e/e2e_flow_covariate_view.py",
+      "tests_e2e/e2e_flow_removal_view.py"
+    ],
+    "seen": 1798713451
+  },
   "FLOW-TP-ONE-MOLECULE": {
     "branch": "claude/project-thread-3amd2x",
     "checkout": "283806cd1c84461dacf58e17bd553ab0",
