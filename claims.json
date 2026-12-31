@@ -40,6 +40,20 @@
     ],
     "seen": 1798740029
   },
+  "FLOW-TP-PARENT-LOGP": {
+    "branch": "claude/project-thread-qzoku9",
+    "created": 1798743618,
+    "expires": 1798758018,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/steps/pillars.rs",
+      "crates/mzlab-feat/tests/interp_synthetic.rs",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json"
+    ],
+    "seen": 1798743618
+  },
   "FRAGSCAN-REF": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
