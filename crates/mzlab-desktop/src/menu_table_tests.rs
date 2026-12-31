@@ -214,7 +214,12 @@ fn the_zoom_items_walk_the_saved_steps() {
     assert_eq!(level(1.25, "view.zoom.out"), 1.1);
     assert_eq!(level(1.25, "view.zoom.reset"), 1.0);
     for i in items() {
-        assert_eq!(zoom_action(i.id).is_some(), i.id.starts_with("view.zoom."), "{}", i.id);
+        assert_eq!(
+            zoom_action(i.id).is_some(),
+            i.id.starts_with("view.zoom."),
+            "{}",
+            i.id
+        );
     }
 }
 
