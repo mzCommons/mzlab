@@ -27,6 +27,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. | `bruker_without_tic.rs` |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
+| bruker-minitdf | bruker | N | R | Folder with `.ms2spectrum.parquet` or `.msframe.parquet` and its `.bin`. Ids name the frame or the precursor. | `bruker_minitdf.rs` |
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-mcf | bruker | N | R | .d of an FT-ICR image with .mcf containers and no analysis.baf. The index has the totals. | `bruker_mcf.rs` |
