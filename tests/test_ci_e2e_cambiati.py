@@ -55,6 +55,15 @@ def test_a_changed_e2e_runs_itself():
     assert tests == ["e2e_lingua_disegno"]
 
 
+def test_a_night_only_e2e_is_left_to_the_night_even_when_it_is_the_changed_file():
+    slow = {n for n in (f.stem for f in (ROOT / "tests_e2e").glob("e2e_*.py")) if ci.night_only(n)}
+    assert "e2e_ms2_invariante" in slow and not ci.night_only("e2e_ms2_al_rt")
+    changed = {"tests_e2e/e2e_ms2_invariante.py", "tests_e2e/e2e_ms2_al_rt.py"}
+    assert ci.pick(changed)[0] == ["e2e_ms2_al_rt"]
+    core = set(ci.pick(changed | {"tests_e2e/lib.py"})[0])
+    assert "e2e_ms2_al_rt" in core and not core & slow
+
+
 def test_the_output_line(tmp_path, monkeypatch):
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))

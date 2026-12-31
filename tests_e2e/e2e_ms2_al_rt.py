@@ -14,7 +14,7 @@ try:
         assert pg.evaluate(f"!!({ROW})"), "the TIC menu has the item"
         assert pg.evaluate(f"({ROW}).tip.length>20"), "with its hint on the triangles"
         pg.evaluate(f"({ROW}).fn(); 0")
-        wait_for_js(pg, "!!E.panels.find(p=>p.level===2&&p.sid!=null&&p._scan)")
+        wait_for_js(pg, "!!E.panels.find(p=>p.level===2&&p.sid!=null&&p._scan&&Math.abs(p._scan.rt-0.5)<0.5)")      # the panel already shows the MS2 it opened with
         rt = pg.evaluate("E.panels.find(p=>p.level===2)._scan.rt"); assert abs(rt - 0.5) < 0.5, rt
         pg.evaluate("window.__linked = E.panels.find(q=>q.type==='spec' && q.link===__c.p.id && q.el); __linked.k = -1")
         try:
