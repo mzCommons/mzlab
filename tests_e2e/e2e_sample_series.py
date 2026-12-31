@@ -27,7 +27,9 @@ def main():
             wait_for_js(pg, "() => SAMPLES.files().every(f => f.cx && f.cx.series)")
             got = pg.evaluate(GOT)
             assert got == WANT, got
-            assert not r.errs, r.errs
+            # console warnings of the page (the 3D viewer iframe) are not failures; a script that threw is
+            thrown = [e for e in r.errs if e[0] == "pageerror"]
+            assert not thrown, thrown
         r.close()
     print("each name group is a series with its own replicate count")
 
