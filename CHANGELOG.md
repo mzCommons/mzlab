@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Short names of compounds**: `DEGDMA`, `HEMA`, `SMX`, `ATZ` and about 470 more find their compound in the search boxes, in Flow and with `mol find`. The catalog has 120 new compounds, most of them monomers and plastic additives. When a short name belongs to several compounds (`CBZ` is carbamazepine and carbendazim), Draw and `mol draw` show them all and draw none until you choose (#10219).
 - **A whole run as MGF**: the MS/MS spectra of any file mzLab opens can be saved as one MGF, from the download menu, from the menu of an mzML file and with `file mgf` (#9894).
 - Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
 - `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).

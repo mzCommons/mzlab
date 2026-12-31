@@ -30,6 +30,23 @@ try:
             assert "n" in s.lower() and "." not in s and len(s) > 10, s
         step("a name plus Enter draws the first suggestion", name_enter)
 
+        def short_name():
+            clear(); type_into("DEGDMA"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.getElementById('ex-smi').value === ''", timeout=60000)
+            assert smiles().count("C(=O)") + smiles().count("C(C)=C") >= 2, smiles()
+        step("a short name (DEGDMA) draws its compound", short_name)
+
+        def shared_name():
+            clear(); type_into("CBZ"); pg.click("#ex-load")
+            wait_for_js(pg, "!document.getElementById('smi-warn').hidden && document.querySelectorAll('.molc [role=option]').length > 1", timeout=30000)
+            rows = pg.evaluate("() => [...document.querySelectorAll('.molc [role=option] .molc-n')].map(o => o.textContent)")
+            assert set(rows[:2]) == {"carbamazepine", "carbendazim"}, rows
+            assert smiles() == "" and pg.input_value("#ex-smi") == "CBZ", smiles()
+            pg.click(".molc [role=option]:has-text('carbendazim')")
+            wait_for_js(pg, "document.getElementById('ex-smi').value === ''", timeout=30000)
+            assert "." not in smiles() and "OC" in smiles(), smiles()
+        step("a short name of two compounds (CBZ) shows both and draws the one picked", shared_name)
+
         def name_button():
             clear(); type_into("aspirina"); pg.click("#ex-load")
             wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)

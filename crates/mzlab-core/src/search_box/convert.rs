@@ -136,18 +136,23 @@ pub(super) fn catalogue_rows<'a>(csv: &'a str, each: &mut dyn FnMut([&'a str; 4]
     }
 }
 
-/// The formula of a name of the catalogue: name or synonym, accents and case ignored.
-fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
-    let mut found = None;
+/// The formulas of a name of the catalogue (name or synonym, accents and case ignored): more than one when compounds share a short name (`CBZ`).
+fn catalogue_formulas(csv: &str, key: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
     catalogue_rows(csv, &mut |[name, synonyms, formula, _]| {
         let is = |x: &str| crate::molecules::fold(x) == key;
-        let hit = is(name) || synonyms.split('|').any(is);
-        if hit && !formula.is_empty() {
-            found = Some(formula.to_string());
+        let new = !formula.is_empty() && !found.iter().any(|f| f == formula);
+        if new && (is(name) || synonyms.split('|').any(is)) {
+            found.push(formula.to_string());
         }
-        hit
+        false
     });
     found
+}
+
+/// A text that is a formula for sure. Without a number it may be a short name spelled like one (`BaP`, `COC`): the catalogue is asked first.
+pub(super) fn sure_formula(text: &str) -> bool {
+    text.contains(|c: char| c.is_ascii_digit()) && typed_formula(text).is_some()
 }
 
 /// The formula a person typed. Metals are read only in a text spelled as a formula: «Diclofenac» is a name, not Di + Cl + O + Fe + Na + C.
@@ -162,14 +167,23 @@ pub(super) fn typed_formula(text: &str) -> Option<Formula> {
     }
 }
 
-/// The compound of the text: a formula, or a name of the catalogue. `None` = not found.
-fn compound(q: &Req, text: &str) -> Option<(String, f64)> {
-    if let Some(f) = typed_formula(text) {
-        return Some((text.to_string(), molar_mass(&f)));
+/// The compounds of the text, each with its molar mass: the formula typed, or those of the catalogue with that name. Empty = not found.
+fn compounds(q: &Req, text: &str) -> Vec<(String, f64)> {
+    let named = match q.catalogue {
+        Some(csv) if !sure_formula(text) => catalogue_formulas(csv, &crate::molecules::fold(text)),
+        _ => Vec::new(),
+    };
+    if named.is_empty() {
+        let typed = typed_formula(text);
+        return typed
+            .map(|f| (text.to_string(), molar_mass(&f)))
+            .into_iter()
+            .collect();
     }
-    let fm = catalogue_formula(q.catalogue?, &crate::molecules::fold(text))?;
-    let f = parse_formula_any(&fm).ok()?;
-    Some((fm, molar_mass(&f)))
+    named
+        .into_iter()
+        .filter_map(|fm| parse_formula_any(&fm).ok().map(|f| (fm, molar_mass(&f))))
+        .collect()
 }
 
 /// The rule key of a conversion: with or without a molar mass, with or without the water assumption, or the reading of `ppt`.
@@ -248,11 +262,12 @@ fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
                 if name.is_empty() {
                     continue;
                 }
-                if typed_formula(&name).is_none() && q.catalogue.is_none() {
+                if !sure_formula(&name) && q.catalogue.is_none() {
                     out.needs.push("catalogue");
                     return Ok(true);
                 }
-                let Some((fm, mw)) = compound(q, &name) else {
+                let found = compounds(q, &name);
+                if found.is_empty() {
                     let r = row(
                         "pal.calc.noname",
                         &[("name", &name)],
@@ -261,15 +276,17 @@ fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
                     );
                     out.groups.push(("calc", "pal.res.calc", vec![r]));
                     return Ok(true);
-                };
-                let c = if fd == Dim::Mass {
-                    v * ff / mw / tf
-                } else {
-                    v * ff * mw / tf
-                };
-                let (val, mws) = (sig(c, 3), sig(mw, 5));
-                let key = rule_key(true, water(from) || water(to), ppt_r);
-                rows.push(conv_row(*v, from, to, &val, &mws, &fm, &key));
+                }
+                for (fm, mw) in found {
+                    let c = if fd == Dim::Mass {
+                        v * ff / mw / tf
+                    } else {
+                        v * ff * mw / tf
+                    };
+                    let (val, mws) = (sig(c, 3), sig(mw, 5));
+                    let key = rule_key(true, water(from) || water(to), ppt_r);
+                    rows.push(conv_row(*v, from, to, &val, &mws, &fm, &key));
+                }
                 continue;
             };
             let val = sig(r, 3);

@@ -109,6 +109,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.msn.node",
     "err.mol.draw.not_found",
     "err.mol.draw.not_found_bare",
+    "err.name.several",
     "err.flow.step.unknown",
     "err.cli.command.unknown",
     "err.cli.find.none",

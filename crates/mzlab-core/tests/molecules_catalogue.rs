@@ -173,3 +173,33 @@ fn a_charged_record_lists_its_own_ion() {
         assert!(get(n).1[3].f64().is_none(), "{n} has no [M]-");
     }
 }
+
+/// A short name finds its compound (`DEGDMA`); one that several compounds share (`CBZ`) gives them all first, with the same score, in the search and in the
+/// readings of a typed name: nothing is chosen for the person.
+#[test]
+fn a_short_name_finds_every_compound_that_has_it() {
+    let (text, all) = catalogue();
+    let equal = |q: &str| -> Vec<&str> {
+        let hits = search(&all, q, 8, 10.0);
+        let mut v: Vec<&str> = hits
+            .iter()
+            .filter(|h| h.1 == 0.0)
+            .map(|h| all[h.0].name.as_str())
+            .collect();
+        v.sort_unstable();
+        v
+    };
+    assert_eq!(equal("degdma"), ["diethylene glycol dimethacrylate"]);
+    assert_eq!(equal("CBZ"), ["carbamazepine", "carbendazim"]);
+    let _g = ARCHIVE.lock().unwrap_or_else(|e| e.into_inner());
+    route("load", &format!("{{\"catalog\":{}}}", quoted(&text))).unwrap();
+    let exact = |q: &str| {
+        let out = route("read", &format!("{{\"text\":\"{q}\"}}")).unwrap();
+        let v = parse(out.as_bytes()).unwrap();
+        let rows = v.get("readings").unwrap().arr();
+        rows.iter()
+            .filter(|r| r.get("exact").and_then(|x| x.bool()) == Some(true))
+            .count()
+    };
+    assert_eq!((exact("DEGDMA [M+Na]+"), exact("CBZ")), (1, 2));
+}

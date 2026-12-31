@@ -8,6 +8,7 @@ I18N.add("en", {
   "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
   "warn.export.siriusCharge": "{n} ions with charge 2 or more are only comments in the file: SIRIUS cannot read them.",
   "warn.export.skipped": "{n} spectra without peaks or precursor were left out of the file.",
+  "err.name.several": "“{name}” is the name of several compounds: {compounds}. Give the full name.",
   "err.noise.noBackground": "No background point is left in the stretch: check that from <= to, widen from/to or narrow the peak window (--rt).",
   "err.series_qc.limit": "The limit of the change of the internal standard must be above 0.",
   "err.normative.usage": "{message}",

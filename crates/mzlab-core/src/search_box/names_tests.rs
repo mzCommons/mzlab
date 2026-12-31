@@ -158,3 +158,25 @@ fn a_compound_of_the_catalogue_is_found_by_name_and_synonym() {
     // the lists have it with its short name: one row
     assert_eq!(rows("foo phthalate M+H"), ["foo phthalate (FOP)"]);
 }
+
+/// A short name that more compounds share than the box lists by default: all of them, and before the names that only start with it.
+#[test]
+fn every_compound_with_the_typed_short_name_is_offered() {
+    let mut csv = String::from("name;synonyms;molecular_formula;adducts\\n");
+    csv.push_str("exam;;C9H9N;[M+H]+\\n");
+    for (k, n) in ["exaline", "exbutol", "excarbin", "exdiazol"]
+        .iter()
+        .enumerate()
+    {
+        csv.push_str(&format!("{n};EXA|other {k};C{}H10O;[M+H]+\\n", 8 + k));
+    }
+    let v = ask(&format!(
+        r#"{{"text":"EXA","scans":true,"names":[],"catalogue":"{csv}"}}"#
+    ));
+    let rows = group(&v, "xicname").unwrap().get("rows").unwrap().arr();
+    let got: Vec<&str> = rows
+        .iter()
+        .map(|r| s(r.get("values").unwrap(), "name"))
+        .collect();
+    assert_eq!(got, ["exaline", "exbutol", "excarbin", "exdiazol"]);
+}
