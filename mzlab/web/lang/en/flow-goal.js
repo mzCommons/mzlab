@@ -56,5 +56,6 @@ I18N.add("en", {
   "flow.tp.lc.phase.tip": "Reversed: later is less polar. HILIC: later is more polar. Other, unknown: no RT verdict.",
   "flow.tp.lc.column": "Column",
   "flow.tp.lc.column.example": "BEH C18",
-  "flow.tp.lc.column.tip": "As the method names it, e.g. BEH C18. With Auto it sets the phase."
+  "flow.tp.lc.column.tip": "As the method names it, e.g. BEH C18. With Auto it sets the phase.",
+  "flow.tp.lc.read": "Method gradient: {from} to {to} %B"
 });

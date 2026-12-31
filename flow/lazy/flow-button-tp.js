@@ -99,7 +99,7 @@
   }
 
   /** The TP option of a request: the molecule picked, else every record that has the name typed.
-   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile @param {Record<string, string>} lc the chromatography */
+   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile @param {Record<string, any>} lc the chromatography */
   async function asked(query, chosen, adduct, confirmed, profile, lc) {
     if (!chosen) query = G.MOLUI.formulaInput(query);
     let candidates = chosen ? [chosen] : [];
@@ -164,6 +164,21 @@
   /** The phases the user can name, in the order of the list; `auto` is the engine's choice (the column text, then the gradient of the method, else reversed phase). */
   const PHASES = /** @type {[string, string][]} */ ([["auto", "flow.tp.lc.auto"], ["reversed", "flow.tp.lc.reversed"], ["hilic", "flow.tp.lc.hilic"], ["other", "flow.tp.lc.other"], ["unknown", "flow.tp.lc.unknown"]]);
 
+  /** The pump program of the method of the first of these files that has one (three at most), as the `lc` of `file_method/1`: the page only passes it on, `lc_method.rs` of the
+   * engine turns it into the gradient, so the site, the app and the CLI read one method the same way. @param {any[]} files @returns {Promise<any>} */
+  async function methodOf(files) {
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [];
+    for (const f of files.slice(0, 3)) {
+      const k = open.findIndex(o => o && !o._pre && !o.gone && String(o.file || "").split("#")[0] === G.FLOW.inData(f.name));
+      if (k < 0) continue;
+      try {
+        const lc = (JSON.parse(await (await fetch("api/metodo?k=" + k)).text()) || {}).method?.lc;
+        if (lc && Array.isArray(lc.gradient) && lc.gradient.length > 1) return { lc: { gradient: lc.gradient, eluents: lc.eluents || [] } };
+      } catch (_) { /* a file whose method cannot be read: the next one */ }
+    }
+    return null;
+  }
+
   /** The chromatography of the runs: how the column separates and its name. What is left at `auto` or empty is not sent, so the engine reads the method; the answer decides
    * whether a later product is read as less polar (reversed), more polar (HILIC) or not at all (another mechanism, or unknown). */
   function lcChoice() {
@@ -179,12 +194,23 @@
     pick.append(phase);
     name.append(column);
     box.className = "flow-lc";
-    box.append(node("legend", I18N.t("flow.tp.lc")), pick, name);
-    /** what the request carries @returns {Record<string, string>} */
-    const request = () => ({ ...(phase.value !== "auto" ? { phase: phase.value } : {}), ...(column.value.trim() ? { column: column.value.trim() } : {}) });
-    /** @param {Record<string, string>} [was] what `request` gave */
+    const seen = node("span");
+    seen.className = "flow-lc-read";
+    seen.hidden = true;
+    box.append(node("legend", I18N.t("flow.tp.lc")), pick, name, seen);
+    /** @type {any} */ let method = null;
+    /** The method the files carry: its first and last %B are shown, the engine reads the whole program. @param {any} lcm */
+    const read = lcm => {
+      const g = lcm?.lc?.gradient || [], first = g[0]?.B_pct, last = g[g.length - 1]?.B_pct;
+      method = lcm;
+      seen.hidden = !(first != null && last != null);
+      if (!seen.hidden) seen.textContent = I18N.t("flow.tp.lc.read", { from: Math.round(first), to: Math.round(last) });
+    };
+    /** what the request carries @returns {Record<string, any>} */
+    const request = () => ({ ...(phase.value !== "auto" ? { phase: phase.value } : {}), ...(column.value.trim() ? { column: column.value.trim() } : {}), ...(method ? { lc_method: method } : {}) });
+    /** @param {Record<string, any>} [was] what `request` gave */
     const set = (was = {}) => { phase.value = was.phase || "auto"; column.value = was.column || ""; };
-    return { box, request, set, inputs: [phase, column] };
+    return { box, request, set, read, inputs: [phase, column] };
   }
 
   /** The fields of a polymer form: name, label, example, tooltip, what says it is wrong (a required one), the pattern. @type {[string, string, string, string, string, string][]} */
@@ -237,7 +263,7 @@
     const value = () => ({ unit: inputs.unit.value.trim(), n: inputs.n.value.trim(), ends: inputs.ends.value.trim(), loss: inputs.loss.value.trim() });
     /** @param {Partial<ReturnType<typeof value>>} [was] */
     const set = (was = {}) => { for (const [name, input] of Object.entries(inputs)) { input.value = /** @type {any} */ (was)[name] || ""; input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); const error = box.querySelector("#" + id + input.name); if (error instanceof HTMLElement) error.hidden = true; } };
-    /** the TP option of a request: a unit with two `*` is a SMILES, else a formula @param {string} adduct @param {string} profile @param {Record<string, string>} lc */
+    /** the TP option of a request: a unit with two `*` is a SMILES, else a formula @param {string} adduct @param {string} profile @param {Record<string, any>} lc */
     const request = (adduct, profile, lc) => {
       const v = value(), smiles = v.unit.includes("*");
       return { query: "", candidates: [], adduct, ...(profile && profile !== REACTIONS.base ? { profile } : {}), ...lc, polymer: { smiles: smiles ? v.unit : "", unit: smiles ? "" : v.unit, n: v.n, ends: v.ends, loss: v.loss } };
@@ -305,7 +331,8 @@
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; host.append(preview.view); layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    const ask = async () => poly.checked ? polymer.request(ion.value, sets.profile(), lc.request()) : one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile(), lc.request()) : undefined;
+    const methodRead = methodOf(files).then(m => lc.read(m), () => {});
+    const ask = async () => (await methodRead, poly.checked ? polymer.request(ion.value, sets.profile(), lc.request()) : one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile(), lc.request()) : undefined);
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 @param {any} request */
     function show(doc, request) {
@@ -325,7 +352,7 @@
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
       if (turn === choice) take(c.name, { ...c, ...record, id: c.id });
     }
-    /** @param {{ one: boolean, poly?: boolean, polymer?: any, text: string, chosen: any, ion: string, sure: boolean, profile?: string, lc?: Record<string, string> }} was what `keep` gave, for the next visit on the same files */
+    /** @param {{ one: boolean, poly?: boolean, polymer?: any, text: string, chosen: any, ion: string, sure: boolean, profile?: string, lc?: Record<string, any> }} was what `keep` gave, for the next visit on the same files */
     function restore(was) {
       invalidate();
       edited = false;
@@ -353,4 +380,5 @@
     };
   }
   U.molecule = molecule;
+  U.methodOf = methodOf;
 })();

@@ -68,64 +68,14 @@ pub(super) fn read_gradient(o: &mut Options, files: &[std::path::PathBuf]) {
         if m.code != 0 {
             continue;
         }
-        if let Some(g) = json::parse(&m.stdout).ok().and_then(|d| gradient_text(&d)) {
+        if let Some(g) = json::parse(&m.stdout)
+            .ok()
+            .and_then(|d| mzlab_core::flow::auto_input::gradient_text(&d))
+        {
             t.gradient = g;
             return;
         }
     }
-}
-
-/// Words that name an organic eluent.
-const ORGANIC: [&str; 7] = [
-    "acn",
-    "acetonitrile",
-    "meoh",
-    "methanol",
-    "isopropanol",
-    "ipa",
-    "thf",
-];
-
-/// Does the eluent of a channel name an organic solvent? A name that says water or a buffer first is not.
-fn organic(name: &str) -> bool {
-    let n = name.to_ascii_lowercase();
-    let word = |w: &str| {
-        n.split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|x| x == w)
-    };
-    ORGANIC.iter().any(|w| word(w))
-        && !n.contains("h2o")
-        && !n.contains("h20")
-        && !n.contains("water")
-}
-
-/// `lc.gradient` of a `file_method/1` document as `t:%B;...`, %B being the organic channel: when the method names the eluent of channel A as organic and
-/// the one of B as not, the points are 100 - B. None under two points with a %B.
-fn gradient_text(doc: &Value) -> Option<String> {
-    let lc = doc.get("lc")?;
-    let eluent = |ch: &str| {
-        lc.get("eluents")
-            .map_or(&[][..], |e| e.arr())
-            .iter()
-            .find(|e| e.get("channel").and_then(Value::str) == Some(ch))
-            .and_then(|e| e.get("name")?.str())
-            .map(organic)
-    };
-    let flip = eluent("A") == Some(true) && eluent("B") == Some(false);
-    let pts: Vec<String> = lc
-        .get("gradient")?
-        .arr()
-        .iter()
-        .filter_map(|p| {
-            let b = p.get("B_pct")?.f64()?;
-            Some(format!(
-                "{}:{}",
-                p.get("t_min")?.f64()?,
-                if flip { 100.0 - b } else { b }
-            ))
-        })
-        .collect();
-    (pts.len() >= 2).then(|| pts.join(";"))
 }
 
 /// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
@@ -202,37 +152,4 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     }
     t.candidates = candidates_of(&t.query)?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn doc(a: &str, b: &str) -> Value {
-        let e = format!(
-            "[{{\"channel\":\"A\",\"name\":\"{a}\"}},{{\"channel\":\"B\",\"name\":\"{b}\"}}]"
-        );
-        json::parse(format!("{{\"lc\":{{\"gradient\":[{{\"t_min\":0,\"B_pct\":80}},{{\"t_min\":15,\"B_pct\":0}}],\"eluents\":{e}}}}}").as_bytes()).unwrap()
-    }
-
-    /// A HILIC method as Agilent writes it: water with a buffer in A, acetonitrile in B, B falling.
-    #[test]
-    fn the_gradient_is_the_organic_channel_whichever_channel_it_is() {
-        assert_eq!(
-            gradient_text(&doc("H2O, 5mM AmOAc", "ACN")).as_deref(),
-            Some("0:80;15:0")
-        );
-        assert_eq!(
-            gradient_text(&doc("Acetonitrile", "Water + 0.1% FA")).as_deref(),
-            Some("0:20;15:100")
-        );
-        assert_eq!(
-            gradient_text(&doc("buffer", "eluent B")).as_deref(),
-            Some("0:80;15:0")
-        );
-        let none =
-            json::parse(b"{\"lc\":{\"gradient\":[{\"t_min\":0,\"B_pct\":null}],\"eluents\":[]}}")
-                .unwrap();
-        assert_eq!(gradient_text(&none), None);
-    }
 }
