@@ -25,6 +25,38 @@ fn str_of<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(|x| x.str()).unwrap_or("")
 }
 
+/// The findings of `check`, one line each, with the file named by its path of the case.
+fn found(answer: &Value, entries: &[Value], files: &[(&str, &str)]) -> Vec<String> {
+    let warnings = answer.get("check").unwrap().get("warnings").unwrap().arr();
+    let mut got: Vec<String> = warnings
+        .iter()
+        .map(|w| {
+            let file = w.get("file").and_then(Value::f64);
+            let name = file.map(|i| str_of(&entries[i as usize], "file"));
+            let path = name.map(|n| files.iter().find(|f| f.1 == n).unwrap().0);
+            format!("{} {} {:?}", str_of(w, "code"), str_of(w, "series"), path)
+        })
+        .collect();
+    got.sort();
+    got
+}
+
+fn expected(case: &Value) -> Vec<String> {
+    let mut want: Vec<String> = case
+        .get("checks")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|w| {
+            let w = w.arr();
+            let (code, series) = (w[0].str().unwrap(), w[1].str().unwrap());
+            format!("{code} {series} {:?}", w[2].str())
+        })
+        .collect();
+    want.sort();
+    want
+}
+
 #[test]
 fn the_app_reads_the_case_like_the_cli_and_the_site() {
     let source = std::fs::read_to_string(concat!(
@@ -77,37 +109,6 @@ fn the_app_reads_the_case_like_the_cli_and_the_site() {
         // confirmed as the page does, the findings are those of the case
         let doc = text(&table).replace("\"time_confirmed\":false", "\"time_confirmed\":true");
         let answer = app(&st, "check", &format!("{{\"samples\":{doc}}}"));
-        let mut got: Vec<String> = answer
-            .get("check")
-            .unwrap()
-            .get("warnings")
-            .unwrap()
-            .arr()
-            .iter()
-            .map(|w| {
-                let file = w.get("file").and_then(Value::f64);
-                let name = file.map(|i| str_of(&entries[i as usize], "file"));
-                let path = name.map(|n| files.iter().find(|f| f.1 == n).unwrap().0);
-                format!("{} {} {:?}", str_of(w, "code"), str_of(w, "series"), path)
-            })
-            .collect();
-        got.sort();
-        let mut want: Vec<String> = case
-            .get("checks")
-            .unwrap()
-            .arr()
-            .iter()
-            .map(|w| {
-                let w = w.arr();
-                format!(
-                    "{} {} {:?}",
-                    w[0].str().unwrap(),
-                    w[1].str().unwrap(),
-                    w[2].str()
-                )
-            })
-            .collect();
-        want.sort();
-        assert_eq!(got, want);
+        assert_eq!(found(&answer, entries, &files), expected(&case));
     }
 }
