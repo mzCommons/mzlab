@@ -25,6 +25,7 @@
   },
   "FLOW-STALE-TABLES-10008": {
     "branch": "claude/project-thread-yai0nz",
+    "checkout": "6083de2e4c154b4cb0c9c9a0e1b82dcc",
     "created": 1798690528,
     "expires": 1798704928,
     "lease": 14400,
