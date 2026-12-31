@@ -21,7 +21,7 @@
             "properties": {
               "header": {"type": "string"},
               "target": {"type": "string"},
-              "usage": {"enum": ["identity", "field", "text", "category", "number", "ignored"]}
+              "usage": {"enum": ["identity", "field", "text", "category", "number", "date", "ignored"]}
             }
           }
         },

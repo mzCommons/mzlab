@@ -177,7 +177,7 @@
    * @param {any} x @param {string} id @param {Set<string>} kept */
   const save = async (x, id, kept) => {
     const p = await kit().getPool(), dir = id + "/run/", out = [];
-    const files = [...x.files.values()].filter(f => typeof f.text === "string");
+    const files = [...x.files.values()].filter(f => typeof f.text === "string" || f.text instanceof Uint8Array);
     for (const inst of x.plan.steps) {
       const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
       const key = link || x.tableKey(inst), from = key ? F.liveJobs.DIR + key + (link ? ".tp.mzfeat" : ".mzfeat") : "";
@@ -186,7 +186,7 @@
       out.push(dir + inst.id + ".mzfeat");
     }
     for (const f of files) {
-      if (!kept.has(f.name)) await p.fs.write(OUT + dir + f.name, enc(f.text));
+      if (!kept.has(f.name)) await p.fs.write(OUT + dir + f.name, typeof f.text === "string" ? enc(f.text) : f.text.slice());
       out.push(dir + f.name);
     }
     // the detections stay in the store of the live session, one copy for every run that uses them: beside the folder, where each one is under the name `flow run` gives it (`read`)
@@ -258,8 +258,8 @@
       }
       const kept = /** @type {Set<string>} */ (new Set()), fs = (await kit().getPool()).fs;
       // every output the record names is written as it is hashed: the folder holds the bytes the record tells of
-      const keep = async (/** @type {string} */ name, /** @type {{ text?: string, path?: string }} */ from) => {
-        await fs.write(OUT + g.id + "/run/" + name, from.path ? (await fs.read(from.path)).slice() : enc(from.text || ""));
+      const keep = async (/** @type {string} */ name, /** @type {{ text?: string | Uint8Array, path?: string }} */ from) => {
+        await fs.write(OUT + g.id + "/run/" + name, from.path ? (await fs.read(from.path)).slice() : typeof from.text === "object" ? from.text.slice() : enc(from.text || ""));
         kept.add(name);
       };
       const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };

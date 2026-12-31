@@ -133,3 +133,25 @@ fn the_phase_column_and_gradient_reach_the_pillars_step_and_nothing_said_adds_no
         "{p:?}"
     );
 }
+
+/// The page sends the pump program of the method it already asked for (`lc_method`); a gradient typed in the dialog wins over it, and a method with no program gives none.
+#[test]
+fn the_method_the_page_read_gives_its_gradient_and_a_typed_one_wins() {
+    use mzlab_core::flow::auto_input::tp_request;
+    let method = r#""lc_method":{"lc":{"gradient":[{"t_min":0,"B_pct":80},{"t_min":15,"B_pct":0}],"eluents":[{"channel":"A","name":"Water"},{"channel":"B","name":"ACN"}]}}"#;
+    let doc = |extra: &str| format!("{{\"query\":\"ethanol\",{extra}}}");
+    assert_eq!(tp_request(&doc(method)).unwrap().gradient, "0:80;15:0");
+    assert_eq!(
+        tp_request(&doc(&format!("{method},\"lc_gradient\":\"0:5;10:95\"")))
+            .unwrap()
+            .gradient,
+        "0:5;10:95"
+    );
+    assert_eq!(
+        tp_request(&doc(r#""lc_method":{"lc":{"gradient":[],"eluents":[]}}"#))
+            .unwrap()
+            .gradient,
+        ""
+    );
+    assert_eq!(tp_request(&doc(r#""phase":"auto""#)).unwrap().gradient, "");
+}

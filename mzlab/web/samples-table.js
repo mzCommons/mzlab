@@ -5,8 +5,8 @@
 // Every edit goes through SAMPLES.apply, the only writer of roles, subtypes, times and their confirmation.
 // the metadata of the files (type, time, concentration, replicate) are one undoable action (commands.js): the snapshot is the table of all the open files
 COMMANDS.handler("samples.meta", {
-  read: () => JSON.stringify(SAMPLES.files().map(f => [f.file, SAMPLES.kindOf(f), f.time ?? null, f.tconf !== false, f.conc ?? null, f.cunit ?? null, f.rep ?? null, f.cx?.phaseInfo ?? null])),
-  apply: (_p, snap) => { SAMPLES.apply(JSON.parse(snap).map(([file, role, time, tconf, conc, cunit, rep, phaseInfo]) => ({ file, role, time, tconf, conc, cunit, rep, phaseInfo }))); },
+  read: () => JSON.stringify(SAMPLES.files().map(f => [f.file, SAMPLES.kindOf(f), f.time ?? null, f.tconf !== false, f.conc ?? null, f.cunit ?? null, f.rep ?? null, f.cx?.phaseInfo ?? null, f.cx?.series || ""])),
+  apply: (_p, snap) => { SAMPLES.apply(JSON.parse(snap).map(([file, role, time, tconf, conc, cunit, rep, phaseInfo, series]) => ({ file, role, time, tconf, conc, cunit, rep, phaseInfo, series, sed: true }))); },
 });
 /** Edits the metadata of the files (SAMPLES.apply) as one undo step. @param {any[]} entries */
 function samplesEdit(entries) { return COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => SAMPLES.apply(entries)); }

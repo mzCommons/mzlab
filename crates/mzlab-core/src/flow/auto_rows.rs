@@ -55,7 +55,7 @@ pub(super) fn given<'a>(r: &'a str, made: &[&str]) -> Option<&'a str> {
 }
 
 /// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `ms2+bkg` = MS2 files and the background step was asked, `ms2+formulas` = formulas asked of MS2 files, `lists` = a library and a regulatory list, `suspects` = a list was given, `identified` = a library, a list
-/// or the formulas say something of the rows, `set` = an edit names it)?
+/// or the formulas say something of the rows, `formulas` = the formulas were asked, `set` = an edit names it)?
 pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -> bool {
     let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
     let (library, suspects) = (ms2 && !opts.libraries.is_empty(), !opts.suspects.is_empty());
@@ -70,6 +70,8 @@ pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -
         Some("suspects") => suspects,
         Some("ms2+formulas") => ms2 && asked(&opts.sets, "frm"),
         Some("identified") => library || suspects || asked(&opts.sets, "frm"),
+        // the element classes go with the formulas the user asked for
+        Some("formulas") => asked(&opts.sets, "frm"),
         Some("set") => set,
         Some(_) => false,
     }

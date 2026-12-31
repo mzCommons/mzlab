@@ -93,6 +93,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_polymer": {"sito"},
     "e2e_flow_preview": {"wasm"},  # the engine .wasm of the CI, or built here when cargo is there
     "e2e_flow_report_live": {"sito"},
+    "e2e_flow_tp_method": {"sito"},
     "e2e_flow_transitions": {"sito"},
     "e2e_flow_web": {"sito"},
     "e2e_flow_web_drift": {"sito"},

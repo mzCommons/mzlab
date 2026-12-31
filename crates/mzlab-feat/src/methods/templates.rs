@@ -27,7 +27,7 @@ pub(super) const TEMPLATES: &[(&str, &str, &str)] = &[
     ("table.plausible", "", "Plausibility checks were applied to the features (m/z {mz_min} to {mz_max}, RT up to {rt_max}, width up to {width_max}, ppm up to {ppm_max})."),
     ("spectra.ms2", "", "MS2 spectra were collected (minimum intensity {min_intensity}, m/z tolerance {tol_da} Da, RT tolerance {rt_tol} min)."),
     ("formula.ms1", "", "Formula candidates were listed from the MS1 data (ion {ion}, tolerance {tol_ppm} ppm, at most {max_results} candidates, ring and double bond equivalents at least {rdb_min})."),
-    ("formula.classes", "", "Features with one formula were grouped into element classes (element limits {elements}, largest O/C {oc_max}, H/C from {hc_min} to {hc_max}; 0 means no limit). Features with several formulas, with none or outside the limits were counted apart."),
+    ("formula.classes", "", "Features with one formula were grouped into element classes (element limits {elements}, largest O/C {oc_max}, H/C from {hc_min} to {hc_max}; 0 means no limit; first of several formulas counted: {count_first}). Features with several formulas not counted in that way, with none or outside the limits were counted apart."),
     ("formula.ms2", "", "Fragment formulas were assigned from the MS2 data (precursor tolerance {ppm_ion} ppm, fragment tolerance {ppm_frag} ppm)."),
     ("spectra.match", "", "Spectra were matched against the library with the {algorithm} score (fragment tolerance {tol_da} Da, precursor tolerance {precursor_ppm} ppm, top {top_n} hits per spectrum)."),
     ("annot.level", "", "Identification levels were proposed by the cascade rules (minimum spectral similarity {spec_sim_min}, minimum matched peaks {spec_peaks_min})."),

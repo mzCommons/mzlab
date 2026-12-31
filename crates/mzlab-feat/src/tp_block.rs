@@ -154,6 +154,8 @@ pub struct TpBlock {
     pub background: Vec<(u32, Background)>,
     /// The ions grouped under the parent and under each product that has more than one (`tp::grouped_ions`), sorted by row; shown, never scored.
     pub ions: Vec<(u32, Vec<GroupedIon>)>,
+    /// (row joined, row it was joined into) by `tp::score`: one compound seen under several adducts. Read once by `add_grouped_ions`, never stored.
+    pub joins: Vec<(u32, u32)>,
 }
 
 /// An ion that the table groups under a row: an isotopologue, an adduct, an in-source fragment. `main` marks the ion that stands for the row.

@@ -1,6 +1,7 @@
 // The browser calls of tp.generate, tp.link@2 and tp.filter@2 (flow-live-jobs.js: tp_generate and tp_link_evidence of the hr .wasm, tp_link_interp and tp_refilter of the
 // interp .wasm, both mzlab-feat-wasm, and tp_hypotheses of the molkit .wasm, wasm-bindgen --target nodejs) on the work folder a `mzlab-cli flow run` of the same plan left: writes gen.json, lnk.mzfeat,
 // lnk.pairing.json, flt.json and, when the parent has a structure, tp-hypotheses.json to OUT.
+// PARENT_RT: the `parent_rt` parameter of the tp.link step, minutes (unset: none).
 // usage: node link_biot_wasm_node.js <hr pkg> <interp pkg> <molkit pkg> <rules json> <run dir> <out dir> <recipe text> <name>... (see tests/test_link_biot_wasm.py)
 const fs = require("fs");
 const path = require("path");
@@ -17,7 +18,7 @@ const idx = names.map((n) => read(path.join("work", "idx-" + n + ".mzidx")));
 const peaks = names.map((n) => new Uint8Array(read(path.join("work", "det-" + n + ".mzfeatf"))));
 const indexRead = (k, off, len) => new Uint8Array(idx[k].subarray(off, off + len));
 const sizes = idx.map((b) => b.length);
-const ev = w.tp_link_evidence(fs.readFileSync(rules), parent, structure, registry, read(path.join("work", "gap.mzfeat")), text("samples.json"), recipe, NaN, NaN, 0, peaks, indexRead, sizes);
+const ev = w.tp_link_evidence(fs.readFileSync(rules), parent, structure, registry, read(path.join("work", "gap.mzfeat")), text("samples.json"), recipe, NaN, NaN, Number(process.env.PARENT_RT || NaN), 0, peaks, indexRead, sizes);
 let tp = Buffer.alloc(0);
 const write = (off, bytes) => {
   const end = off + bytes.length;

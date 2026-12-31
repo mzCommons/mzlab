@@ -94,7 +94,30 @@ export function wiff2How(/** @type {(k: string) => string} */ t, /** @type {stri
     : /Mac/.test(platform) ? list(["wiff2.how.mac.1", "wiff2.how.mac.2"]) + docker("--platform linux/amd64 ") + note("wiff2.how.mac.note")
     : /Linux x86|Linux amd64/.test(platform) ? list(["wiff2.how.linux.1"]) + docker("") + note("wiff2.how.linux.note")
     : `<p>${t("wiff2.how.other")}</p>`;
-  return `<div class="wiff2how"><p><b>${t("wiff2.how.title")}</b></p><p>${t("wiff2.how.pair")}</p>${body}</div>`;
+  // the app can start the user's ProteoWizard; a browser cannot
+  const run = /** @type {any} */ (window).MZLAB_DESKTOP ? `<div class="row"><button type="button" class="sec" data-wiff2app>${t("wiff2.app.button")}</button><button type="button" class="sec" data-wiff2stop hidden>${t("common.cancel")}</button></div><p class="muted" data-wiff2state role="status"></p>` : "";
+  return `<div class="wiff2how"><p><b>${t("wiff2.how.title")}</b></p><p>${t("wiff2.how.pair")}</p>${run}${body}</div>`;
 }
+
+/** «Convert with ProteoWizard» of the app: the native side picks the `.wiff2`, runs the converter and hands the mzML to the page like files opened
+ * from outside (`predefinito.js`). `core` is `window.__TAURI__.core`. */
+export async function wiff2Convert(/** @type {HTMLElement} */ box, /** @type {{ invoke: (c: string) => Promise<string> }} */ core, /** @type {(k: string, p?: unknown) => string} */ t) {
+  const go = /** @type {HTMLButtonElement} */ (box.querySelector("[data-wiff2app]"));
+  const stop = /** @type {HTMLButtonElement} */ (box.querySelector("[data-wiff2stop]"));
+  const state = /** @type {HTMLElement} */ (box.querySelector("[data-wiff2state]"));
+  go.disabled = true; stop.hidden = false; state.textContent = t("wiff2.app.working");
+  let said;
+  try { said = await core.invoke("wiff2_convert"); } catch (e) { said = String(e); }
+  go.disabled = false; stop.hidden = true;
+  state.textContent = !said ? "" : said === "missing" || said === "cancelled" ? t(`wiff2.app.${said}`) : t("wiff2.app.failed", { why: said });
+}
+
+if (typeof document !== "undefined") document.addEventListener("click", e => {
+  const b = /** @type {Element} */ (e.target).closest("[data-wiff2app], [data-wiff2stop]"), core = /** @type {any} */ (window).__TAURI__?.core;
+  const box = /** @type {HTMLElement | null | undefined} */ (b?.closest(".wiff2how"));
+  if (!b || !box || !core) return;
+  if (b.hasAttribute("data-wiff2stop")) core.invoke("wiff2_cancel");
+  else wiff2Convert(box, core, (k, p) => /** @type {any} */ (window).I18N.t(k, p));
+});
 
 /** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify, wiff2How };
