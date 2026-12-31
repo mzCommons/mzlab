@@ -5,8 +5,9 @@
 use std::collections::BTreeMap;
 
 use crate::stat::benjamini_hochberg;
+use mzlab_core::rng::Pcg64;
 use mzlab_core::samples::{Cell, Sample};
-use mzlab_core::stats::{perm_pvalue, wspearman, Stat};
+use mzlab_core::stats::rankdata;
 
 /// Units below this give no estimate: with four, the smallest two-sided p of a rank correlation is 0.083.
 pub const MIN_UNITS: usize = 5;
@@ -113,7 +114,11 @@ fn units(samples: &[Sample], variable: &str, unit: &str) -> (Vec<Unit>, Vec<(usi
         } else if name.is_empty() {
             Excluded::NoUnit
         } else if let Some(x) = number_of(s, variable) {
-            let stratum = format!("{}|{}", s.condition_id, s.phase);
+            let condition = match s.condition_id.as_str() {
+                "" => &s.group,
+                id => id,
+            };
+            let stratum = format!("{condition}|{}", s.phase);
             let name = format!("{}|{name}", s.experiment_id);
             found.entry((stratum, name)).or_default().push((i, x));
             continue;
@@ -172,7 +177,50 @@ fn response_of(u: &Unit, values: &[Option<f64>]) -> Option<(f64, Vec<Option<u64>
     Some((y, at))
 }
 
-fn estimate(r: &mut Result1) {
+/// The orders of `n` units a p-value counts: all of them up to 7, else the identity plus random ones. One list per `n`, shared by every row.
+#[derive(Default)]
+struct Orders(BTreeMap<usize, Vec<Vec<usize>>>);
+
+impl Orders {
+    fn of(&mut self, n: usize) -> &[Vec<usize>] {
+        self.0.entry(n).or_insert_with(|| {
+            if n <= 7 {
+                all_orders(n)
+            } else {
+                let mut g = Pcg64::new(SEED);
+                let random = (0..PERMUTATIONS).map(|_| g.permutation(n));
+                std::iter::once((0..n).collect()).chain(random).collect()
+            }
+        })
+    }
+}
+
+fn all_orders(n: usize) -> Vec<Vec<usize>> {
+    (0..n).fold(vec![Vec::new()], |orders, k| {
+        orders
+            .iter()
+            .flat_map(|o: &Vec<usize>| {
+                (0..=o.len()).map(move |at| {
+                    let mut next = o.clone();
+                    next.insert(at, k);
+                    next
+                })
+            })
+            .collect()
+    })
+}
+
+/// Ranks minus their mean, scaled to unit length, so that a correlation is a dot product.
+fn unit_ranks(v: &[f64]) -> Vec<f64> {
+    let mut r = rankdata(v);
+    let mean = r.iter().sum::<f64>() / r.len() as f64;
+    r.iter_mut().for_each(|a| *a -= mean);
+    let length = libm::sqrt(r.iter().map(|a| a * a).sum::<f64>());
+    r.iter_mut().for_each(|a| *a /= length);
+    r
+}
+
+fn estimate(r: &mut Result1, orders: &mut Orders) {
     let n = r.points.len();
     let x: Vec<f64> = r.points.iter().map(|p| p.x).collect();
     let y: Vec<f64> = r.points.iter().map(|p| p.y).collect();
@@ -189,9 +237,13 @@ fn estimate(r: &mut Result1) {
     if r.descriptive.is_some() {
         return;
     }
-    let rho = wspearman(&x, &y, None);
+    let (a, b) = (unit_ranks(&x), unit_ranks(&y));
+    let dot = |order: &[usize]| a.iter().zip(order).map(|(a, &i)| a * b[i]).sum::<f64>();
+    let all = orders.of(n);
+    let rho = dot(&(0..n).collect::<Vec<_>>()).clamp(-1.0, 1.0);
+    let reached = all.iter().filter(|o| dot(o).abs() >= rho.abs() - 1e-12);
     r.rho = Some(rho);
-    r.p = Some(perm_pvalue(Stat::Spearman, &x, &y, PERMUTATIONS, SEED));
+    r.p = Some(reached.count() as f64 / all.len() as f64);
     if rho.abs() < 1.0 - 1e-12 {
         // Bonett and Wright's standard error of a rank correlation on the z scale.
         let z = libm::atanh(rho);
@@ -208,7 +260,7 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
     for u in &units {
         strata.entry(&u.stratum).or_default().push(u);
     }
-    let mut results = Vec::new();
+    let (mut results, mut orders) = (Vec::new(), Orders::default());
     for response in responses {
         for (stratum, members) in &strata {
             let mut r = Result1 {
@@ -237,7 +289,7 @@ pub fn compare(samples: &[Sample], variable: &str, unit: &str, responses: &[Resp
                     y,
                 });
             }
-            estimate(&mut r);
+            estimate(&mut r, &mut orders);
             results.push(r);
         }
     }
