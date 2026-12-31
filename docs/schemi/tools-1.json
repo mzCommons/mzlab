@@ -74,6 +74,7 @@
           "table.match",
           "table.pca",
           "table.plausible",
+          "table.removal",
           "table.stats",
           "table.trend",
           "tp.chains",
@@ -164,6 +165,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -288,6 +290,7 @@
               "table.match@1",
               "table.pca@1",
               "table.plausible@1",
+              "table.removal@1",
               "table.stats@1",
               "table.trend@1",
               "tp.chains@1",
@@ -4098,6 +4101,18 @@
           },
           {
             "properties":{
+              "step":{"const":"table.removal@1"},
+              "name":{"enum":["quantity"]},
+              "value":{
+                "enum":["area","height"],
+                "default":"area",
+                "description":"area or height; a CSV table carries areas only"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.stats@1"},
               "name":{"enum":["pseudocount","floor","states","reinjections"]},
               "value":{
@@ -4832,6 +4847,7 @@
                 "table.match@1",
                 "table.pca@1",
                 "table.plausible@1",
+                "table.removal@1",
                 "table.stats@1",
                 "table.trend@1",
                 "tp.chains@1",
