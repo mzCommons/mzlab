@@ -27,6 +27,36 @@ const closeUnopen = (() => {
     if (target?.isConnected) target.focus();
   };
 })();
+/** @typedef {{msg: string, names: string[], why: string}} LoadFailure */
+// Keep the original names on the notice rows. Display text may be translated or truncated.
+const loadFailureRows = /** @type {WeakMap<Element, LoadFailure>} */ (new WeakMap());
+function showLoadFailure(/** @type {Element} */ row, /** @type {LoadFailure} */ failure) {
+  const {msg, names, why} = failure, message = esc(msg);
+  const line = names.length === 1
+    ? (msg.includes(names[0]) ? message : I18N.t("unopen.err.one", {name: esc(names[0]), message}))
+    : I18N.t("unopen.err.many", {n: names.length, names: namesCut(names, 3), message});
+  const text = row.querySelector("p");
+  if (text) text.innerHTML = line + esc(why);
+}
+function bindLoadFailures(/** @type {HTMLElement} */ notice, /** @type {LoadFailure[]} */ failures) {
+  notice.querySelectorAll(":scope > .fail").forEach((row, i) => {
+    loadFailureRows.set(row, failures[i]);
+    showLoadFailure(row, failures[i]);
+  });
+}
+function clearLoadFailure(/** @type {string} */ name) {
+  const notice = document.getElementById("unopen");
+  if (!notice || notice.hidden) return;
+  notice.querySelectorAll(":scope > .fail").forEach(row => {
+    const failure = loadFailureRows.get(row);
+    if (!failure?.names.includes(name)) return;
+    failure.names = failure.names.filter(n => n !== name);
+    if (failure.names.length) return showLoadFailure(row, failure);
+    if (notice.querySelectorAll(":scope > :not(.row)").length === 1) return closeUnopen();
+    if (row.contains(document.activeElement)) notice.querySelector("[data-a=close]")?.closest("button")?.focus();
+    row.remove();
+  });
+}
 /** An mzML of the list with spectra missing (cut, or opened while it was still being copied: the copy may hold its final size from the start) is read again when it is given again: it may be whole now. */
 const readInPart=(/** @type {string} */ name)=>/\.mzml(\.gz)?$/i.test(name)&&(/** @type {any} */ (window).MZLAB_LR?.missing?.get(name)||0)>0;
 /** The rows of the list that given mzML files are: file -> name of its row, null when it is none of them; a file with nothing to compare is not in the map. A row is the file when it has
