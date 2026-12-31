@@ -59,7 +59,7 @@ fn parent_mz(bytes: &[u8]) -> Result<f64> {
     let p = parent_of(bytes)?;
     let f = elements::parse_formula(&p.formula)?;
     elements::ion_mz(elements::mass(&f), &p.adduct)
-        .ok_or_else(|| Error::new("err.flow.fragscan.adduct").with("value", p.adduct))
+        .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", p.adduct))
 }
 
 /// `tp.fragscan`: `raw-ms2/1` written next to the other outputs of the run.
