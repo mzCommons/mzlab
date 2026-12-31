@@ -8,13 +8,14 @@ permissions:
   contents: read
 jobs:
   probe:
-    name: probe (${{ matrix.variant }})
-    runs-on: macos-26
-    timeout-minutes: 30
+    name: probe (${{ matrix.variant }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        variant: [built, alternate, undeclared]
+        variant: [built, undeclared]
+        os: [macos-15, macos-26]
     env:
       GH_TOKEN: ${{ github.token }}
       VARIANT: ${{ matrix.variant }}
@@ -34,16 +35,10 @@ jobs:
           app = "new/mzLab.app"
           p = app + "/Contents/Info.plist"
           d = plistlib.load(open(p, "rb"))
-          declared = {x for t in d.get("UTImportedTypeDeclarations", []) for x in t["UTTypeTagSpecification"]["public.filename-extension"]}
-          print("declared types:", len(declared))
-          if os.environ["VARIANT"] == "alternate":
-              for t in d["CFBundleDocumentTypes"]:
-                  if any(e.lower() in declared for e in t.get("CFBundleTypeExtensions", [])):
-                      t["LSHandlerRank"] = "Alternate"
+          print("bundle id:", d["CFBundleIdentifier"], "declared types:", len(d.get("UTImportedTypeDeclarations", [])))
           if os.environ["VARIANT"] == "undeclared":
               del d["UTImportedTypeDeclarations"]
-          plistlib.dump(d, open(p, "wb"))
-          if os.environ["VARIANT"] != "built":
+              plistlib.dump(d, open(p, "wb"))
               subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=True)
           os.makedirs("fake/FakeViewer.app/Contents/MacOS")
           open("fake/FakeViewer.app/Contents/MacOS/run", "w").write("#!/bin/sh\n")
@@ -54,73 +49,68 @@ jobs:
           codesign --force --sign - fake/FakeViewer.app
           cat > probe.swift <<'SWIFT'
           import AppKit
+          import CoreServices
           import UniformTypeIdentifiers
-          let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-          try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-          if CommandLine.arguments.count > 2 {
-            print(UTType(filenameExtension: CommandLine.arguments[2])!.identifier)
+          let args = Array(CommandLine.arguments.dropFirst())
+          if args.count == 3 && args[0] == "lsset" {
+            let t = UTType(filenameExtension: args[1])!.identifier
+            print("  LSSetDefaultRoleHandlerForContentType(\(t.hasPrefix("dyn.") ? "dyn" : t)) = \(LSSetDefaultRoleHandlerForContentType(t as CFString, .all, args[2] as CFString))")
             exit(0)
           }
+          if args.count == 3 && args[0] == "nsset" {
+            var done = false
+            NSWorkspace.shared.setDefaultApplication(at: URL(fileURLWithPath: args[2]), toOpen: UTType(filenameExtension: args[1])!) { e in
+              print("  NSWorkspace.setDefaultApplication: \(e.map { "\($0)" } ?? "no error")"); done = true
+            }
+            let end = Date().addingTimeInterval(12)
+            while !done && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+            if !done { print("  NSWorkspace.setDefaultApplication: no answer (window of the system?)") }
+            exit(0)
+          }
+          let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+          try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+          var out: [String] = []
           for ext in ["mzML", "mzXML", "mzdata", "wiff"] {
             let u = dir.appendingPathComponent("probe.\(ext)")
             FileManager.default.createFile(atPath: u.path, contents: Data("x".utf8))
             let t = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.identifier ?? "?"
-            print("  .\(ext) opens=\(NSWorkspace.shared.urlForApplication(toOpen: u)?.lastPathComponent ?? "-") type=\(t.hasPrefix("dyn.") ? "dyn" : t)")
+            out.append("\(ext)=\(NSWorkspace.shared.urlForApplication(toOpen: u)?.deletingPathExtension().lastPathComponent ?? "-")(\(t.hasPrefix("dyn.") ? "dyn" : "declared"))")
           }
+          print("  " + out.joined(separator: " "))
           SWIFT
-          swiftc -o probe probe.swift
+          swiftc -suppress-warnings -o probe probe.swift
           sw_vers -productVersion
-      - name: Write the script of one choice
+      - name: Update the app with and without a chosen program
         run: |
-          cat > "$RUNNER_TEMP/one.sh" <<'SH'
           set -uo pipefail
           cd "$RUNNER_TEMP"
-          choice=$1
           LS=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
           DOM=com.apple.LaunchServices/com.apple.launchservices.secure
-          # every call gets a time limit and a line in the log, so a call that hangs is named
-          t() { echo "+ $(date +%T) $*"; perl -e 'alarm shift; exec @ARGV' 40 "$@" || echo "  ! exit $?"; }
-          settle() { t killall lsd; sleep 8; }
-          echo "=== variant=$VARIANT choice=$choice"
-          for a in /Applications/mzLab.app /Applications/FakeViewer.app; do [ -d "$a" ] && { t "$LS" -u "$a"; rm -rf "$a"; }; done
-          t defaults delete "$DOM" LSHandlers
-          settle
-          cp -R fake/FakeViewer.app /Applications/; t "$LS" -f /Applications/FakeViewer.app
-          echo "before mzLab:"; t ./probe
-          DYN=$(perl -e 'alarm 40; exec @ARGV' ./probe type mzml)
-          echo "dyn type of .mzML: $DYN"
-          entry() { t defaults write "$DOM" LSHandlers -array-add "<dict>$1<key>LSHandlerRoleAll</key><string>$2</string><key>LSHandlerPreferredVersions</key><dict><key>LSHandlerRoleAll</key><string>-</string></dict></dict>"; }
-          case $choice in
-            tag) for e in mzml mzxml; do entry "<key>LSHandlerContentTag</key><string>$e</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" test.fakeviewer; done ;;
-            dyn) entry "<key>LSHandlerContentType</key><string>$DYN</string>" test.fakeviewer ;;
-            textedit) entry "<key>LSHandlerContentTag</key><string>mzml</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" com.apple.textedit ;;
-          esac
-          settle
-          echo "with the choice, before mzLab:"; t ./probe
-          cp -R old/mzLab.app /Applications/; t "$LS" -f /Applications/mzLab.app
-          settle
-          echo "with the released app:"; t ./probe
-          t "$LS" -u /Applications/mzLab.app; rm -rf /Applications/mzLab.app
-          cp -R new/mzLab.app /Applications/; t "$LS" -f /Applications/mzLab.app
-          settle
-          echo "after the update:"; t ./probe
-          t "$LS" -u /Applications/FakeViewer.app; rm -rf /Applications/FakeViewer.app
-          settle
-          echo "no other viewer left:"; t ./probe
-          SH
-      - name: Choice tag
-        if: ${{ !cancelled() }}
-        timeout-minutes: 6
-        run: bash "$RUNNER_TEMP/one.sh" tag
-      - name: Choice dyn
-        if: ${{ !cancelled() }}
-        timeout-minutes: 6
-        run: bash "$RUNNER_TEMP/one.sh" dyn
-      - name: Choice textedit
-        if: ${{ !cancelled() }}
-        timeout-minutes: 6
-        run: bash "$RUNNER_TEMP/one.sh" textedit
-      - name: Choice none
-        if: ${{ !cancelled() }}
-        timeout-minutes: 6
-        run: bash "$RUNNER_TEMP/one.sh" none
+          # every call gets a time limit, so a call that hangs is named
+          t() { perl -e 'alarm shift; exec @ARGV' 30 "$@" || echo "  ! exit $? of: $*"; }
+          settle() { t killall lsd; sleep 10; }
+          state() { echo "$1:"; t ./probe; sleep 10; t ./probe; echo "  choices kept: $(defaults read "$DOM" LSHandlers 2>/dev/null | tr -d ' \n"' | grep -oE 'LSHandlerContentTag=mz(x)?ml;|LSHandlerContentType=[^;]+;|LSHandlerRoleAll=[^;-]+;' | tr '\n' ' ')"; }
+          install() { rm -rf /Applications/mzLab.app; cp -R "$1"/mzLab.app /Applications/; t "$LS" -f /Applications/mzLab.app; }
+          for choice in tag none; do
+            echo "=== variant=$VARIANT choice=$choice"
+            for a in /Applications/mzLab.app /Applications/FakeViewer.app; do [ -d "$a" ] && { t "$LS" -u "$a"; rm -rf "$a"; }; done
+            t defaults delete "$DOM" LSHandlers
+            settle
+            cp -R fake/FakeViewer.app /Applications/; t "$LS" -f /Applications/FakeViewer.app
+            install old
+            settle
+            if [ $choice = tag ]; then
+              for e in mzml mzxml; do t defaults write "$DOM" LSHandlers -array-add "<dict><key>LSHandlerContentTag</key><string>$e</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string><key>LSHandlerRoleAll</key><string>test.fakeviewer</string><key>LSHandlerPreferredVersions</key><dict><key>LSHandlerRoleAll</key><string>-</string></dict></dict>"; done
+              settle
+            fi
+            state "released app"
+            install new
+            sleep 10
+            state "after the update"
+            settle
+            state "after the update and a restart of the service"
+            if [ $choice = tag ]; then
+              echo "turning the switch on, first call:"; t ./probe lsset mzml io.github.freeesta.mzlab; sleep 5; state "after it"
+              echo "second call:"; t ./probe nsset mzml /Applications/mzLab.app; sleep 5; state "after it"
+            fi
+          done
