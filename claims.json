@@ -1,6 +1,7 @@
 {
   "FLOW-STUDY-PARENT": {
     "branch": "claude/project-thread-umcsiz",
+    "checkout": "1643475547ac43e1b3563c7db258f42a",
     "created": 1798728707,
     "expires": 1798757507,
     "lease": 28800,
