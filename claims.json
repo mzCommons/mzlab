@@ -1,4 +1,29 @@
 {
+  "10220": {
+    "branch": "claude/project-thread-6d6w99",
+    "created": 1798693869,
+    "expires": 1798708269,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_pillars_tests.rs",
+      "crates/mzlab-cli/src/flow_rtpredict_tests.rs",
+      "crates/mzlab-feat/src/flow_pillars.rs",
+      "crates/mzlab-feat/src/flow_rtpredict.rs",
+      "crates/mzlab-feat/src/lcenv.rs",
+      "crates/mzlab-feat/src/steps/ident_formula.rs",
+      "crates/mzlab-feat/src/steps/pillars.rs",
+      "crates/mzlab-feat/tests/pillars.rs",
+      "docs/agenti/interp.md",
+      "docs/schemi/pillars-1.json",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/steps-attributio-1.json",
+      "docs/users/flow-button.md"
+    ],
+    "seen": 1798693869
+  },
   "ACRONYM-DATA": {
     "branch": "claude/project-thread-6lareg",
     "checkout": "e39577c513c842ecac6806963500a424",
