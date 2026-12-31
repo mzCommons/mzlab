@@ -447,7 +447,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     let (op, body) = match sub {
         Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
-        Some(w @ ("import" | "pair" | "check")) => return crate::samples_pair::route(w, it.collect()),
+        Some(w @ ("import" | "pair" | "check")) => {
+            return crate::samples_pair::route(w, it.collect())
+        }
         Some("roles") => (
             "role_suggest",
             crate::samples_table::roles_args(it.collect()),

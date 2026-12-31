@@ -275,7 +275,9 @@ pub(super) fn read_files(input: &str) -> Result<Read> {
 pub fn from_file(input: &str) -> Result<String> {
     let r = read_files(input)?;
     let mut j = Out::default();
-    j.raw("{\"samples\":").raw(&table_to_json(&r.table)).raw(",");
+    j.raw("{\"samples\":")
+        .raw(&table_to_json(&r.table))
+        .raw(",");
     r.members(&mut j);
     j.raw("}");
     Ok(j.0)

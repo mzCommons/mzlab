@@ -5,9 +5,9 @@
 
 mod blank_words;
 pub mod carryover;
-mod check;
 #[cfg(test)]
 mod carryover_tests;
+mod check;
 mod columns;
 mod csv;
 mod csv_fields;
@@ -58,8 +58,8 @@ mod validate_files;
 mod variable_classes;
 mod variables;
 
-pub use columns::{Cell, Column, ColumnType, FileData, Table};
 pub use check::check;
+pub use columns::{Cell, Column, ColumnType, FileData, Table};
 pub use csv::{csv_read, csv_write};
 pub use csv_over::csv_over;
 pub use file_names::{clean_sample_name, default_names, mzml_names, Item as NameItem, Named};

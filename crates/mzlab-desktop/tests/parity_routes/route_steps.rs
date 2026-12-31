@@ -307,9 +307,13 @@ pub fn sample_steps() -> Vec<Value> {
         said("TW_blk.mzML", "scan.meth"),
         said("ghost.mzML", "scan.meth"),
     ];
-    steps.extend([json!({"samples": open, "file": read}), json!({"file": read})].map(
-        |b| json!({"op": "lr_samples", "cop": "check", "body": b.to_string()}),
-    ));
+    steps.extend(
+        [
+            json!({"samples": open, "file": read}),
+            json!({"file": read}),
+        ]
+        .map(|b| json!({"op": "lr_samples", "cop": "check", "body": b.to_string()})),
+    );
     steps
 }
 
