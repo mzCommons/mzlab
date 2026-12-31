@@ -35,5 +35,18 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798683241
+  },
+  "SHIMADZU-9983": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798683310,
+    "expires": 1798690510,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/lss.rs",
+      "crates/mzlab-lettori/tests/shimadzu_signals.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798683310
   }
 }
