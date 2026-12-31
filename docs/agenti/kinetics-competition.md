@@ -13,4 +13,4 @@ Files: `crates/mzlab-core/src/kinetics/probe.rs` and `probe/` (`chain.rs` table 
 
 ## Tests
 `probe/*/tests.rs` (known values and noise, coverage of the intervals), `competition_tests.rs`, `tests/test_flowcompetition_wasm.py` (wasm = CLI), `e2e_flow_web_quant.py` (site = native).
-No view of its own in Flow: the node gives `<id>.json`.
+Flow view: `flow/lazy/flow-views-competition.js` opens `competition/1` (chart of rate against probe concentration, fits, difference, equations, choices); it draws only what the document holds (`tests_e2e/e2e_flow_competition_view.py`).
