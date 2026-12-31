@@ -54,6 +54,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- A charge written with a decimal (`CHARGE=2.0+`, ProteinLynx Global Server MGF) is read, instead of being lost without a warning (#10236).
 - MGF files and other spectrum texts saved as UTF-16 (the "Unicode" of Windows programs) open as a run and as a library, instead of being refused or giving no spectrum (#9895).
 - Two samples of one file that has only traces no longer show the traces of each other.
 - **MGF of other programs**: the precursor, time, MS level and polarity written as matchms, MS-DIAL, SIRIUS or older GNPS files write them are no longer lost, `300,5` is no longer read as 300, a cut number is never written, and a file with zero bytes opens with a warning (#9893).
