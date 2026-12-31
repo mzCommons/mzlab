@@ -3,6 +3,7 @@
 
 use crate::flow_compare::{sample_rows, Loaded};
 use crate::flow_kinetic_class::falls::Falls;
+use crate::flow_phase_cols::{full_rows, role_and_time};
 use crate::kinetic::{choice as best_form, Form, FormBank};
 use mzlab_core::error::{Error, Result};
 
@@ -44,10 +45,21 @@ pub(crate) struct Cell {
 
 pub(crate) fn columns(l: &Loaded, samples: Option<&[u8]>) -> Result<Vec<Col>> {
     let rows = samples.map(|s| sample_rows(l, s)).transpose()?;
+    let full = samples
+        .zip(rows.as_deref())
+        .map(|(s, r)| full_rows(s, r))
+        .transpose()?
+        .unwrap_or_default();
     Ok((0..l.names.len())
         .map(|i| {
             let (role, time, cond) = match rows.as_ref().map(|r| r[i].as_ref()) {
-                Some(Some(s)) => (s.kind.clone(), s.time_min, s.group.clone()),
+                Some(Some(s)) => {
+                    let (r, t) = match &full[i] {
+                        Some(f) => role_and_time(&full, f, &s.kind, s.time_min),
+                        None => (s.kind.clone(), s.time_min),
+                    };
+                    (r, t, s.group.clone())
+                }
                 Some(None) => ("other".to_string(), None, String::new()),
                 None => {
                     let (r, t) = mzlab_core::samples::role_and_minutes(&l.names[i]);
