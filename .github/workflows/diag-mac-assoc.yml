@@ -23,9 +23,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          gh release download v1.4.3 -R "$GITHUB_REPOSITORY" -p 'mzLab-1.4.3-Mac.dmg'
+          gh release download -R "$GITHUB_REPOSITORY" -p 'mzLab-*-Mac.dmg' -O released.dmg
           gh release download app-prebuilt -R "$GITHUB_REPOSITORY" -p 'mzLab-latest-Mac.dmg'
-          for n in old:mzLab-1.4.3-Mac.dmg new:mzLab-latest-Mac.dmg; do
+          for n in old:released.dmg new:mzLab-latest-Mac.dmg; do
             hdiutil attach -quiet -nobrowse -mountpoint "$PWD/mnt" "${n#*:}"
             mkdir "${n%:*}"; cp -R mnt/*.app "${n%:*}/mzLab.app"; hdiutil detach -quiet mnt
           done
@@ -48,8 +48,7 @@ jobs:
           os.makedirs("fake/FakeViewer.app/Contents/MacOS")
           open("fake/FakeViewer.app/Contents/MacOS/run", "w").write("#!/bin/sh\n")
           os.chmod("fake/FakeViewer.app/Contents/MacOS/run", 0o755)
-          plistlib.dump({"CFBundleIdentifier": "test.fakeviewer", "CFBundleName": "FakeViewer", "CFBundleExecutable": "run", "CFBundlePackageType": "APPL",
-                         "CFBundleDocumentTypes": [{"CFBundleTypeName": "mzML", "CFBundleTypeExtensions": ["mzML", "mzXML"], "CFBundleTypeRole": "Viewer"}]},
+          plistlib.dump({"CFBundleIdentifier": "test.fakeviewer", "CFBundleName": "FakeViewer", "CFBundleExecutable": "run", "CFBundlePackageType": "APPL"},
                         open("fake/FakeViewer.app/Contents/Info.plist", "wb"))
           PY
           codesign --force --sign - fake/FakeViewer.app
@@ -83,14 +82,14 @@ jobs:
             settle
             cp -R fake/FakeViewer.app /Applications/; "$LS" -f /Applications/FakeViewer.app
             cp -R old/mzLab.app /Applications/; "$LS" -f /Applications/mzLab.app
-            entry() { defaults write "$DOM" LSHandlers -array-add "<dict>$1<key>LSHandlerRoleAll</key><string>$2</string></dict>"; }
+            entry() { defaults write "$DOM" LSHandlers -array-add "<dict>$1<key>LSHandlerRoleAll</key><string>$2</string><key>LSHandlerPreferredVersions</key><dict><key>LSHandlerRoleAll</key><string>-</string></dict></dict>"; }
             case $choice in
               tag) for e in mzml mzxml; do entry "<key>LSHandlerContentTag</key><string>$e</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" test.fakeviewer; done ;;
               dyn) entry "<key>LSHandlerContentType</key><string>$DYN</string>" test.fakeviewer ;;
               textedit) entry "<key>LSHandlerContentTag</key><string>mzml</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" com.apple.textedit ;;
             esac
             settle
-            echo "with 1.4.3:"; ./probe
+            echo "with the released app:"; ./probe
             "$LS" -u /Applications/mzLab.app || true; rm -rf /Applications/mzLab.app
             cp -R new/mzLab.app /Applications/; "$LS" -f /Applications/mzLab.app
             settle
