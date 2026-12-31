@@ -16,32 +16,6 @@
     ],
     "seen": 1798676893
   },
-  "CDF-PEAK-TABLE": {
-    "branch": "claude/project-thread-gw0ckf",
-    "checkout": "40522269f6434d15854959e5b3112c98",
-    "created": 1798680339,
-    "expires": 1798694739,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/method_cmd.rs",
-      "crates/mzlab-cli/src/method_cmd/peaks.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-lettori/src/andi/chromato.rs",
-      "crates/mzlab-lettori/src/andi/header.rs",
-      "crates/mzlab-lettori/src/andi/mod.rs",
-      "crates/mzlab-lettori/src/andi/peaks.rs",
-      "crates/mzlab-lettori/tests/andi_forms.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/readers-andi.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/manual/cli/ref-mcp.md",
-      "mzlab/web/schemi/method-1.json"
-    ],
-    "seen": 1798680339
-  },
   "FLOW-TP-GAPFILL-LOST-PRODUCT": {
     "branch": "claude/project-thread-04ndvf",
     "checkout": "b7e706da93e6428395024e69e72aeb04",
