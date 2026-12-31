@@ -93,6 +93,49 @@ fn choice(key: &str, value: &str, reason: &str) -> Value {
         .done()
 }
 
+/// The observations of feature `f`, one per file that takes part, with the ratios the measures support.
+fn feature(l: &Loaded, f: usize, used: &[Point], measured: Option<&[Vec<f64>]>) -> Value {
+    let area = |c: usize| Some(l.matrix[f][c]).filter(|v| v.is_finite() && *v > 0.0);
+    let observations: Vec<Observation<'_>> = used
+        .iter()
+        .map(|p| Observation {
+            id: &l.names[p.column],
+            reactor: &p.reactor,
+            phase: p.phase,
+            adsorption_min: p.adsorption_min,
+            irradiation_min: p.irradiation_min,
+            basis: Basis::RelativeSignal,
+            measured: area(p.column),
+            reconstructed: measured
+                .is_some_and(|m| area(p.column).is_some() && m[f][p.column] <= 0.0),
+            reinjection: p.reinjection,
+        })
+        .collect();
+    let values = observations
+        .iter()
+        .zip(reports(&observations))
+        .map(|(o, r)| {
+            Obj::new()
+                .put("file", text(o.id))
+                .put("reactor", text(o.reactor))
+                .put("phase", text(said(o.phase)))
+                .put("adsorption_min", opt(o.adsorption_min))
+                .put("irradiation_min", opt(o.irradiation_min))
+                .put("area", opt(o.measured))
+                .put("reconstructed", Value::Bool(o.reconstructed))
+                .put("apparent_adsorption", ratio(r.apparent_adsorption))
+                .put("light_removal", ratio(r.light_removal))
+                .put("total_removal", ratio(r.total_removal))
+                .done()
+        });
+    Obj::new()
+        .put("id", text(&l.ids[f]))
+        .n("mz", l.mz[f])
+        .n("rt_min", l.rt[f])
+        .put("observations", Value::Arr(values.collect()))
+        .done()
+}
+
 /// The `removal/1` text of `table` (named `name`) with the `samples/1` file.
 pub fn removal_text(name: &str, table: &[u8], samples: &[u8], quantity: &str) -> Result<String> {
     let mut l = load(table, name, quantity, None)?;
@@ -111,48 +154,7 @@ pub fn removal_text(name: &str, table: &[u8], samples: &[u8], quantity: &str) ->
             "no file has a reactor and a confirmed phase in the samples file",
         ));
     }
-    let rows = l.ids.iter().enumerate().map(|(f, id)| {
-        let area = |c: usize| Some(l.matrix[f][c]).filter(|v| v.is_finite() && *v > 0.0);
-        let observations: Vec<Observation<'_>> = used
-            .iter()
-            .map(|p| Observation {
-                id: &l.names[p.column],
-                reactor: &p.reactor,
-                phase: p.phase,
-                adsorption_min: p.adsorption_min,
-                irradiation_min: p.irradiation_min,
-                basis: Basis::RelativeSignal,
-                measured: area(p.column),
-                reconstructed: measured
-                    .as_ref()
-                    .is_some_and(|m| area(p.column).is_some() && m[f][p.column] <= 0.0),
-                reinjection: p.reinjection,
-            })
-            .collect();
-        let values = observations
-            .iter()
-            .zip(reports(&observations))
-            .map(|(o, r)| {
-                Obj::new()
-                    .put("file", text(o.id))
-                    .put("reactor", text(o.reactor))
-                    .put("phase", text(said(o.phase)))
-                    .put("adsorption_min", opt(o.adsorption_min))
-                    .put("irradiation_min", opt(o.irradiation_min))
-                    .put("area", opt(o.measured))
-                    .put("reconstructed", Value::Bool(o.reconstructed))
-                    .put("apparent_adsorption", ratio(r.apparent_adsorption))
-                    .put("light_removal", ratio(r.light_removal))
-                    .put("total_removal", ratio(r.total_removal))
-                    .done()
-            });
-        Obj::new()
-            .put("id", text(id))
-            .n("mz", l.mz[f])
-            .n("rt_min", l.rt[f])
-            .put("observations", Value::Arr(values.collect()))
-            .done()
-    });
+    let rows = (0..l.ids.len()).map(|f| feature(&l, f, &used, measured.as_deref()));
     let rows: Vec<Value> = rows.collect();
     let excluded = left.iter().map(|&(c, why)| {
         Obj::new()
