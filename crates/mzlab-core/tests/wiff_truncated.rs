@@ -229,6 +229,6 @@ fn the_sample_list_tells_a_wiff_that_is_cut_short() {
     assert!(!list(&wiff).unwrap().contains("\"cut\""));
     let moved = mini_stream_at_the_end(&wiff);
     assert!(!list(&moved).unwrap().contains("\"cut\""));
-    let cut = list(&moved[..moved.len() - 100]).unwrap();
+    let cut = list(&moved[..moved.len() - 1]).unwrap();
     assert!(cut.contains("\"cut\":{\"lost_streams\":"), "{cut}");
 }
