@@ -19,6 +19,8 @@ pub use stop::run_stoppable;
 pub(crate) mod delay;
 #[path = "convert_lock.rs"]
 mod lock;
+#[path = "msconvert.rs"]
+mod msconvert;
 use crate::convert_report::fail;
 use crate::convert_report::{compression_sets, head_of, summary, write_report, Info, Item};
 use crate::flow::{steps, DoneFn, FileRunner};
@@ -44,6 +46,8 @@ pub(crate) struct Args {
     dry_run: bool,
     /// `--name sample`: the mzML is called after the sample, not after its file
     name_by_sample: bool,
+    /// `--msconvert`: the converter of ProteoWizard for a `.wiff2`
+    msconvert: Option<PathBuf>,
 }
 
 fn value(it: &mut impl Iterator<Item = String>, name: &str) -> Result<String, String> {
@@ -57,6 +61,7 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
         match x.as_str() {
             "--help" | "-h" => return Ok(None),
             "--out" => a.out = Some(value(&mut it, &x)?.into()),
+            "--msconvert" => a.msconvert = Some(value(&mut it, &x)?.into()),
             "--report" => a.report = Some(value(&mut it, &x)?.into()),
             "--zlib" => a
                 .sets
@@ -388,7 +393,7 @@ fn peaks_given(a: &Args) -> bool {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let a = match parse_args(args) {
+    let mut a = match parse_args(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return fail(2, &e, "mzlab-cli file convert --help"),
@@ -417,10 +422,11 @@ pub fn run(args: Vec<String>) -> Outcome {
         .canonicalize()
         .or_else(|_| std::path::absolute(&out))
         .unwrap_or(out);
-    let (units, left) = match datasets(&a, &out) {
-        Ok(u) => u,
-        Err(o) => return o,
-    };
+    let (units, left) =
+        match msconvert::instead(&mut a, &out, &work).map_or_else(|| datasets(&a, &out), Err) {
+            Ok(u) => u,
+            Err(o) => return o,
+        };
     if units.is_empty() {
         let flags = (a.report.as_deref(), a.json, a.dry_run);
         return crate::convert_scan::only_left(&left, &out, flags);

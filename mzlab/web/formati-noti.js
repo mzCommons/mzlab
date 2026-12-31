@@ -85,4 +85,16 @@ export function classify(name) {
   return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st, why: f.why } : null;
 }
 
-/** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify };
+/** The steps to make an mzML of a `.wiff2`, for the computer the page runs on; text through `t`, which gets catalogue keys. */
+export function wiff2How(/** @type {(k: string) => string} */ t, /** @type {string} */ platform) {
+  const docker = (/** @type {string} */ extra) => `<pre class="cmd">docker run --rm ${extra}-e WINEDEBUG=-all -v "$PWD:/data" proteowizard/pwiz-skyline-i-agree-to-the-vendor-licenses wine msconvert /data/FILE.wiff2 --mzML --zlib -o /data</pre>`;
+  const list = (/** @type {string[]} */ keys) => `<ol>${keys.map(k => `<li>${t(k)}</li>`).join("")}</ol>`;
+  const note = (/** @type {string} */ k) => `<p class="muted">${t(k)}</p>`;
+  const body = /Win/.test(platform) ? list(["wiff2.how.win.1", "wiff2.how.win.2", "wiff2.how.win.3"]) + note("wiff2.how.win.note")
+    : /Mac/.test(platform) ? list(["wiff2.how.mac.1", "wiff2.how.mac.2"]) + docker("--platform linux/amd64 ") + note("wiff2.how.mac.note")
+    : /Linux x86|Linux amd64/.test(platform) ? list(["wiff2.how.linux.1"]) + docker("") + note("wiff2.how.linux.note")
+    : `<p>${t("wiff2.how.other")}</p>`;
+  return `<div class="wiff2how"><p><b>${t("wiff2.how.title")}</b></p><p>${t("wiff2.how.pair")}</p>${body}</div>`;
+}
+
+/** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify, wiff2How };
