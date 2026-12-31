@@ -15,6 +15,18 @@
     ],
     "seen": 1798685674
   },
+  "CONVERT-PEAKS-PLAIN-MZML": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798686032,
+    "expires": 1798700432,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_scan.rs",
+      "crates/mzlab-cli/src/convert_tests_centroids.rs"
+    ],
+    "seen": 1798686032
+  },
   "FLOW-TP-ADDUCT-PRODUCTS": {
     "branch": "claude/project-thread-2lvlld",
     "checkout": "a962630b5f6d4762a09785e25d690e87",
