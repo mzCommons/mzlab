@@ -16,28 +16,6 @@
     ],
     "seen": 1798734072
   },
-  "FLOW-COV-CATEGORY": {
-    "branch": "claude/covariate-more",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798734411,
-    "expires": 1798741611,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/covariate.rs",
-      "crates/mzlab-feat/src/covariate_tests.rs",
-      "crates/mzlab-feat/src/flow_covariate.rs",
-      "crates/mzlab-feat/src/steps/stats.rs",
-      "docs/agenti/flow-conditions.md",
-      "docs/schemi/covariate-1.json",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-views-covariate.js",
-      "mzlab/web/lang/en/flow-conditions.js",
-      "tests_e2e/e2e_flow_covariate_view.py"
-    ],
-    "seen": 1798734411
-  },
   "NIGHT-STABLE": {
     "branch": "claude/e2e-covers-2",
     "checkout": "1752d31940e447258fc541b46b5172d7",
