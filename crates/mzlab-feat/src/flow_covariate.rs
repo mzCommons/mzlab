@@ -75,7 +75,7 @@ fn build(params: &[(String, Value)], name: &str, table: &[u8], samples: &[u8]) -
     let report = compare(&samples, &variable, &unit, &responses);
     if !report.results.iter().any(|r| !r.points.is_empty()) {
         return Err(unreadable(format!(
-            "no file has a unit ('{unit}') and a number for '{variable}' in the samples file"
+            "no file has a unit ('{unit}') and a value for '{variable}' in the samples file"
         )));
     }
     Ok(Built {
@@ -116,7 +116,7 @@ fn result_json(r: &Result1) -> Value {
     let interval = r
         .interval
         .map_or(Value::Null, |i| Value::Arr(vec![num(i[0]), num(i[1])]));
-    Obj::new()
+    let out = Obj::new()
         .put("stratum", text(&r.stratum))
         .i("n_units", r.points.len() as i64)
         .i("missing", r.missing as i64)
@@ -128,8 +128,11 @@ fn result_json(r: &Result1) -> Value {
         .put("interval", interval)
         .put("p", opt(r.p))
         .put("q", opt(r.q))
-        .put("points", Value::Arr(points.collect()))
-        .done()
+        .put("points", Value::Arr(points.collect()));
+    match r.effect {
+        Some(e) => out.n("effect", e).done(),
+        None => out.done(),
+    }
 }
 
 /// The features in the order of their best estimate: smallest q, then largest |rho|; those without one keep their order, last.
@@ -196,10 +199,26 @@ pub fn covariate_text(
                 .done()
         });
     let mut choices = vec![
-        choice("variable", text(&b.variable), "the column of the samples file the features are compared with"),
-        choice("unit", text(&b.unit), "the independent sample: repeats and times of one unit count once, as their mean"),
-        choice("method", text("spearman"), "rank correlation per condition and phase, permutation p, 95 % interval by Fisher z, Benjamini-Hochberg over all estimates; it says nothing about cause"),
-        choice("min_units", int(crate::covariate::MIN_UNITS as i64), "below this a row is descriptive only"),
+        choice(
+            "variable",
+            text(&b.variable),
+            "the column of the samples file the features are compared with",
+        ),
+        choice(
+            "unit",
+            text(&b.unit),
+            "the independent sample: repeats and times of one unit count once, as their mean",
+        ),
+        if b.report.categories.is_empty() {
+            choice("method", text("spearman"), "rank correlation per condition and phase, permutation p, 95 % interval by Fisher z, Benjamini-Hochberg over all estimates; it says nothing about cause")
+        } else {
+            choice("method", text("kruskal_wallis"), "categories compared by rank per condition and phase, permutation p, effect = H / (n - 1), Benjamini-Hochberg over all estimates; it says nothing about cause")
+        },
+        choice(
+            "min_units",
+            int(crate::covariate::MIN_UNITS as i64),
+            "below this a row is descriptive only",
+        ),
     ];
     choices.extend(b.l.left_out());
     let doc = Obj::new()
@@ -214,8 +233,13 @@ pub fn covariate_text(
         .put("excluded", Value::Arr(excluded.collect()))
         .put("unmatched", Value::Arr(unmatched.collect()))
         .put("choices", Value::Arr(choices))
-        .put("rows", Value::Arr(rows.collect()))
-        .done();
+        .put("rows", Value::Arr(rows.collect()));
+    let doc = if b.report.categories.is_empty() {
+        doc.done()
+    } else {
+        let names = b.report.categories.iter().map(|c| text(c));
+        doc.put("categories", Value::Arr(names.collect())).done()
+    };
     Ok(write(&doc) + "\n")
 }
 
@@ -229,18 +253,35 @@ pub fn covariate_csv(report: &str) -> Result<String> {
         _ => String::new(),
     };
     let list = |v: &Value, k: &str| v.get(k).map(Value::arr).unwrap_or(&[]).to_vec();
+    let categories = list(&doc, "categories");
     let mut out = String::from(
-        "id,mz,rt_min,stratum,unit,variable_value,response,n_units,missing,descriptive,rho,p,q\n",
+        "id,mz,rt_min,stratum,unit,variable_value,response,n_units,missing,descriptive,rho,p,q",
     );
+    out += if categories.is_empty() {
+        "\n"
+    } else {
+        ",effect\n"
+    };
     for r in list(&doc, "rows") {
         for s in list(&r, "strata") {
             for point in list(&s, "points") {
                 let mut line = ["id", "mz", "rt_min"].map(|k| said(r.get(k))).to_vec();
                 line.push(said(s.get("stratum")));
-                line.extend(point.arr().iter().map(|v| said(Some(v))));
+                let mut values: Vec<String> = point.arr().iter().map(|v| said(Some(v))).collect();
+                let place = match point.arr().get(1) {
+                    Some(Value::Num(i)) => Some(*i),
+                    _ => None,
+                };
+                if let Some(name) = place.and_then(|i| categories.get(i as usize)) {
+                    values[1] = said(Some(name));
+                }
+                line.extend(values);
                 line.extend(
                     ["n_units", "missing", "descriptive", "rho", "p", "q"].map(|k| said(s.get(k))),
                 );
+                if !categories.is_empty() {
+                    line.push(said(s.get("effect")));
+                }
                 out += &line.join(",");
                 out.push('\n');
             }

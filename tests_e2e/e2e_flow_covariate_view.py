@@ -66,8 +66,22 @@ try:
             assert pg.locator("tr[data-id='1'] details").get_attribute("open") is not None
         step("the points of a line open with the keyboard and stay open after a sort", points)
 
+        def category():
+            doc = json.loads(DOC)
+            doc.update(variable="lamp", unit="lamp", categories=["led", "uv"])
+            line = doc["rows"][0]["strata"][0]
+            line.update(rho=None, interval=None, effect=0.77, points=[["u0", 0, 10], ["u1", 0, 11], ["u2", 1, 30], ["u3", 1, 31]])
+            doc["rows"] = doc["rows"][:1]
+            pg.evaluate("async text => { await FLOW.openResult({ type: 'report', label: 'lamp.json', text: async () => text }); }", json.dumps(doc))
+            host = pg.locator(".flx-res [data-covariate=rows]").last
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('0.77')")
+            assert "Effect (0 to 1)" in host.inner_text() and "Interval" not in host.inner_text()
+            host.locator("summary").first.click()
+            wait_for_js(pg, "[...document.querySelectorAll('.flx-res [data-covariate=rows]')].pop().innerText.includes('uv')")
+        step("a text variable shows its effect and the category of each point", category)
+
         def choose():
-            # the step's settings offer the columns of the sample list, by kind
+            # the step's settings offer the columns of the sample list
             got = pg.evaluate("""() => {
                 FLOW.sampleLists = () => [{ columns: [{ name: "ph", kind: "number" }, { name: "vessel", kind: "category" }] }];
                 const step = { id: "table.covariate", params: { type: "object", properties: {
@@ -76,7 +90,7 @@ try:
                 const form = FLOW.form({ id: "c", step: "table.covariate@1", params: {} }, step, () => {});
                 return [...form.querySelectorAll("input[list]")].map(i => [...form.querySelector("#" + i.getAttribute("list")).options].map(o => o.value));
             }""")
-            assert got == [["concentration", "ph"], ["reactor_id", "sample_id", "ph", "vessel"]], got
+            assert got == [["concentration", "ph", "vessel"], ["reactor_id", "sample_id", "ph", "vessel"]], got
         step("the variable and the unit are offered from the sample columns", choose)
 
         def axe():
