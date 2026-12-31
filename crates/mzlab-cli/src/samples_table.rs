@@ -95,13 +95,21 @@ fn unknown_units(cs: &[samples::Sample]) -> String {
         .collect()
 }
 
-/// A plain table of a `samples/1`: file, role (`kind`, with `/wash` for a wash; a time zero shows as `t0`), time in minutes, series, replicate.
+/// A plain table of a `samples/1`: file, role (`kind`, with `/wash` for a wash; a time zero shows as `t0`), time in minutes, series, replicate, whether the time is confirmed
+/// (empty with no time) and, for real files, the SHA-256: `sample import` of this table changes nothing.
 fn text_table(json: &str) -> String {
     let Ok(v) = parse(json.as_bytes()) else {
         return String::new();
     };
-    let mut t = String::from("file\trole\ttime_min\tseries\treplicate\n");
-    for s in v.get("samples").map_or(&[][..], Value::arr) {
+    let samples = v.get("samples").map_or(&[][..], Value::arr);
+    let hashed = samples.iter().any(|s| {
+        s.get("sha256")
+            .and_then(Value::str)
+            .is_some_and(|h| !h.is_empty())
+    });
+    let mut t = String::from("file\trole\ttime_min\tseries\treplicate\ttime_confirmed");
+    t += if hashed { "\tsha256\n" } else { "\n" };
+    for s in samples {
         let text = |k: &str| s.get(k).and_then(Value::str).unwrap_or("");
         let time = s.get("time_min").and_then(Value::f64);
         let role = match (text("kind"), s.get("blank_kind").and_then(Value::str)) {
@@ -109,13 +117,23 @@ fn text_table(json: &str) -> String {
             ("blank", Some(b)) => format!("blank/{b}"),
             (k, _) => k.to_string(),
         };
+        let confirmed = match (time, s.get("time_confirmed")) {
+            (None, _) => "",
+            (_, Some(Value::Bool(true))) => "yes",
+            _ => "no",
+        };
         t += &format!(
-            "{}\t{role}\t{}\t{}\t{}\n",
+            "{}\t{role}\t{}\t{}\t{}\t{confirmed}",
             text("file"),
             time.map_or("-".to_string(), |x| x.to_string()),
             text("series"),
             s.get("replicate").and_then(Value::f64).unwrap_or(1.0)
         );
+        if hashed {
+            t.push('\t');
+            t += text("sha256");
+        }
+        t.push('\n');
     }
     t
 }

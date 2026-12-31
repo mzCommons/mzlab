@@ -40,7 +40,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   table           the sample table the names propose (samples/1): role (`kind`, and `blank_kind` for a wash), time point (`time`, `time_unit`, `time_min`), series, replicate, concentration
   --role R=W,..   with table: the role words of a lab (`--role dark=dc,dk --role std=ref`): a whole token of the name equal to a word (any case) gives
                   role R before the built-in words; repeatable, the first role given wins; logged `rule=role-word`; an unknown role is exit 2 (error.badRole)
-  --text          with table: a plain table (file, role, time_min, series, replicate) in place of the JSON (not with --json); --out PATH: write there (exit 6 if not)
+  --text          with table: a plain table (file, role, time_min, series, replicate, time_confirmed, sha256 of real files) that `sample import` reads back, in place of the JSON (not with --json); --out PATH: write there (exit 6 if not)
   Every role and time the names decide is logged on stderr (`auto: NAME kind=dark \"BLKD\" ...`: the field, its value and the part of the name that decided it);
   the user overrides one by editing `kind` (or `time`) of the samples/1 before the next step. A dark control (`COND-D`, `H2O2D`) and a dark matrix blank
   (`BLKD`) are role `dark`, never `t0`; `Wash` is a `blank` of `blank_kind` `wash`; `std`, `blk`/`blank`, `QC` are read by name.
