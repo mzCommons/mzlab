@@ -7,10 +7,10 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys", "levels", "spectra"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]], "table.conditions": ["flow_conditions", ["samples"]], "table.covariate": ["flow_covariate", ["samples"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys", "levels", "spectra"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]], "table.conditions": ["flow_conditions", ["samples"]], "table.covariate": ["flow_covariate", ["samples"]], "table.removal": ["flow_removal", ["samples"]] };
   // the steps that also write their report as a sheet (port `sheet`), and the .wasm function that does it
   /** @type {Record<string, string>} */
-  const SHEETS = { flow_conditions: "flow_conditions_csv", flow_covariate: "flow_covariate_sheet" };
+  const SHEETS = { flow_conditions: "flow_conditions_csv", flow_covariate: "flow_covariate_sheet", flow_removal: "flow_removal_sheet" };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
   const OPTIONAL = { "table.background": ["samples", "hits", "keys", "levels", "spectra"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"], "table.conditions": ["samples"] };
@@ -66,7 +66,7 @@
     // table.kinetic_class with columns on also keeps the table with the class columns (OPFS, under the key of the job; the port `features`): a cached report without it runs again
     const cols = fn === "flow_kinetic_class" && ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).columns === "on", tpath = J().DIR + key + ".features.mzfeat";
     const keepTable = () => x.files.set(inst.id + ".features", { id: inst.id, name: inst.id + ".features.mzfeat", key: key + ".features" });
-    // the sheet of table.conditions and table.covariate is kept with the report (port `sheet`)
+    // the sheet of table.conditions, table.covariate and table.removal is kept with the report (port `sheet`)
     const both = fn in SHEETS, keepSheet = async (/** @type {any} */ bundle) => { if (bundle) { const s = { id: inst.id, name: inst.id + ".csv", text: bundle.sheet }; x.files.set(inst.id + ".sheet", s); await F.webMsn.keep(s.name, s.text); } };
     if (hit && (!both || hit.bundle) && (!cols || await J().has(p, tpath))) { if (cols) keepTable(); await keepSheet(hit.bundle); x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
@@ -74,7 +74,7 @@
     return J().detached(x, spec, inst, async () => {
       /** @type {Record<string, any>} */
       const m = { params };
-      const own = fn === "flow_compare" || fn === "flow_kinetic_class" || fn === "flow_trend" || fn === "flow_conditions" || fn === "flow_covariate";
+      const own = fn === "flow_compare" || fn === "flow_kinetic_class" || fn === "flow_trend" || fn === "flow_conditions" || fn === "flow_covariate" || fn === "flow_removal";
       if (own) m.name = tab.name;
       m.table = await tab.read();
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });

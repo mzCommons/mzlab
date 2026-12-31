@@ -16,6 +16,7 @@ use crate::flow_pillars_judge::{self as judge, sign_of, Limits, AGAINST, NO_DATA
 use crate::hypo::Rules;
 use crate::import::strip_mzml;
 use crate::interp_read::Rows;
+use crate::lcenv::{Lc, Source};
 use crate::store::{read_table, Slice};
 use crate::tp::NO_PARENT;
 
@@ -28,7 +29,7 @@ pub const RT_MARGIN: f64 = 0.2;
 
 const PILLARS: [&str; 3] = ["ms2", "rt", "kinetics"];
 const SIGNS: [&str; 3] = [SUPPORTS, AGAINST, NO_DATA];
-const RULES_TEXT: &str = "ms2: supports when cos_mod >= cos_min (cosine) or equal + shifted + common losses >= shared_min (shared_peaks), against otherwise (little_in_common), no_data without an MS2 (no_ms2) or a comparison (not_compared); rt: the observed side (later than the parent beyond rt_margin = less_polar, earlier = more_polar) against the direction of the rules whose change of formula (one, or two in a row) equals the row's: same side supports, other side against, the rules give one direction when the free ones give way and the others agree, no_data with no rule, only free rules or two that disagree (rule_free) or a shift within rt_margin; kinetics: in one condition, supports when the parent's class is decreasing and the row's bell or rising, against when the parent decreases and the row does not, no_data when the parent does not decrease or there is no time course; t_max_over_t_half is shown, never judged";
+const RULES_TEXT: &str = "ms2: supports when cos_mod >= cos_min (cosine) or equal + shifted + common losses >= shared_min (shared_peaks), against otherwise (little_in_common), no_data without an MS2 (no_ms2) or a comparison (not_compared); rt: the observed side of the parent read as polarity by the phase (reversed: later than the parent beyond rt_margin = less_polar, earlier = more_polar; hilic: the reverse) against the direction of the rules whose change of formula (one, or two in a row) equals the row's, or, when no rule gives a side, against the change of the predicted logP of its structure (parent_logp, change.logp_pred; expected_from logp): same side supports, other side against, the rules give one direction when the free ones give way and the others agree, no_data with no rule or logP, only free rules or two that disagree (rule_free) or a shift within rt_margin, and always no_data when the phase is other or unknown (phase_not_polarity, phase_unknown); kinetics: in one condition, supports when the parent's class is decreasing and the row's bell or rising, against when the parent decreases and the row does not, no_data when the parent does not decrease or there is no time course; t_max_over_t_half is shown, never judged";
 
 fn bad(detail: &str) -> Error {
     Error::new("err.compare.param").with("detail", detail)
@@ -47,6 +48,12 @@ fn limits(params: &[(String, Value)]) -> Result<Limits> {
         ));
     }
     Ok(l)
+}
+
+/// The chromatography of the run: the phase, the column text and the gradient (`t:%B;...`) as the user gave them.
+fn lc_of(params: &[(String, Value)]) -> Lc {
+    let t = |k: &str| param(params, k).and_then(Value::str).unwrap_or("");
+    Lc::resolve(t("phase"), t("column"), t("lc_gradient"))
 }
 
 /// The condition of the kinetic pillar: the one named by `condition`, else the first in the order of the injections (logged as a choice).
@@ -130,7 +137,7 @@ fn counts_json(rows: &[Value]) -> Value {
 }
 
 /// The defaults the program took (a value equal to its default counts as taken: a plan run resolves every default into the parameters) and the fixed rules.
-fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin) -> Value {
+fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin, lc: &Lc) -> Value {
     let drop0 = RefOpts::default().drop;
     let mut choices = Vec::new();
     for (key, set, v, why) in [
@@ -154,6 +161,14 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin) -> 
             text(&c.name),
             "default; the first condition in the order of the injections",
         ));
+    }
+    if lc.source != Source::Set {
+        let why = match lc.source {
+            Source::Column => "the column text names it",
+            Source::Gradient => "no column text: the gradient rises (reversed) or falls (hilic) in organic",
+            _ => "nothing says (no column text, no gradient): the phase is unknown and the RT judges no product. Set reversed or hilic to let it judge",
+        };
+        choices.push(choice("phase", text(lc.phase.name()), why));
     }
     choices.push(choice(
         "pillar_rules",
@@ -220,6 +235,7 @@ fn params_json(
     cond: Option<&str>,
     pc: (f64, &str),
     profile: &str,
+    lc: &Lc,
 ) -> Value {
     Obj::new()
         .n("cos_min", lim.cos_min)
@@ -233,6 +249,7 @@ fn params_json(
         .n("floor", o.floor)
         .n("drop", o.drop)
         .put("rules_profile", text(profile))
+        .put("lc", lc.json())
         .done()
 }
 
@@ -261,6 +278,8 @@ pub fn pillars_text(
         .and_then(Value::str)
         .unwrap_or_default()
         .to_string();
+    let lc = lc_of(params);
+    let parent_logp = number(params, "parent_logp");
     let k = kinetic_inputs(params, &o, name, tp, samples)?;
     let cell_of = |row: usize| {
         k.cond
@@ -286,13 +305,14 @@ pub fn pillars_text(
                 aligned.rt[row],
                 &rules,
                 &lim,
+                (lc.phase, parent_logp),
             ),
             judge::kinetics(cond_name, parent_cell.as_ref(), c.as_ref()),
         ];
         rows.push(row_json(id, (aligned.mz[row], aligned.rt[row]), &v, p));
     }
     let parent = parent_json(&aligned, pr, &parent_ion, parent_cell.as_ref());
-    let params_out = params_json(&lim, &o, cond_name, k.pc, &rules.profile);
+    let params_out = params_json(&lim, &o, cond_name, k.pc, &rules.profile, &lc);
     let table = Obj::new()
         .put("name", text(&strip_mzml(name)))
         .put("sha256", text(&sha256_hex(tp)))
@@ -305,7 +325,7 @@ pub fn pillars_text(
             .put("table", table)
             .put("parent", parent)
             .put("params", params_out)
-            .put("choices", choices_json(params, &lim, &o, &k))
+            .put("choices", choices_json(params, &lim, &o, &k, &lc))
             .put("counts", counts_json(&rows))
             .put("rows", Value::Arr(rows))
             .done(),

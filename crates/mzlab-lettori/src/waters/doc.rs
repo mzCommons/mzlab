@@ -12,6 +12,7 @@ use mzlab_core::lock_mass;
 use mzlab_core::method::{self, num, obj, sha1_hex, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
+use mzlab_core::version_guess::Guess;
 
 /// The most files named in `origin` and the most fields kept.
 const FILE_MAX: usize = 200;
@@ -403,12 +404,29 @@ pub(super) fn document(l: &mut WatersReader) -> Result<String> {
                 l.warnings
                     .iter()
                     .filter_map(|(k, d)| obj(vec![("key", text(k)), ("place", text(d))]))
+                    .chain(newer(l).and_then(|g| g.note()))
                     .collect(),
             )),
         ),
     ]);
     doc.map(|d| d.json())
         .ok_or_else(|| read_error("empty method"))
+}
+
+/// The `Version` of `_HEADER.TXT` every real folder seen states (`known-formats.json`).
+pub const VERIFIED_HEADER: &str = "01.00";
+
+/// A folder that states another version is read as that one, and says so (`meta.versionGuessed`).
+fn newer(l: &WatersReader) -> Option<Guess> {
+    let found = l.testata.get("Version").filter(|v| *v != VERIFIED_HEADER)?;
+    Some(Guess {
+        format: "waters-raw",
+        mark: "_HEADER.TXT version",
+        found: found.to_string(),
+        read_as: VERIFIED_HEADER.to_string(),
+        place: format!("_HEADER.TXT states version {found}, read as {VERIFIED_HEADER}"),
+        head: String::new(),
+    })
 }
 
 /// Whether the model is an LCT, which has no quadrupole before its flight tube.

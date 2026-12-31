@@ -37,6 +37,8 @@ pub struct Listing {
     /// `(sample id, start, end)` of each sample's section in the data file, ascending by start (`start == end` for a sample with no section): what a range copy
     /// (`readers::ranges`) keeps of the data file. Empty for a reader whose samples are not byte sections of one file.
     pub sections: Vec<(u32, u64, u64)>,
+    /// `(lost, all)` streams of a container cut short (a `.wiff` copy), `None` for a whole one.
+    pub cut: Option<(u64, u64)>,
 }
 
 /// The listing of the engine (`samples_json`, kept byte for byte for its callers): the page and the app read it.
@@ -65,6 +67,13 @@ fn head(o: &mut Out, l: &dyn Reader, rich: bool, facts: &Listing) {
                 .int(total as i64)
                 .raw(",\"indexed_end\":")
                 .int(end as i64)
+                .raw("}");
+        }
+        if let Some((lost, all)) = facts.cut {
+            o.raw(",\"cut\":{\"lost_streams\":")
+                .int(lost as i64)
+                .raw(",\"streams\":")
+                .int(all as i64)
                 .raw("}");
         }
     }

@@ -44,6 +44,29 @@ SETUP = r"""() => {
 }"""
 
 
+CONTRAST = r"""() => {
+  const rgb = c => c.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const on = document.querySelector(".tp-zone-pick[aria-pressed=true]"), off = document.querySelector(".tp-zone-pick[aria-pressed=false]");
+  const ground = rgb(getComputedStyle(document.body).backgroundColor), ink = rgb(getComputedStyle(on).color);
+  const [a, b] = [lum(ground), lum(ink)].sort((x, y) => y - x);
+  return { ratio: (a + .05) / (b + .05), ring: getComputedStyle(on).borderTopColor, plain: getComputedStyle(off).borderTopColor };
+}"""
+
+
+def themes(page):
+    """The zone buttons stay legible and the chosen one stands out in both themes."""
+    page.add_style_tag(path=WEB / "app-base.css")
+    picks = page.locator("details", has=page.locator("summary", has_text="Location hypotheses")).get_by_role("button")
+    for theme in ("light", "dark"):
+        page.evaluate("t => document.documentElement.dataset.theme = t", theme)
+        picks.nth(0).focus()
+        page.keyboard.press("Enter")
+        seen = page.evaluate(CONTRAST)
+        assert seen["ratio"] >= 4.5, (theme, seen)
+        assert seen["ring"] != seen["plain"], (theme, seen)
+        page.keyboard.press("Enter")
+
+
 def check(browser, width, height, zoom):
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
     errors = []
@@ -84,6 +107,8 @@ def check(browser, width, height, zoom):
     expect(zone).to_have_count(1)
     page.keyboard.press("Space")
     expect(zone).to_have_count(0)
+    if width == 1280:
+        themes(page)
     expect(rows.first).to_contain_text("Supports")
     expect(rows.first).to_contain_text("product")
     expect(rows.first).to_contain_text("Against")

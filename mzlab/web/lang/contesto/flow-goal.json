@@ -32,5 +32,16 @@
   "flow.trend.parent": "Area of the dashed parent series. {value} is the parent area or its absence.",
   "flow.goal.card": "Small text of the Identify card after a run on a molecule at unit resolution; {n} = number of proposed products.",
   "flow.trend.time": "Head of a column of the table of results in Flow: a small curve of the areas over the time of the samples; {from}, {to} = first and last time, {unit} = min or h.",
-  "flow.trend.top": "Tooltip of the small drawing of the areas of a row in the results of Flow; {at} = the time, such as 5 min, or the name of the file with the largest area."
+  "flow.trend.top": "Tooltip of the small drawing of the areas of a row in the results of Flow; {at} = the time, such as 5 min, or the name of the file with the largest area.",
+  "flow.tp.lc": "Legend of the group that holds the phase and the column of the runs, under the molecule of the Flow first screen.",
+  "flow.tp.lc.phase": "Label of the list of phases of the column, in the chromatography group of the Flow first screen.",
+  "flow.tp.lc.auto": "Item of the list of phases: the program decides from the column and the method.",
+  "flow.tp.lc.reversed": "Item of the list of phases: reversed-phase liquid chromatography.",
+  "flow.tp.lc.hilic": "Item of the list of phases: hydrophilic interaction chromatography. The abbreviation stays.",
+  "flow.tp.lc.other": "Item of the list of phases: a mechanism that does not order compounds by polarity (ion exchange, mixed mode, GC).",
+  "flow.tp.lc.unknown": "Item of the list of phases: nobody knows how the column separates.",
+  "flow.tp.lc.phase.tip": "Tooltip of the list of phases in the chromatography group; explains what each phase does to the reading of a retention time.",
+  "flow.tp.lc.column": "Label of the text box for the column name in the chromatography group.",
+  "flow.tp.lc.column.example": "Example shown in the empty column box: a reversed-phase column name.",
+  "flow.tp.lc.column.tip": "Tooltip of the column box in the chromatography group."
 }

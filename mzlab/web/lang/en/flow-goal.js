@@ -45,5 +45,16 @@ I18N.add("en", {
   "flow.trend.mean": "Mean area {value}",
   "flow.trend.parent": "Parent area {value}",
   "flow.trend.missing": "Not measured",
-  "flow.trend.top": "Largest at {at}"
+  "flow.trend.top": "Largest at {at}",
+  "flow.tp.lc": "Chromatography",
+  "flow.tp.lc.phase": "Phase",
+  "flow.tp.lc.auto": "Auto",
+  "flow.tp.lc.reversed": "Reversed phase",
+  "flow.tp.lc.hilic": "HILIC",
+  "flow.tp.lc.other": "Other",
+  "flow.tp.lc.unknown": "Unknown",
+  "flow.tp.lc.phase.tip": "Reversed: later is less polar. HILIC: later is more polar. Other, unknown: no RT verdict.",
+  "flow.tp.lc.column": "Column",
+  "flow.tp.lc.column.example": "BEH C18",
+  "flow.tp.lc.column.tip": "As the method names it, e.g. BEH C18. With Auto it sets the phase."
 });

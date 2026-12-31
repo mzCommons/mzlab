@@ -1,7 +1,7 @@
 """The tick of the possible formulas in the Identify step (#7521), with the real engine: unit-resolution files cannot have it and it says why; on the accurate-mass examples it starts at 5 ppm,
 adds `formula.ms1` to the run and its record, and an open row lists the formulas with their mass error and never as the name of the signal; unticked, the step leaves the run.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_formulas.py"""
-# covers: flow/lazy/flow-button-rows.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-result.js, flow/lazy/flow-web-prov.js
+# covers: flow/lazy/flow-views-classes.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-result.js, flow/lazy/flow-web-prov.js
 import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -50,6 +50,9 @@ try:
             expect(card).to_contain_text("possible formulas")
         step("on accurate-mass files the tick turns on from the keyboard, at 5 ppm", on)
         def run():
+            # keep the way from a point to its row that the page gives the view, for the step on the element classes
+            pg.evaluate("""() => { let real = FLOW.classesBox;
+                Object.defineProperty(FLOW, 'classesBox', { configurable: true, set: v => { real = v; }, get: () => real && ((host, files, pick) => { window.__pick = pick; real(host, files, pick); }) }); }""")
             start.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_be_visible(timeout=120000)
             prov = pg.evaluate("FLOW.batch.read('g1/run/prov.json').then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))"); frm = json.loads(prov)["activity"]["frm"]
             assert frm["params"]["tol_ppm"] == 5 and frm["estimates"] == {"ion": "scan polarity of the files"}, frm
@@ -57,6 +60,37 @@ try:
             listed = one.locator("li", has_text=re.compile(r"[+\u2212]\d\.\d ppm, \d+ % of the score")).count(); assert 0 < listed <= 5, listed; pg.keyboard.press("Escape"); expect(one).to_have_count(0)
             assert "ppm" not in before, "a formula was used as the name of the signal"
         step("the run records the step, and an open row lists the formulas and not as its name", run)
+        def classes():
+            prov = pg.evaluate("FLOW.batch.read('g1/run/prov.json').then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))"); made = json.loads(prov)["activity"]
+            assert "cls" in made, list(made)
+            for name in ("cls.classes.samples.csv", "cls.classes.features.csv", "cls.classes.xlsx"):
+                assert name in prov, name
+            box = review.locator(".flow-classes"); box.locator("summary").click(); plot = box.locator("svg.flx-vk"); expect(plot).to_be_visible()
+            expect(box.locator(".vk-apart")).to_contain_text("with several formulas"); expect(box.locator(".vk-info")).to_contain_text("Count the first formula")
+            # every mass of the examples has several formulas: the point is followed with one feature of the run given one formula
+            pg.evaluate("""async () => {
+                const read = async name => { const t = await FLOW.batch.read('g1/run/' + name); return typeof t === 'string' ? t : new TextDecoder().decode(t); };
+                const lines = (await read('cls.classes.features.csv')).split('\\n'), cells = lines[1].split(',');
+                cells.splice(1, 7, 'assigned', 'C6H6O', 'CHO', '0.1667', '1', '4', '-0.6667');
+                lines[1] = cells.join(',');
+                const host = document.querySelector('#flow-review .flow-classes'), pick = window.__pick;
+                host.querySelector('div').replaceChildren();
+                FLOW.drawClasses(host.querySelector('div'), { features: lines.join('\\n'), samples: await read('cls.classes.samples.csv'), onPick: pick });
+            }""")
+            area = lambda: plot.locator("circle.vk-pt")
+            for name in ("HRMS-0min", "HRMS-10min"):
+                box.locator("select").select_option(label=name)
+                if area().count(): break
+            assert area().count() == 1
+            plot.focus(); pg.keyboard.press("ArrowRight"); expect(box.locator(".vk-info")).to_contain_text("O/C"); pg.keyboard.press("Enter")
+            expect(review.locator(".flow-table tbody tr")).to_have_count(1)
+        step("the element classes are written, drawn, and a point leads to its row", classes)
+        def first():
+            review.get_by_role("button", name=re.compile("^New run|^Run again|^Back")).first.click(); card.click(); review.get_by_label("Element classes: count the first of several formulas").check(); start.click()
+            box = review.locator(".flow-classes"); box.locator("summary").click(); expect(box.locator(".vk-warning")).to_contain_text("not unique"); assert box.locator("circle.vk-several").count() > 0
+            plot = box.locator("svg.flx-vk"); plot.focus(); pg.keyboard.press("ArrowRight"); expect(box.locator(".vk-info")).to_contain_text("first of"); pg.keyboard.press("Enter"); expect(review.locator(".flow-table tbody tr").first).to_be_visible()
+            assert review.locator(".flow-table tbody tr").count() < 5
+        step("counting the first formula draws hollow points, says how many are not unique, and a point leads to its row", first)
         def off():
             review.get_by_role("button", name=re.compile("^New run|^Run again|^Back")).first.click(); card.click(); expect(tick).to_be_checked(); tick.uncheck(); expect(start).to_be_enabled(); expect(card).not_to_contain_text("possible formulas")
         step("a new run starts from the same choice, and the tick turns off", off)

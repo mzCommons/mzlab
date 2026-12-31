@@ -195,8 +195,8 @@ impl Run {
     /// The MS2 block of the feature in the FBMN MGF.
     fn mgf(&self, io: &Io, f: &Feature) -> Option<MgfBlock> {
         feature_mgf(&self.b.campaign, io, &f.pol)
-            .and_then(|p| io.text(&p))
-            .and_then(|t| read_mgf_blocks(&t, Some(&[f.id])).remove(&f.id))
+            .and_then(|p| io.read(&p))
+            .and_then(|b| read_mgf_blocks(&b, Some(&[f.id])).remove(&f.id))
     }
 
     /// The proposal of the review for one feature, with its MS2 block.

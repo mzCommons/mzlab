@@ -298,7 +298,7 @@ fn scan_list_into(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
         s.push_str("\"/>");
     }
     scan_into(s, extra);
-    window_into(s, extra.window);
+    window_into(s, extra.window, &extra.windows);
     s.push_str("</scan>");
     if let Some(t) = end {
         let _ = write!(s, "<scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{t}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/></scan>");

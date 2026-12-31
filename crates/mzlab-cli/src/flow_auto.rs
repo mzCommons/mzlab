@@ -16,7 +16,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
 usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
-                           [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed] [--tp-n N [--tp-unit FORMULA] [--tp-ends PAIRS] [--tp-loss M]]] [--out FOLDER] [--dry-run] [--json]
+                           [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-phase PH] [--tp-column TEXT] [--tp-gradient T:B;...] [--tp-confirmed] [--tp-n N [--tp-unit FORMULA] [--tp-ends PAIRS] [--tp-loss M]]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
@@ -33,6 +33,9 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 200)
   --tp-profile P  the set of reactions of the rule file: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination); written in parent.json
+  --tp-phase PH   how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else unknown), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
+  --tp-column TEXT  the column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
+  --tp-gradient G  the %B of the organic channel as T:B pairs, minutes ascending (0:5;10:95): checks the phase, changes no result
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --tp-n N       the molecule is a polymer: the chain lengths (5 or 3-8). MOLECULE is its repeat unit as SMILES with two open ends (*CC(Cl)*), or a name with --tp-unit; high resolution only
   --tp-unit F    the repeat unit as a formula (C2H3Cl), when MOLECULE is a name
@@ -227,7 +230,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             }
         }
     }
-    if let Err(o) = tp_args::resolve(&mut a.opts) {
+    if let Err(o) = tp_args::prepare(&mut a.opts, &a.files) {
         return o;
     }
     let mut auto = match compile(&facts, &a.opts, &crate::flow::steps()) {

@@ -177,7 +177,9 @@ impl WiffReader {
         let sections = self.parts.iter().map(|p| &p.w).collect::<Vec<_>>();
         // spectra inside the `.wiff`: no second file to measure or to copy in part
         let pair = !self.embedded;
+        let lost = self.ole.lost_streams() as u64;
         Listing {
+            cut: (lost > 0).then(|| (lost, self.ole.paths_list().count() as u64)),
             bytes: self.ole.byte_len() + if pair { self.scan_len } else { 0 },
             scan: pair.then_some((self.scan_len, end)),
             sections: if pair {

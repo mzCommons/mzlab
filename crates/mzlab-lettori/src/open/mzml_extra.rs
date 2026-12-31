@@ -62,6 +62,7 @@ struct Walk {
     product_offsets: [Option<f64>; 2],
     base: [Option<f64>; 2],
     range: [Option<f64>; 2],
+    limits: [Vec<f64>; 2],
     /// The start time (minutes) of the last `<scan>`; NaN when it is no number.
     time: Option<f64>,
 }
@@ -139,12 +140,15 @@ impl Walk {
         }
     }
 
+    /// One limit of a scan window: kept in turn, and widening the range the windows cover.
+    fn limit(&mut self, side: usize, v: Option<f64>, wider: fn(f64, f64) -> f64) {
+        let Some(v) = v else { return };
+        self.limits[side].push(v);
+        self.range[side] = Some(self.range[side].map_or(v, |t| wider(t, v)));
+    }
+
     fn scan(&mut self, g: &Tag, acc: u32) {
         let v = finite(g.get("value"));
-        // several windows: the range they cover
-        let widen = |to: &mut Option<f64>, f: fn(f64, f64) -> f64| {
-            *to = v.map(|v| to.map_or(v, |t| f(t, v))).or(*to);
-        };
         match acc {
             // the first start time of the scan, in minutes; the one of the first scan is a field of `Spectrum`
             1000016 => {
@@ -157,8 +161,8 @@ impl Walk {
                 self.time
                     .get_or_insert_with(|| v.map_or(f64::NAN, |v| v * per_unit));
             }
-            1000501 => widen(&mut self.range[0], f64::min),
-            1000500 => widen(&mut self.range[1], f64::max),
+            1000501 => self.limit(0, v, f64::min),
+            1000500 => self.limit(1, v, f64::max),
             _ if self.scans > 1 => self.free(g),
             _ => self.keep(g, true),
         }
@@ -262,6 +266,10 @@ impl Walk {
         let several = self.scans > 1 && self.e.combination.is_some();
         self.e.rt_end = self.time.filter(|v| several && !v.is_nan());
         self.e.window = self.range[0].zip(self.range[1]);
+        let [lo, hi] = &self.limits;
+        if lo.len() > 1 && lo.len() == hi.len() {
+            self.e.windows = lo.iter().copied().zip(hi.iter().copied()).collect();
+        }
         self.e.base_peak = self.base[0].zip(self.base[1]).filter(|b| b.1 > 0.0);
         match self.product_offsets {
             [Some(a), Some(b)] if a == b && self.e.product.is_some() => {

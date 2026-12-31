@@ -39,6 +39,9 @@ pub struct TargetParams {
     pub pad: usize,
     /// RT of the parent, minutes: a product more polar elutes before it, a less polar one after (`Dir`); `None` = the window is the whole run.
     pub parent_rt: Option<f64>,
+    /// The phase of the column: in HILIC a more polar product elutes after the parent, and with a phase that does not order by polarity the window is the
+    /// whole run.
+    pub phase: crate::lcenv::Phase,
     /// Minutes the window goes past the parent RT on the side opposite to the direction of the rule.
     pub rt_slack: f64,
     /// Half width of the window of an expected member of a family around the RT of its base, minutes.
@@ -70,6 +73,7 @@ impl Default for TargetParams {
             floor: crate::trace_base::FLOOR,
             pad: 15,
             parent_rt: None,
+            phase: crate::lcenv::Phase::Reversed,
             rt_slack: 0.3,
             family_tol: 0.1,
             rt_tol: 0.1,
@@ -236,7 +240,14 @@ pub fn window(h: &Hypothesis, p: &TargetParams, run: (f64, f64)) -> (f64, f64) {
         let r = r as f64;
         return (r - p.family_tol, r + p.family_tol);
     }
-    match (h.dir, p.parent_rt) {
+    // the direction of the rule is a polarity; the side of the parent it points to follows the phase
+    let side = match (p.phase, h.dir) {
+        (crate::lcenv::Phase::Hilic, Dir::MorePolar) => Dir::LessPolar,
+        (crate::lcenv::Phase::Hilic, Dir::LessPolar) => Dir::MorePolar,
+        (crate::lcenv::Phase::Other | crate::lcenv::Phase::Unknown, _) => Dir::Free,
+        (_, d) => d,
+    };
+    match (side, p.parent_rt) {
         (Dir::MorePolar, Some(r)) => (run.0, (r + p.rt_slack).min(run.1)),
         (Dir::LessPolar, Some(r)) => ((r - p.rt_slack).max(run.0), run.1),
         _ => run,
@@ -462,4 +473,48 @@ fn assemble<R: ReadAt>(
         merge::merge_overlapping(&mut res.rows, p);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+    use crate::lcenv::Phase;
+
+    fn hyp(dir: Dir) -> Hypothesis {
+        Hypothesis {
+            id: 0,
+            sources: 0,
+            label: String::new(),
+            formula: String::new(),
+            neutral: 0.0,
+            mz: 0.0,
+            adduct: "",
+            polarity: 1,
+            steps: 1,
+            level: 3,
+            dir,
+            rt_ref: None,
+            alternatives: Vec::new(),
+            provenance: String::new(),
+            smiles: String::new(),
+        }
+    }
+
+    /// A more polar product is looked for before the parent in reversed phase and after it in HILIC; with another phase the whole run is searched.
+    #[test]
+    fn the_window_follows_the_phase_of_the_column() {
+        let at = |phase, dir| {
+            let p = TargetParams {
+                parent_rt: Some(5.0),
+                phase,
+                ..TargetParams::default()
+            };
+            window(&hyp(dir), &p, (0.0, 20.0))
+        };
+        assert_eq!(at(Phase::Reversed, Dir::MorePolar), (0.0, 5.3));
+        assert_eq!(at(Phase::Hilic, Dir::MorePolar), (4.7, 20.0));
+        assert_eq!(at(Phase::Hilic, Dir::LessPolar), (0.0, 5.3));
+        assert_eq!(at(Phase::Other, Dir::MorePolar), (0.0, 20.0));
+        assert_eq!(at(Phase::Unknown, Dir::LessPolar), (0.0, 20.0));
+    }
 }

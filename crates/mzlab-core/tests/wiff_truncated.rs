@@ -215,3 +215,20 @@ fn a_wiff_that_lacks_its_last_bytes_keeps_the_tables_it_holds() {
     assert_eq!(got.len(), full.len());
     assert!(got.iter().zip(&full).all(|(a, b)| a.is_none() || a == b));
 }
+
+/// The sample list reads only the container: a copy of the `.wiff` that lost streams says so there, and a whole one has no such key.
+#[test]
+fn the_sample_list_tells_a_wiff_that_is_cut_short() {
+    let Some(dir) = reference("list") else { return };
+    let wiff = std::fs::read(dir.join("one.wiff")).unwrap();
+    let scan = std::fs::read(dir.join("one.wiff.scan")).unwrap();
+    let list = |wiff: &[u8]| {
+        let mut l = readers::open(pair(wiff, &scan), &Limits::sito()).ok()?;
+        Some(readers::list_samples(&mut *l))
+    };
+    assert!(!list(&wiff).unwrap().contains("\"cut\""));
+    let moved = mini_stream_at_the_end(&wiff);
+    assert!(!list(&moved).unwrap().contains("\"cut\""));
+    let cut = list(&moved[..moved.len() - 1]).unwrap();
+    assert!(cut.contains("\"cut\":{\"lost_streams\":"), "{cut}");
+}

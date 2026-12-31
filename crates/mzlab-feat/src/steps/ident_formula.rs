@@ -117,6 +117,10 @@ pub(super) fn classes() -> Step {
         ratio("oc_max", "Largest O/C", "0: no limit"),
         ratio("hc_min", "Smallest H/C", "0: no limit"),
         ratio("hc_max", "Largest H/C", "0: no limit"),
+        Param::boolean("count_first", "Count the first formula")
+            .default_bool(false)
+            .doc("On: a feature with several candidate formulas is counted with the one ranked first, marked as not unique with the number of candidates. Off: it is counted apart")
+            .tip("Counts the first of several formulas, marked as not unique."),
     ];
     let csv = |name, format, title| Port::new(name, DataType::Report, title).format(format);
     Step {
@@ -142,7 +146,7 @@ pub(super) fn classes() -> Step {
         ..attributio_step(
             "formula.classes",
             "Element classes",
-            "Groups the features that have one formula by the elements it holds (CHO, CHNO and so on) and gives for each file the count, the summed area and the area-weighted O/C and H/C of each class; each feature also gets its double bond equivalents and, for CHO, 2O/C - H/C. A feature with several candidate formulas or none, or outside the limits you set, is counted apart. A class names elements, not a kind of compound.",
+            "Groups the features that have one formula by the elements it holds (CHO, CHNO and so on) and gives for each file the count, the summed area and the area-weighted O/C and H/C of each class; each feature also gets its double bond equivalents and, for CHO, 2O/C - H/C. A feature with several candidate formulas (unless you ask to count the first, marked as not unique) or none, or outside the limits you set, is counted apart. A class names elements, not a kind of compound.",
         )
     }
 }
@@ -246,6 +250,14 @@ pub(super) fn rt_predict() -> Step {
                 .default_num(0.2)
                 .unit("min")
                 .doc("A change of RT within this margin gives no direction"),
+            Param::choice("phase", "Phase", &["auto", "reversed", "hilic", "other", "unknown"])
+                .default_str("auto")
+                .doc("How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else unknown (no direction)")
+                .tip("Reversed: later is less polar; HILIC: later is more polar.")
+                .advanced(),
+            Param::text("column", "Column")
+                .doc("The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase")
+                .advanced(),
             Param::choice("order", "Order", &["none", "residual"])
                 .default_str("none")
                 .doc("residual: within each query the candidates with the smallest |residual| first; a candidate without a prediction last"),

@@ -23,3 +23,19 @@ def check_reactions(pg, modal):
     modal.get_by_label("Chlorine or bromide").uncheck()
     ozone.uncheck()
     pg.wait_for_function("!('profile' in window.asked.tp)")
+    check_chromatography(pg, modal)
+
+
+def check_chromatography(pg, modal):
+    """The phase and the column of the runs: nothing is asked at Auto with no name; a choice goes as it is and Auto takes it back."""
+    phase, column = modal.get_by_label("Phase"), modal.get_by_label("Column", exact=True)
+    pg.wait_for_function("!('phase' in window.asked.tp) && !('column' in window.asked.tp)")
+    phase.select_option("hilic")
+    pg.wait_for_function("window.asked.tp.phase === 'hilic'")
+    column.fill(" ZIC-HILIC 150 mm ")
+    column.dispatch_event("change")
+    pg.wait_for_function("window.asked.tp.column === 'ZIC-HILIC 150 mm'")
+    phase.select_option("auto")
+    column.fill("")
+    column.dispatch_event("change")
+    pg.wait_for_function("!('phase' in window.asked.tp) && !('column' in window.asked.tp)")

@@ -122,6 +122,28 @@ fn the_location_of_each_product_goes_out_with_its_tier_and_its_rules() {
 }
 
 #[test]
+fn the_detail_of_each_product_goes_out_with_its_level_and_where_the_change_is() {
+    const EVID: &str = r#"{"schema":"tp-evidence/1","parent_row":3,"rows":[
+{"id":1,"structure":{"status":"computed","level":"hypothesis","parent_ms2":true,"detail":{"level":"hypothesis","reason":"nothing_separates"},"where":{"stays":[0,1],"changes":[4],"lost":"CH2"}}},
+{"id":2,"structure":{"status":"not_computed","why":"unit"}},
+{"id":3,"structure":null}]}"#;
+    let t = csv_with("", &[("evidence.json", EVID)]);
+    assert_eq!(
+        column(&t, "detail_level"),
+        ["hypothesis", "not_computed", ""]
+    );
+    assert_eq!(
+        column(&t, "detail_reason"),
+        ["nothing_separates", "unit", ""]
+    );
+    assert_eq!(column(&t, "where_stays"), ["1 2", "", ""]);
+    assert_eq!(column(&t, "where_changes"), ["5", "", ""]);
+    assert_eq!(column(&t, "where_lost"), ["CH2", "", ""]);
+    // a run without the key reads as not computed: every cell empty, never "none"
+    assert_eq!(column(&csv_with("", &[]), "detail_level"), ["", "", ""]);
+}
+
+#[test]
 fn filters_keep_the_rows_that_pass_them_all() {
     let ids = |request: &str| column(&csv(request), "id");
     assert_eq!(ids(r#"{"filter":{"mz_min":180,"mz_max":210}}"#), ["1"]);

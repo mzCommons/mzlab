@@ -5,9 +5,10 @@ use crate::attributio::campaign::Campaign;
 use crate::attributio::error::Result;
 use crate::attributio::export::ctx::{gnps_provenance, GnpsProv};
 use crate::attributio::io::Io;
-use crate::attributio::readers::ms2::feature_mgf;
+use crate::attributio::readers::ms2::{feature_id, feature_mgf};
 use crate::attributio::readers::mzmine::bracket_adduct;
 use crate::attributio::sources::{load_sources, PolSources};
+use mzlab_core::mgf_text;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
@@ -128,47 +129,22 @@ struct Spectra {
 }
 
 /// Every block of an MGF grouped by FEATURE_ID: all the MS2 blocks, and the MS1 block with most peaks.
-fn read_spectra(text: &str) -> BTreeMap<i64, Spectra> {
+fn read_spectra(mgf: &[u8]) -> BTreeMap<i64, Spectra> {
     let mut out: BTreeMap<i64, Spectra> = BTreeMap::new();
-    let (mut hdr, mut peaks): (BTreeMap<String, String>, Peaks) = Default::default();
-    for line in text.lines().map(str::trim) {
-        if line == "BEGIN IONS" {
-            (hdr, peaks) = Default::default();
-        } else if line == "END IONS" {
-            let fid = hdr
-                .get("FEATURE_ID")
-                .and_then(|s| s.trim().parse::<f64>().ok())
-                .map(|v| v as i64);
-            let level = hdr.get("MSLEVEL").map_or("2", |s| s.trim());
-            if let (Some(fid), false) = (fid, peaks.is_empty()) {
-                let e = out.entry(fid).or_default();
-                let p = std::mem::take(&mut peaks);
-                if level == "1" {
-                    if p.len() > e.ms1.len() {
-                        e.ms1 = p;
-                    }
-                } else {
-                    let collision = hdr
-                        .get("COLLISION_ENERGY")
-                        .and_then(|s| s.split_whitespace().next())
-                        .and_then(|s| s.parse().ok());
-                    e.ms2.push(Ms2 {
-                        collision,
-                        peaks: p,
-                    });
-                }
-            }
-        } else if line.contains('=') && !line.starts_with(|c: char| c.is_ascii_digit()) {
-            if let Some((k, v)) = line.split_once('=') {
-                hdr.insert(k.to_uppercase(), v.to_string());
-            }
-        } else {
-            let mut p = line.split_whitespace().map(|s| s.parse::<f64>().ok());
-            if let (Some(Some(m)), Some(Some(i))) = (p.next(), p.next()) {
-                peaks.push((m, i));
-            }
+    mgf_text::read(mgf, |b| {
+        let (Some(fid), false) = (feature_id(&b), b.mz.is_empty()) else {
+            return;
+        };
+        let e = out.entry(fid).or_default();
+        let (level, collision) = (b.level(), b.get("COLLISION_ENERGY"));
+        let collision = collision.and_then(|s| s.split_whitespace().next()?.parse().ok());
+        let peaks: Peaks = b.mz.into_iter().zip(b.it).collect();
+        if level != 1 {
+            e.ms2.push(Ms2 { collision, peaks });
+        } else if peaks.len() > e.ms1.len() {
+            e.ms1 = peaks;
         }
-    }
+    });
     out
 }
 
@@ -255,8 +231,8 @@ pub fn collect(c: &Campaign, io: &Io, warnings: &mut Vec<String>) -> Result<Vec<
     let mut out = Vec::new();
     let mut left = LeftOut::default();
     for p in &src.pols {
-        if let Some(text) = feature_mgf(c, io, &p.pol).and_then(|path| io.text(&path)) {
-            collect_pol(p, &read_spectra(&text), &gnps, &mut left, &mut out);
+        if let Some(mgf) = feature_mgf(c, io, &p.pol).and_then(|path| io.read(&path)) {
+            collect_pol(p, &read_spectra(&mgf), &gnps, &mut left, &mut out);
         }
     }
     left_out(warnings, "no adduct is known", &left.no_adduct);

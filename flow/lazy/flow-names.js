@@ -81,6 +81,7 @@
     "table.kinetic_class": ["Kinetic class", "process", "Gives each signal a class from its time course (bell, rising, decreasing, background) and keeps every row."],
     "table.trend": ["Trend and priority", "process", "Ranks signals by time trend, intensity and identity level."],
     "table.covariate": ["Compare with a variable", "process", "Compares each signal with one variable of the experiments, one point per independent sample."],
+    "table.removal": ["Removal by phase", "process", "Says how much each signal drops in the dark and under light in each reactor."],
     "table.conditions": ["Present in conditions", "process", "Says in which conditions each signal is present and whether their controls show it too. It needs no times."],
     "tp.dig_lr": ["Dig unit-resolution series", "search", "Scores the possible products of a parent in a series at unit resolution."],
     "table.plausible": ["Check the values", "process", "Runs seven sanity checks on the numbers of the table and reports what looks wrong."],
@@ -134,6 +135,7 @@
   F.ADDONS = [
     { id: "formulas", name: "Molecular formulas", line: "Suggest formulas for each feature.", steps: ["formula.ms1"] },
     { id: "fragformulas", name: "Formulas from fragments", line: "Check formulas against measured fragments.", steps: ["formula.ms1", "formula.ms2"] },
+    { id: "classes", name: "Element classes", line: "Count formulas by element class in each file.", steps: ["formula.ms1", "formula.classes"] },
     { id: "chimeric", name: "Check mixed spectra", line: "Flag fragment spectra that contain more than one compound.", steps: ["spectra.chimeric"] },
     { id: "match", name: "Match to a spectral library", line: "Compare fragment spectra with known compounds.", steps: ["table.match"] },
     { id: "insilico", name: "Predicted fragments", line: "Compare a candidate's predicted breakage with the measured spectrum.", steps: ["spectra.insilico"] },

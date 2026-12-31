@@ -238,8 +238,10 @@ pub struct SpectrumExtra {
     pub sim: bool,
     /// `MS:1000528` / `MS:1000527` lowest and highest observed m/z.
     pub observed: bool,
-    /// Scan window (lower, upper) m/z.
+    /// Scan window (lower, upper) m/z; with several windows, the range they cover.
     pub window: Option<(f64, f64)>,
+    /// The windows of a scan that has more than one, written instead of `window`.
+    pub windows: Vec<(f64, f64)>,
     /// `MS:1000045` collision energy (eV) and half-width of the isolation window (m/z) of a spectrum with a plain `Spectrum::precursor`: written in its `<precursor>`.
     pub ce: Option<f64>,
     pub iso_half: Option<f64>,

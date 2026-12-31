@@ -95,3 +95,41 @@ fn metabolism_depth_matches_explicit_settings_in_both_polarities() {
         assert_eq!(plan(metabolism, Some(1)), plan("", None));
     }
 }
+
+/// The chromatography the user gives goes to the RT pillar (`tpe`) as parameters; a run that says nothing writes none, so its plan keeps its bytes.
+#[test]
+fn the_phase_column_and_gradient_reach_the_pillars_step_and_nothing_said_adds_nothing() {
+    let registry = crate::flow::steps();
+    let files = hr_series();
+    let tpe_params = |phase: &str, column: &str, gradient: &str| {
+        let opts = Options {
+            tp: Some(TpRequest {
+                roles_confirmed: true,
+                phase: phase.into(),
+                column: column.into(),
+                gradient: gradient.into(),
+                ..ethanol()
+            }),
+            ..Options::default()
+        };
+        let auto = compile(&files, &opts, &registry).unwrap();
+        let group = &auto.groups[0];
+        assert!(group.problems.is_empty(), "{:?}", group.problems);
+        let step = group.plan.steps.iter().find(|s| s.id == "tpe").unwrap();
+        let mut p: Vec<_> = step
+            .params
+            .iter()
+            .map(|(k, v)| (k.clone(), mzlab_core::flow::value_text(v)))
+            .collect();
+        p.sort();
+        p
+    };
+    assert!(tpe_params("", "", "").is_empty());
+    assert!(tpe_params("auto", "", "").is_empty());
+    let p = tpe_params("hilic", "BEH Amide", "0:95;10:50");
+    let has = |k: &str, v: &str| p.contains(&(k.to_string(), format!("\"{v}\"")));
+    assert!(
+        has("phase", "hilic") && has("column", "BEH Amide") && has("lc_gradient", "0:95;10:50"),
+        "{p:?}"
+    );
+}
