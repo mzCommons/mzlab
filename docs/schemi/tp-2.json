@@ -310,7 +310,7 @@
    "description": "bits of `tp_notes`",
    "x-bit": {
     "1": "also in the t0 and it grows beyond the ratio",
-    "2": "coelutes with the parent, its fragment is in the parent's MS2 and the ratio is not constant (in-source fragment and product together)",
+    "2": "coelutes with the parent, its fragment is in the parent's MS2 and the ratio is not constant (in-source fragment and product together); or follows an accepted product at a neutral loss with a steady ratio in too few files (two) to say",
     "4": "in-source fragment of an accepted product (neutral loss)",
     "8": "MS2 of purity of isolation below the minimum"
    }

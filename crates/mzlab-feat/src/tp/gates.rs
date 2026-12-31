@@ -173,19 +173,19 @@ fn constant(inp: &TpInputs, r: &[f64]) -> bool {
 /// Share of the narrower peak by which the apexes of two rows of one chromatographic peak may differ in a file.
 const APEX_SHARE: f64 = 0.25;
 
-/// Whether row `a` follows row `p` as one peak: a constant ratio of the areas, or, when the two share fewer files than `isf_points` (a lighter ion that
-/// is seen only where the product is strong) but at least two, a steady ratio and the same apex and the same peak in every file they share. A pair that
-/// differs in the apex of any shared file is two peaks.
-fn follows(inp: &TpInputs, a: usize, p: usize) -> bool {
+/// Whether row `a` coelutes with row `p` as an in-source fragment would, with too few files to say so: they share fewer than `isf_points` files but at
+/// least two, `a` is seen in every file that has `p`, the ratio of their areas is steady and their apexes agree in each shared file. Two compounds of one
+/// pathway rise together and can pass this test (known products of a public mixture series do), so it only writes a note; the row keeps its status.
+fn coelutes_like_isf(inp: &TpInputs, a: usize, p: usize) -> bool {
+    let (t, files) = (inp.aligned, common(inp, a, p));
+    let with_p = (0..inp.minutes.len())
+        .filter(|&k| inp.minutes[k] > 0.0 && t.measured(p, k).is_some())
+        .count();
     let r = ratios(inp, a, p);
-    if constant(inp, &r) {
-        return true;
-    }
-    if r.len() < 2 || r.len() >= inp.params.isf_points || !steady(inp, &r) {
+    if r.len() < 2 || r.len() >= inp.params.isf_points || with_p != r.len() || !steady(inp, &r) {
         return false;
     }
-    let t = inp.aligned;
-    common(inp, a, p).into_iter().all(|k| {
+    files.into_iter().all(|k| {
         let (ca, cp) = (t.cell(a, k), t.cell(p, k));
         let (apex, wide) = (
             f64::from(t.apex_rt[ca]) - f64::from(t.apex_rt[cp]),
@@ -230,20 +230,27 @@ pub(super) fn not_in_source(inp: &TpInputs, parent: usize, b: &mut TpBlock) {
     }
     let mut accepted: Vec<usize> = (0..t.len()).filter(|&r| b.status[r] == ST_TP).collect();
     crate::sortc::by(&mut accepted, |&x, &y| t.mz[x].total_cmp(&t.mz[y]));
-    let mut isf: Vec<usize> = Vec::new();
+    let (mut isf, mut few): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
     for &r in &accepted {
-        let found = LOSSES.iter().any(|&loss| {
-            let want = t.mz[r] + loss;
-            let tol = crate::axis::half(want, inp.params.ppm);
-            let from = accepted.partition_point(|&p| t.mz[p] < want - tol);
-            accepted[from..]
-                .iter()
-                .take_while(|&&p| t.mz[p] <= want + tol)
-                .any(|&p| near(r, p) && follows(inp, r, p))
-        });
-        if found {
+        let heavier = |is: &dyn Fn(usize) -> bool| {
+            LOSSES.iter().any(|&loss| {
+                let want = t.mz[r] + loss;
+                let tol = crate::axis::half(want, inp.params.ppm);
+                let from = accepted.partition_point(|&p| t.mz[p] < want - tol);
+                accepted[from..]
+                    .iter()
+                    .take_while(|&&p| t.mz[p] <= want + tol)
+                    .any(|&p| near(r, p) && is(p))
+            })
+        };
+        if heavier(&|p| constant(inp, &ratios(inp, r, p))) {
             isf.push(r);
+        } else if heavier(&|p| coelutes_like_isf(inp, r, p)) {
+            few.push(r);
         }
+    }
+    for r in few {
+        b.notes[r] |= NOTE_ISF_COELUTES;
     }
     for r in isf {
         b.status[r] = ST_ISF;

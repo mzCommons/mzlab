@@ -1,5 +1,6 @@
-//! The in-source fragment of a product (#10105): a lighter ion that follows an accepted product by a usual neutral loss is not a product of its own.
-//! Invented values. The rule holds with two shared files only when the apex of the two rows is the same peak in each of them.
+//! The in-source fragment of a product (#10105): a lighter ion that follows an accepted product by a usual neutral loss, with a constant ratio in at least
+//! `isf_points` files, is not a product of its own. With two shared files only the note `NOTE_ISF_COELUTES` is written and the row stays: two compounds
+//! of one pathway rise together. Invented values.
 
 use mzlab_feat::evid::rowproofs::{Signs, NONE};
 use mzlab_feat::hypo::{Dir, Hypothesis, SRC_RULE};
@@ -14,12 +15,18 @@ const WIDTH: f64 = 0.1;
 
 const PARENT: [f64; 7] = [0.0, 1e7, 9e6, 7e6, 5e6, 3e6, 1e6];
 const PRODUCT: [f64; 7] = [0.0, 0.0, 1e5, 3e5, 6e5, 8e5, 9e5];
+/// A product seen in the last two files only.
+const LATE: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 8e5, 9e5];
 
 /// The parent, a product and the ion at its mass minus water. `apex` is the apex of the light ion in each file (min).
 fn run(light: [f64; 7], apex: [f64; 7]) -> TpBlock {
+    run_with(PRODUCT, light, apex)
+}
+
+fn run_with(product: [f64; 7], light: [f64; 7], apex: [f64; 7]) -> TpBlock {
     let rows: [(f64, f64, [f64; 7], [f64; 7]); 3] = [
         (300.0, 5.0, PARENT, [5.0; 7]),
-        (PRODUCT_MZ, 4.5, PRODUCT, [4.5; 7]),
+        (PRODUCT_MZ, 4.5, product, [4.5; 7]),
         (PRODUCT_MZ - WATER, 4.5, light, apex),
     ];
     let mut t = Aligned::with_capacity(7, rows.len());
@@ -68,52 +75,71 @@ fn run(light: [f64; 7], apex: [f64; 7]) -> TpBlock {
     .expect("the parent is in the table")
 }
 
-/// The light ion with `share` of the product in the given files.
-fn light(share: [f64; 7]) -> [f64; 7] {
+/// The light ion with `share` of the product `of`, file by file.
+fn light(of: [f64; 7], share: [f64; 7]) -> [f64; 7] {
     let mut v = [0.0; 7];
     for k in 0..7 {
-        v[k] = PRODUCT[k] * share[k];
+        v[k] = of[k] * share[k];
     }
     v
 }
 
-const TWO_FILES: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1];
+const SHARE: [f64; 7] = [0.1; 7];
 const SAME_APEX: [f64; 7] = [4.5; 7];
 
-#[test]
-fn a_water_loss_ion_that_follows_a_product_in_two_files_is_its_fragment() {
-    let b = run(light(TWO_FILES), SAME_APEX);
-    assert_eq!(b.status[1], ST_TP);
-    assert_eq!(b.status[2], ST_ISF);
-    assert_eq!(b.notes[2] & NOTE_ISF_OF_PRODUCT, NOTE_ISF_OF_PRODUCT);
+fn late(share: [f64; 7], apex: [f64; 7]) -> TpBlock {
+    run_with(LATE, light(LATE, share), apex)
 }
 
 #[test]
-fn the_same_pair_with_another_apex_is_two_products() {
+fn a_water_loss_ion_that_follows_a_product_in_two_files_stays_with_a_note() {
+    let b = late(SHARE, SAME_APEX);
+    assert_eq!(b.status[1], ST_TP);
+    assert_eq!(
+        b.status[2], ST_TP,
+        "two files are too few to take the row out"
+    );
+    assert_eq!(b.notes[2] & NOTE_ISF_COELUTES, NOTE_ISF_COELUTES);
+    assert_eq!(b.notes[2] & NOTE_ISF_OF_PRODUCT, 0);
+}
+
+#[test]
+fn the_same_pair_with_another_apex_has_no_note() {
     // a quarter of the peak is the limit: in the last file the light ion apexes half a peak width away
     let mut apex = SAME_APEX;
     apex[6] = 4.5 + WIDTH * 0.5;
-    let b = run(light(TWO_FILES), apex);
+    let b = late(SHARE, apex);
     assert_eq!(b.status[1], ST_TP);
-    assert_ne!(b.status[2], ST_ISF);
+    assert_eq!(b.notes[2] & NOTE_ISF_COELUTES, 0);
 }
 
 #[test]
 fn a_ratio_that_changes_between_the_two_files_keeps_the_row() {
-    let b = run(light([0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.4]), SAME_APEX);
-    assert_ne!(b.status[2], ST_ISF);
+    let b = late([0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.4], SAME_APEX);
+    assert_eq!(b.notes[2] & NOTE_ISF_COELUTES, 0);
 }
 
 #[test]
 fn one_shared_file_is_not_enough() {
-    let b = run(light([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1]), SAME_APEX);
-    assert_ne!(b.status[2], ST_ISF);
+    let b = late([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1], SAME_APEX);
+    assert_eq!(b.notes[2] & NOTE_ISF_COELUTES, 0);
+}
+
+#[test]
+fn a_light_ion_missing_where_the_product_stays_is_another_compound() {
+    // the product is in five files and the light ion, at a constant share, in the last two only
+    let b = run(
+        light(PRODUCT, [0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1]),
+        SAME_APEX,
+    );
+    assert_eq!(b.status[1], ST_TP);
+    assert_eq!(b.notes[2] & NOTE_ISF_COELUTES, 0);
 }
 
 #[test]
 fn three_shared_files_with_a_constant_ratio_keep_the_old_rule_whatever_the_apex() {
     let mut apex = SAME_APEX;
     apex[6] = 4.5 + WIDTH * 0.5;
-    let b = run(light([0.0, 0.0, 0.0, 0.1, 0.1, 0.1, 0.1]), apex);
+    let b = run(light(PRODUCT, [0.0, 0.0, 0.0, 0.1, 0.1, 0.1, 0.1]), apex);
     assert_eq!(b.status[2], ST_ISF);
 }
