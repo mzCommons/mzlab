@@ -118,7 +118,7 @@ jobs:
     outputs:
       shim: ${{ steps.m.outputs.shim }}
       matrix: ${{ steps.m.outputs.matrix }}
-      mac_chem: ${{ steps.m.outputs.mac_chem }}
+      mac_tests: ${{ steps.m.outputs.mac_tests }}
     steps:
       # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (tools/ci_inputs.py is run from the checkout)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,7 +136,7 @@ jobs:
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$winarm,$linux"; mac_chem=false
+          shim=true; list="$mac,$win,$winarm,$linux"; mac_tests=false
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
@@ -144,22 +144,23 @@ jobs:
               if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
               if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
               if grep -Eq '^\.github/workflows/desktop\.yml$' <<<"$files"; then list="$list,$winarm"; fi
-              if grep -q '^crates/mzlab-chem/' <<<"$files"; then mac_chem=true; fi
+              # any error of the tool prints mac_tests=true
+              if [ "$(python3 tools/ci_inputs.py mac HEAD^1 HEAD)" != "mac_tests=false" ]; then mac_tests=true; fi
             else
               list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
-          echo "mac_chem=$mac_chem" >> "$GITHUB_OUTPUT"
+          echo "mac_tests=$mac_tests" >> "$GITHUB_OUTPUT"
           if [ -n "$list" ]; then echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"; else echo "matrix=" >> "$GITHUB_OUTPUT"; fi
-          echo "shim=$shim mac_chem=$mac_chem builds=${list:-none}"
+          echo "shim=$shim mac_tests=$mac_tests builds=${list:-none}"
 
   # The chemistry calls the system's math library, and Apple's rounds in another way: a golden value was right on Linux and Windows and wrong on macOS, seen only
-  # after the merge. Pull requests that change `crates/mzlab-chem` (3 of 320 commits in two weeks) run the tests of the app there: 13 min, no installer.
-  mac-chem:
-    name: chemistry tests on macOS
+  # after the merge. So was a change of the Mac code of the app (#10305). Pull requests that change `crates/mzlab-chem` or that code (tools/ci_inputs.py mac) run both test sets there: 13 min, no installer.
+  mac-tests:
+    name: app and chemistry tests on macOS
     needs: plan
-    if: needs.plan.outputs.mac_chem == 'true'
+    if: needs.plan.outputs.mac_tests == 'true'
     runs-on: macos-latest
     timeout-minutes: 40
     steps:

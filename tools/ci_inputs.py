@@ -1,5 +1,6 @@
 """Path filters of the `changes` jobs of rust.yml and sito-rust.yml and of the `plan` job of desktop.yml, derived from the code so a file a check depends on can never leave it out.
-`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... jobs BASE HEAD` prints `feat=`, `... site BASE HEAD` prints `run=`, `... shim BASE HEAD` prints `shim=` (true|false);
+`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... jobs BASE HEAD` prints `feat=`, `... site BASE HEAD` prints `run=`, `... shim BASE HEAD` prints `shim=`,
+`... mac BASE HEAD` prints `mac_tests=` (true|false);
 the workflows append the lines to $GITHUB_OUTPUT. `jobs`, the desktop exception of `site` and `shim` narrow a pull request only: any other event prints true (main and the night run everything).
 A git failure or any error prints every flag true (the check runs). The diff uses --no-renames, so a moved file counts at its old and its new path.
 Rust inputs: the crates, lockfile, toolchain, vendor, cargo config, a few tools, the files the crates embed (include_str!/include_bytes!/include!) and every repository path a crate source
@@ -161,6 +162,22 @@ def shim_flags(files: list[str], pr: bool) -> dict[str, str]:
     return {"shim": str(not pr or any(SHIM_STATIC.match(f) or f in shim_scripts() for f in files)).lower()}
 
 
+MAC_FILES = re.compile(r"(crates/mzlab-chem/|\.github/workflows/desktop\.yml$|crates/mzlab-desktop/(Info\.plist$|tauri\.macos\.conf\.json$|.*_mac[^/]*\.rs$))")
+MAC_LINE = re.compile(r"^[-+](?![-+]{2} ).*(macos|objc2)", re.M)
+
+
+def mac_flags(files: list[str], pr: bool, app_diff: str) -> dict[str, str]:
+    """The Rust tests of the app and of the chemistry on macOS: on a pull request only when Mac code changed, by its file or by a changed line of the app that names `macos` or `objc2`
+    (`app_diff`). They were seen on main only, and #10305 turned it red. Elsewhere false: the macOS build of main and of the night runs the same tests."""
+    return {"mac_tests": str(pr and (any(MAC_FILES.match(f) for f in files) or bool(MAC_LINE.search(app_diff)))).lower()}
+
+
+def app_diff(base: str, head: str) -> str:
+    """The changed lines of the app's Rust sources and manifest."""
+    return subprocess.run(["git", "diff", "-U0", "--no-renames", base, head, "--", "crates/mzlab-desktop/*.rs", "crates/mzlab-desktop/Cargo.toml"],
+                          check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
+
+
 def changed(base: str, head: str) -> list[str]:
     out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", base, head], check=True, capture_output=True, encoding="utf-8").stdout
     return [f for f in out.split("\0") if f]
@@ -168,14 +185,14 @@ def changed(base: str, head: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     kind = argv[0] if argv else ""
-    flags = {"rust": {"rust": "true", "core": "true"}, "jobs": {"feat": "true"}, "site": {"run": "true"}, "shim": {"shim": "true"}}.get(kind)
+    flags = {"rust": {"rust": "true", "core": "true"}, "jobs": {"feat": "true"}, "site": {"run": "true"}, "shim": {"shim": "true"}, "mac": {"mac_tests": "true"}}.get(kind)
     if flags is None:
-        print("usage: ci_inputs.py rust|jobs|site|shim BASE HEAD", file=sys.stderr)
+        print("usage: ci_inputs.py rust|jobs|site|shim|mac BASE HEAD", file=sys.stderr)
         return 2
     pr = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
     try:
         files = changed(argv[1], argv[2])
-        flags = rust_flags(files) if kind == "rust" else {"jobs": job_flags, "site": site_flags, "shim": shim_flags}[kind](files, pr)
+        flags = rust_flags(files) if kind == "rust" else mac_flags(files, pr, app_diff(argv[1], argv[2])) if kind == "mac" else {"jobs": job_flags, "site": site_flags, "shim": shim_flags}[kind](files, pr)
     except (subprocess.CalledProcessError, OSError, IndexError) as e:
         print(f"ci_inputs: {e!r}; every check runs", file=sys.stderr)
     for k, v in flags.items():
