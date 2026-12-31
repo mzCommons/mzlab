@@ -41,11 +41,7 @@ window.avvisoAuto = function(el, o = {}) {
   const stop = () => { if (!tm) return; clearTimeout(tm); tm = 0; left = Math.max(1000, left - (Date.now() - t0)); };
   el.addEventListener("mouseenter", () => { over = true; stop(); });
   el.addEventListener("mouseleave", () => { over = false; go(); });
-  let previous = /** @type {HTMLElement | null} */ (null);
-  el.addEventListener("focusin", e => {
-    if (!inside) previous = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
-    inside = true; stop();
-  });
+  let previous = /** @type {HTMLElement | null} */ (null); el.addEventListener("focusin", e => { if (!inside) previous = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null; inside = true; stop(); });
   el.addEventListener("focusout", e => { if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) { inside = false; go(); } });
   if (o.x !== false && !el.querySelector("button.x")) {
     // the shared close X (index.html)
@@ -54,8 +50,7 @@ window.avvisoAuto = function(el, o = {}) {
       const back = el.contains(document.activeElement) ? previous : null;
       close("x");
       if (back?.isConnected && document.activeElement === document.body) back.focus({ preventScroll: true });
-    };
-    el.appendChild(b);
+    }; el.appendChild(b);
   }
   go();
   return () => close("api");
