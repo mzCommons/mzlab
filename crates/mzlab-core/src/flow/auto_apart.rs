@@ -7,8 +7,8 @@ use super::{in_order, roles, skip, Facts, Skipped};
 /// An infusion of the parent or a pooled/QC file made with another LC method (or instrument) than the series has a group of its own, with no treated file: Start stops.
 /// With one group of the same polarity that holds the series, the infusion moves into it, only as a source of MSn for the parent (said in the notes of the group), and a
 /// pooled or QC file is left out with its reason, so no area of it is compared with the series. None or several such groups: the files stay as they are.
-pub(super) fn fold_apart<'a>(
-    keyed: &mut BTreeMap<String, Vec<&'a Facts>>,
+pub(super) fn fold_apart(
+    keyed: &mut BTreeMap<String, Vec<&Facts>>,
     skipped: &mut Vec<Skipped>,
     notes: &mut BTreeMap<String, Vec<String>>,
 ) {
@@ -46,7 +46,9 @@ pub(super) fn fold_apart<'a>(
                     "{}: acquired with {method}; used only for the MSn spectra of the parent",
                     f.name
                 ));
-                keyed.get_mut(host).map(|v| v.push(f));
+                if let Some(v) = keyed.get_mut(host) {
+                    v.push(f);
+                }
             }
         }
         if let Some(v) = keyed.get_mut(host) {
