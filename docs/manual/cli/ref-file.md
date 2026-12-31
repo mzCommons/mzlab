@@ -360,6 +360,7 @@ mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
 | `--fresh` | bool | converts every file again; without it a file already converted from the same bytes, with the same parameters and the same program is not converted again |
+| `--msconvert` | path | for a .wiff2 without .wiff and .wiff.scan: the msconvert of ProteoWizard you installed, which converts it (default: MZLAB_MSCONVERT, the PATH, the Windows install folders, else on Mac and Linux a ProteoWizard Docker image already pulled); mzLab does not read .wiff2 and ships no converter |
 | `--set` | set | NAME=VALUE |
 
 Output: Text, schema `convert/1`.
