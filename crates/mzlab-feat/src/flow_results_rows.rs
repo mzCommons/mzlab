@@ -266,6 +266,7 @@ impl Run {
             half_life,
             notes,
             location: docs.location(id),
+            detail: docs.detail(id),
             searched,
         };
         (row, cond)

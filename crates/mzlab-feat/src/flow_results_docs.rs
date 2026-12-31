@@ -37,6 +37,8 @@ pub(crate) struct Docs {
     conditions: Option<Value>,
     /// `tp-hypotheses/1`: where on the molecule the change of each product can be.
     hyp: Option<Value>,
+    /// `tp-evidence/1` of each scheme step: the `structure` of each product (#8984).
+    evid: Vec<Value>,
     /// `annot/1` with the regulatory lists, when the run had them.
     lists: Option<Value>,
     /// The `annot/1` the names and levels come from: the only one without lists, else the only one.
@@ -69,6 +71,7 @@ impl Docs {
                     ("plausible/1", _) => d.checks = Some(v),
                     ("conditions/1", _) => d.conditions = Some(v),
                     // the one of the first link, whose table the results show, has no prefix
+                    ("tp-evidence/1", _) => d.evid.push(v),
                     ("tp-hypotheses/1", _) if d.hyp.is_none() || name == "tp-hypotheses.json" => {
                         d.hyp = Some(v)
                     }
@@ -157,6 +160,54 @@ impl Docs {
             }
         };
         (word.to_string(), half)
+    }
+
+    /// What the MS2 of row `id` supports (`structure` of `tp-evidence/1`): the level (`answer`, `hypothesis`, `none`, or `not_computed`), the reason
+    /// the detail gives or the reason it was not computed, the atoms of the parent from 1 that stay and that change, the formula a loss took away, and
+    /// why nothing was placed. All empty for a row no evidence names or one written before `structure` existed, never `none` for those.
+    pub(crate) fn detail(&self, id: u32) -> [String; 6] {
+        let row = self.evid.iter().find_map(|d| {
+            list(d, "rows")
+                .iter()
+                .find(|r| r.get("id").and_then(Value::f64) == Some(f64::from(id)))
+        });
+        let Some(s) = row
+            .and_then(|r| r.get("structure"))
+            .filter(|s| s.get("status").is_some())
+        else {
+            return Default::default();
+        };
+        if text(s, "status") != "computed" {
+            return [
+                "not_computed".into(),
+                text(s, "why"),
+                String::new(),
+                String::new(),
+                String::new(),
+                String::new(),
+            ];
+        }
+        let atoms = |k: &str| {
+            let set = s.get("where").map(|w| list(w, k)).unwrap_or_default();
+            set.iter()
+                .filter_map(Value::f64)
+                .map(|a| (a as u32 + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let w = |k: &str| s.get("where").map(|w| text(w, k)).unwrap_or_default();
+        let reason = s
+            .get("detail")
+            .map(|d| text(d, "reason"))
+            .unwrap_or_default();
+        [
+            text(s, "level"),
+            reason,
+            atoms("stays"),
+            atoms("changes"),
+            w("lost"),
+            w("skipped"),
+        ]
     }
 
     /// What supports or speaks against the link to the molecule.

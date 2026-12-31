@@ -10,7 +10,7 @@ use mzlab_core::csv_safe::text_cell;
 use mzlab_core::json::{round, Out};
 use mzlab_core::xlsx::{workbook, Cell, Sheet};
 
-const HEAD: [&str; 26] = [
+const HEAD: [&str; 32] = [
     "id",
     "mz",
     "q3",
@@ -37,6 +37,12 @@ const HEAD: [&str; 26] = [
     "location_atoms",
     "reaction_rules",
     "reaction_atoms",
+    "detail_level",
+    "detail_reason",
+    "where_stays",
+    "where_changes",
+    "where_lost",
+    "where_reason",
 ];
 
 fn number(v: Option<f64>, d: usize) -> Cell {
@@ -121,6 +127,7 @@ impl Results {
             words(self.conditions.get(&r.id).map_or("", String::as_str)),
         ];
         line.extend(r.location.iter().map(|s| words(s)));
+        line.extend(r.detail.iter().map(|s| words(s)));
         line.extend(r.notes.iter().map(|s| words(s)));
         for f in 0..t.n_files {
             let c = t.cell(r.row, f);
