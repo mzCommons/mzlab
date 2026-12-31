@@ -1,6 +1,7 @@
 {
   "FLOW-STUDY-IMPORT": {
     "branch": "claude/project-thread-lhk7n2",
+    "checkout": "102270818d1a488eb34ded4dd4653602",
     "created": 1798755930,
     "expires": 1798784730,
     "lease": 28800,
