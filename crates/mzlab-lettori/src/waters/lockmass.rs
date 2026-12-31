@@ -152,7 +152,7 @@ fn near(c: &mut Folder, f: &Fun, targets: &[f64]) -> Result<Vec<Vec<Option<Peak>
         let Ok((off, len)) = idx::extension(&f.righe, r, cod.width() as u64, f.dat_len) else {
             continue;
         };
-        let Ok((mz, it)) = decode(cod, &c.read_from(dat, off, len)?, &f.tar.for_row(row)) else {
+        let Ok((mz, it)) = decode(cod, &c.read_from(dat, off, len)?, &f.tar.for_row(row), false) else {
             continue;
         };
         out.push(
