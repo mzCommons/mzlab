@@ -341,7 +341,8 @@ impl<'r, 'a> Ranker<'r, 'a> {
         all.retain(|x| x.0 >= first - self.scale.explained.abs());
         for x in &mut all {
             x.3.explained = self.explained(&x.1, &row, x.3.adduct.as_deref());
-            x.0 = self.scale.with_explained(x.0, x.3.explained) - self.trials(x.3.adduct.as_deref());
+            x.0 =
+                self.scale.with_explained(x.0, x.3.explained) - self.trials(x.3.adduct.as_deref());
             x.3.score = x.0;
         }
         crate::sortc::slice_by(&mut all, order);
