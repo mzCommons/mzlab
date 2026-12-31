@@ -16,6 +16,31 @@
     ],
     "seen": 1798676893
   },
+  "CDF-PEAK-TABLE": {
+    "branch": "claude/project-thread-gw0ckf",
+    "created": 1798680339,
+    "expires": 1798694739,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/method_cmd.rs",
+      "crates/mzlab-cli/src/method_cmd/peaks.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-lettori/src/andi/chromato.rs",
+      "crates/mzlab-lettori/src/andi/header.rs",
+      "crates/mzlab-lettori/src/andi/mod.rs",
+      "crates/mzlab-lettori/src/andi/peaks.rs",
+      "crates/mzlab-lettori/tests/andi_forms.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/readers-andi.md",
+      "docs/manual/cli/ref-file.md",
+      "docs/manual/cli/ref-mcp.md",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1798680339
+  },
   "FLOW-STUDY-COVARIATES": {
     "branch": "claude/project-thread-1z1vvh",
     "checkout": "4dac5eccd0a34779812c4863bb58f13b",
