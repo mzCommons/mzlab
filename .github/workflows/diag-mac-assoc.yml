@@ -23,45 +23,20 @@ jobs:
           printf '#[path = "%s/assoc.rs"]\npub mod assoc;\n#[path = "%s/assoc_mac.rs"]\npub mod assoc_mac;\n' "$W" "$W" > src/lib.rs
           sw_vers -productVersion
           for i in 1 2 3; do cargo test -q -- --nocapture 2>&1 | grep -vE '^\s*(Compiling|Downloaded|Downloading|Locking|Updating|Adding)' | tail -12; done
-      - name: What the system answers, call by call
+      - name: The two made-up types of one extension, and what the system answers for each
         if: ${{ !cancelled() }}
         run: |
           cd "$RUNNER_TEMP"
           cat > d.swift <<'SWIFT'
           import Foundation
           import CoreServices
-          import UniformTypeIdentifiers
-          let lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-          let here = URL(fileURLWithPath: CommandLine.arguments[1])
-          func app(_ id: String, _ ext: String) {
-            let dir = here.appendingPathComponent("\(id).app")
-            try? FileManager.default.removeItem(at: dir)
-            try! FileManager.default.createDirectory(at: dir.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
-            FileManager.default.createFile(atPath: dir.appendingPathComponent("Contents/MacOS/run").path, contents: Data("#!/bin/sh\n".utf8), attributes: [.posixPermissions: 0o755])
-            let p: [String: Any] = ["CFBundleIdentifier": id, "CFBundleName": id, "CFBundleExecutable": "run", "CFBundlePackageType": "APPL", "CFBundleVersion": "1",
-              "CFBundleDocumentTypes": [["CFBundleTypeExtensions": [ext], "CFBundleTypeName": "check", "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Default"]]]
-            NSDictionary(dictionary: p).write(to: dir.appendingPathComponent("Contents/Info.plist"), atomically: true)
-            let t = Process(); t.executableURL = URL(fileURLWithPath: lsregister); t.arguments = ["-f", dir.path]; try! t.run(); t.waitUntilExit()
-            print("registered \(id): \(t.terminationStatus)")
-          }
-          func state(_ uti: String, _ note: String) {
-            let one = LSCopyDefaultRoleHandlerForContentType(uti as CFString, .all)?.takeRetainedValue() as String?
-            let all = LSCopyAllRoleHandlersForContentType(uti as CFString, .all)?.takeRetainedValue() as? [String]
-            print("  \(note): default=\(one ?? "-") all=\(all ?? [])")
-          }
-          func set(_ uti: String, _ id: String) { print("  set \(id) = \(LSSetDefaultRoleHandlerForContentType(uti as CFString, .all, id as CFString))") }
-          for (ext, one, two) in [("mzlabcheck", "test.diag.one", "test.diag.two"), ("mzlabother", "test.diag.three", "test.diag.four")] {
-            app(one, ext)
-            let uti = UTType(filenameExtension: ext)!.identifier
-            print("type of .\(ext): \(uti)")
-            var n = 0
-            while LSCopyDefaultRoleHandlerForContentType(uti as CFString, .all) == nil && n < 100 { Thread.sleep(forTimeInterval: 0.1); n += 1 }
-            state(uti, "first app, after \(n) tenths")
-            set(uti, one)
-            app(two, ext)
-            state(uti, "second app just registered")
-            for i in 1...6 { set(uti, two); state(uti, "try \(i)"); Thread.sleep(forTimeInterval: 1) }
-            set(uti, one); Thread.sleep(forTimeInterval: 1); state(uti, "back to the first")
+          for ext in ["mzlabnew", "mzml", "wiff", "raw", "jpf", "cdf"] {
+            for (name, file) in [("any", nil), ("file", "public.data" as CFString?)] as [(String, CFString?)] {
+              let uti = UTTypeCreatePreferredIdentifierForTag("public.filename-extension" as CFString, ext as CFString, file)!.takeRetainedValue() as String
+              let status = LSSetDefaultRoleHandlerForContentType(uti as CFString, .all, "com.apple.TextEdit" as CFString)
+              let one = LSCopyDefaultRoleHandlerForContentType(uti as CFString, .all)?.takeRetainedValue() as String?
+              print(".\(ext) asked as \(name): \(uti) set=\(status) default=\(one ?? "-")")
+            }
           }
           SWIFT
-          swiftc -suppress-warnings -o d d.swift && mkdir apps && ./d apps
+          swiftc -suppress-warnings -o d d.swift && ./d
