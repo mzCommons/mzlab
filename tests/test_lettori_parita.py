@@ -215,8 +215,7 @@ METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration
 
 
 def test_a_meth_with_a_fusion_summary_gives_the_same_method_in_the_module_and_the_cli(tools):
-    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1`
-    in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
+    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1` in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
     import meth_sintetico
     ds = meth_sintetico.write(tools["tmp"] / "in_meth" / "fusion.meth")
     cli = da_cli(tools, "meth", ds)
