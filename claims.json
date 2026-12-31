@@ -1,6 +1,7 @@
 {
   "ACRONYM-DATA": {
     "branch": "claude/project-thread-6lareg",
+    "checkout": "e39577c513c842ecac6806963500a424",
     "created": 1798700377,
     "expires": 1798729177,
     "lease": 28800,
