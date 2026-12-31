@@ -56,22 +56,5 @@
       "crates/mzlab-core/src/acquisition/tests.rs"
     ],
     "seen": 1798688319
-  },
-  "TP-REPLICATES-PLAN-JSON": {
-    "branch": "claude/project-thread-euqd4l",
-    "checkout": "0eafbd4747a9481d8165370402bdcc00",
-    "created": 1798687211,
-    "expires": 1798716011,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_rep_tests.rs",
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-core/src/flow/auto_tp_rep.rs",
-      "crates/mzlab-core/src/flow/auto_tp_rep_tests.rs",
-      "docs/agenti/quant-replicates.md"
-    ],
-    "seen": 1798687211
   }
 }
