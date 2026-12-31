@@ -1,6 +1,7 @@
 {
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
+    "checkout": "398df8bbc9704acab71945467e429c51",
     "created": 1798675815,
     "expires": 1798690215,
     "lease": 14400,
