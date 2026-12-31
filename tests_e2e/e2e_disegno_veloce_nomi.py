@@ -33,7 +33,8 @@ try:
         def short_name():
             clear(); type_into("DEGDMA"); pg.keyboard.press("Enter")
             wait_for_js(pg, "document.getElementById('ex-smi').value === ''", timeout=60000)
-            assert smiles().count("C(=O)") + smiles().count("C(C)=C") >= 2, smiles()
+            s = smiles()
+            assert (s.count("C"), s.count("O"), s.count("=")) == (12, 5, 4), s      # C12H18O5: two methacrylates
         step("a short name (DEGDMA) draws its compound", short_name)
 
         def shared_name():
