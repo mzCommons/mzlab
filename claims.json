@@ -44,33 +44,5 @@
       "tools/bench_lazy.js"
     ],
     "seen": 1798700717
-  },
-  "FLOW-TP-ADDUCT-PRODUCTS": {
-    "branch": "claude/project-thread-2lvlld",
-    "checkout": "a962630b5f6d4762a09785e25d690e87",
-    "created": 1798700430,
-    "expires": 1798714830,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/gates.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_adducts.rs",
-      "crates/mzlab-feat/src/tp/score_adducts_tests.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-feat/tests/hypo_ester_hydrolysis.rs",
-      "crates/mzlab-finder-lr-wasm/tests/lr_ms2link.rs",
-      "crates/mzlab-finder-lr-wasm/tests/lr_ms2link/mz.rs",
-      "docs/agenti/index/tp-adducts-esters.md",
-      "docs/agenti/tp-adducts-esters.md",
-      "docs/schemi/tp-2.json",
-      "tests/dati/biotransformer.json",
-      "tests/golden/feat/ipotesi_regole.json"
-    ],
-    "seen": 1798700430
   }
 }
