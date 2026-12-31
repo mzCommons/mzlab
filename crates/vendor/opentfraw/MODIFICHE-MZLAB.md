@@ -93,3 +93,4 @@ Copia di OpenTFRaw 2.0.0 (Nathan Riley / Sigilweaver, Apache-2.0, https://github
 - `src/reader.rs` (`blank_packet`): a packet header written over with zeros, in a scan whose index entry counts ions, is told apart from an empty scan.
 - `src/reader.rs` (`trailer_cut`): the trailer has a schema and its records are not all in the file.
 - `src/types.rs` (`ParentScan`), `src/scan_event.rs`, `src/scan_filter.rs`, `src/mzml.rs`: a precursor-ion, neutral-loss or neutral-gain scan (MS order -1, -2, -3 in byte 6 of the event) is level 2 with no precursor and `pr`/`cnl`/`cng` in the filter; it was read as MS1.
+- `src/scan_event.rs` (`state_source`), `src/reader/templates.rs` (`listed`), `src/reader/head.rs`: events that state no ion source take the one of the method events.

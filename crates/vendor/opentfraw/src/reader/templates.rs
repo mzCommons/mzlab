@@ -17,6 +17,26 @@ pub(super) fn events<R: Read + Seek>(
     rh: &RunHeader,
     index: &[ScanIndexEntry],
 ) -> Option<ScanEventTable> {
+    at_table(r, version, rh)?;
+    table(r, version, index)
+}
+
+/// Every event of the method, whatever the scans name (a run with an event per scan numbers its rows by the trailer, not by the method).
+pub(super) fn listed<R: Read + Seek>(
+    r: &mut BinaryReader<R>,
+    version: u32,
+    rh: &RunHeader,
+) -> Option<ScanEventTable> {
+    at_table(r, version, rh)?;
+    let mut all = ScanEventTable::with_capacity(0);
+    for e in segments(r, version)?.into_iter().flatten() {
+        all.push(e);
+    }
+    Some(all)
+}
+
+/// Puts `r` at the method's table: after the error log.
+fn at_table<R: Read + Seek>(r: &mut BinaryReader<R>, version: u32, rh: &RunHeader) -> Option<()> {
     read_log(
         r,
         version,
@@ -27,7 +47,7 @@ pub(super) fn events<R: Read + Seek>(
     if rh.sample_info.error_log_length == 0 {
         r.seek_to(rh.error_log_addr).ok()?;
     }
-    table(r, version, index)
+    Some(())
 }
 
 /// The table at the position of `r`. Its number of segments is its own: a run whose head counts seven can hold one, with the events of all.
@@ -36,6 +56,19 @@ fn table<R: Read + Seek>(
     version: u32,
     index: &[ScanIndexEntry],
 ) -> Option<ScanEventTable> {
+    let table = segments(r, version)?;
+    let mut out = ScanEventTable::with_capacity(index.len());
+    for e in index {
+        let event = table
+            .get(usize::from(e.scan_segment))?
+            .get(usize::from(e.scan_event))?;
+        out.push(event.clone());
+    }
+    Some(out)
+}
+
+/// The events of each segment, or `None` when there is no table at the position of `r` or it holds what no instrument writes.
+fn segments<R: Read + Seek>(r: &mut BinaryReader<R>, version: u32) -> Option<Vec<Vec<ScanEvent>>> {
     let mut segments = r.read_u32().ok()?;
     if segments == 0 {
         segments = r.read_u32().ok()?;
@@ -66,14 +99,7 @@ fn table<R: Read + Seek>(
     {
         return None;
     }
-    let mut out = ScanEventTable::with_capacity(index.len());
-    for e in index {
-        let event = table
-            .get(usize::from(e.scan_segment))?
-            .get(usize::from(e.scan_event))?;
-        out.push(event.clone());
-    }
-    Some(out)
+    Some(table)
 }
 
 #[cfg(test)]
