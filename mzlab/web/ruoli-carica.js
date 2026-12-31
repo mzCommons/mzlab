@@ -59,13 +59,16 @@ const RUOLI = /** @type {any} */ ((() => {
     todo.forEach(f => { f.prop = 1; });
     let doc;
     busy++;
-    try { doc = await post("propose", { files: all.map(f => ({ name: f.name, sha256: "", kind: f.kind || "" })) }); } catch (_) { return false; } finally { busy--; }
+    try { doc = await post("propose_explained", { files: all.map(f => ({ name: f.name, sha256: "", kind: f.kind || "" })) }); } catch (_) { return false; } finally { busy--; }
     let changed = false;
-    for (const c of (doc && doc.samples) || []) {
+    // `propose_explained` wraps the samples/1 table: its `samples` beside the `positions` read in each name
+    for (const [i, c] of (doc?.samples?.samples || []).entries()) {
       const f = get().find(x => x.name === c.file);
       if (f && byName(f, c, fresh.has(f.name))) changed = true;
       // the series (the experiment) is read from all the names, so a row already listed gets it too, whatever its role
       if (f && c.series && !(/** @type {any} */ (f)).sed && /** @type {any} */ (f).ser !== c.series) { /** @type {any} */ (f).ser = c.series; changed = true; }
+      // the matrix and the replicate written in the name, as `sample table` gives them
+      if (f && readOfName(f, c.matrix || undefined, doc.positions?.[i]?.some((/** @type {any} */ q) => q.field === "replicate") ? c.replicate : undefined)) changed = true;
       if (!f || f.ed) continue;
       // the whole list is asked, because a series is read from all its names: an older row only takes a time it did not have
       if (!fresh.has(f.name) && (f.time != null || (/** @type {any} */ (f)).tc || roleOf(f) !== "sample" || c.time_min == null || !["sample", "t0"].includes(c.kind))) continue;
@@ -76,6 +79,12 @@ const RUOLI = /** @type {any} */ ((() => {
     }
     if (moved.size) OPENNOW.idle().then(() => toOpen(get()));
     return changed;
+  }
+  function readOfName(/** @type {any} */ f, /** @type {string | undefined} */ mtx, /** @type {number | undefined} */ nrep) {
+    if (f.mtx === mtx && f.nrep === nrep) return false;
+    f.mtx = mtx;
+    f.nrep = nrep;
+    return true;
   }
   // A concentration read from one name follows its series, known once all its names are here (Cal1_10ppb, Cal2_50ppb: 10 and 50, not 1.1 and 2.5). Only a
   // value nobody edited moves: `read` = the mg/L last written from the name; `moved` = what the open files still have to take ({ was, now } in mg/L).
@@ -103,7 +112,7 @@ const RUOLI = /** @type {any} */ ((() => {
   }
   /** the roles and times of the table go to the files just opened (SAMPLES.apply is the only writer) */
   function commit(/** @type {Voce[]} */ F) {
-    SAMPLES.apply(F.filter(f => f.use).map(f => { const r = roleOf(f), e = /** @type {any} */ ({ file: f.name, role: r, series: /** @type {any} */ (f).ser, sed: /** @type {any} */ (f).sed }), open = E.files.find((/** @type {FileAperto} */ g) => g.file.split("#")[0] === f.name);
+    SAMPLES.apply(F.filter(f => f.use).map(f => { const r = roleOf(f), e = /** @type {any} */ ({ file: f.name, role: r, series: /** @type {any} */ (f).ser, sed: /** @type {any} */ (f).sed, matrix: /** @type {any} */ (f).mtx, nrep: /** @type {any} */ (f).nrep }), open = E.files.find((/** @type {FileAperto} */ g) => g.file.split("#")[0] === f.name);
       if (TIMED.has(r) && (open?.time ?? null) !== (f.time ?? null)) { e.time = f.time ?? null; e.tconf = true; } return e; }), true);
   }
   /** Repaints and proposals for a table fed by many merges. `soon()` asks one repaint per animation frame (a hidden tab has no frame: `flush()` paints it); `flush(force)` paints now and asks

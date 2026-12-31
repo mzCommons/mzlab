@@ -57,6 +57,22 @@ fn expected(case: &Value) -> Vec<String> {
     want
 }
 
+/// A number written in a name stays, and no two files of a replicate set (experiment, role, minutes) share one.
+fn check_numbers(case: &Value, entries: &[Value], files: &[(&str, &str)]) {
+    let mut seen = std::collections::HashSet::new();
+    for e in entries {
+        let path = files.iter().find(|f| f.1 == str_of(e, "file")).unwrap().0;
+        let number = e.get("replicate").and_then(Value::f64).unwrap();
+        if let Some(want) = case.get("written").unwrap().get(path) {
+            assert_eq!(Some(number), want.f64(), "{path}");
+        }
+        if let Some(time) = e.get("time_min").and_then(Value::f64) {
+            let set = (str_of(e, "series"), str_of(e, "kind"), time.to_bits());
+            assert!(seen.insert((set, number.to_bits())), "{path}: {number}");
+        }
+    }
+}
+
 #[test]
 fn the_app_reads_the_case_like_the_cli_and_the_site() {
     let source = std::fs::read_to_string(concat!(
@@ -105,7 +121,9 @@ fn the_app_reads_the_case_like_the_cli_and_the_site() {
             assert_eq!(str_of(e, "series"), want[0].str().unwrap(), "{path}");
             assert_eq!(role, want[1].str().unwrap(), "{path}");
             assert_eq!(time, want[2].f64(), "{path}");
+            assert_eq!(str_of(e, "matrix"), want[3].str().unwrap(), "{path}");
         }
+        check_numbers(&case, entries, &files);
         // confirmed as the page does, the findings are those of the case
         let doc = text(&table).replace("\"time_confirmed\":false", "\"time_confirmed\":true");
         let answer = app(&st, "check", &format!("{{\"samples\":{doc}}}"));
