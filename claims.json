@@ -188,5 +188,27 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798693417
+  },
+  "WATERS-NO-DATA-MSG": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798693500,
+    "expires": 1798707900,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-core/src/runfolder.rs",
+      "crates/mzlab-lettori/src/folder.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/src/waters/rebuild.rs",
+      "crates/mzlab-lettori/tests/waters_sir.rs",
+      "mzlab/web/cartella-puntata.js",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/lettori-famiglie.js",
+      "mzlab/web/waters-raw.js"
+    ],
+    "seen": 1798693500
   }
 }
