@@ -316,3 +316,36 @@ fn the_check_gives_a_file_to_one_row_or_to_none() {
     assert_eq!(v["status"], "warnings");
     assert_eq!(v["samples"]["samples"][1]["polarity"], 1);
 }
+
+/// Two courses with the same times and the same file names in two folders: the row order of the table changes neither the groups nor what is said.
+#[test]
+fn the_order_of_the_rows_changes_no_group_of_two_overlapping_courses() {
+    let mut rows = Vec::new();
+    for e in ["E1", "E2"] {
+        for t in [0.0, 5.0, 10.0] {
+            rows.push(tagged(&format!("t{t}.mzML"), "sample", Some(t), e, ""));
+        }
+    }
+    rows.push(tagged("blank.mzML", "blank", None, "E1", ""));
+    let said = |mut rows: Vec<Sample>| {
+        samples::number_replicates(&mut rows);
+        assert!(rows.iter().all(|c| c.replicate == 1));
+        let mut all: Vec<_> = validate(&rows)
+            .into_iter()
+            .map(|w| {
+                let name = w.file.map(|i| rows[i].experiment_id.clone());
+                (w.code, w.experiment, w.reactor, name)
+            })
+            .collect();
+        mzlab_core::sortc::slice_ord(&mut all);
+        all
+    };
+    let first = said(rows.clone());
+    assert!(first.iter().any(|w| w.0 == "noBlank" && w.1 == "E2"));
+    assert!(!first.iter().any(|w| w.0 == "noBlank" && w.1 == "E1"));
+    for by in [2, 3, 5] {
+        rows.rotate_left(by);
+        rows.swap(0, by);
+        assert_eq!(said(rows.clone()), first);
+    }
+}

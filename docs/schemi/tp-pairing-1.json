@@ -10,10 +10,11 @@
     "parent_choice": {
       "type": "object",
       "required": ["rt", "by", "products", "differs", "alternatives"],
-      "description": "Several comparable rows of the parent mass: the run went on with the one nearest the time given in the parent card, else the one with the largest area at time zero. The user gives another time in the card (or `--set` on tp.link where the plan has it) to take another.",
+      "description": "Several comparable rows of the parent mass, or a given time that is the one before the alignment (`alternatives` can then be empty): the run went on with the one nearest the time given in the parent card, else the one with the largest area at time zero. The user gives another time in the card (or `--set` on tp.link where the plan has it) to take another.",
       "properties": {
         "rt": {"type": "number", "description": "The retention time of the parent used, minutes."},
-        "by": {"enum": ["area", "given"], "description": "area: the largest area at time zero; given: the time written in the card."},
+        "by": {"enum": ["area", "given", "raw"], "description": "area: the largest area at time zero; given: the time written in the card; raw: that time fits no row on the aligned axis and fits the peak of this one as recorded in a file of time zero."},
+        "raw_rt": {"type": "number", "description": "With `raw`: the time written in the card, minutes; `rt` is the aligned time of the same peak."},
         "products": {"type": "integer", "description": "Rows that are products with the time used."},
         "differs": {"type": "boolean", "description": "True when another candidate gives other product rows (only the candidates listed with a count were tried)."},
         "alternatives": {
