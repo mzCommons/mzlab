@@ -10,7 +10,7 @@ use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 use mzlab_feat::parent::parent_of;
 use mzlab_feat::parent_formula::parent_ion_mz;
 
-use crate::flow::{all_inputs, read_one, write_made, FileRunner};
+use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner};
 
 /// `tp.fragscan@1`: the scans that hold the ions of the parent, in groups, with the chance control.
 pub fn fragscan_step() -> Step {
@@ -24,6 +24,10 @@ pub fn fragscan_step() -> Step {
             Port {
                 optional: true,
                 ..Port::new("reference", DataType::Mzml, "Run before the treatment: its scans are taken out")
+            },
+            Port {
+                optional: true,
+                ..Port::new("table", DataType::Table, "Table with the infusion of the parent: its MS2 gives the ions when none are written")
             },
         ],
         outs: vec![Port::new("scans", DataType::Report, "Groups of scans with the parent ions and the chance control (raw-ms2/1)")],
@@ -61,21 +65,31 @@ fn parent_mz(bytes: &[u8]) -> Result<f64> {
     parent_ion_mz(&p.smiles, &p.formula, &p.adduct)
 }
 
+/// The ions to look for: the ones the plan writes, else the strongest peaks of the MS2 of the parent in the infusion of the table (`parentmsn/1`).
+fn ions_of(r: &FileRunner, job: &Job, mz: f64) -> Result<String> {
+    let written = job.param("ions").and_then(|v| v.str()).unwrap_or("").trim();
+    if !written.is_empty() {
+        return Ok(written.to_string());
+    }
+    match read_all(r, job, "table")?.first() {
+        Some(table) => mzlab_feat::parent_ions::ions_text_of_table(&table.1, mz),
+        None => Ok(String::new()),
+    }
+}
+
 /// `tp.fragscan`: `raw-ms2/1` written next to the other outputs of the run.
 pub(crate) fn fragscan_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let parent = read_one(r, job, "parent")?;
+    let mz = parent_mz(&parent.1)?;
     let mut args = vec!["parent".to_string()];
     let files: Vec<PathBuf> = all_inputs(r, job, "source");
     args.extend(files.iter().map(|f| f.to_string_lossy().into_owned()));
     let param = |n: &str| job.param(n).and_then(|v| v.f64()).map(|v| v.to_string());
     args.extend([
         "--parent".into(),
-        format!("{}", parent_mz(&parent.1)?),
+        format!("{mz}"),
         "--ions".into(),
-        job.param("ions")
-            .and_then(|v| v.str())
-            .unwrap_or("")
-            .to_string(),
+        ions_of(r, job, mz)?,
     ]);
     for (flag, name) in [("--alpha", "alpha"), ("--min-rel", "min_rel")] {
         if let Some(v) = param(name) {

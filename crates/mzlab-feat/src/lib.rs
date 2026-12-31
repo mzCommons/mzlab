@@ -165,6 +165,7 @@ pub(crate) mod peak_base;
 #[cfg(feature = "chem")]
 pub mod parent;
 pub mod parent_formula;
+pub mod parent_ions;
 #[cfg(feature = "untargeted")]
 pub mod pfas;
 pub mod pipeline;
