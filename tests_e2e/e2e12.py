@@ -1,3 +1,4 @@
+# covers: mzlab/web/lista-file.js
 # e2e12: experiment type column, sidebar, no Export/Integrations buttons, integration icons, MS2 chromatogram, PNG without cursor, Method layout, italic m/z
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

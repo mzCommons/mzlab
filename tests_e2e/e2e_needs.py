@@ -1,5 +1,6 @@
 """What the open files cannot do stays in its place, grey, with the reason as its tooltip (NEEDS of azioni.js): the «+» buttons of the work-area bar,
 the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search, the XIC and the DDA tools of the panel bar, the gradient and pressure of the right-click menu. Synthetic files only."""
+# covers: mzlab/web/azioni.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants

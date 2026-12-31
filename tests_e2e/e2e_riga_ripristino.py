@@ -1,6 +1,7 @@
 """Restored session: the second toolbar row (file selector and «+ panel» buttons) is in the first paint of the work area, with its final
 place, size and buttons, before the engine is ready (no pop-in), and nothing of it shifts afterwards (CLS of the row ~ 0). With and without restored
 panels, at a wide and at a narrow width. Build first: python tools/build_site.py"""
+# covers: mzlab/web/avvio-progressivo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 TRACE = """window.__first = null; window.__cls = 0;

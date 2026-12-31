@@ -1,5 +1,6 @@
 """Soft theme change: with motion allowed the switch goes through a view transition (or, without the API, the .tema-tr colour fade) and ends in the new theme;
 with reduced motion the theme is applied at once, with neither."""
+# covers: mzlab/web/tema-morbido.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

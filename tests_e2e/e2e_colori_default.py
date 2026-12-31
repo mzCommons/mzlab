@@ -1,4 +1,5 @@
 """Chart colours: the default is «By file» (a different colour per file, continuous lines, never grey or black); «By time» without any time falls back to the same colours; an old saved «time» default migrates."""
+# covers: mzlab/web/avvio-progressivo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -2,6 +2,7 @@
 Canvas tools reveal their controls on demand. Individual cards respond to click, Enter and Space.
 Folds survive reload, including <details>. Check tooltips and hidden descriptions, opening on a result,
 hiding the sidebar, and restoring the labels card after the Draw tour."""
+# covers: mzlab/web/disegno-riquadri.js, mzlab/web/disegno-sottostruttura.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

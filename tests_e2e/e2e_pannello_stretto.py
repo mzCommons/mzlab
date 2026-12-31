@@ -1,4 +1,5 @@
 """A narrow window hides the side panel first (the charts keep their room); a tool button brings it back; widening restores it."""
+# covers: mzlab/web/barra.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,5 +1,6 @@
 """Disegno with a full or blocked localStorage: Storage.setItem throws QuotaExceededError in every frame, yet the editor starts, draws «CCO»
 with the label C2H6O and no error box appears (Ketcher's settings fall back to memory)."""
+# covers: mzlab/web/disegno-storage.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 FULL = """(() => { const full = function () { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); };

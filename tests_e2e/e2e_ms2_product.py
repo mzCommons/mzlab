@@ -1,4 +1,5 @@
 """Product ion panels (demo files): the spectrum shows the file with scans of its precursor (no file menu while one file is drawn) and offers the precursors of the active file with their scan count; no «Follows», no overlay; the pair badge on one line; the second pair (_bis), of the other file, makes it the only drawn MS2 file and obeys the same rules."""
+# covers: mzlab/web/tabs.js, mzlab/web/lista-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

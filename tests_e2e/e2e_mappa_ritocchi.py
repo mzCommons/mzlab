@@ -1,5 +1,6 @@
 """Touch-ups of the 2D RT x m/z map: one label per group of peaks in the side spectrum, intensity axis of the XIC under the map, short legend of the difference,
 sample selector (also when the map follows the bar), no padlock button, the map keeps its size when points are marked, no «Data» buttons on the margins."""
+# covers: mzlab/web/mappa-render.js, mzlab/web/mappa-margini.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

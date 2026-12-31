@@ -1,3 +1,4 @@
+# covers: mzlab/web/legende.js
 # e2e_legenda_spettro: the legend of a mass spectrum panel with several files overlaid looks like the chromatogram one: one row per file, a coloured swatch (the colour of
 # the bars drawn for that file) and the name next to it, in the light and in the dark theme
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

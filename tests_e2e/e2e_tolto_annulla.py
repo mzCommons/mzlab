@@ -1,6 +1,7 @@
 """«Removed · Undo» (history.js): taking a file out of the session, closing a panel and clearing the marked points of the map ask no question, show a notice with an
 Undo button for 6 s (role=status) and are entries of the undo stack (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z); a reload empties the stack. Alt+Shift+arrows keep their meaning
 inside a text field (the side of the drawer does not move)."""
+# covers: mzlab/web/history.js
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

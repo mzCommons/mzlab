@@ -1,5 +1,6 @@
 """The last change of the notebook survives a reload that comes before the debounce (800 + 500 ms) has fired: with a file open (uiSave path) and on the
 start screen (no file: only nbSave has something to flush). Synthetic file, invented names."""
+# covers: mzlab/web/nb-pendiente.js
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *

@@ -1,6 +1,7 @@
 """Libraries tab, warning pills under the best candidate (LIB-RED-FLAGS): the engine's `flags` of libmatch/1 are drawn as short pills with their number in the tooltip: a close
 second structure, a heavier co-eluting ion one water above the precursor, a co-eluting sodium adduct and the precursor in the blank. The survey scans are synthetic (the
 page asks `api/nearest_scan` and `api/scan`, answered here), nothing is hidden or reordered, and a search without a blank file shows no blank pill. Synthetic data."""
+# covers: mzlab/web/ident-flags.js, mzlab/web/ident-trend.js
 
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

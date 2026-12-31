@@ -5,6 +5,7 @@ browser the PSS of the renderer and GPU processes read from /proc. It asserts no
 (MZLAB_E2E_JSON=<file> also writes it as JSON). A dedicated worker lives in the process of its creator, so its PSS cannot be split from the page's: the per-worker
 figures are heap + WebAssembly memory. The hook that sees the workers is injected before any script (WebAssembly, Worker, Blob and postMessage are wrapped).
 """
+# night only: a measurement, no check
 import json, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

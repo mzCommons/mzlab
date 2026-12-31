@@ -1,4 +1,5 @@
 """Disegno: when the browser refuses the clipboard, the copy actions say «Copy failed» (never «Copied») and raise no error box; when it accepts, they say «Copied»."""
+# covers: mzlab/web/disegno-menu.js, mzlab/web/disegno-copia.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

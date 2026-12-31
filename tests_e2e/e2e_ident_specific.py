@@ -1,5 +1,6 @@
 """Libraries tab: the mirror says how specific the matched fragments are. One library spectrum plus fillers that share only one fragment with it:
 the shared fragment is common (thin), the others are rare, so the mirror carries «N specific peaks» and its tooltip says how it is read. Synthetic data."""
+# covers: mzlab/web/ident-specchio.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

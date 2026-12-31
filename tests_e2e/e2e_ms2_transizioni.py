@@ -1,4 +1,5 @@
 """MS2 transitions (low resolution): the chromatogram panel of the MS2 tab lists the precursor > fragment pairs, like the MRM panel; choosing one redraws the chromatogram."""
+# covers: mzlab/web/registro-serie.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

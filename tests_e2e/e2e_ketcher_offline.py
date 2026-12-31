@@ -4,6 +4,7 @@
 2. Offline before Ketcher is cached -> Drawing shows the offline message (not generic failure), and «Try again» succeeds once back online.
 3. Library import under tight CDP storage quota reports storage space (error.quota, MB) instead of lib.err.io.
 Needs the built site: python3 tools/prepara_sito.py"""
+# covers: mzlab/web/sw.js, mzlab/web/sw-packs.js
 from pathlib import Path
 import json, socket, subprocess, sys, tempfile, threading
 from playwright.sync_api import sync_playwright

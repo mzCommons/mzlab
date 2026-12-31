@@ -1,3 +1,4 @@
+# covers: mzlab/web/settings.js
 # e2e_impostazioni_senza_dati: Settings has no «Data and privacy» group (no export/import of the user's data); «Report a bug» and the other groups stay.
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

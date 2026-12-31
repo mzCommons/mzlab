@@ -1,6 +1,7 @@
 """The drawer msngrafo-vista.js on a synthetic graph of 80 ions (tests_e2e/fixtures/msngrafo_grande.json): no box over another in the tree and in the radial view,
 fewer crossings than the barycentre layout of `pos` (CRITERI point 7), no «Cn» digit in a visible text (subscripts apart), the same drawer in English and Italian, axe-core clean.
 The graph is drawn straight into a host div of the built page (no engine involved)."""
+# covers: mzlab/web/msngrafo-vista.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *

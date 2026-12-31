@@ -1,5 +1,6 @@
 """What 100 % is on the spectrum (SPEC-NORM-MODES): radio choice in the parameters popover, greyed out in absolute intensity; the largest peak of the
 scan, of the view or of all the scans shown; the peak table follows; the choice is kept in the panel state."""
+# covers: mzlab/web/spettro.js, mzlab/web/visualizza.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

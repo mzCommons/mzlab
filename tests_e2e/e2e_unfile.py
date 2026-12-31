@@ -1,4 +1,5 @@
 """With a single file in the tab, the controls about showing several files are hidden (picker, overlay box) or disabled (layout, difference); with two they are back."""
+# covers: mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

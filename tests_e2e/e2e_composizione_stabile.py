@@ -1,4 +1,5 @@
 """«Elemental composition» panel: a click on the MS1 spectrum that does not change the mass must not rebuild the panel (0 nodes removed, the typed mass stays)."""
+# covers: mzlab/web/composizione.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

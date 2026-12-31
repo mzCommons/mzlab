@@ -1,5 +1,6 @@
 """The header is final from the first paint: the tabs (Tabui, Flow), the panel button and the side list hint are written in index.html, so neither the header
 height, the width of #nav nor the top of #drop change while the page starts (at 400 px the header used to wrap in steps and push #drop down)."""
+# covers: mzlab/web/app-header.css, mzlab/web/toolbar-groups.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib

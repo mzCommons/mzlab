@@ -1,4 +1,5 @@
 """«MS2 at RT…» in the TIC menu of a DDA file: it is there, and it puts the MS2 scan nearest in time in the MS2 panel; a file without MS2 does not show it."""
+# covers: mzlab/web/dda.js, mzlab/web/gradiente.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

@@ -1,5 +1,6 @@
 """axe-core color-contrast on the «Show panels» / «Hide panels» pill of Disegno in the dark theme (and the high-contrast dark one): the header button keeps its own opaque background.
 axe comes from axe-playwright-python or $AXE_JS; without either the test says SKIP and passes."""
+# covers: mzlab/web/app-draw.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 

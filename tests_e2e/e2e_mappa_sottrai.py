@@ -1,4 +1,5 @@
 """Map «Subtract file» chooser: after the file of the map changes, the files offered are all the other loaded ones (the starting file included)."""
+# covers: mzlab/web/sottrazione.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

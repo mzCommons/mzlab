@@ -1,5 +1,6 @@
 """Search box row actions (SEARCH-ROW-ACTIONS): Tab or → on a result opens its actions (copy m/z, copy as a text line, ...), ← goes back; the ☆ pins a search
 (first when the field is empty, survives a reload, moved and removed with its own actions, only in localStorage); «Copy» on a group title gives the group as TSV."""
+# covers: mzlab/web/search-actions.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

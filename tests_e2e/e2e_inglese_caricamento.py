@@ -1,5 +1,6 @@
 """English mode, part B (loading): header, start screen, example choice, tables, upload errors and recipes, loading screen, gear and the
 Italian words left on screen. Synthetic data, no real lab files."""
+# covers: mzlab/web/avvio.js, mzlab/web/diagnosi.js
 import sys, os, re, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *
 import synth

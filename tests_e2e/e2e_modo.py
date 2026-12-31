@@ -1,4 +1,5 @@
 """Toolbar mode (selected file only / all overlaid): file choosers only where they make sense; 2D/3D switch; loading page keeps the loaded files; empty tab links to loading page."""
+# covers: mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

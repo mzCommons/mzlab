@@ -1,6 +1,7 @@
 """Disegno, Quick draw with a compound name: Enter on a name draws its first suggestion, a name that is not found draws nothing and shows a note (never junk query atoms),
 a pasted name on the canvas shows the same note; SMILES and InChI keep drawing. Needs the built site (tools/build_site.py).
 Run from the repo root: python3 tests_e2e/e2e_disegno_veloce_nomi.py"""
+# covers: mzlab/web/disegno-cerca.js, mzlab/web/molecules-field.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

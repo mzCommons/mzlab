@@ -1,4 +1,5 @@
 """«Back» and Esc of the landing reopened by «+» give the page back exactly as it was: same panels (position, size, zoom), same side panel (open or shut, side), same scroll."""
+# covers: mzlab/web/area-lavoro.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,3 +1,4 @@
+# covers: mzlab/web/eventi.js
 # e2e_dblclick_pannelli: double click on a graph panel never changes the tab (MRM used to jump to Full Scan)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

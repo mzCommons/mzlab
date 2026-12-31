@@ -1,4 +1,5 @@
 """MS2 sidebar: the precursor rows are per (file, precursor); ticking the m/z of one file never ticks the same m/z under another file (two MS2 files hold the same precursors)"""
+# covers: mzlab/web/tabs.js, mzlab/web/hidden-panels.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import shutil, tempfile

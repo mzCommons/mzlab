@@ -1,3 +1,4 @@
+# covers: mzlab/web/nb-pendiente.js
 # e2e_restore_validate: saved page state is checked before use. A restored file colour that is not #rrggbb never reaches a style attribute, and stored keys named like
 # Object.prototype members ("constructor") are not read as dictionary entries (palette, time unit, map density, concentration unit). The page keeps working.
 import os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

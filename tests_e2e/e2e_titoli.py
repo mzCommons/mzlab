@@ -1,4 +1,5 @@
 """Panel titles (titoli.js): the chromatogram of an MS2 experiment is a TIC and its spectrum names the precursor; MS1, MRM and PDA (single sample, overlay, one wavelength) say what they show and no chromatogram title names a file."""
+# covers: mzlab/web/titoli.js, mzlab/web/xwc.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

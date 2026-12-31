@@ -1,5 +1,6 @@
 """A direct infusion as one mean spectrum: the export names its scans and its precursor as the CLI does, the tree marks the node that the cells show, a file of one
 scan draws its point, a file of MS2 scans only shows them although its menu rounds the precursor. Invented numbers."""
+# covers: mzlab/web/infusione.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from lib import *

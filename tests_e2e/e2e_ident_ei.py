@@ -1,5 +1,6 @@
 """Libraries tab on a GC-MS (electron ionisation) full scan (LIB-EI-SEARCH-UI, #6342): searched with no precursor against the EI entries of the loaded libraries, ranked by
 the Stein composite score, with an optional retention index; an LC full scan still asks for an MS2 spectrum. The library is made from a scan of the public GC-EI example."""
+# covers: mzlab/web/ident-ei.js
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

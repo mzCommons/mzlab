@@ -1,5 +1,6 @@
 """RT x m/z map of centroided unit-resolution files that declare the same scan window (125-360) but have peaks only in part of it: the m/z axis is the declared
 window, the same on every file."""
+# covers: mzlab/web/mappa-caldo.js, mzlab/web/mappa-render.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
