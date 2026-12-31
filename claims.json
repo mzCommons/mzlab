@@ -1,32 +1,4 @@
 {
-  "FLOW-STUDY-COVARIATES": {
-    "branch": "claude/project-thread-235s1g",
-    "checkout": "83c973af21214f95a93afd8c41e4ccf7",
-    "created": 1798741596,
-    "expires": 1798770396,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/validate_files.rs",
-      "crates/mzlab-feat/src/covariate.rs",
-      "crates/mzlab-feat/src/covariate_design.rs",
-      "crates/mzlab-feat/src/covariate_design_tests.rs",
-      "crates/mzlab-feat/src/covariate_reference_tests.rs",
-      "crates/mzlab-feat/src/covariate_tests.rs",
-      "crates/mzlab-feat/src/flow_covariate.rs",
-      "crates/mzlab-feat/src/steps/stats.rs",
-      "docs/agenti/flow-conditions.md",
-      "docs/schemi/covariate-1.json",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-views-covariate.js",
-      "mzlab/web/lang/contesto/flow-conditions.json",
-      "mzlab/web/lang/en/flow-conditions.js",
-      "tests_e2e/e2e_flow_covariate_view.py"
-    ],
-    "seen": 1798741596
-  },
   "FLOW-STUDY-QUEUE": {
     "branch": "claude/project-thread-hyr5xa",
     "checkout": "d63a0554dd6e4e2c84f5679aa2b33dfa",
