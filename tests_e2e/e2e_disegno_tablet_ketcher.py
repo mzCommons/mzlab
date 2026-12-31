@@ -141,6 +141,11 @@ try:
             first = pg.evaluate(out); assert first["n"] == 3 and not first["bad"], first
             pg.click("#nav [data-v=data]"); pg.set_viewport_size({"width": 1280, "height": 800}); hold(pg, 400); pg.set_viewport_size({"width": 375, "height": 812})
             pg.click("#nav [data-v=draw]"); hold(pg, 1000); again = pg.evaluate(out); assert again == first, again
+            # Growing past the compact toolbar breakpoint adds buttons after the resize.
+            for width in (590, 720):
+                pg.set_viewport_size({"width": width, "height": 450})
+                hold(pg, 800)
+                assert pg.evaluate(out) == first, (width, pg.evaluate(out))
             ctx.close()
         step("8 375 px: the top bar wraps, also after a resize on another page", narrow_again)
 finally:

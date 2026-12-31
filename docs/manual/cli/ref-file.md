@@ -144,7 +144,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 Precursor, CE, DP, Q1.
 
 ```
-mzlab-cli file method FILE [--sample LIST] [--out PATH]
+mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -154,6 +154,7 @@ mzlab-cli file method FILE [--sample LIST] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | list | ids: 1,3 or 2-4 |
+| `--peaks` | bool | vendor |
 | `--out` | path | output |
 | `--sequence` | path | add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded |
 
@@ -353,13 +354,14 @@ mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress |
 | `--keep-origin` | bool | keep the folder, computer and user names of the file in the mzML; default: the file name only |
-| `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
+| `--peaks` | string | vendor |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
 | `--fresh` | bool | converts every file again; without it a file already converted from the same bytes, with the same parameters and the same program is not converted again |
+| `--msconvert` | path | for a .wiff2 without .wiff and .wiff.scan: the msconvert of ProteoWizard you installed, which converts it (default: MZLAB_MSCONVERT, the PATH, the Windows install folders, else on Mac and Linux a ProteoWizard Docker image already pulled); mzLab does not read .wiff2 and ships no converter |
 | `--set` | set | NAME=VALUE |
 
 Output: Text, schema `convert/1`.
@@ -387,7 +389,7 @@ mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]
 | `--force` | bool | force |
 | `--sample` | list | ids: 1,3 or 2-4 |
 | `--name` | file\|sample | name or sample |
-| `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
+| `--peaks` | string | vendor |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
 | `--workers` | string | files at once |
@@ -399,6 +401,38 @@ Output: Text, schema `mzpeak-write/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`file info`](#file-info).
+
+## `file mgf`
+
+MS/MS spectra to MGF.
+
+```
+mzlab-cli file mgf INPUT... --out DIR [--force] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
+| `--force` | bool | force |
+| `--sample` | list | ids: 1,3 or 2-4 |
+| `--name` | file\|sample | name or sample |
+| `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
+| `--spectrum` | string | peaks file |
+| `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes (MGF holds no UV) |
+| `--workers` | string | files at once |
+| `--keep-origin` | bool | keeps the folder, computer and user names of the file |
+| `--dry-run` | bool | check only |
+
+Output: Text, schema `mgf-write/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file convert`](#file-convert), `spectrum export`, `spectra.ms2`.
 
 ## `file figure`
 

@@ -110,6 +110,18 @@ def test_rt_ref_gives_the_same_bytes_in_the_wasm_and_the_cli(work):
     assert '"rt_ref":{"reference":"c' in got["log"] and '"key":"rt_reference"' in got["log"], got["log"][:2000]
 
 
+def test_the_replicate_rule_gives_the_same_bytes_in_the_wasm_and_the_cli(work):
+    got = wasm(work, work / "targets.csv", {**PARAMS, "replicates": True, "replicate_groups": "LR_bench-noise*,LR_bench-s1*"})
+    assert not isinstance(got, str), got
+    log = work / "cli_rep.log.json"
+    table = cli("quant", "targets", "--targets", str(work / "targets.csv"), *[str(work / n) for n in NAMES], "--blank-pattern", BLANK,
+                "--set", "replicates=true", "--set", "replicate_groups=LR_bench-noise*,LR_bench-s1*", "--log", str(log)).stdout
+    assert got["csv"] == table
+    assert got["log"] == log.read_text(encoding="utf-8")
+    assert got["csv"].splitlines()[0].endswith(",rep_group,rep_rt,rep_sn,rep_points,rep_height,rep_files,rep_blanks")
+    assert '"replicates":{"rule":{"min_sn":5' in got["log"], got["log"][-1500:]
+
+
 def test_ion_ratios_give_the_same_bytes_in_the_wasm_and_the_cli(work):
     head, first = (work / "targets.csv").read_text(encoding="utf-8").splitlines()[:2]
     _, mz, lo, hi = first.split(",")

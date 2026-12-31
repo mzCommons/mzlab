@@ -51,6 +51,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--recent", "recent"),
     ("--lib", ".mzlib or folder"),
     ("--sample", "ids: 1,3 or 2-4"),
+    ("--peaks", "vendor"),
     ("--no-points", "no-points"),
     ("--samples", "samples/1 file"),
     ("--adjust", "batch,group,subject"),
@@ -90,6 +91,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--db", "db"),
     ("--user", "molecules/1 or CSV"),
     ("--dry-run", "check only"),
+    ("--default", "chooser ticks"),
     ("--catalog", "file or https"),
     ("--decision", "decision"),
     ("--decisions", "feature-decisions/1"),
@@ -308,7 +310,6 @@ const CSV: &[&str] = &[
     "quant semi",
     "study sheet",
     "study join",
-    "study links",
 ];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[

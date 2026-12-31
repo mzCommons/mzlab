@@ -31,6 +31,8 @@
   "conv.row.cached": "Outcome on the row of a sample already loaded with the same .wiff and .wiff.scan (same names, sizes and dates): nothing is copied or read again; {read} = scans read of the sample.",
   "conv.row.missing": "Warning on the row of a sample loaded from a truncated copy (.wiff.scan, mzML); {n} = scans declared by the file or its list but beyond the end of the data.",
   "conv.row.readpct": "Short note after the warning of a partial read: the share of the declared scans that were read, in percent; {percent} = a number with one decimal.",
+  "conv.row.trailerLost": "Warning on the row of a .raw whose scan trailer is lost (cut copy): all the scans are there, without the values of the trailer.",
+  "conv.row.noIndex": "Warning on the row of a .raw whose index is lost (cut copy): only the points of each scan are read.",
   "conv.row.noEvent": "Warning on the row of a .raw whose scan event table cannot be read: all the scans are there; {n} = scans without an event, {read} = scans read of the sample. Do not say that the file ends.",
   "conv.row.arrayWidth": "Notice on the row of an mzML (an old 0.99 draft) whose arrays hold the other bit width (32 or 64) than their label says: they were read at the width the bytes prove, so nothing is lost. Calm tone; not a partial read, not a warning of damage.",
   "conv.row.headerRebuilt": "Notice on the row of a Thermo .raw whose run header (the numbers of the run) is damaged: the reader takes them from the scan index, every scan is there. Calm tone; do not say that the file ends.",
@@ -70,6 +72,8 @@
   "conv.sum.missing": "Count in the summary: {n} = files loaded with a partial read (truncated file, or .raw with scans lacking their event): do not say that the file ends.",
   "conv.fmt.mzml": "Item of the download menu: the converted file as plain mzML (the format name, not translated).",
   "conv.fmt.numpress": "Item of the download menu: the converted file as mzML with MS-Numpress compression (the format name, not translated).",
+  "conv.fmt.mgf": "Item of the download menu: the MS/MS spectra of the file as MGF (the format name, not translated).",
+  "conv.fmt.mgf.title": "Tooltip of the MGF items (download menu, menu of an mzML file).",
   "conv.fmt.mzpeak": "Item of the download menu: the file as mzPeak (the format name, not translated).",
   "conv.fmt.mzpeak.title": "Tooltip of the mzPeak items (download menu, menu of an mzML file): the format is a draft, so the original file must be kept."
 }

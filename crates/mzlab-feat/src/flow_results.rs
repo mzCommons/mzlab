@@ -80,8 +80,8 @@ impl Filter {
 #[derive(Debug, Clone, Default)]
 pub struct Request {
     pub filter: Filter,
-    /// The rows in this order (the ids of the table); empty: every row, in the order of the table.
-    pub ids: Vec<u32>,
+    /// The rows in this order (the ids of the table); `None`: every row, in the order of the table. An empty list is no row at all.
+    pub ids: Option<Vec<u32>>,
     /// Also the rows the filters of the run (blank, QC) left out.
     pub left_out: bool,
 }
@@ -97,13 +97,13 @@ impl Request {
             filter: v
                 .get("filter")
                 .map_or_else(Filter::default, Filter::from_json),
-            ids: v
-                .get("ids")
-                .map_or(&[][..], Value::arr)
-                .iter()
-                .filter_map(Value::f64)
-                .map(|x| x as u32)
-                .collect(),
+            ids: v.get("ids").map(|a| {
+                a.arr()
+                    .iter()
+                    .filter_map(Value::f64)
+                    .map(|x| x as u32)
+                    .collect()
+            }),
             left_out: v.get("left_out").and_then(Value::bool) == Some(true),
         })
     }
@@ -139,6 +139,8 @@ struct Row {
     course: String,
     half_life: Option<f64>,
     notes: [String; 7],
+    /// Tier, atoms, rules and reaction atoms of the location (`Docs::location`).
+    location: [String; 4],
     searched: String,
 }
 

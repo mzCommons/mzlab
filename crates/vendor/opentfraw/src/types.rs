@@ -45,6 +45,26 @@ pub enum MsPower {
     Ms8 = 8,
 }
 
+/// A triple quadrupole scan that keeps one mass fixed while it scans the other: byte 6 holds Thermo's negative MS orders (parent -1, neutral loss -2,
+/// neutral gain -3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParentScan {
+    Precursor,
+    NeutralLoss,
+    NeutralGain,
+}
+
+impl ParentScan {
+    /// The word of the scan filter before the fixed mass.
+    pub fn filter_word(self) -> &'static str {
+        match self {
+            ParentScan::Precursor => "pr",
+            ParentScan::NeutralLoss => "cnl",
+            ParentScan::NeutralGain => "cng",
+        }
+    }
+}
+
 /// Scan type from ScanEventPreamble byte 7.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]

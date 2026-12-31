@@ -10,6 +10,8 @@ mod carryover_tests;
 mod columns;
 mod csv;
 mod csv_fields;
+pub(crate) use csv::detect as csv_detect;
+pub(crate) use csv_fields::{records as csv_records, Cells};
 mod csv_over;
 #[cfg(test)]
 mod csv_tests;
@@ -50,6 +52,7 @@ mod standards_tests;
 mod time_token;
 mod validate;
 mod validate3;
+mod validate_design;
 mod variable_classes;
 mod variables;
 

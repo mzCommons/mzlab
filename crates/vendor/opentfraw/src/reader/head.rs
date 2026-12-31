@@ -535,6 +535,20 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             });
         }
     }
+    if !method_events && scan_events.source_unstated() {
+        let end = r.position();
+        if let Some(method) = super::templates::events(r, version, &run_header, &scan_index) {
+            scan_events.state_source(&method);
+        }
+        r.seek_to(end)?;
+    }
+    if !method_events && scan_events.source_unstated() {
+        let end = r.position();
+        if let Some(method) = super::templates::listed(r, events_version, &run_header) {
+            scan_events.state_source(&method);
+        }
+        r.seek_to(end)?;
+    }
     Ok(ScanHead {
         warnings,
         header,

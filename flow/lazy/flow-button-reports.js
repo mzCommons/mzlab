@@ -22,6 +22,27 @@
     return box;
   }
 
+  /** Every injection has one cell per row, including absent signals. Join by UID, not position.
+   * @param {any} inputs */
+  function validFileRefs(inputs) {
+    const ids = new Set();
+    for (const file of inputs.files) {
+      const id = file?.file_uid;
+      if (typeof id !== "string" || !id.trim() || ids.has(id)) return false;
+      ids.add(id);
+    }
+    for (const row of inputs.rows) {
+      if (row.cells.length !== ids.size) return false;
+      const seen = new Set();
+      for (const cell of row.cells) {
+        const id = cell?.file_uid;
+        if (!ids.has(id) || seen.has(id)) return false;
+        seen.add(id);
+      }
+    }
+    return true;
+  }
+
   /** A report saved with "Full report JSON" shows again as it was, without the run: nothing is computed. @param {HTMLElement} output */
   function saved(output) {
     const label = node("label", t("reopen")), pick = document.createElement("input"), status = node("p");
@@ -29,21 +50,35 @@
     pick.accept = ".json";
     label.append(pick);
     status.setAttribute("role", "status");
+    let revision = 0;
+    const invalidate = () => ++revision;
     pick.onchange = async () => {
       const file = pick.files?.[0];
       pick.value = "";      // the same file can be chosen again
       if (!file) return;
+      const current = invalidate();
       const doc = await file.text().then(JSON.parse).catch(() => null);
+      if (current !== revision) return;
       if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
       const { places, ...result } = doc;
+      if (!validFileRefs(result.inputs)) { status.textContent = t("notReport"); return; }
       show(output, result, null, null, { doc: { rows: Array.isArray(places) ? places : [] } });
       status.textContent = t("reopened") + file.name;
     };
-    return { label, pick, status };
+    return { label, pick, status, invalidate };
   }
-  /** @param {any} doc */
-  const savedReport = doc => doc?.schema === "flow-reports/1" && Array.isArray(doc.nodes) && doc.nodes.every((/** @type {any} */ n) => n && names.includes(n.id))
-    && [doc.inputs?.rows, doc.inputs?.files].every(Array.isArray) && doc.inputs.rows.every((/** @type {any} */ r) => Array.isArray(r?.cells));
+  /** Check nested records before show replaces the previous evidence and its export.
+   * @param {any} doc */
+  function savedReport(doc) {
+    const records = (/** @type {any} */ list) => Array.isArray(list)
+      && list.every(item => item && typeof item === "object" && !Array.isArray(item));
+    return doc?.schema === "flow-reports/1" && records(doc.nodes)
+      && doc.nodes.every((/** @type {any} */ n) => names.includes(n.id)
+        && (n.missing == null || (Array.isArray(n.missing) && n.missing.every((/** @type {any} */ key) => typeof key === "string"))))
+      && (doc.places == null || records(doc.places))
+      && records(doc.inputs?.files) && records(doc.inputs?.rows)
+      && doc.inputs.rows.every((/** @type {any} */ r) => records(r.cells));
+  }
 
   /** A local supplement cannot replace the table or the run record. */
   function supplement() {
@@ -99,6 +134,7 @@
       } catch (_) { choice.ready(); /* the whole list, without what is missing */ }
     }
     async function start() {
+      reopen.invalidate();
       if (!selected.size) { abort(t("pick")); return; }
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
@@ -168,10 +204,11 @@
 
   /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the rows of the tables, m/z and RT of each; `saved` gives its package */
   function show(out, result, provenance, file, data) {
-    const { prefix = "", doc = null } = data;
+    // A partial run is independent of the evidence level of any individual report.
+    const { prefix = result.partial_run === true ? "partial-" : "", doc = null } = data;
     // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
     const places = (doc?.rows || []).map((/** @type {any} */ { row_uid, mz, q3, rt, adduct }) => ({ row_uid, mz, q3, rt, adduct }));
-    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places }))));
+    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places, partial_run: prefix === "partial-" }))));
     if (provenance) out.append(button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
       const block = node("section");

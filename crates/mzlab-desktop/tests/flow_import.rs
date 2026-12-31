@@ -74,17 +74,9 @@ fn the_app_gives_the_study_of_the_engine() {
             include_bytes!("../../../tests/data/study/samples.csv").as_slice(),
         ),
     ]);
-    for op in [
-        "study.join",
-        "study.join.csv",
-        "study.links",
-        "study.links.csv",
-    ] {
-        let p = json!({"op": op, "polarity": "adjust=batch"});
+    for op in ["study.join", "study.join.csv"] {
+        let p = json!({"op": op, "polarity": ""});
         let got = ask(&State::new(), "flow/import", &p, &body);
-        assert_eq!(
-            got,
-            mzlab_feat::study::or_import(op, "adjust=batch", &body).unwrap()
-        );
+        assert_eq!(got, mzlab_feat::study::or_import(op, "", &body).unwrap());
     }
 }

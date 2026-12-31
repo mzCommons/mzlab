@@ -200,6 +200,8 @@ pub struct Masses {
     pub each: Vec<Tof>,
     /// The law of each spectrum in the last state of `calibration.sqlite`, which comes before any other; empty without one.
     pub states: Vec<MzCal>,
+    /// The same of an FT-ICR: the mode and the three constants.
+    pub ft_states: Vec<(u32, [f64; 3])>,
     /// The date and the program of that state.
     pub about: Vec<(String, String)>,
 }
@@ -231,6 +233,7 @@ impl Masses {
         Masses {
             each: one_each(&stored, n),
             states: Vec::new(),
+            ft_states: Vec::new(),
             about: Vec::new(),
             references: a.references.iter().filter_map(|p| reference(p)).collect(),
             compensated: switch("TOF_SwitchTempCompensation"),
@@ -263,10 +266,15 @@ impl Masses {
 
     /// The calibration that gives the m/z of spectrum `id`, whose record holds `own`.
     pub fn of(&self, own: Calibration, id: u32) -> Calibration {
+        let nth = (id as usize).checked_sub(1);
+        if let Calibration::Ft { n, high, .. } = own {
+            let state = nth.and_then(|i| self.ft_states.get(i));
+            let law = state.and_then(|&(mode, c)| Calibration::ft(mode, c, n, high));
+            return law.unwrap_or(own);
+        }
         let Calibration::Tof(mut c) = own else {
             return own;
         };
-        let nth = (id as usize).checked_sub(1);
         if let Some(s) = nth.and_then(|i| self.states.get(i)) {
             return Calibration::State(s.clone());
         }

@@ -4,6 +4,7 @@
 
 mod common;
 
+use base64::Engine as _;
 use common::{array, file_set, written_mzml, Cod, Family};
 use mzlab_core::readers::{Limits, Reader};
 use mzlab_lettori::mzpeak_write::write;
@@ -211,5 +212,50 @@ fn a_start_time_without_its_offset_is_kept_and_comes_back() {
         let xml = String::from_utf8(written_mzml(&mut open(b))).unwrap();
         assert!(xml.contains(&start), "{time}: {xml}");
         assert!(!xml.contains("name=\"startTimeStamp\""), "{time}");
+    }
+}
+
+/// An array of names (`null-terminated ASCII string`) has no number type: it goes with its spectrum as bytes and the file is written.
+#[test]
+fn an_array_of_texts_does_not_refuse_the_file() {
+    // "a\0b\0", one name for each point
+    let names = format!("<binaryDataArray arrayLength=\"2\" encodedLength=\"8\">{}{}{}<binary>YQBiAA==</binary></binaryDataArray>",
+        cv("MS:1001479", ""), cv("MS:1000576", ""), cv("MS:1000786", "names"));
+    let spectrum = scan(1, 1, &[]).replace(
+        "</binaryDataArrayList>",
+        &format!("{names}</binaryDataArrayList>"),
+    );
+    let b = packed(&file("", &[spectrum]));
+    let mut l = open(b);
+    assert_eq!(l.scan(0, 0).unwrap().mz, [80.5, 90.25]);
+}
+
+#[test]
+fn a_named_array_keeps_its_name() {
+    let named_one = |name: &str, v: &[f64]| {
+        let bytes: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let text = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let terms = [
+            cv("MS:1000523", ""),
+            cv("MS:1000576", ""),
+            cv("MS:1000786", name),
+        ];
+        format!(
+            "<binaryDataArray encodedLength=\"{}\">{}<binary>{text}</binary></binaryDataArray>",
+            text.len(),
+            terms.concat()
+        )
+    };
+    let named = named_one("alpha", &[1.0, 2.0]) + &named_one("beta", &[3.0, 4.0]);
+    let spectrum = scan(1, 1, &[]).replace(
+        "</binaryDataArrayList>",
+        &(named + "</binaryDataArrayList>"),
+    );
+    let mut l = open(packed(&file("", &[spectrum])));
+    let xml = String::from_utf8(written_mzml(&mut l)).unwrap();
+    for name in ["alpha", "beta"] {
+        let want =
+            format!("accession=\"MS:1000786\" name=\"non-standard data array\" value=\"{name}\"");
+        assert!(xml.contains(&want), "{name}");
     }
 }

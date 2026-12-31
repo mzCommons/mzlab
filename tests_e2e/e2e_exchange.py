@@ -1,7 +1,7 @@
 """The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the modules `misc` and `traces` alone, a `.mea.gz` as its `.mea`, and a GAML of another technique is refused by name, as a `.HITS` of an atom probe is
 (lettori-famiglie.js; docs/agenti/small-formats.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/gz-flusso.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/totalchrom.rs, mzlab/web/upload-helpers.js, crates/mzlab-lettori/src/mea.rs
-import base64, gzip, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, gzip, os, shutil, sqlite3, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
@@ -47,6 +47,22 @@ PENX = (b"PENX" + bytes(24) + text(b"a") + text(b"b") + user() * 2 + bytes(28 + 
 d = Path(tempfile.mkdtemp(prefix="e2e_exchange_"))
 for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("packed.mea.gz", gzip.compress(MEA)), ("cut.mea.gz", gzip.compress(MEA)[:5]), ("R1.HITS", bytes(range(64))), ("gc.raw", PENX), ("nmr.gaml", NMR.encode())):
     (d / name).write_bytes(body)
+
+def mzdb(path):
+    """Two spectra of two points each; the block with the last point is missing, so the second spectrum is short."""
+    db = sqlite3.connect(path)
+    db.executescript("create table data_encoding(id integer primary key,mode text,mz_precision integer,intensity_precision integer);"
+                     "insert into data_encoding values(1,'centroid',64,32);"
+                     "create table spectrum(id integer primary key,time real,ms_level integer,tic real,data_encoding_id integer,data_points_count integer);"
+                     "insert into spectrum values(1,60,1,30,1,2),(2,120,1,70,1,2);"
+                     "create table bounding_box(id integer primary key,data blob);")
+    for i in (1, 2, 3):
+        db.execute("insert into bounding_box values(?,?)", (i, struct.pack("<IIdf", (i + 1) // 2, 1, 100 + 10 * i, 10 * i)))
+    db.commit()
+    db.close()
+
+
+mzdb(d / "short.mzdb")
 
 r = Run(port=free_port(), wd="/tmp/wd_exchange")
 try:
@@ -97,6 +113,13 @@ try:
             pg.set_input_files("#pick", str(d / "nmr.gaml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('NMR')", timeout=60000)
         step("a GAML with an NMR spectrum is refused with its technique", nmr)
+        def short():
+            pg.set_input_files("#pick", str(d / "short.mzdb"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 6", timeout=60000)
+            said = "() => [...document.querySelectorAll('[title]')].map(e => e.title).join(' ') + document.body.innerText"
+            pg.wait_for_function("document.body.innerHTML.includes('declares')", timeout=30000)
+            t = pg.evaluate(said); assert "declares 2 scans, 1 found" in t and "declares 3 scans" not in t, t
+        step("a spectrum short of points is counted once: two declared, one whole", short)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
             fams.discard("manifest"); assert fams == {"misc", "traces"}, fams

@@ -1,5 +1,9 @@
 //! Views, report and exports of the feature table, moved from `mzlab-feat-table-wasm` with their bodies unchanged.
 
+pub mod competition;
+#[cfg(test)]
+mod competition_tests;
+mod competition_write;
 mod condition;
 pub mod core;
 pub mod curve;
