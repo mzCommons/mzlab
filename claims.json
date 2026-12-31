@@ -23,32 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "FRAGSCAN-PARENT-MS2": {
-    "branch": "claude/project-thread-54zzpr",
-    "checkout": "108d4e05babb4c36b52aacddcf63b784",
-    "created": 1798699765,
-    "expires": 1798706965,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/raw_ms2_asked.rs",
-      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
-      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/rawms2.rs",
-      "crates/mzlab-core/src/rawms2_parent.rs",
-      "crates/mzlab-core/src/rawms2_parent_tests.rs",
-      "crates/mzlab-desktop/tests/parity_routes/raw_ms2.rs",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/raw-ms2.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/manual/cli/ref-raw.md",
-      "docs/schemi/raw-ms2-1.json",
-      "tests/test_raw_ms2_wasm.py"
-    ],
-    "seen": 1798699765
-  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
