@@ -62,6 +62,7 @@
   },
   "FLOW-INFUSION-POOLED-10216": {
     "branch": "claude/project-thread-tfb0ns",
+    "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
     "created": 1798693621,
     "expires": 1798780021,
     "lease": 86400,
