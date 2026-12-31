@@ -1,5 +1,6 @@
 """tools/ci_e2e_cambiati.py: the job `e2e-cambiati` runs the e2e of the changed files minus the smoke round and the tests of other jobs; a core file runs a bounded safety set, documents only run none."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -96,6 +97,9 @@ def test_every_drawing_e2e_that_needs_the_molkit_engine_is_tagged_wasm():
         head = f.read_text(encoding="utf-8").split('"""')[1] if f.read_text(encoding="utf-8").startswith('"""') else ""
         if any(k in head for k in need):
             assert verifica.NEEDS.get(f.stem, set()) & {"wasm", "sito"}, f"{f.stem} needs the molkit engine but is not tagged wasm in verifica.NEEDS"
+    for f in (ROOT / "tests_e2e").glob("e2e_d*.py"):              # the formula written under a drawing is computed by molkit too
+        if re.search(r"no C\d+H\d+\w* label", f.read_text(encoding="utf-8")):
+            assert verifica.NEEDS.get(f.stem, set()) & {"wasm", "sito"}, f"{f.stem} waits for a formula label but is not tagged wasm in verifica.NEEDS"
     assert "wasm" in verifica.NEEDS["e2e_disegno_cdxml"]          # its drops go through `open/1`, whose docstring does not say so (PR #3586)
 
 
