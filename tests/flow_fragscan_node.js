@@ -16,7 +16,7 @@ const F = globalThis.FLOW = {
   el: node, drawTable: (host, t) => host.append(node("table", { head: t.head, rows: t.rows })),
 };
 globalThis.E = { files: [{ name: "a.mzML" }, { name: "b.mzML" }] };
-globalThis.fetch = async url => { asked.push(String(url)); return new Response(ANSWER(asked.length)); };
+globalThis.fetch = async url => { asked.push(String(url)); return new Response(process.argv[2] === "refused" ? '{"error_key":"err.raw.ms2.param","params":{"name":"ions","value":""}}' : ANSWER(asked.length)); };
 new Function(fs.readFileSync(path.join(__dirname, "..", "flow/lazy/flow-web-fragscan.js"), "utf8")).call(globalThis);
 const M = F.webFragscan, text = n => [n.text, ...(n.kids || []).map(k => (typeof k === "string" ? k : text(k)))].filter(Boolean).join(" | ");
 const step = (inst) => ({ S: { reg: {} }, plan: { steps: [inst] }, files: new Map(), errors: new Map(), call: async (name, a) => { calls.push([name, a.by || ""]); return {}; } });
@@ -31,6 +31,9 @@ const inst = (ins) => ({ id: "fs", step: "tp.fragscan@1", in: ins, params: { ion
     const i = inst({ source: ["file:a.mzML"], parent: "file:p.json", reference: "file:b.mzML" });
     await M.run(step(i), { job: { instance: "fs", item: "" }, key: "k" }, i);
     process.stdout.write(JSON.stringify({ asked, calls }));
+  } else if (which === "refused") {
+    const i = inst({ source: ["file:a.mzML"], parent: "file:p.json" });
+    try { await M.run(step(i), { job: { instance: "fs", item: "" }, key: "k" }, i); process.stdout.write(JSON.stringify({ error: null })); } catch (e) { process.stdout.write(JSON.stringify({ error: e.key, params: e.params })); }
   } else if (which === "closed") {
     const i = inst({ source: ["file:z.mzML"], parent: "file:p.json" });
     try { await M.run(step(i), { job: { instance: "fs", item: "" }, key: "k" }, i); process.stdout.write(JSON.stringify({ error: null })); } catch (e) { process.stdout.write(JSON.stringify({ error: e.key, params: e.params, asked })); }

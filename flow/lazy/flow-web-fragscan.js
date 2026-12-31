@@ -31,7 +31,9 @@
     if (/^\s*\{\s*"error/.test(t)) {
       let j = /** @type {any} */ ({});
       try { j = JSON.parse(t); } catch (_) { /* not JSON: shown as it is */ }
-      throw fail(j.error_key || "err.flow.run", j.params || {});
+      // an empty value would show as «» in the message: the page says «none», as the plan of the app does
+      const params = j.params || {};
+      throw fail(j.error_key || "err.flow.run", j.error_key === "err.raw.ms2.param" && !String(params.value ?? "").trim() ? { ...params, value: "none" } : params);
     }
     return JSON.parse(t);
   };
@@ -82,7 +84,7 @@
   /** the lines and the table of a finished run: one line of chance level per file, then the groups (the best scan of each) @param {any} doc @param {HTMLElement} host */
   const draw = (doc, host) => {
     const { el } = F, files = /** @type {any[]} */ (doc.files || []), rows = /** @type {any[]} */ (doc.rows || []), sums = /** @type {any[]} */ (doc.summary || []);
-    host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group" : "groups"} of scans hold ${doc.query?.ions ? String(doc.query.ions).split(",").length : "the"} ions of the parent. A group is evidence, not a proof: read it against the chance level of its run.` }));
+    host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group" : "groups"} of scans hold ${doc.query?.ions ? String(doc.query.ions).split(",").length : "the"} ions of the parent. A group is evidence: read it against the chance level of its run.` }));
     for (const [i, f] of files.entries()) {
       const c = f.control || {}, found = sums[i] ? sums[i].n_groups_found : rows.filter(r => r.file === f.file).length;
       host.append(el("p", { class: "fl-note", text: `${f.file}: ${found} found; the same search with the ions moved gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));

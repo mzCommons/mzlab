@@ -52,6 +52,11 @@ def test_a_file_that_is_not_open_is_an_error_to_show():
 def test_the_card_gives_the_chance_level_beside_the_groups():
     got = node("card")
     assert "same search with the ions moved gives 0.5 on average and 1 at most" in got["text"]
-    assert "evidence, not a proof" in got["text"]
+    assert "A group is evidence" in got["text"]
     assert got["table"]["head"][:3] == ["File", "RT (min)", "Precursor m/z"]
     assert got["table"]["rows"][0][:4] == ["a.mzML", "5.1", "250.1234", "13.9953"]
+
+
+def test_a_refusal_of_the_route_with_an_empty_value_says_none_not_an_empty_placeholder():
+    got = node("refused")
+    assert got["error"] == "err.raw.ms2.param" and got["params"] == {"name": "ions", "value": "none"}

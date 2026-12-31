@@ -57,6 +57,25 @@ fn no_ions_is_a_refused_ask() {
         crate::flow::run_plan(plan("{}").as_bytes(), &d, &d.join("work"), 1, None).unwrap();
     assert!(!d.join("work/fs.json").exists(), "{prov}");
     assert!(prov.contains("err.raw.ms2.param"), "{prov}");
+    // the error names the parameter and gives a value, never an empty «» (#10320)
+    assert!(prov.contains("ions") && prov.contains("none"), "{prov}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn two_ions_name_the_ions_and_their_text() {
+    let (d, _) = parent_run("fragscantwo", "a.mzML", true);
+    std::fs::write(d.join("parent.json"), PARENT).unwrap();
+    std::fs::create_dir_all(d.join("work")).unwrap();
+    let (_, prov) = crate::flow::run_plan(
+        plan(r#"{"ions":"100.05,120.08"}"#).as_bytes(),
+        &d,
+        &d.join("work"),
+        1,
+        None,
+    )
+    .unwrap();
+    assert!(prov.contains("100.05,120.08"), "{prov}");
     let _ = std::fs::remove_dir_all(&d);
 }
 

@@ -90,10 +90,25 @@ pub(crate) fn fragscan_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let out = crate::raw_cmd::ms2::ms2_run(args);
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     if out.code != 0 {
-        // the command's own error document (`error/1`) is the detail; the key is the one of a refused ask
+        // the refusal of the command names the parameter and its value: the plan shows those, and «none» for a value that is empty
+        let said = |n: &str| {
+            out.error
+                .as_ref()
+                .filter(|f| f.key == "err.raw.ms2.param")
+                .and_then(|f| f.params.iter().find(|(k, _)| k == n))
+                .map(|(_, v)| v.clone())
+        };
+        let value = said("value").unwrap_or_else(|| out.stderr.trim().to_string());
         return Err(Error::new("err.raw.ms2.param")
-            .with("name", "tp.fragscan")
-            .with("value", text));
+            .with("name", said("name").unwrap_or_else(|| "tp.fragscan".into()))
+            .with(
+                "value",
+                if value.trim().is_empty() {
+                    "none".to_string()
+                } else {
+                    value
+                },
+            ));
     }
     write_made(r, job, text, DataType::Report)
 }
