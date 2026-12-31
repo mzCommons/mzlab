@@ -457,6 +457,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_MASS_CAL,
         super::shown::SETTINGS_CUT,
         super::shown::START_DAMAGED,
+        super::shown::CUT_UNKNOWN,
         super::shown::TRAILER_LOST,
         super::shown::NO_INDEX,
         BRUKER_CUT_BIN,
@@ -470,7 +471,6 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     .into_iter()
     .find(|k| *k == s)
 }
-
 /// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
 pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
 

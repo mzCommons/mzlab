@@ -194,6 +194,9 @@ fn a_copy_cut_short_gives_the_spectra_before_the_cut_and_says_so() {
         "{}",
         &t[..t.len().min(4000)]
     );
+    // without the index and the summary table no number of missing spectra is made up
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.cause, lost.declared), ("warn.file.cutUnknown", n));
 }
 
 /// `analysis.baf_idx` of the run: a 12-byte head with the length of the entry, the tag, id and place of each spectrum record, a 12-byte tail.

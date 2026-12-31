@@ -10,7 +10,7 @@ mod via_session;
 mod common_yep;
 
 use common_yep::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED};
 use reader_text::mzml;
 
 fn fileset(yep: Vec<u8>) -> FileSet {
@@ -182,8 +182,13 @@ fn a_run_cut_short_gives_what_it_has() {
     for (end, read) in [(at(&b, 0x13B, 4, 2010) + 70, 4), (at(&b, 0x13D, 0, 0), 5)] {
         let mut l = open(b[..end].to_vec());
         assert_eq!(l.index(0).unwrap().len(), read);
-        assert_eq!(l.losses(0).unwrap().cause, TRUNCATED);
-        assert!(l.missing(0) > 0);
+        // no count of the run is left: partial, with no number of missing spectra made up
+        let lost = l.losses(0).unwrap();
+        assert_eq!(
+            (lost.cause, lost.declared, lost.read),
+            ("warn.file.cutUnknown", read, read)
+        );
+        assert!(lost.partial() && l.missing(0) == 0);
     }
     assert_eq!(
         refused(b[..at(&b, 0x13B, 1, 2000)].to_vec()),

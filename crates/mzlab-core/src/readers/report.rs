@@ -87,6 +87,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let left = "the start of the data file is damaged: run dates, instrument names or parameter names may be missing";
         return Some(part("settings", SKIPPED, left, l.cause));
     }
+    if l.cause == super::CUT_UNKNOWN {
+        let left = "the file is cut and nothing says how many spectra the run had: the number missing is not known";
+        return Some(part("spectra", SKIPPED, left, l.cause));
+    }
     if l.cause == super::TRAILER_LOST {
         let left = "the scan trailer is lost: no selected ion, charge or injection time; MS2 show the isolation target or no precursor";
         return Some(part("scan trailer", SKIPPED, left, l.cause));
