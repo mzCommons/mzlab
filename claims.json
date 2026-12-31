@@ -16,6 +16,19 @@
     ],
     "seen": 1798676893
   },
+  "FLOW-STUDY-IMPORT": {
+    "branch": "claude/sample-import-roles",
+    "created": 1798681636,
+    "expires": 1798688836,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/src/samples/import_header.rs",
+      "crates/mzlab-core/src/samples/import_study_tests.rs"
+    ],
+    "seen": 1798681636
+  },
   "LIP-CHAIN-EVIDENCE": {
     "branch": "claude/project-thread-8vjdb1",
     "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
