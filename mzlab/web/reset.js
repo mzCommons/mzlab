@@ -57,7 +57,7 @@ const RESET = (function () {
     let keepMain = false;
     // the unconfirmed notebook flush (nb-pendiente.js) is a copy of the whole notebook: the next load would merge its file list back
     if (mode === "files") try { const raw = localStorage.getItem("mzlab.nbpending"), q = raw ? JSON.parse(raw) : null; if (q && typeof q === "object") { ["session", "ui", "sampleCols", "sampleEx", "qcal"].forEach(k => { delete q[k]; }); localStorage.setItem("mzlab.nbpending", JSON.stringify(q)); } } catch (_) { /* none */ }
-    if (mode === "files" || mode === "cold") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork()).catch(() => false), 5000));
+    if (mode === "files" || mode === "cold") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork(mode === "cold")).catch(() => false), 5000));
     if (keepMain) rep.idb.push(NOMI.DB + " (files only)");
     let names = KNOWN_IDB.slice();
     try { if (indexedDB.databases) names = [...new Set([...names, ...(await indexedDB.databases()).map(d => /** @type {string} */ (d.name))])]; } catch (e) { /* the fixed names only */ }
