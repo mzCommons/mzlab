@@ -108,12 +108,15 @@
     end();
   }
   /** Wide: when the tools do not fit, the row (.pbrow) scrolls on its own and a button after it moves it to the hidden tools, and back once the last one shows. With room for everything .pbrow has no box.
-   *  The button is no toolbar stop: the arrow keys already bring every tool into view. The row must fit with 12 px to spare before the button goes: the chip takes a share of the width, which grows a little without it. */
+   *  The button is no toolbar stop: the arrow keys already bring every tool into view. The button goes only when the row, laid out without it, really fits (`fits`): the chip takes a share of the width that grows without it, and with a large text
+   *  an estimate said «fits» at widths where it did not, so the button came and went at every frame. */
   function end() {
     const b = host(), w = b?.querySelector(".pbrow"), x = /** @type {HTMLElement | null | undefined} */ (b?.querySelector(".pbend")); if (!b || !w || !x) return;
     const pinned = b.querySelector(".pbmenu")?.getBoundingClientRect().width || 0;
-    const over = !PHONE.matches && (x.hidden ? b.scrollWidth > b.clientWidth + 1 : w.scrollWidth + pinned + 28 > b.clientWidth);
-    if (x.hidden === over) { x.hidden = !over; b.classList.toggle("over", over); }
+    const show = (/** @type {boolean} */ on) => { x.hidden = !on; b.classList.toggle("over", on); }, long = () => b.scrollWidth > b.clientWidth + 1;
+    const fits = () => { const at = w.scrollLeft; show(false); if (!long()) return true; show(true); w.scrollLeft = at; return false; };
+    const over = !PHONE.matches && (x.hidden ? long() : w.scrollWidth + pinned + 28 > b.clientWidth || !fits());
+    if (x.hidden === over) show(over);
     if (!over) return;
     const d = w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 ? "-1" : "1", t = T(d === "1" ? "pbar.end" : "pbar.start");
     if (x.dataset.d !== d) { x.dataset.d = d; x.innerHTML = chevron(+d); x.title = t; x.setAttribute("aria-label", t); }

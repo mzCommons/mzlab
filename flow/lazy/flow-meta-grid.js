@@ -484,6 +484,7 @@
     if (!document.getElementById("mg-css")) { const st = document.createElement("style"); st.id = "mg-css"; st.textContent = CSS; document.head.append(st); }
     const was = grids.get(input);
     if (was && was.S === S && S.samples && S.samples[input.name] === was.doc) { was.genOf(); return was.root; }
+    F.sampleLists = () => Object.values(S.samples || {});      // the settings of a step offer their columns (flow-form.js)
     const mg = { S, input, root: F.el("div", { class: "mg" }) };
     for (const install of [installState, installCells, installEdit, installMove, installEvents, installPanels, installBar, installFinish]) install(mg);
     grids.set(input, mg);

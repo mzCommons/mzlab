@@ -90,6 +90,27 @@
     return made;
   }
 
+  /** The comparison of before leaves its place to a new one or to a plain run. What cannot be deleted stays: it never holds back a result. @param {any} F */
+  T.guided.clearCompared = async F => {
+    try {
+      for (const { run } of await F.batch.runs()) if (/^compare-\d+$/.test(run)) await F.batch.forget(run);
+    } catch (_) { /* the results are there all the same */ }
+  };
+
+  /** Whether the last results are the comparison of several runs: then it is on the page. @param {HTMLElement} title @param {HTMLElement} body @param {any} F */
+  async function compared(title, body, F) {
+    await /** @type {any} */ (window).TPLAZY.load("flow-button-sweep.js");
+    const made = await T.guided.sweep.last(F);
+    if (made) await comparison(title, body, made, F);
+    return !!made;
+  }
+  /** @param {HTMLElement} title @param {HTMLElement} body @param {any} made @param {any} F */
+  function comparison(title, body, made, F) {
+    title.textContent = I18N.t("flow.sweep.title");
+    body.replaceChildren();
+    return T.guided.sweep.results(body, made, F);
+  }
+
   /** A result that already exists: a saved file, the tables of another program, or the last batch in the storage of the browser. @param {any} guide @param {File | File[] | "last"} source */
   T.guidedOpen = async (guide, source) => {
     const { d, title, body, again, closed, until } = visit(guide, "flow.start.flow.results");
@@ -112,15 +133,17 @@
         body.before(again);
         source = made;
       }
-      const { result, plans, note, away } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
-      if (!d.open) return;
-      if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
-      body.replaceChildren();
-      await T.guided.results(body, result, F, plans);
-      if (note) {
-        const line = node("p", note);
-        body.prepend(line);
-        if (away?.length) T.guided.package.follow(F, away, line);
+      if (source !== "last" || !await compared(title, body, F)) {
+        const { result, plans, note, away } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
+        if (!d.open) return;
+        if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
+        body.replaceChildren();
+        await T.guided.results(body, result, F, plans);
+        if (note) {
+          const line = node("p", note);
+          body.prepend(line);
+          if (away?.length) T.guided.package.follow(F, away, line);
+        }
       }
     } catch (error) {
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
@@ -200,10 +223,12 @@
   /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
   async function run(guide, d, title, body, again, F, choice) {
     guide.phase("run");
+    if (choice.sweep) return runs(guide, d, title, body, again, F, choice);
     const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
     let done = "flow.page.failed.run";
     try {
       const result = await F.batch.start(choice.request, { onEvent: wait.event, onStage: wait.stage });
+      await T.guided.clearCompared(F);      // the last results are these now
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);
@@ -216,5 +241,16 @@
     } finally {
       wait.end(title, I18N.t(done));
     }
+  }
+
+  /** The same for a comparison: a run for each value, then one table. @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
+  async function runs(guide, d, title, body, again, F, choice) {
+    const { made, wait, stopped } = await T.guided.sweep.run(guide, F, choice);
+    body.before(again);
+    d.open = true;
+    guide.phase("results");
+    await comparison(title, body, made, F);
+    wait.end(title, I18N.t(stopped ? "flow.wait.cancelled" : "flow.page.done"));
+    return stopped;
   }
 })();

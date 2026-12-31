@@ -420,7 +420,16 @@ pub fn route(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
             long::write(body, field(&p, "kind"), tab).map(String::into_bytes)
         }
         "results" => results(body),
-        _ => Err(bad("the operation is write, read, info, long or results")),
+        "sweep" => {
+            let text = std::str::from_utf8(body).map_err(|_| Error::new("err.flow.json"))?;
+            let made = mzlab_feat::flow_sweep::from_page(text)?;
+            let mut files = vec![("sweep.json", made.json.as_bytes())];
+            files.extend(made.files.iter().map(|(p, t)| (p.as_str(), t.as_bytes())));
+            Ok(mzlab_core::zip::pack(&files))
+        }
+        _ => Err(bad(
+            "the operation is write, read, info, long, results or sweep",
+        )),
     }
 }
 

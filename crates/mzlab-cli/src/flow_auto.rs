@@ -13,6 +13,10 @@ use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
+#[cfg(test)]
+#[path = "flow_auto_apart_tests.rs"]
+mod apart_tests;
+
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
 usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
@@ -258,7 +262,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
-        o.code = crate::exit::INTEGRITY;
+        o = crate::flow_json::refused(o, auto.groups.iter(), &crate::flow::steps());
     }
     o
 }

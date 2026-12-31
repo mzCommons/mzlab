@@ -163,7 +163,7 @@ fn given(x: f64) -> Option<f64> {
 }
 
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
-/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity, the lowest score of a product, the time of the parent and the mass calibration uncertainty (ppm) the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
+/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity, the lowest score of a product, the time of the parent and the mass calibration uncertainty (ppm) the plan sets (NaN = not set), `contaminants` (`contaminanti.json`, empty: no calibration check for the uncertainty), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
 /// `progress(done, total)` (optional) follows the files read (`link_pace`).
 #[cfg(feature = "proofs")]
@@ -181,6 +181,7 @@ pub fn tp_link_evidence(
     min_score: f64,
     parent_rt: f64,
     mass_unc: f64,
+    contaminants: &[u8],
     budget_mb: f64,
     peaks: js_sys::Array,
     index_read: js_sys::Function,
@@ -236,6 +237,7 @@ pub fn tp_link_evidence(
                 peaks: &mut hyp_src,
                 peaks_again: &mut row_src,
                 open: &mut open,
+                lists: contaminants,
             },
             &MemBudget::from_request(budget_mb),
             &mut |_| {},

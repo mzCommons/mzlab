@@ -5,6 +5,7 @@
 - **The spectra.** `interp/parent_msn.rs` (`spectra_of`) makes one mean spectrum for each node of level 2 and above, with the formulas the tree gave to its peaks. They are written in the meta of the block `interp` as `parent.infusions` (the number of files) and `parent.msn` (schema `docs/schemi/parentmsn-1.json`). Without an infusion file neither key exists, so the bytes of a run without one do not change.
 - **Not a score.** The spectra are shown and read by other steps (the search of the fragments of the parent in the MS2 of the series); no row gets a point for them.
 - **Page.** On the page of the parent compound (`flow-button-compound.js`) the section «MSn of the parent, from its infusion» draws one spectrum for each level and energy (`flow-button-msn.js`, `U.msn.read` reads the header of the table, `U.msn.section` draws).
+- **CLI and MCP.** `mzlab-cli table parent-msn TABLE.mzfeat [--level N]` prints `{schema, infusions, spectra}` (`parentmsn/1`) from the meta of the table: the same list the page reads, through `parent_msn::doc_of`. A table without an infusion gives `infusions` 0 and no spectrum (exit 0). Exit codes: 0, 2 usage, 4 table unreadable, 6 `--out`. The MCP tool is generated from the CLI catalog. Test: `table_parent_msn_cmd_tests.rs`.
 - **Calibration.** The tree is calibrated on all its scans, so the m/z of a node of one file can move by a fraction of a ppm when a second file joins it.
 - Tests: `crates/mzlab-feat/tests/interp_infusions.rs` (two files at two energies, the same energy in two files, none), `parent_msn.rs`, `tests/test_flow_msn_page.py`.
 
@@ -13,3 +14,10 @@
 - **What they give.** `qc_evidence::attach` reads each of them once and writes the key `qc` in `interp/1` of the row (schema `interp-1.json`), only when the run has such a file: for each file whether the table has a peak of the row there, the MS2 scans in the window of the row (the peak, else the edges of the row around its own time), and the spectrum of all these scans against the parent (`vs_parent`, same comparison as the row's). No weight in any score and no use in the kinetics.
 - **Positions.** Site: `RunTp.qc()` (`Int32Array`) and the argument `qc` of `interp_build` and `tp_link_interp` after `infusion`. App: `qc` array in `feat/interp/build`. CLI: `flow run` takes them from the same roles. The page shows the figures in the table of one row (`F.readInterp`).
 - Tests: `crates/mzlab-feat/tests/interp_qc.rs` (a second column as `qc`: same scans, same `vs_parent` and `change` as the series alone; declared as no `qc` it doubles the scans), `tests/flow_viste_tabui.js`.
+
+## Files of another LC method or instrument (issue #10312)
+- `flow::auto::compile` groups files by LC method, polarity, resolution and acquisition.
+  An infusion of the parent, or a pooled/QC file, made with another method than the series used to be a group of its own with no treated file, and Start stopped on «No treated file».
+  `fold_apart` (`flow/auto_apart.rs`) now moves an infusion into the one group of the same polarity that holds the series, with a note on the group («used only for the MSn spectra of the parent»).
+  A pooled or QC file is left out with the reason `other_method`, so none of its areas is compared with the series.
+  With no such group, or with several, nothing changes. Tests: `flow_auto_apart_tests.rs`.

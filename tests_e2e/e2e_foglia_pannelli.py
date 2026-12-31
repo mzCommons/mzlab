@@ -1,4 +1,5 @@
 """Empty states of the side panels (lists, losses, adducts): the file-list leaf and one short line, no layout shift while it falls, still under reduced motion, light/dark, phone width, axe clean."""
+# covers: mzlab/web/leaf-wind.js, mzlab/web/liste-panel.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

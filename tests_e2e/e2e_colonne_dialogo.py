@@ -1,3 +1,4 @@
+# covers: mzlab/web/columns-samples.js
 # e2e_colonne_dialogo: the «Table columns» dialog of the sample table (IT and EN, 1400 and 400 px wide): preset columns in an aligned grid (box right before its label,
 # both centred, no label on two lines, equal cells), the custom column form as ONE row Name | Type | Unit | Add with fields of equal height (one column on a phone)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

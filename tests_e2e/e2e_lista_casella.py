@@ -1,5 +1,6 @@
 """Side list: the tick boxes of a file, of a precursor row and of a group header are one control (same size, border width, checked fill and focus ring from the CSS variables), in light and dark;
 the file and precursor boxes show their colour on the border, the group box stays neutral."""
+# covers: mzlab/web/app-sidebar.css
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))

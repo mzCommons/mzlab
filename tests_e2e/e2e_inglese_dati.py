@@ -1,5 +1,6 @@
 """English mode, part C (Data, low resolution): sidebar, toolbar, panels, menus, XIC window, calculator, tables, settings, method, export names.
 At every step all the visible text (text, title, placeholder, aria-label) is read and the test fails on Italian words. Synthetic data."""
+# covers: mzlab/web/tavola-periodica.js, mzlab/web/metodo-doc.js
 import sys, os, re, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *
 import synth

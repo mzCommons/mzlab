@@ -121,11 +121,10 @@
       head: curve ? I18N.t("flow.trend.time", { from, to: series.at(-1), unit }) : I18N.t("flow.trend.files"),
       /** @param {any[]} [cells] */
       draw(cells = []) {
-        const points = curve ? U.course.series(ordered, cells) : ordered.map(f => ({ ...f, area: cells[f.i]?.area }));
-        const top = Math.max(...points.map((/** @type {any} */ p) => Number.isFinite(p.area) ? p.area : -Infinity));
-        if (!Number.isFinite(top)) return document.createTextNode("—");
-        const best = points.find((/** @type {any} */ p) => p.area === top);
-        const said = I18N.t("flow.trend.top", { at: curve ? best.time + " " + unit : best.file });
+        const curves = curve ? U.course.curves(ordered, cells, undefined, samples) : [], points = curve ? U.course.merge(curves) : ordered.map(f => ({ ...f, area: cells[f.i]?.area }));
+        const best = U.course.tallest(curve ? curves : [{ name: "", points }]), top = best?.area;
+        if (!best) return document.createTextNode("—");
+        const said = I18N.t("flow.trend.top", { at: curve ? (best.name ? best.name + " " : "") + best.time + " " + unit : best.file });
         const svg = mark("svg", { height: HIGH, role: "img", "aria-label": said, class: "flow-trend" });
         const y = (/** @type {number} */ a) => BASE - (BASE - 5) * Math.max(0, a) / (top || 1);
         // The lines take the width of the cell, the points stay round.
@@ -133,8 +132,7 @@
         svg.append(plot);
         if (curve) {
           U.course.shade(svg, plot, points, samples, unit, x, BASE);
-          for (const part of U.course.segments(points, "plotted")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.plotted).toFixed(1)).join(" ") }));
-          for (const p of points) svg.append(U.course.marker(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", cy: y(p.plotted ?? 0), r: p.area == null ? 2.5 : 2 }), p));
+          U.course.spark(svg, plot, curves, points, x, y, mark);
           U.course.inspect(svg, points, unit, (/** @type {any} */ p) => x(p) / 96);
         } else {
           const title = Object.assign(mark("title", {}), { textContent: said });
@@ -520,5 +518,5 @@
     function found() { U.steps.found(view, result.doc, tables, outputs); }
   }
   U.results = results;
-  U.times = times;
+  Object.assign(U, { times, tableOf });
 })();

@@ -24,6 +24,7 @@
       "type": "object", "required": ["key", "value", "reason"],
       "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}
     }},
+    "categories": {"type": "array", "items": {"type": "string"}, "description": "Of a text variable: its values; the variable of a point is the place in this list."},
     "rows": {"type": "array", "items": {
       "type": "object", "required": ["id", "mz", "rt_min", "rank", "strata"], "additionalProperties": false,
       "properties": {
@@ -42,6 +43,7 @@
             "interval": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             "p": {"type": ["number", "null"]},
             "q": {"type": ["number", "null"]},
+            "effect": {"type": "number", "minimum": 0, "maximum": 1, "description": "Of a category: Kruskal-Wallis H / (n - 1)."},
             "points": {"type": "array", "items": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "number"}, {"type": "number"}], "minItems": 3, "maxItems": 3}, "description": "unit, variable, mean response"}
           }
         }}

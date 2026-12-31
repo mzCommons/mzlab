@@ -1,5 +1,6 @@
 """Flat settings panel: no language switch, «Data and calculation» and the tour button visible
 without expanding anything, no fold around a single control, no overflow at 360 px, axe clean (light, dark, high contrast). Synthetic data."""
+# covers: mzlab/web/settings.js, mzlab/web/impostazioni-comp.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth

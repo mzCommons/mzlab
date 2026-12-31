@@ -30,9 +30,14 @@ pub(super) struct Chosen {
 #[derive(Debug, PartialEq)]
 pub(super) struct Mass {
     pub unc: f64,
+    /// Where the uncertainty comes from: `given` (the step) or `calibration` (the check of the files of the run).
+    pub from: &'static str,
     pub ppm: f64,
     pub others: Vec<f64>,
 }
+
+pub(super) const GIVEN: &str = "given";
+const CALIBRATION: &str = "calibration";
 
 /// The ppm window of the parent when nothing is known of the calibration of the files.
 const WINDOW_PPM: f64 = 5.0;
@@ -146,6 +151,46 @@ pub(super) fn resolve(
     pick(&t, ion, tol, rt, roles, (unit, unc))
 }
 
+/// `resolve` for a link: the uncertainty the step gives, else, when the choice can depend on it (more than one comparable row, or none within 5 ppm), the tolerance
+/// of the calibration check of the files of the run (`massacc::tolerance`, a list of reference ions in `lists`; empty: none). Without a trustworthy check, or when
+/// the run with it fails where the one without it did not, the answer is the one of `resolve` alone.
+pub(super) fn resolve_in<I: mzlab_core::idxread::ReadAt>(
+    table: &[u8],
+    ion: f64,
+    rt: Option<f64>,
+    roles: &TpRoles,
+    (given, lists): (Option<f64>, &[u8]),
+    (files, open): (
+        usize,
+        &mut dyn FnMut(usize) -> Result<mzlab_core::idxread::Index<I>>,
+    ),
+) -> Result<Chosen> {
+    let first = resolve(table, ion, rt, roles, given);
+    let undecided = match &first {
+        Ok(c) => !c.others.is_empty(),
+        Err(e) => e.key == "err.flow.link.parent",
+    };
+    if given.is_some() || !undecided {
+        return first;
+    }
+    let Some(t) = mzlab_feat::massacc::tolerance::tolerance(open, files, lists)
+        .ok()
+        .flatten()
+    else {
+        return first;
+    };
+    match (resolve(table, ion, rt, roles, Some(t.ppm)), first) {
+        (Ok(mut c), _) => {
+            if let Some(m) = c.mass.as_mut() {
+                m.from = CALIBRATION;
+            }
+            Ok(c)
+        }
+        (Err(_), Ok(c)) => Ok(c),
+        (Err(e), Err(_)) => Err(e),
+    }
+}
+
 /// The time of the parent alone (the tests that only look at it).
 #[cfg(test)]
 fn check(
@@ -218,6 +263,7 @@ fn pick(
     }
     let mass = unc.map(|unc| Mass {
         unc,
+        from: GIVEN,
         ppm: error_ppm(t, candidate, ion),
         others: named.iter().map(|p| error_ppm(t, p, ion)).collect(),
     });

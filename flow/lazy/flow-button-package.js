@@ -171,5 +171,5 @@
   /** One question on a saved run and its library (`needs`, `revise`): the text of the engine. @param {string} op @param {[string, Uint8Array][]} files @returns {Promise<string>} */
   const library = async (op, files) => (await ask({ op, body: pack(files) })).text;
 
-  U.package = { save, open, follow, last, put, members, pack, ask, library };
+  U.package = { save, open, follow, last, put, members, pack, unpack, ask, library };
 })();

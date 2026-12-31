@@ -30,6 +30,10 @@
     { key: "note", label: "flow.covariate.col.note", num: false, text: l => (l.s.descriptive ? why(WHY, l.s.descriptive) : "") },
   ];
 
+  /** a text variable: the share of the ranks between its categories takes the place of rho, and there is no interval */
+  const EFFECT = { key: "effect", label: "flow.covariate.col.effect", num: true, text: (/** @type {any} */ l) => fx(l.s.effect, 2), sort: (/** @type {any} */ l) => l.s.effect };
+  const colsOf = (/** @type {boolean} */ category) => (category ? COLS.filter(k => k.key !== "interval").map(k => (k.key === "rho" ? EFFECT : k)) : COLS);
+
   /** the points of one line, built when first opened @param {any} doc @param {any} line */
   const points = (doc, line) => {
     const { el } = F, list = /** @type {any[]} */ (line.s.points || []);
@@ -38,7 +42,7 @@
       if (!box.open || box.querySelector("table")) return;
       const head = [T("flow.covariate.col.unit"), doc.unit ? `${doc.variable} (${doc.unit})` : String(doc.variable), T(doc.quantity === "height" ? "flow.covariate.col.height" : "flow.covariate.col.area")];
       box.append(el("table", { class: "flx-table" }, el("thead", {}, el("tr", {}, ...head.map(h => el("th", { scope: "col", text: h })))),
-        el("tbody", {}, ...list.map(p => el("tr", {}, el("td", { text: String(p[0]) }), el("td", { class: "num", text: String(p[1]) }), el("td", { class: "num", text: finite(p[2]) ? Number(p[2]).toPrecision(5) : "" }))))));
+        el("tbody", {}, ...list.map(p => el("tr", {}, el("td", { text: String(p[0]) }), el("td", { class: "num", text: String(doc.categories ? doc.categories[p[1]] : p[1]) }), el("td", { class: "num", text: finite(p[2]) ? Number(p[2]).toPrecision(5) : "" }))))));
     });
     return box;
   };
@@ -50,14 +54,14 @@
     const excluded = /** @type {any[]} */ (doc.excluded || []), unmatched = /** @type {any[]} */ (doc.unmatched || []), choices = /** @type {any[]} */ (doc.choices || []);
     const variable = doc.unit ? `${doc.variable} (${doc.unit})` : String(doc.variable);
     host.append(el("p", { class: "fl-note", "data-covariate": "counts", text: T("flow.covariate.counts", { variable, samples: doc.samples, excluded: excluded.length, unmatched: unmatched.length }) }),
-      el("p", { class: "fl-note", text: T("flow.covariate.limit") }));
+      el("p", { class: "fl-note", text: T(doc.categories ? "flow.covariate.limitCategory" : "flow.covariate.limit") }));
     const left = [...excluded.map(x => T("flow.covariate.excluded", { file: x.file, reason: why(OUT, x.reason) })), ...unmatched.map(f => T("flow.covariate.unmatched", { file: f }))];
     const listed = (/** @type {string} */ title, /** @type {string[]} */ items, /** @type {string} */ mark) => {
       if (items.length) host.append(el("details", { "data-covariate": mark }, el("summary", { text: title }), el("ul", {}, ...items.map(t => el("li", { text: t })))));
     };
     listed(T("flow.covariate.left", { n: left.length }), left, "left");
     listed(T("flow.covariate.choices"), choices.map(c => `${c.key}: ${JSON.stringify(c.value)}. ${c.reason}`), "choices");
-    F.sortable(host, { cols: COLS.map(k => (k.key === "n" ? { ...k, cell: (/** @type {any} */ l) => points(doc, l) } : k)), lines, id: l => String(l.row.id), mark: "covariate", label,
+    F.sortable(host, { cols: colsOf(!!doc.categories).map(k => (k.key === "n" ? { ...k, cell: (/** @type {any} */ l) => points(doc, l) } : k)), lines, id: l => String(l.row.id), mark: "covariate", label,
       keys: { rows: "flow.covariate.rows", showAll: "flow.covariate.showAll", sortedUp: "flow.covariate.sortedUp", sortedDown: "flow.covariate.sortedDown", label: "flow.covariate.label" } });
   };
 })();

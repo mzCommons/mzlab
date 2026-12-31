@@ -1,4 +1,5 @@
 """Disegno on a 768 px tablet: Quick draw leaves the canvas in view, the header buttons and the side-panel controls are at least 24 px, and an empty canvas exports nothing."""
+# covers: mzlab/web/disegno-tablet.js, mzlab/web/app-draw.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

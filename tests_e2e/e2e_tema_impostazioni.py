@@ -1,4 +1,5 @@
 """Settings panel: clicking the three theme buttons in quick turns (while the soft view transition runs) keeps the panel open."""
+# covers: mzlab/web/settings.js, mzlab/web/tema-morbido.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []

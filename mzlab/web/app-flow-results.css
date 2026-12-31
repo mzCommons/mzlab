@@ -16,12 +16,20 @@
 .flow-amounts tbody th{inset-inline-start:0}
 #flow-review .flow-amounts :is(th,td):nth-child(n+4){text-align:end;font-variant-numeric:tabular-nums}
 #flow-review .flow-amounts td>small{display:block;margin:0}
+/* the comparison of the runs: the values, the button, the numbers and the note */
+#flow-review .flow-sweep-table :is(th,td){padding:.2rem .7rem;text-align:start}
+.flow-sweep-table caption{padding-block-end:.5rem}
+#flow-review .flow-sweep-table .num{text-align:end}
+#flow-review .flow-sweep-table button{margin:0}
+#flow-review .flow-sweep-table .why{white-space:normal;min-width:16rem;text-align:start}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:#b45309;container-type:inline-size}
 .flow-one :is(.flow-top,.flow-nav,.flow-part,.flow-copier){display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
 .flow-one .flow-cols>div>:empty{display:none}
 .flow-one h2{margin:0;font-size:calc(22px*var(--tz,1))}
+.flow-one .flow-msn-one{margin:0 0 .75rem}
+.flow-one .flow-msn-one figcaption{font-size:calc(13px*var(--tz,1));color:var(--muted);margin:0 0 .15rem}
 .flow-one h3{margin:0;font-size:calc(14px*var(--tz,1))}
 .flow-one .flow-top>small{margin:0!important}
 .flow-one .flow-nav{margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -51,6 +59,7 @@
 .flow-one i.key-moved{background:var(--flow-moved)}
 .flow-one i.key-zone{background:#8ecfc0}
 .flow-one .flow-keys i.key-dash{height:0;border-top:2px dashed var(--muted);border-radius:0;width:16px;vertical-align:4px}
+.flow-one .flow-keys i.key-line{height:0;border-radius:0;width:20px;vertical-align:4px}
 .flow-one .flow-figure svg{display:block;max-width:100%;font-family:inherit}
 .flow-one .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .flow-one .flow-figure text.said{fill:var(--ink)}

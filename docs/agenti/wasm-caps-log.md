@@ -92,3 +92,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `flowtab` 1,880,064 -> 1,921,024 B (#8907): `flow_study`; details in `tools/moduli/flowtab.toml`.
 - `lettori-misc` 974,848 -> 1,069,056 B (#8726, #8730, #8877); its toml.
 - `flowtab` 1,921,024 -> 1,949,696 B (#9990): `replicates`; its toml.
+- `flowplan` 401,408 -> 421,888 B and `flowtab` 1,949,696 -> 2,031,616 B (#10256): the comparison of values on the Flow page; their toml.

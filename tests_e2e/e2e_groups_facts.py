@@ -1,6 +1,7 @@
 """«Group by» on what the files tell, not their names (#6150, #6151) and one row for a DIA file (#6152): Instrument and Folder are in the menu beside
 «Acquisition mode»; without a value they are grey with the reason; the choice is ONE undoable step, survives a reload and takes the files that arrive later.
 The one row of a DIA file ticks, colours and removes both its parts; a PRM file keeps two rows (its MS2 panel does not follow the Full Scan)."""
+# covers: mzlab/web/groups-for.js, mzlab/web/groups.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

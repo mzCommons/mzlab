@@ -16,6 +16,7 @@ mod ols;
 mod ransac;
 pub mod refs;
 mod report;
+pub mod tolerance;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};

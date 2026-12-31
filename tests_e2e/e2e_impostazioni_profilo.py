@@ -1,6 +1,7 @@
 """Settings without a Profile section: the only switch is the administrator mode (5 clicks on the logo in the Info box), which applies at once to an open panel; the old
 explicit profile key is dropped; the section titles have more air above than below. No lab data needed.
 Run from the repo root: python3 tests_e2e/e2e_impostazioni_profilo.py"""
+# covers: mzlab/web/settings.js, mzlab/web/logo-piccone.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8896, wd="/tmp/wd_impost_prof")

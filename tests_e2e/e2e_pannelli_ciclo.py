@@ -1,3 +1,4 @@
+# covers: mzlab/web/mappa-margini.js
 # e2e_pannelli_ciclo: opening and closing 50 panels of three kinds leaves no listener behind on document/window (closePanel aborts p._ac)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

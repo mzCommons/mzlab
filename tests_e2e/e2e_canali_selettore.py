@@ -1,5 +1,6 @@
 """One picker for what a chromatogram plots (canali.js): groups, column names, «TIC + 1», detectors and logs as rows, the pump pressure is drawn when picked,
 the keyboard, the targets, and no separate «Channels» button."""
+# covers: mzlab/web/canali.js, mzlab/web/tic-ion.js
 import sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

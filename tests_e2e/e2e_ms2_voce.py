@@ -1,4 +1,5 @@
 """MS2 entry of the file list (demo files): the tick opens ONLY the precursor chromatogram, with the MS2 file made visible (it was empty: «no file visible»); the double click on the name opens the product-ion spectrum."""
+# covers: mzlab/web/tabs.js, mzlab/web/lista-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

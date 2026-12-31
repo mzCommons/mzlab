@@ -1,5 +1,6 @@
 """«Extract ions (XIC)» window, keyboard: the × of a row removes it and moves the focus to the next row (the one before when the last row goes),
 never to the body of the page behind the modal window. Found by tools/fuzz_ui.py. No data needed."""
+# covers: mzlab/web/xic-nomi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,3 +1,4 @@
+# covers: mzlab/web/stato.js
 # e2e_stato: the page state changes only through the transitions of stato.js (event "stato:cambiato") and its invariants hold after each step
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

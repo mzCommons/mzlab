@@ -1,6 +1,7 @@
 """Precursor tree panel of an MSn infusion: every MSn with a superscript (copied as plain text it reads «MS3»), the highlight of a clicked row in the same
 task, the arrows and Enter, the table redrawn at once when Level / Tolerance / Energies / Spectrum change, and the four controls in labelled groups that wrap
 cleanly. Synthetic file (lib_albero), no real data."""
+# covers: mzlab/web/infusione-albero.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

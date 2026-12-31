@@ -54,6 +54,19 @@ try:
             pg = page(1920, 1000); assert pg.evaluate(END) is None and pg.evaluate(SEEN) == pg.evaluate(ALL), "no button when everything fits"
             pg.context.close()
         step("a wide window has no such button", wide)
+        def still():
+            # one pixel at a time around the width where the button appears, with a small and a large chip: it comes or goes once, never at every frame
+            pg = page(1920, 1000)
+            for size in (13, 16, 20):      # the share of the chip follows the width of its digits: the system font, the text size of Settings
+                pg.add_style_tag(content=f"#pbar .pbchip {{ font-size: {size}px !important }}"); hold(pg, 200)
+                n = pg.evaluate("""async () => { const b = document.querySelector('#pbar'), x = b.querySelector('.pbend'), frames = async n => { while (n--) await new Promise(requestAnimationFrame); };
+                  const at = async w => { b.style.width = w + 'px'; await frames(3); let t = 0; const o = new MutationObserver(l => { t += l.length; }); o.observe(x, { attributes: true, attributeFilter: ['hidden'] }); await frames(3); t += o.takeRecords().length; o.disconnect(); return t; };
+                  let w = 1800; for (await at(w); x.hidden && w > 400; w -= 20) await at(w);
+                  const bad = []; for (let k = w + 60; k > w - 60; k--) if (await at(k)) bad.push(k);
+                  b.style.width = ''; return { w, bad }; }""")
+                assert n["w"] > 400 and not n["bad"], f"chip of {size} px: the button flickers at widths {n}"
+            pg.context.close()
+        step("the button never flickers, at any width, with a small or a large text", still)
         step("no page error", lambda: r.errs and (_ for _ in ()).throw(AssertionError(r.errs[:3])))
     r.close()
 except Exception as e:

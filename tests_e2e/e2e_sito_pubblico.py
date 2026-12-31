@@ -1,5 +1,6 @@
 """Public site (mzlab/web/sito.js): with the production value (desktop-app download off) the served page, the DOM and the
 help carry no link to releases or installers, no Teoria, and #/theory, #/practice stay on the main page; ?sito=tutto brings the download back."""
+# covers: mzlab/web/sito.js
 import sys, os, urllib.request; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["MZLAB_SITO_PRODUZIONE"] = "1"      # lib.py then leaves the values of sito.js alone (the other tests turn it on)
 from lib import *

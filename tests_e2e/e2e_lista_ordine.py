@@ -1,4 +1,5 @@
 """File list: «Full Scan» is always the first group (MS2 after it) whatever the load order; the Groups menu has «Acquisition mode» (checked by default) and «None» (a flat list) as separate items; no second × on the panel header of a wide screen."""
+# covers: mzlab/web/groups-for.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

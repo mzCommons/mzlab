@@ -4,6 +4,7 @@ the calls that run between that start and (a) (functions wrapped with start/end,
 at four instants (page opened, engine ready, area prepared in advance by a throw-away prototype, after the small file).
 It waits for STATES, never for clocks, and asserts no time: it prints a report (MZLAB_E2E_JSON=<file> also writes it as JSON).
 """
+# night only: a measurement, no check
 import json, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

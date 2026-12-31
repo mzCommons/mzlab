@@ -1,5 +1,6 @@
 """Closing the LAST panel (one by one with the X of each panel, or with «close all») unticks every file and shows the landing; the undo opens the panels
 and the ticks again, the redo closes them again."""
+# covers: mzlab/web/panels-undo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

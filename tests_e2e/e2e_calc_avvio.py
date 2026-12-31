@@ -1,4 +1,5 @@
 """On the loading screen (cold start, no file open) Adducts & losses opens with the calculator docked on top: visible, and closes again."""
+# covers: mzlab/web/calc-qui-pannello.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

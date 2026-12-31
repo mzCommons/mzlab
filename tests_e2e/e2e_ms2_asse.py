@@ -1,4 +1,5 @@
 """The default m/z axis of an MS2 spectrum fits its own peaks (+5%, at least the precursor + 5), not the range of all the MS2 scans of the file; MS1 keeps the file range."""
+# covers: mzlab/web/dda.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

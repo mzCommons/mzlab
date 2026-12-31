@@ -9,6 +9,7 @@
    (a file removed meanwhile would come back); the state after one tick is the state a full redraw gives; the width of
    the picker follows a rename and the text size of Settings.
 Needs the built site: python3 tools/prepara_sito.py"""
+# covers: mzlab/web/lista-file.js
 import base64, json, os, shutil, socket, struct, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright

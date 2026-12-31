@@ -1,4 +1,5 @@
 """Opening Disegno answers at once at CPU x4: the click's slowest event stays under 200 ms, the loading state shows, and the editor still starts."""
+# night only: it measures times with a slow CPU
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

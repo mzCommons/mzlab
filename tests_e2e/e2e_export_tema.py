@@ -1,4 +1,5 @@
 """Saved PNG of the TIC (cascade included) and of a spectrum is the same in light and dark theme: white background, dark text, pale fill under the traces."""
+# covers: mzlab/web/panel-image.js
 import sys, os, io; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from PIL import Image, ImageChops

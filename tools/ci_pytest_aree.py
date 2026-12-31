@@ -468,6 +468,12 @@ def group_needed(group: str, out: list[str]) -> bool:
     return False
 
 
+def browser_tests_need_programs(files: set[str]) -> bool:
+    """True when a browser test of the job `e2e-cambiati` starts mzlab-cli or an example: without the native group that job compiles them for about 15 minutes."""
+    import ci_e2e_cambiati as e2e
+    return any(mark in (e2e.verifica.E2E / f"{n}.py").read_text(encoding="utf-8") for n in e2e.pick(files)[0] for mark in e2e.verifica.CARGO_MARKS)
+
+
 def main(argv: list[str]) -> int:
     group = ""
     if "--group" in argv:
@@ -484,6 +490,8 @@ def main(argv: list[str]) -> int:
             every = not reduces(files) or any(calls_cargo(t) and t.relative_to(ROOT).as_posix() not in out for t in tests())
             if build and group and every and reduces(files):
                 every = group_needed(group, out)
+            if build and group == "native" and not every:
+                every = browser_tests_need_programs(set(files))
     except (subprocess.CalledProcessError, OSError):
         out, every = [], True
     if build:

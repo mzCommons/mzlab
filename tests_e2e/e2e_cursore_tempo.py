@@ -1,4 +1,5 @@
 """Chromatogram cursor: the mouse box, the pass-over line and the handle say only the time («14.33 min»), the peak labels the number alone («14.33»), never the m/z (it is in the title and the legend). TIC and XIC."""
+# covers: mzlab/web/tic-ion.js
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

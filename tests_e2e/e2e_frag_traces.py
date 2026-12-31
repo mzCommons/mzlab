@@ -2,6 +2,7 @@
 that precursor only, under the MS1 trace of the precursor; a second fragment of the same precursor joins the panel. A DIA window has no precursor
 ion: its fragments stand alone and the label names the window. The numbers are those of `raw ms2 xic --points` (same route). The scans of an MSe file have
 no precursor at all: the trace is in those of their MS2 channel, one for each activation, with the numbers of `trace xic --id`."""
+# covers: mzlab/web/xic-spettro.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

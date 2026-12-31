@@ -18,7 +18,7 @@
   const PRESETS = { auto: "flow.start.automatic", q1: "flow.start.qqq.q1.epi", mrm: "flow.start.mrm.srm", hrms: "flow.start.hrms.ms1.dda", dia: "flow.start.dia" };
   /** Why the engine leaves a file out (flow/auto.rs, flow/batch_own.rs). @type {Record<string, string>} */
   const LEFT = {
-    not_lc_ms: "flow.left.kind", unknown_polarity: "flow.left.polarity", unknown_resolution: "flow.left.resolution", no_preset: "flow.left.resolution",
+    not_lc_ms: "flow.left.kind", unknown_polarity: "flow.left.polarity", unknown_resolution: "flow.left.resolution", no_preset: "flow.left.resolution", other_method: "flow.left.method",
     unknown_acquisition: "flow.left.kind", preset_mismatch: "flow.left.preset", duplicate: "flow.left.copy", duplicate_name: "flow.left.name", not_in_plan: "flow.left.plan", unreadable: "flow.left.unreadable",
   };
   /** @type {Record<string, string>} */

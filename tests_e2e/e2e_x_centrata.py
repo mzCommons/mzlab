@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-base.css
 # e2e_x_centrata: the close «X» of the panels, of «close all» and of dialogs is centred in its button (centroid of the drawn glyph = centre of the box, ±0.6 px)
 import os, sys, io; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

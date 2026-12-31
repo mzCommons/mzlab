@@ -1,5 +1,6 @@
 """Libraries tab, «Assign»: the candidate becomes the analyst's decision only on a click, with the level the rules propose (editable), a ✓ on its row, a card with the
 2D structure, InChIKey and SMILES with copy buttons, and «Clear». The decision is logged. Synthetic library and file; no request leaves the site."""
+# covers: mzlab/web/ident-assign.js, mzlab/web/libreria-registro.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

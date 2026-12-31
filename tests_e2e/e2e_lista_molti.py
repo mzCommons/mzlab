@@ -1,5 +1,6 @@
 """Data file list while many files load: the render is throttled during loading (explore.js renderFileList), and the list the student sees is the one the synchronous
 renderer produces for the same state (renderFileList.now): after a load of 30 files, after closing a group and after removing a file. Synthetic files only."""
+# covers: mzlab/web/lista-file.js
 import sys, os, importlib.util; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 _s = importlib.util.spec_from_file_location("misura_lista_molti", str(Path(__file__).with_name("misura_lista_molti.py"))); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)

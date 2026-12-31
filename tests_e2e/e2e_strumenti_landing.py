@@ -1,4 +1,5 @@
 """In the empty landing the tools (adducts & losses, lists) open docked in the side panel, never as a floating window; closing one gives the file list back. The calculator is docked on top of Adducts & losses."""
+# covers: mzlab/web/liste-panel.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib

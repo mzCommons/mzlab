@@ -1,5 +1,6 @@
 """tools/ci_e2e_cambiati.py: the job `e2e-cambiati` runs the e2e of the changed files minus the smoke round and the tests of other jobs; a core file runs a bounded safety set, documents only run none."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -55,6 +56,15 @@ def test_a_changed_e2e_runs_itself():
     assert tests == ["e2e_lingua_disegno"]
 
 
+def test_a_night_only_e2e_is_left_to_the_night_even_when_it_is_the_changed_file():
+    slow = {n for n in (f.stem for f in (ROOT / "tests_e2e").glob("e2e_*.py")) if ci.night_only(n)}
+    assert "e2e_ms2_invariante" in slow and not ci.night_only("e2e_ms2_al_rt")
+    changed = {"tests_e2e/e2e_ms2_invariante.py", "tests_e2e/e2e_ms2_al_rt.py"}
+    assert ci.pick(changed)[0] == ["e2e_ms2_al_rt"]
+    core = set(ci.pick(changed | {"tests_e2e/lib.py"})[0])
+    assert "e2e_ms2_al_rt" in core and not core & slow
+
+
 def test_the_output_line(tmp_path, monkeypatch):
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
@@ -87,6 +97,9 @@ def test_every_drawing_e2e_that_needs_the_molkit_engine_is_tagged_wasm():
         head = f.read_text(encoding="utf-8").split('"""')[1] if f.read_text(encoding="utf-8").startswith('"""') else ""
         if any(k in head for k in need):
             assert verifica.NEEDS.get(f.stem, set()) & {"wasm", "sito"}, f"{f.stem} needs the molkit engine but is not tagged wasm in verifica.NEEDS"
+    for f in (ROOT / "tests_e2e").glob("e2e_d*.py"):              # the formula written under a drawing is computed by molkit too
+        if re.search(r"no C\d+H\d+\w* label", f.read_text(encoding="utf-8")):
+            assert verifica.NEEDS.get(f.stem, set()) & {"wasm", "sito"}, f"{f.stem} waits for a formula label but is not tagged wasm in verifica.NEEDS"
     assert "wasm" in verifica.NEEDS["e2e_disegno_cdxml"]          # its drops go through `open/1`, whose docstring does not say so (PR #3586)
 
 

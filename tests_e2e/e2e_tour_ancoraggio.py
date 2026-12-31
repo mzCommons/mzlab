@@ -1,3 +1,4 @@
+# covers: mzlab/web/tour.js, mzlab/web/tour-dopo.js
 # e2e_tour_ancoraggio: in every step of the guided tour (both chapters) the arrow of the bubble points at the target (centre of the arrow inside the highlighted rectangle), at 1280, 1440 and 1024 px
 import os, sys, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

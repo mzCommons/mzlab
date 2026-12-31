@@ -1,4 +1,5 @@
 """A7: the visible name comes from ONE constant (appname.js); no «QqQ lab» is visible in the interface and the credits."""
+# covers: mzlab/web/appname.js, mzlab/web/help-about.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

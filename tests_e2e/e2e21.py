@@ -1,4 +1,5 @@
 """Block 3-4: hover box on m/z labels, panel numbers (+ keys 1-9), right click on files (rename, colour, remove), area label with 3 decimals and the area with 5 decimals in the tooltip."""
+# covers: mzlab/web/etichette-picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import re

@@ -1,5 +1,6 @@
 """File list: the selected file is marked (aria-current, not only colour); a click on a hidden MRM file leaves no empty panels
 (only the blocks of the types with a visible file); a spectrum that follows a chromatogram shares a side bar and a link-glyph + n tag with it."""
+# covers: mzlab/web/lista-file.js, mzlab/web/app-sidebar.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

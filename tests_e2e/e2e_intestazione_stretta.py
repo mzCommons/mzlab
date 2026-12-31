@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-header.css, mzlab/web/toolbar-groups.js
 # e2e_intestazione_stretta: at 400 px the header is at most two rows, nothing leaves the screen and every interactive target is at least 24 px
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

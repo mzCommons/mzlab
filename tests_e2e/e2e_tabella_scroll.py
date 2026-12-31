@@ -1,6 +1,7 @@
 """One-page Dati: the drop area and the sample table are ONE page. «Sample table» (#samptab) is always visible when there are rows and never a toggle: from the panels it opens
 the page already scrolled to the table (no smooth scroll of the new page) with the focus on its heading; on the page it only scrolls (smooth) and focuses, with no re-render, no layout shift and the panels
 untouched. «Back» gives back the panels and the scroll they had, with no jump. Checked at 1000, 1366 and 1600 px, with motion and with reduced motion."""
+# covers: mzlab/web/area-lavoro.js
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))

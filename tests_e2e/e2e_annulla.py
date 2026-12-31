@@ -1,5 +1,6 @@
 """HISTORY (history.js): Ctrl/Cmd+Z undoes the last action of the visible tab (zoom, integration, smoothing), Shift+Ctrl+Z / Ctrl+Y redo it;
 text fields keep the browser undo; an empty stack says so."""
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/history.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

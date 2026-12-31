@@ -72,7 +72,12 @@
     return m.flow_auto(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps);
   };
 
-  F.planWasm = { warm, plan, facts: factsOf, batch };
+  /** the trials of `flow sweep`: `[{id, sets}]` @param {string} vary one `INSTANCE.NAME=V1,V2` a line @param {boolean} one each value alone @param {number} max */
+  const trials = async (vary, one, max) => JSON.parse((await load()).sweep_trials(vary, one, max));
+  /** `[steps of all the plans, different ones]` @param {[string, any][]} plans the group and its plan @param {string} steps the registry of the page */
+  const work = async (plans, steps) => JSON.parse((await load()).sweep_work(JSON.stringify(plans), steps));
+
+  F.planWasm = { warm, plan, facts: factsOf, batch, trials, work };
   // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle; the app has no wasm-feat/, so it fetches nothing
   if (!/** @type {any} */ (globalThis).MZLAB_DESKTOP) warm();
 })();

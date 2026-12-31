@@ -1,4 +1,5 @@
 """A6: an active (.on) icon button of the panel bar is filled up to its edge: the pixels inside its corners and on its right side have the tint of an active control (--tint) (light and dark theme, 200% zoom)."""
+# covers: mzlab/web/app-panels.css
 import sys, os, io; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from PIL import Image

@@ -1,5 +1,6 @@
 """Disegno side panel: every checkbox paints a 16-20 px box (not the 24 px native one that looked huge) inside a target of at least 24x24 px.
 Desktop and tablet widths (820 and 1180 px)."""
+# covers: mzlab/web/app-draw.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

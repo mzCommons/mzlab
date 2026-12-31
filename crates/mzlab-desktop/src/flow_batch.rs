@@ -26,6 +26,8 @@ use crate::rpc::{io_error, text, Answer};
 const PIECE: u64 = 8 << 20;
 /// The end of the name of what SIRIUS or GNPS2 said of a table.
 const HITS: &str = ".hits.json";
+/// What the page keeps of a comparison of runs, in the folder of the first one (flow-button-sweep.js).
+const COMPARED: &str = "comparison.json";
 
 /// The batch that runs, or the last one; `run` is its name among the kept runs.
 #[derive(Default)]
@@ -351,11 +353,12 @@ fn inside(root: &Path, p: &Value) -> Result<PathBuf> {
     Ok(root.join(name))
 }
 
-/// Writes `TABLE.hits.json` beside a table of the batch, or removes it (`text` null). No other file can be written.
+/// Writes `TABLE.hits.json` beside a table of the batch or the comparison of a sweep (`COMPARED`), or removes it (`text` null). No other file can be written.
 fn keep(root: &Path, p: &Value) -> Result<Answer> {
     let to = inside(root, p)?;
     let table = to.to_str().and_then(|t| t.strip_suffix(HITS));
-    if !table.is_some_and(|t| Path::new(&format!("{t}.mzfeat")).is_file()) {
+    let beside = table.is_some_and(|t| Path::new(&format!("{t}.mzfeat")).is_file());
+    if !beside && to != root.join(COMPARED) {
         return Err(Error::new("err.file.unreadable").with("name", to.display()));
     }
     match p["text"].as_str() {

@@ -302,3 +302,9 @@ def test_a_prebuilt_group_is_skipped_when_no_selected_test_needs_it(crates, monk
 def test_the_real_crates_answer_again_after_an_invented_repository():
     """Runs right after a test on invented crates: their workspace once stayed in the cache, and the next test file of the same worker was red or green by the order of the files."""
     assert "mzlab-feat" in (aree.closure({"mzlab-feat-wasm"}) or ())
+
+
+def test_the_programs_are_built_when_a_browser_test_starts_one():
+    """The job `e2e-cambiati` takes mzlab-cli from the native group: it is built also when only a browser test needs it."""
+    assert aree.browser_tests_need_programs({"tests_e2e/e2e_msn_figura.py"})
+    assert not aree.browser_tests_need_programs({"tests_e2e/e2e_foglia.py"})

@@ -1,4 +1,5 @@
 """Browser tab title in administrator mode: every view (Data, Drawing, Flow) sets its own document.title when the tab is switched, with no reload."""
+# covers: mzlab/web/logo-piccone.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 

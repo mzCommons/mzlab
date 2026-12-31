@@ -1,4 +1,5 @@
 """The leaf of the empty file list (#fl-hint): one line drawing drawn horizontal, tinted from the accent token, inside its box in both themes; still under reduced motion (the test page)."""
+# covers: mzlab/web/leaf-pile.js, mzlab/web/leaf-leaves.js, mzlab/web/leaf-wind.js, mzlab/web/leaf-solid.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

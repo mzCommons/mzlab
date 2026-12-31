@@ -158,6 +158,16 @@
 #flow-page .flow-wait .flow-steps strong{color:var(--accent);font-variant-numeric:tabular-nums}
 #flow-page .flow-wait .flow-steps [data-state=waiting] strong{color:var(--muted);font-weight:400}
 #flow-page .flow-wait .flow-steps small:empty{display:none}
-#flow-page .flow-wait .flow-steps i{background:var(--line)}`;
+#flow-page .flow-wait .flow-steps i{background:var(--line)}/* the values to compare: one line for each parameter */
+#flow-review .flow-setup>#flow-compare{margin:0 0 .75rem;padding:.6rem 1rem;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#flow-review .flow-setup>#flow-compare>summary{font-weight:700}
+#flow-review .flow-sweep>p{margin-block:.4rem}
+.flow-sweep-lines{display:grid;gap:.5rem;margin-block:.5rem}
+.flow-sweep-lines>div{display:grid;grid-template-columns:auto minmax(9rem,16rem) auto minmax(9rem,20rem) auto;align-items:center;justify-content:start;gap:.5rem}
+#flow-review .flow-sweep :is(select,input){min-width:0;max-width:100%;min-height:34px;margin:0}
+#flow-review .flow-sweep-lines :is(select,input){width:100%}
+.flow-sweep [aria-invalid=true]{border-color:var(--bad,currentColor)}
+@container (max-width:44rem){.flow-sweep-lines>div{grid-template-columns:auto minmax(0,1fr)}.flow-sweep-lines>div>button{grid-column:2;justify-self:start}}
+`;
   document.head.append(s);
 })();

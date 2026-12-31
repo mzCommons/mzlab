@@ -1,4 +1,5 @@
 """Block 2 (prompt 3): full screen = only that panel exists (the rest is inert), every tool works inside, the panels underneath do not change."""
+# covers: mzlab/web/xic-lente.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

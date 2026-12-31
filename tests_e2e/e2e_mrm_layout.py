@@ -1,3 +1,4 @@
+# covers: mzlab/web/sim-ui.js
 # e2e_mrm_layout: a file with only MRM opens only the MRM block (no empty graphs); one transitions list (no second selector, no extra integration dropdown); integrating in stacked or cascade returns to overlaid
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

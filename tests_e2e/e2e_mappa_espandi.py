@@ -1,4 +1,5 @@
 """The expand button of the 2D map is the shared in-page one: no browser full screen, same box as the other panels, canvases follow the box, collapse restores it."""
+# covers: mzlab/web/mappa.js, mzlab/web/mappa-margini.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

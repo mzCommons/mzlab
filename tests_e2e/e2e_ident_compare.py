@@ -1,5 +1,6 @@
 """Libraries tab: two close candidates side by side (LIB-ISOMER-COMPARE). Two synthetic isomers share three fragments; each has one fragment of its own and
 one strong fragment the spectrum lacks. Ticking both lists, from the engine, the peaks that tell them apart. Nothing is scored again. Synthetic data."""
+# covers: mzlab/web/ident-compare.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

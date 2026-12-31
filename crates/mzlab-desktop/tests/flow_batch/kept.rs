@@ -49,6 +49,15 @@ fn kept_runs_stay_and_share_their_steps() {
         { "run": "b-20000", "label": "", "made": "", "done": true },
     ]);
     assert_eq!(value("runs", json!({})), want);
+    // the comparison of several runs stays in the folder of the first one, and no other file can be written there
+    let keep = |path: &str| {
+        let p = json!({ "run": "b-20000", "path": path, "text": "{}" });
+        st.rpc("flow/batch/keep", &p, &[]).is_ok()
+    };
+    assert!(keep("comparison.json") && !keep("g1/comparison.json") && !keep("other.json"));
+    let p = json!({ "run": "b-20000", "path": "comparison.json", "at": 0 });
+    assert!(st.rpc("flow/batch/read", &p, &[]).is_ok());
+
     // a run goes away alone: the files it shared are still there for the others
     call(&st, "forget", &json!({ "run": "b-20000" }));
     assert_eq!(value("runs", json!({})).as_array().unwrap().len(), 1);

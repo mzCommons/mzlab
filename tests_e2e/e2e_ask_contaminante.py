@@ -1,5 +1,6 @@
 """Formula dialog of the isotope pattern (HR): the field takes a formula or the name of a contaminant of the list, with suggestions (combobox/listbox, keyboard).
 Types a name, picks the suggestion with the keyboard, checks the formula used; a plain formula and an unknown text keep working. Synthetic data only."""
+# covers: mzlab/web/iso-form.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

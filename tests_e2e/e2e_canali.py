@@ -1,5 +1,6 @@
 """Channel selector of the chromatogram panel (canali.js): the tree, several channels = several traces, the same channel across files, the default
 channel of each type of experiment, the XIC inside a channel, the keyboard, the size of the targets and no request left unanswered by the engine."""
+# covers: mzlab/web/canali.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
