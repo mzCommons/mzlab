@@ -83,3 +83,17 @@ fn a_point_takes_at_most_one_range_further_than_the_point_before() {
     let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
     assert_eq!(p.intensity, [1.0, 2.0]);
 }
+
+#[test]
+fn a_point_on_a_start_is_past_it_only_when_its_decimal_mass_is() {
+    // the start is stored one float step under the mass of the second point (50 + 0.1): past it
+    let mut b = scaled([50.0, 50.1_f64.next_down(), 700.0, 800.0]);
+    let n = b.len() as u64;
+    let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
+    assert_eq!(p.intensity, [1.0, 2.0]);
+    // the start is that mass: not past it
+    let mut b = scaled([50.0, 50.1, 700.0, 800.0]);
+    let n = b.len() as u64;
+    let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
+    assert_eq!(p.intensity, [1.0, 1.0]);
+}
