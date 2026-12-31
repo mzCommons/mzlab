@@ -46,10 +46,10 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     if (restore) (cur?.isConnected ? cur : previous)?.focus({ preventScroll: true });
     cur = previous = asked = null;
   };
-  // Let Tab reach the page without covering its destination. Keep the opener toggle and nested confirmations working.
+  // Let Tab reach the page without covering its destination. Keep the opener toggle, nested confirmations and the hidden field of a copy (compat.js) working.
   document.addEventListener("focusin", e => {
     const target = e.target;
-    if (!pop.hidden && target instanceof Element && target !== cur && !pop.contains(target) && !target.closest("dialog:modal")) close();
+    if (!pop.hidden && target instanceof Element && target !== cur && !pop.contains(target) && !target.closest('dialog:modal, [aria-hidden="true"]')) close();
   });
   document.addEventListener("click", e => {
     const docs = /** @type {Element} */ (e.target).closest("a[data-docs]");
