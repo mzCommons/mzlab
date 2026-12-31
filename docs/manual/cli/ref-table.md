@@ -470,6 +470,29 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `features`.
 
+## `table parent-msn`
+
+MSn spectra of the parent from its infusion files.
+
+```
+mzlab-cli table parent-msn TABLE.mzfeat [--level N]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--level` | string | level |
+| `--out` | path | output |
+
+Output: JSON, schema `parentmsn/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table row`](#table-row), `mol parent-ms2`.
+
 ## `table polpair`
 
 ESI+/ESI- pairs.
