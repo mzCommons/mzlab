@@ -1,10 +1,18 @@
 // Notebook double failure: nb-pendiente.js (the real file, run in node) with a localStorage that refuses the copy, and nb-non-salvato.js + dirty-registry.js
 // behind it. Prints one JSON line per scenario. See tests/test_nb_lost.py.
+import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 const web = new URL("../mzlab/web/", import.meta.url);
 const calls = [];
-const el = tag => ({ tag, style: {}, children: [], textContent: "", attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); },
+class HTMLElement {
+  listeners = new Map();
+  addEventListener(type, fn) { this.listeners.set(type, fn); }
+  contains(node) { return node === this || this.children.some(child => child.contains(node)); }
+  focus() { document.activeElement = this; }
+}
+globalThis.HTMLElement = HTMLElement;
+const el = tag => Object.assign(new HTMLElement(), { tag, style: {}, children: [], textContent: "", attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); },
   remove() { this.removed = true; }, querySelector(sel) { const k = sel.slice(1); const walk = n => n.className === k ? n : n.children.map(walk).find(Boolean); return this.children.map(walk).find(Boolean) || null; } });
 const body = el("body");
 const store = new Map(); let full = false;
@@ -33,7 +41,12 @@ await snap("stale_answer");
 let saved;
 window.nbMerge = base => ({ ...base, ket: "current" });
 window.saveBlob = (blob, name) => { saved = { blob, name }; };
-const copy = body.children.find(c => c.id === "nb-lost").children[2].children[1];
+const alert = body.children.find(c => c.id === "nb-lost");
+const [retry, copy] = alert.children[2].children;
+const opener = el("button");
+opener.focus();
+alert.listeners.get("focusin")({ relatedTarget: document.activeElement });
+retry.focus();
 copy.onclick();
 out.copy = { name: saved.name, data: JSON.parse(await saved.blob.text()), dirty: R.dirtyIds() };
 window.saveBlob = () => { throw new Error("blocked"); };
@@ -46,6 +59,7 @@ await snap("retry_still_failing"); out.retry_still_failing.state = body.children
 full = false;
 body.children.find(c => c.id === "nb-lost").children[2].children[0].onclick();   // the quota is free: the pending copy is taken
 await snap("retry_ok");
+assert.equal(document.activeElement, opener, "a successful retry restores the previous focus");
 out.again = again;
 NBP.keep(nb(400));                                                       // one store only: the pending copy is there, the engine has not answered
 await snap("copy_only");
