@@ -1,6 +1,6 @@
 """Flow «This browser» with tp.fragscan (flow/lazy/flow-web-fragscan.js): on the synthetic Orbitrap DDA file open in Data, the step asks `api/rawms2?op=parent` (the .wasm raw) with the parent ion
 m/z of `tp_parent_mz` (the hr .wasm), finds the groups of scans that hold the ions of the scan of another precursor, with the chance control at 0; the card «Parent ions in MS2» under the node
-lists them at 1600, 1024 and 820 px without a horizontal scroll of the page, and a plan with a `reference` run is left to the app. Needs the site and the .wasm of mzFinder (tools/prepara_sito.py,
+lists them at 1600, 1024 and 820 px without a horizontal scroll of the page, and a `reference` run (`api/rawms2?op=seen`) takes its own scans out of the search. Needs the site and the .wasm of mzFinder (tools/prepara_sito.py,
 tools/build_feat_wasm.sh). Run from the repo root: python3 tests_e2e/e2e_flow_fragscan.py"""
 import json, sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
@@ -63,10 +63,14 @@ try:
                 assert m["doc"] <= m["inner"] and m["left"] >= 0 and m["right"] <= m["inner"], (w, m)
         step("the card stays inside the window at 1600, 1024 and 820 px", widths)
         def reference():
-            pg.evaluate(SET, [plan({"reference": "file:before.mzML"}), PARENT])
+            # the run before the treatment is the same file here: every scan it fragmented is known, so nothing is left to find
+            pg.evaluate(SET, [plan({"reference": "file:" + NAME}), PARENT])
             x = pg.evaluate(RUN)
-            assert x["ev"] and x["ev"][-1][1] == "skipped", x["ev"]
-        step("a plan with a reference run is left to the app", reference)
+            assert x.get("err") is None and x["ev"][-1][1] == "done", x
+            d = json.loads(dict(x["files"])["fs.json"])
+            s = d["summary"][0]
+            assert d["rows"] == [] and s["n_skipped_reference"] >= 100 and s["n_searched"] == 0, s
+        step("the scans of the run before the treatment are taken out of the search", reference)
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
     r.close()
 except Exception as e:

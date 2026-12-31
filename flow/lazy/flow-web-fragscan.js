@@ -1,7 +1,7 @@
 // @ts-check
 // Flow (administrator mode): tp.fragscan in this browser, and the card that shows what it found. The ions of the parent are looked for in the MS2 scans of every file of the plan that is open in Data:
 // one call of the route `api/rawms2?op=parent` per file (the .wasm `raw`, the function `mzlab-cli raw ms2 parent` calls), so the groups, the chance and the control are the engine's. The parent ion m/z is
-// `tp_parent_mz` of the `hr` .wasm, the number the app gives the command. The run before the treatment (`reference`) is not read by the route: a plan that wires it stays with the app.
+// `tp_parent_mz` of the `hr` .wasm, the number the app gives the command. The run before the treatment (`reference`) is read by the same route (`op=seen`): its scans are taken out, as in the app.
 // Evidence only: the card lists the groups with the chance level of the run beside them and changes no score. English only.
 (() => {
   "use strict";
@@ -9,12 +9,13 @@
   const STEPS = ["tp.fragscan"];
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
-  const RULE = "\nroute-per-open-file,no-reference";
+  const RULE = "\nroute-per-open-file,reference-seen";
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
 
-  /** the position in Data of each file the port `source` names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app @param {any} S @param {any} inst */
-  const sources = (S, inst) => {
-    const refs = F.refs(inst, "source").map((/** @type {any} */ r) => String(r));
+  /** the position in Data of each file the port names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app (null) @param {any} S @param {any} inst @param {string} [port] */
+  const sources = (S, inst, port = "source") => {
+    const refs = F.refs(inst, port).map((/** @type {any} */ r) => String(r));
+    if (!refs.length && port === "reference") return [];
     if (!refs.length || refs.some((/** @type {string} */ r) => !r.startsWith("file:"))) return null;
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files : [];
     return refs.map((/** @type {string} */ r) => {
@@ -55,18 +56,22 @@
     const j = J().job(spec), p = await F.runners.web.kit.getPool();
     // a file the plan names that is not open in Data throws: the live session shows it as the error of the step
     const list = sources(x.S, inst);
-    // the route reads one run: the run before the treatment and a source that another step makes stay with the app
-    if (!list || F.refs(inst, "reference").length) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n")), hit = await J().recall(p, key, inst.id);
+    // the run before the treatment is the first file of its port, as in the app; a source or a reference that another step makes stays with the app
+    const before = list && sources(x.S, inst, "reference");
+    if (!list || !before) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
       const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, ions = typeof set.ions === "string" ? set.ions : "";
       const mz = await F.webTp.parentIon(x.S, inst);
+      // the scans the run before the treatment already fragmented: `P:T` of each, as the route gives them (nothing rounded)
+      const seen = before[0] ? (await ask("api/rawms2?" + new URLSearchParams({ k: String(before[0].k), op: "seen" }))).rows.map((/** @type {number[]} */ r) => r[0] + ":" + r[1]).join(",") : "";
       const got = [];
       for (const [i, f] of list.entries()) {
         const q = new URLSearchParams({ k: String(f.k), op: "parent", parent: String(mz), ions, limit: "0" });
+        if (seen) q.set("seen", seen);
         if (typeof set.alpha === "number") q.set("alpha", String(set.alpha));
         if (typeof set.min_rel === "number") q.set("min_rel", String(set.min_rel));
         got.push({ name: f.name, answer: await ask("api/rawms2?" + q) });
