@@ -157,6 +157,8 @@ pub mod mapcascade;
 pub mod maproute;
 pub mod maptiles;
 mod maptop;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod mgf_text;
 pub mod ms2sim;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod ole;

@@ -66,9 +66,12 @@ pub fn sniff(name: &str, head: &[u8]) -> Option<LibFormat> {
     if suf == ".siriusdb" {
         return Some(LibFormat::SiriusDb);
     }
-    let head: String = String::from_utf8_lossy(head).chars().take(4096).collect();
+    let head: String = mzlab_core::csv_safe::decoded(head)
+        .chars()
+        .take(4096)
+        .collect();
     match suf.as_str() {
-        ".mgf" if head.contains("BEGIN IONS") => Some(LibFormat::Mgf),
+        ".mgf" if head.to_uppercase().contains("BEGIN IONS") => Some(LibFormat::Mgf),
         ".msp" => Some(LibFormat::Msp),
         ".json" | ".jsonl"
             if ["peaks", "peaks_json", "spectrum"]
