@@ -254,6 +254,13 @@ impl Batch {
         parent_json(self.auto.tp.as_ref()?, adduct, &self.auto.tp_profile)
     }
 
+    /// The state of group `k` and the key of the failure that is not about a file (empty: none).
+    pub fn state(&self, k: usize) -> (&'static str, &str) {
+        let w = &self.walks[k];
+        let key = w.problem.as_ref().map_or("", |p| p.error_key.as_str());
+        (w.state, key)
+    }
+
     /// The exit code of `flow batch`, also in the document: 0 every group complete (or planned), 1 a file or a group failed or nothing is planned, 3 a plan
     /// fails the check, 5 the molecule of the TP option is not usable (the groups ran without TP), 9 stopped.
     pub fn code(&self) -> u8 {

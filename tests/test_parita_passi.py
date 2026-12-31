@@ -14,6 +14,7 @@ SOLO_APP = {
     "structure.draw": "the Ketcher editor of the page: a drawing, not a computation (native: false)",
     "convert.mzml": "gap: the site converts at upload (conversione.js), not as a Flow step",
     "spectra.chimeric": "gap: no Flow executor in the browser yet",
+    "tp.fragscan": "gap: no browser executor yet; the route already runs in the raw .wasm",
     "meta.compare": "gap: flow-compare.js adds the comparison to the plan; the browser runner refuses it until the executor exists",
 }
 

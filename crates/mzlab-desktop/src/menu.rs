@@ -3,13 +3,9 @@
 
 use mzlab_desktop::menu_table::{self as t, Entry, Run, Std};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::menu::{IsMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
-
-/// The page zoom now, as the bits of an `f64` (1.0 = actual size).
-static ZOOM: AtomicU64 = AtomicU64::new(0x3FF0_0000_0000_0000);
 
 fn std_item(app: &AppHandle, s: Std) -> tauri::Result<Box<dyn IsMenuItem<Wry>>> {
     Ok(match s {
@@ -217,23 +213,14 @@ pub fn on_event(app: &AppHandle, id: &str) {
 }
 
 fn native(app: &AppHandle, id: &str) {
+    if let (Some(action), Some(w)) = (t::zoom_action(id), app.get_webview_window("main")) {
+        crate::zoom_app::apply(app, &w, action);
+        return;
+    }
     match id {
-        "view.zoom.in" => zoom(app, 1),
-        "view.zoom.out" => zoom(app, -1),
-        "view.zoom.reset" => zoom(app, 0),
         "help.cite" => cite(app),
         "help.site" => open_url(t::SITE),
         _ => {}
-    }
-}
-
-fn zoom(app: &AppHandle, dir: i32) {
-    let now = f64::from_bits(ZOOM.load(Ordering::Relaxed));
-    let next = t::zoom_step(now, dir);
-    if let Some(w) = app.get_webview_window("main") {
-        if w.set_zoom(next).is_ok() {
-            ZOOM.store(next.to_bits(), Ordering::Relaxed);
-        }
     }
 }
 

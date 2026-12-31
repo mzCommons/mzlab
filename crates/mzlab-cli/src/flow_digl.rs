@@ -14,6 +14,11 @@ use mzlab_core::flow::Artifact;
 use mzlab_feat::parent::parent_of;
 
 // `lib.rs` is at its line limit, so the module of `chrom.uv_peaks` hangs here, where the steps of the crate are listed.
+#[path = "flow_fragscan.rs"]
+pub(crate) mod fragscan;
+#[cfg(test)]
+#[path = "flow_fragscan_tests.rs"]
+mod fragscan_tests;
 #[path = "flow_pairnotes.rs"]
 pub(crate) mod pairnotes;
 #[path = "flow_uv.rs"]
@@ -25,6 +30,7 @@ const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 pub fn cli_steps() -> Vec<Step> {
     vec![
         crate::flow_ms2::ms2_step(),
+        fragscan::fragscan_step(),
         crate::flow_msngraph::msn_graph_step(),
         crate::flow_msnlib::library_step(),
         crate::flow_msnlib::table_step(),

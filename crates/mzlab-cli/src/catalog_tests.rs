@@ -178,8 +178,8 @@ fn unknown_names_are_selector_errors_and_sizes_stay_small() {
     let n = out(&["commands", "--json"]).len();
     assert!(n < 40_000, "commands --json is {n} bytes");
     let n = out(&["flow", "steps", "--compact"]).len();
-    // 20_600 since the parameter `min_score` of `tp.link@2`; 20_900 since the step `tp.chains`, 21_100 since `formula.classes`, 21_400 since `quant.competition`, 21_600 since `table.covariate`, 21_800 since `table.removal`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
-    assert!(n < 21_800, "flow steps --compact is {n} bytes");
+    // 20_600 since the parameter `min_score` of `tp.link@2`; 20_900 since the step `tp.chains`, 21_100 since `formula.classes`, 21_400 since `quant.competition`, 21_600 since `table.covariate`, 21_800 since `table.removal`, 22_100 since `tp.fragscan`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
+    assert!(n < 22_100, "flow steps --compact is {n} bytes");
     let steps = json(&out(&["flow", "steps", "--compact"]));
     assert_eq!(steps["schema"], "steps-compact/1");
     assert_eq!(
