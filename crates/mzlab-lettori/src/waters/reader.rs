@@ -227,6 +227,8 @@ impl Reader for WatersReader {
             beam: fragmented,
             params,
             frame,
+            // the number of the function, as msconvert writes it
+            preset: u32::try_from(f.f.indice).ok(),
             ..Default::default()
         }
     }

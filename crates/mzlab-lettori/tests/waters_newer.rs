@@ -34,3 +34,23 @@ fn a_newer_version_is_read_and_said() {
     assert!(method("02.00").contains("meta.versionGuessed"));
     assert!(!method("01.00").contains("meta.versionGuessed"));
 }
+
+#[test]
+fn a_spectrum_names_its_function_as_msconvert_does() {
+    let (mut dat, mut idx) = (Vec::new(), Vec::new());
+    idx.extend(idx_row_word(0, 0x1800_0001, 900.0, RT[0]));
+    dat.extend(word_int(900).to_le_bytes());
+    dat.extend(word_mz(300.0).to_le_bytes());
+    let files = vec![
+        (
+            "_FUNCTNS.INF".into(),
+            function_record(0x12, 0x25, 1.0, &[(100.0, 1000.0, 0.0)]),
+        ),
+        ("_FUNC001.DAT".into(), dat),
+        ("_FUNC001.IDX".into(), idx),
+    ];
+    let mut l = mzlab_lettori::open_bare(file_set(files), &Limits::sito())
+        .unwrap_or_else(|e| panic!("{}", e.key));
+    let s = l.scan(0, 0).unwrap();
+    assert_eq!(l.scan_extra(0, 0, &s).preset, Some(1));
+}
