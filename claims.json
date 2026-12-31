@@ -84,6 +84,7 @@
   },
   "FLOW-TP-GAPFILL-LOST-PRODUCT": {
     "branch": "claude/project-thread-04ndvf",
+    "checkout": "b7e706da93e6428395024e69e72aeb04",
     "created": 1798680992,
     "expires": 1798695392,
     "lease": 14400,
