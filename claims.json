@@ -1,6 +1,7 @@
 {
   "FRAGSCAN-MSN": {
     "branch": "claude/project-thread-54zzpr",
+    "checkout": "108d4e05babb4c36b52aacddcf63b784",
     "created": 1798749880,
     "expires": 1798760680,
     "lease": 10800,
