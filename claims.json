@@ -1,1 +1,26 @@
-{}
+{
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-e2p4cp",
+    "created": 1798680793,
+    "expires": 1798687993,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/mzlab-origin-wasm/Cargo.toml",
+      "crates/mzlab-origin-wasm/README.md",
+      "crates/mzlab-origin-wasm/src/lib.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/wasm-caps-log.d/WASM-CAPS-REMAINING.md",
+      "docs/agenti/wasm-caps.md",
+      "mzlab/web/rust-raw.js",
+      "mzlab/web/rust-worker.js",
+      "tests/test_moduli_dati.py",
+      "tools/moduli/motore.toml",
+      "tools/moduli/origin.toml",
+      "tools/wasm_lanes.py"
+    ],
+    "seen": 1798680793
+  }
+}
