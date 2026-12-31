@@ -23,18 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-load-order",
-    "checkout": "60f52da4605f4ed398517be07b23df0f",
-    "created": 1798697485,
-    "expires": 1798701085,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_load_order.py"
-    ],
-    "seen": 1798697485
-  },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
