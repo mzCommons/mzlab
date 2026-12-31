@@ -47,8 +47,18 @@ fn reads_the_survey_frame_and_the_product_spectrum() {
             ("precursor=1".to_string(), 2, 1, 1.0, 16.0)
         ]
     );
-    let s = r.scan(0, 0).map(|s| (s.mz, s.intensity)).ok();
-    assert_eq!(s, Some((vec![8.0, 32.0], vec![10.0, 25.0])));
+    let survey = r.scan(0, 0).map_err(|e| e.key).expect("reads");
+    assert_eq!(
+        (&survey.mz, &survey.intensity),
+        (&vec![8.0, 32.0], &vec![10.0, 25.0])
+    );
+    // the points before the sum: one for each m/z and mobility scan, with its 1/K0
+    let f = r.scan_extra(0, 0, &survey).frame.expect("points");
+    assert_eq!(f.mz, vec![8.0, 32.0, 32.0]);
+    assert_eq!(
+        (f.intensity.wide(), f.mobility.wide()),
+        (vec![10.0, 20.0, 5.0], vec![2.0, 2.0, 4.0])
+    );
     let s = r.scan(0, 1).map_err(|e| e.key).expect("reads");
     assert_eq!(
         (s.mz.clone(), s.intensity.clone(), s.precursor),
@@ -81,4 +91,17 @@ fn a_table_without_its_bin_names_it() {
         open(fs).map(|_| ()).map_err(|e| e.key).err(),
         Some("err.file.brukerNoBin")
     );
+}
+
+#[test]
+fn a_folder_without_the_mobility_calibration_says_so() {
+    let mut fs = folder(0);
+    fs.members
+        .retain(|m| !m.name.ends_with("b.timscalib.parquet"));
+    let mut r = open(fs).map_err(|e| e.key).expect("opens");
+    let s = r.scan(0, 0).map_err(|e| e.key).expect("reads");
+    assert!(r.scan_extra(0, 0, &s).frame.is_none());
+    assert_eq!(r.not_carried().len(), 2);
+    let whole = open(folder(0)).map_err(|e| e.key).expect("opens");
+    assert_eq!(whole.not_carried().len(), 1);
 }

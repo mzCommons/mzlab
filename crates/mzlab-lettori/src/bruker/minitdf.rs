@@ -6,7 +6,7 @@ use super::tdf_helpers::{absent, bad_index, cartella};
 use mzlab_core::error::Result;
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::{CvPar, Header, Precursore, SpectrumExtra};
+use mzlab_core::mzmlwrite::{CvPar, Frame, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED,
@@ -58,6 +58,8 @@ struct Row {
     intensity: Option<f64>,
     ce: Option<f64>,
     k0: Option<f64>,
+    /// Mobility scans of a survey frame, as the table says.
+    scans: usize,
 }
 
 struct MiniTdf {
@@ -66,6 +68,8 @@ struct MiniTdf {
     /// Every member read, for the sources of the mzML.
     others: Vec<Member>,
     axis: Vec<f64>,
+    /// 1/K0 of each mobility scan (`.timscalib.parquet`).
+    ramp: Vec<f64>,
     limits: Limits,
     testata: BrukerHeader,
     campioni: Vec<Sample>,
@@ -90,6 +94,7 @@ fn frames(t: &mut Table) -> Vec<Row> {
         t.nums("RetentionTime"),
         t.nums("NumPeaks"),
     );
+    let scans = t.nums("NumScans");
     let (at, sum, pol) = (
         t.nums("BinaryOffset"),
         t.nums("SummedIntensities"),
@@ -100,6 +105,7 @@ fn frames(t: &mut Table) -> Vec<Row> {
             id: id[i] as u64,
             time: time[i],
             peaks: n[i] as usize,
+            scans: scans[i] as usize,
             offset: at[i] as u64,
             tic: positive(sum[i]).unwrap_or(0.0),
             polarity: match pol[i].as_str() {
@@ -206,6 +212,11 @@ impl MiniTdf {
             axis = Table::open(&mut *m.data, m.dim, limits)?.doubles("Axis");
             others.push(m);
         }
+        let mut ramp = Vec::new();
+        if let Some(mut m) = take(&mut fs, ".timscalib.parquet") {
+            ramp = Table::open(&mut *m.data, m.dim, limits)?.doubles("Axis");
+            others.push(m);
+        }
         // as for a .tdf run: the tables are named with their SHA-1, the blocks without
         for m in &mut others {
             if m.sha1.is_none() {
@@ -217,6 +228,7 @@ impl MiniTdf {
             bins,
             others,
             axis,
+            ramp,
             limits: *limits,
             testata: testata(&meta),
             campioni: Vec::new(),
@@ -281,13 +293,21 @@ impl MiniTdf {
             let (mz, y) = msms(&mut *bin.data, bin.dim, r.offset, r.peaks, &self.limits)?;
             (mz, y, None)
         } else {
-            let p = survey(&mut *bin.data, bin.dim, r.offset, r.peaks, &self.limits)?;
+            let (mut p, _) = survey(&mut *bin.data, bin.dim, r.offset, r.peaks, &self.limits)?;
+            // the spectrum is the sum over the mobility scans
+            p.dedup_by(|b, a| {
+                let same = a.0 == b.0;
+                if same {
+                    a.2 += b.2;
+                }
+                same
+            });
             let mz = p
                 .iter()
                 .map(|x| self.axis.get(x.0 as usize).copied())
                 .collect::<Option<Vec<f64>>>()
                 .ok_or_else(|| broken("a peak past the m/z axis"))?;
-            let y: Vec<f64> = p.iter().map(|x| x.1 as f64).collect();
+            let y: Vec<f64> = p.iter().map(|x| x.2 as f64).collect();
             let narrow = y.iter().map(|&x| x as f32).collect();
             let broad = y.iter().any(|&x| x > 16_777_216.0);
             (mz, narrow, broad.then_some(y))
@@ -332,6 +352,27 @@ impl MiniTdf {
         let blocks = self.bins.iter().flatten().map(|m| file(m, None));
         tables.chain(blocks).collect()
     }
+
+    /// The points of survey frame `k` before the sum, each with its 1/K0. `None` for a product spectrum, without a calibration that
+    /// covers the scans and for a block that does not decode.
+    fn unadded(&mut self, k: usize) -> Option<Frame> {
+        let r = self.rows.get(k).filter(|r| !r.ms2)?.clone();
+        let bin = self.bins[0].as_mut()?;
+        let (p, scans) = survey(&mut *bin.data, bin.dim, r.offset, r.peaks, &self.limits).ok()?;
+        let ramp = self.ramp.get(..scans)?;
+        let mz = |x: &(u64, u32, u64)| self.axis.get(x.0 as usize).copied();
+        Some(Frame {
+            mz: p.iter().map(mz).collect::<Option<_>>()?,
+            intensity: p.iter().map(|x| x.2 as f32).collect::<Vec<_>>().into(),
+            mobility: p
+                .iter()
+                .map(|x| ramp[x.1 as usize] as f32)
+                .collect::<Vec<_>>()
+                .into(),
+            array: 0,
+            curve: None,
+        })
+    }
 }
 
 fn entry(r: &Row) -> ScanEntry {
@@ -358,7 +399,15 @@ impl Reader for MiniTdf {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        crate::not_carried::BRUKER_MINITDF
+        // without a calibration that covers the scans, the points of the survey frames have no 1/K0
+        match self
+            .rows
+            .iter()
+            .any(|r| !r.ms2 && r.scans > self.ramp.len())
+        {
+            false => &crate::not_carried::BRUKER_MINITDF[1..],
+            true => crate::not_carried::BRUKER_MINITDF,
+        }
     }
 
     fn samples(&self) -> &[Sample] {
@@ -473,6 +522,17 @@ impl Reader for MiniTdf {
         let first = names.first().map(|n| n.0.clone()).unwrap_or_default();
         let folder = cartella(&first).unwrap_or(&first).to_string();
         Ok(Some(self.testata.header(&folder, &names, doc)))
+    }
+
+    fn scan_extra(&mut self, _c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let mut e = self.extra_mzml(s);
+        e.frame = self.unadded(k);
+        e
+    }
+
+    // no row reads the points of the frame
+    fn row_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.extra_mzml(s)
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {

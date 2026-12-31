@@ -11,7 +11,7 @@ A miniTDF folder holds the spectra ProteoScape exports from a timsTOF run. It is
 | `.ms2spectrum.bin`, `.msframe.bin` | the blocks of the two tables |
 | `.mzcalib.parquet` | `Axis`, the m/z of each flight-time index (f64 little endian in a binary column) |
 | `.globalmetadata.parquet` | instrument and acquisition facts, as key and value |
-| `.timscalib.parquet` | mobility calibration; not used |
+| `.timscalib.parquet` | `Axis`, the 1/K0 of each mobility scan (f64 little endian, descending) |
 
 A folder is a run when it has one of the two spectrum tables with its `.bin`. Either table alone is enough. A table without its `.bin` is refused with the name of the missing file.
 
@@ -22,13 +22,13 @@ A folder is a run when it has one of the two spectrum tables with its `.bin`. Ei
 - Product spectrum: `count` m/z as `f64`, then `count` intensities as `f32`.
 - Survey frame: `count + 1` header words (words 1 to `count` hold twice the number of peaks of each scan), then pairs of flight-time delta and intensity. The index restarts at each scan. The m/z of a peak is `Axis[cumulative delta + 1]`.
 
-The reader sums the scans of a survey frame into one spectrum. On the public sample the sums equal `SummedIntensities`, and the m/z of the strongest precursors fall within about 1 ppm of the survey peaks (about 6 ppm with the index shifted by one).
+The reader sums the scans of a survey frame into one spectrum. The mzML holds the points before the sum, one for each m/z and scan, with the 1/K0 of each (`MS:1003008`), as for a `.tdf` run: scan `s` of the block, from 0, takes `Axis[s]` (on the public sample the intensity-weighted scan of strong precursors matches their `ooK0`, median difference 0.00 scans). Without a calibration that covers the scans the summed points are written and the gap is listed. On the public sample the sums equal `SummedIntensities`, and the m/z of the strongest precursors fall within about 1 ppm of the survey peaks (about 6 ppm with the index shifted by one).
 
 ## What the mzML holds
 
 Ids are `frame=N` and `precursor=N`, ordered by time with the survey first. The precursor has selected m/z, charge, intensity and collision energy, and the scan has 1/K0 (`MS:1002815`). No isolation window is written because the export does not hold one. The polarity of a product spectrum is that of the frame at the same time. A block past the end of its file is left out and counted.
 
-Not carried: 1/K0 of each point of a survey frame (the index of the mobility axis is not decoded), and the averaged m/z and other columns with no place in mzML.
+Not carried: the averaged m/z and other columns with no place in mzML.
 
 ## Tests
 
