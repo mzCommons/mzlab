@@ -81,6 +81,7 @@
   },
   "MENU-ZOOM-KEEP": {
     "branch": "claude/zoom-export-menu",
+    "checkout": "c30afe77754148d89b24f0a3e20796fa",
     "created": 1798716962,
     "expires": 1798745762,
     "lease": 28800,
