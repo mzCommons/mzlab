@@ -1,1 +1,31 @@
-{}
+{
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "claude/project-thread-290bmd",
+    "created": 1798730916,
+    "expires": 1798759716,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/tests/parity_samples_table.rs",
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-course.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/contesto/flow-goal.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "tests/data/samples_parity/case.json",
+      "tests/test_samples_parity.py",
+      "tests_e2e/e2e_flow_card_hypothesis.py",
+      "tests_e2e/e2e_flow_trend_point.py",
+      "tests_e2e/e2e_samples_parity.py",
+      "tests_e2e/samples_parity_case.py"
+    ],
+    "seen": 1798730916
+  }
+}
