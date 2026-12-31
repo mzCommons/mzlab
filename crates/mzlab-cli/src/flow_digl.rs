@@ -14,13 +14,13 @@ use mzlab_core::flow::Artifact;
 use mzlab_feat::parent::parent_of;
 
 // `lib.rs` is at its line limit, so the module of `chrom.uv_peaks` hangs here, where the steps of the crate are listed.
-#[path = "flow_pairnotes.rs"]
-pub(crate) mod pairnotes;
 #[path = "flow_fragscan.rs"]
 pub(crate) mod fragscan;
 #[cfg(test)]
 #[path = "flow_fragscan_tests.rs"]
 mod fragscan_tests;
+#[path = "flow_pairnotes.rs"]
+pub(crate) mod pairnotes;
 #[path = "flow_uv.rs"]
 pub(crate) mod uv;
 

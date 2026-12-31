@@ -16,7 +16,11 @@ type Scan = (f64, f64, Vec<(f64, f32)>);
 
 /// A high-resolution run (Orbitrap analyzer) of product-ion scans: a product of the parent 236.1274 at +15.9949 that keeps two of four ions and moves a third, the
 /// parent's own scan, and a scan that is noise; with `with_product` false the product scan is missing (the reference run).
-pub(crate) fn parent_run(tag: &str, name: &str, with_product: bool) -> (std::path::PathBuf, String) {
+pub(crate) fn parent_run(
+    tag: &str,
+    name: &str,
+    with_product: bool,
+) -> (std::path::PathBuf, String) {
     let d = dir(tag);
     let h = Header {
         run: "r".into(),
