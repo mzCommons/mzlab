@@ -148,5 +148,22 @@
       "docs/schemi/raw-ms2-1.json"
     ],
     "seen": 1798693394
+  },
+  "TP-ION-LINK-8987": {
+    "branch": "claude/project-thread-2jy2l0",
+    "created": 1798694191,
+    "expires": 1798708591,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/tp-structures.md",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "flow/lazy/product-losses.js",
+      "mzlab/web/lang/contesto/flow-ions.json",
+      "mzlab/web/lang/en/flow-ions.js",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798694191
   }
 }
