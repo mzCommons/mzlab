@@ -5,7 +5,7 @@ from e2e_flow_button import BATCH, TABLE, WEB, expect, sync_playwright
 from e2e_flow_button_reports import serve_reports
 
 
-def open_results(browser, last_area, sparse):
+def open_results(browser, last_area, sparse, phased=False):
     page = browser.new_page(has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -17,6 +17,9 @@ def open_results(browser, last_area, sparse):
                       ("end", 17, 16), ("start", 0, None), ("rep", 2, None)]
     files = [dict(file=f"{name}.mzML", time=time, time_unit="h", time_min=60*time) for name, time, _ in injections]
     cells = [dict(area=v, state=("absent" if sparse else "error" if name == "gap" else "missing") if v is None else "detected") for name, _, v in injections]
+    if phased:
+        for f in files:
+            f.update(phase="adsorbed" if f["time"] == 0 else "light", phase_confirmed=True)
     if sparse:
         files.append(dict(file="control.mzML", kind="blank", time=6, time_unit="h", time_min=360))
         cells.append(dict(area=100, state="detected"))
@@ -154,10 +157,28 @@ def check(browser, last_area, peak_time, sparse=False):
     page.close()
 
 
+def check_dark(browser):
+    """With confirmed phases both time courses show where the dark ends and say it in the chart's name; without light or dark there is nothing."""
+    page, dialog, errors = open_results(browser, 16, False, phased=True)
+    row = dialog.locator("tbody tr[data-uid]").first
+    said = "Dark up to 1 h, light after"
+    mini = row.get_by_role("img", name=f"Largest at 17 h. {said}", exact=True)
+    expect(mini.locator("rect")).to_have_count(1)
+    row.get_by_role("button").first.click()
+    dialog.locator(".flow-inspector").get_by_role("button", name="All details").click()
+    expanded = dialog.locator(".flow-one .flow-inspect")
+    assert said in expanded.get_attribute("aria-label")
+    expect(expanded.get_by_text("dark", exact=True)).to_be_visible()
+    expect(expanded.get_by_text("light", exact=True)).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         check(browser, last_area=0, peak_time=0)
         check(browser, last_area=24, peak_time=17)
         check(browser, last_area=16, peak_time=17, sparse=True)
+        check_dark(browser)
     print("OK Flow trend point inspection")
