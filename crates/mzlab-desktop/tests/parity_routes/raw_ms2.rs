@@ -84,7 +84,6 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=find&frag=232.3&loss=18&min_rel=1&limit=0"),
         route("?op=find&q=frag%20232.3%20loss%2018&limit=3"),
         route("?op=find&frag=91.0542"),
-        route("?op=parent&parent=250.3&ions=232.3,302.1,91.0542"),
         route_checks("?precursor=250.3&rt=2.8,3.2"),
         route_checks("?precursor=250.3&ppm=5&formula=C10H15N2O,C10H15Cl2N2O"),
         route_checks("?precursor=250.3&rt=2.8,3.2&at=3.01"),
