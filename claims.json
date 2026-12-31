@@ -23,6 +23,23 @@
     ],
     "seen": 1798687653
   },
+  "FLOW-STUDY-IMPORT": {
+    "branch": "claude/sample-table-roundtrip",
+    "created": 1798688081,
+    "expires": 1798695281,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-cli/src/samples_table.rs",
+      "crates/mzlab-cli/src/samples_table_out_tests.rs",
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/src/samples/import_study.rs",
+      "docs/agenti/samples.md"
+    ],
+    "seen": 1798688081
+  },
   "FLOW-TP-ADDUCT-PRODUCTS": {
     "branch": "claude/project-thread-2lvlld",
     "checkout": "a962630b5f6d4762a09785e25d690e87",
