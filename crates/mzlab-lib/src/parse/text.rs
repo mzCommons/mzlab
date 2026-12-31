@@ -26,9 +26,98 @@ pub(super) fn decode_line(bytes: &[u8]) -> Cow<'_, str> {
     }
 }
 
+/// A UTF-16 file (byte order mark first, as Windows programs save "Unicode" text) arriving in chunks, given on as UTF-8. Any other file passes as it is.
+#[derive(Default)]
+pub(super) struct Wide {
+    big: Option<Option<bool>>,
+    held: Vec<u8>,
+}
+
+impl Wide {
+    pub(super) fn feed<'a>(&mut self, data: &'a [u8]) -> Cow<'a, [u8]> {
+        if self.big == Some(None) {
+            return Cow::Borrowed(data);
+        }
+        let mut all = std::mem::take(&mut self.held);
+        all.extend_from_slice(data);
+        let mut from = 0;
+        let big = match self.big.flatten() {
+            Some(big) => big,
+            None => match all.as_slice() {
+                [0xFF, 0xFE, ..] => {
+                    from = 2;
+                    false
+                }
+                [0xFE, 0xFF, ..] => {
+                    from = 2;
+                    true
+                }
+                [] | [0xFF | 0xFE] => {
+                    self.held = all;
+                    return Cow::Borrowed(&[]);
+                }
+                _ => {
+                    self.big = Some(None);
+                    return Cow::Owned(all);
+                }
+            },
+        };
+        self.big = Some(Some(big));
+        let body = all.get(from..).unwrap_or_default();
+        let mut units: Vec<u16> = body
+            .chunks_exact(2)
+            .map(|c| {
+                let pair = [c[0], c[1]];
+                if big {
+                    u16::from_be_bytes(pair)
+                } else {
+                    u16::from_le_bytes(pair)
+                }
+            })
+            .collect();
+        // half a unit, or half a surrogate pair, waits for the next chunk
+        let mut rest = body.len() % 2;
+        if units.last().is_some_and(|u| (0xD800..0xDC00).contains(u)) {
+            units.pop();
+            rest += 2;
+        }
+        self.held = body.get(body.len() - rest..).unwrap_or_default().to_vec();
+        let text: String = char::decode_utf16(units)
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect();
+        Cow::Owned(text.into_bytes())
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::decode_line;
+    use super::{decode_line, Wide};
+
+    #[test]
+    fn utf16_in_any_chunks_is_the_same_text() {
+        let text = "BEGIN IONS\n\u{1F600} ²\n";
+        for big in [false, true] {
+            let mut bytes = Vec::new();
+            for u in std::iter::once(0xFEFF).chain(text.encode_utf16()) {
+                bytes.extend(if big {
+                    u.to_be_bytes()
+                } else {
+                    u.to_le_bytes()
+                });
+            }
+            for size in 1..=7 {
+                let mut wide = Wide::default();
+                let out: Vec<u8> = bytes
+                    .chunks(size)
+                    .flat_map(|c| wide.feed(c).into_owned())
+                    .collect();
+                assert_eq!(out, text.as_bytes(), "{big} {size}");
+            }
+        }
+        let mut plain = Wide::default();
+        assert_eq!(&*plain.feed(b"N"), b"N");
+        assert_eq!(&*plain.feed(b"ame"), b"ame");
+    }
 
     #[test]
     fn utf8_is_kept_and_single_bytes_are_windows_1252() {
