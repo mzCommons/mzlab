@@ -15,9 +15,9 @@ try:
         call = lambda op, body: pg.evaluate(post, [op, body])
         cat = pg.evaluate("fetch('static/molecules/catalogue.csv').then(r => r.text())")
         loaded = json.loads(call("load", {"catalog": cat}))
-        assert loaded["errors"] == [] and loaded["total"] == 1074, loaded
+        assert loaded["errors"] == [] and loaded["total"] == 1194, loaded
         hrms = json.loads(call("list", {"catalog": "hrms", "adducts": ["[M+H]+", "[M+Na]+"]}))
-        assert len(hrms) == 1074 and all(len(m["mz"]) == 2 for m in hrms)
+        assert len(hrms) == 1194 and all(len(m["mz"]) == 2 for m in hrms)
         hit = json.loads(call("search", {"q": "paracetamol"}))
         assert hit and hit[0]["name"] == "acetaminophen" and hit[0]["formula"] == "C8H9NO2", hit[:1]
         assert any(h["name"] == "acetaminophen" for h in json.loads(call("search", {"q": "C8H9NO2"})))
@@ -26,7 +26,7 @@ try:
         assert not json.loads(call("search", {"q": "SDB-006"})), "a removed code is still listed"
         # shorter prefix names rank first, so dimethomorph is in the top five, not necessarily first
         assert any(h["name"] == "dimethomorph" for h in json.loads(call("search", {"q": "dimeth"}))[:5])
-        print("OK  catalogue loaded (1074), found by name, formula and mass")
+        print("OK  catalogue loaded (1194), found by name, formula and mass")
 
         csv = "name;molecular_formula;synonyms\nExampline;C10H15NO;Ex-1\n"
         doc = call("from_csv", {"csv": csv, "file": "mine.csv"})
