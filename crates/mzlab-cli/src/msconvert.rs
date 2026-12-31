@@ -2,10 +2,60 @@
 //! starts the `msconvert` installed on the computer and keeps the mzML it writes. mzLab ships no ProteoWizard or SCIEX file.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::convert_report::{fail, summary, write_report, Info, Item};
 use crate::Outcome;
+
+/// Set by the app's Cancel button; read while a converter runs.
+static CANCEL: AtomicBool = AtomicBool::new(false);
+/// What a cancelled conversion says (the app tells it apart from a failure).
+pub const CANCELLED: &str = "the conversion was cancelled";
+/// What a computer without a converter says.
+pub const NOT_FOUND: &str = "ProteoWizard msconvert was not found";
+
+/// Stops the converter that runs now, or the next one before it starts, until `allow_conversion`.
+pub fn cancel_conversion() {
+    CANCEL.store(true, Ordering::SeqCst);
+}
+
+pub fn allow_conversion() {
+    CANCEL.store(false, Ordering::SeqCst);
+}
+
+/// The name of the container of this process, so that a cancel can remove it (killing `docker run` leaves it running).
+fn container() -> String {
+    format!("mzlab-msconvert-{}", std::process::id())
+}
+
+/// Runs the converter until it ends or the user cancels.
+fn run_to_end(by: &Converter, mut command: Command) -> Result<ExitStatus, String> {
+    if CANCEL.load(Ordering::SeqCst) {
+        return Err(CANCELLED.into());
+    }
+    // its messages go to stderr: stdout stays the list of files of this command
+    let mut child = command
+        .stdout(std::io::stderr())
+        .spawn()
+        .map_err(|e| format!("the converter did not start: {e}"))?;
+    loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            return Ok(status);
+        }
+        if CANCEL.load(Ordering::SeqCst) {
+            if matches!(by, Converter::Docker) {
+                let mut rm = Command::new("docker");
+                rm.args(["rm", "-f", &container()]);
+                let _ = rm.stdout(Stdio::null()).stderr(Stdio::null()).status();
+            }
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(CANCELLED.into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
 
 const HINT: &str = if cfg!(windows) {
     "get SCIEX MS Data Converter (sciex.com/software-downloads) and make an mzML with it, or install ProteoWizard \
@@ -58,6 +108,7 @@ fn command(by: &Converter, input: &Path, into: &Path) -> Result<Command, String>
             };
             let mut c = Command::new("docker");
             c.args(["run", "--rm", "--pull", "never", "--network", "none"]);
+            c.arg("--name").arg(container());
             c.args(["--platform", "linux/amd64", "-e", "WINEDEBUG=-all"]);
             c.arg("-v").arg(mount(dir, ":/data:ro"));
             c.arg("-v").arg(mount(
@@ -190,18 +241,16 @@ fn convert(
     }
     let _ = std::fs::remove_dir_all(&into);
     std::fs::create_dir_all(&into).map_err(|e| e.to_string())?;
-    // its messages go to stderr: stdout stays the list of files of this command
-    let status = command(by, input, &into)?
-        .stdout(std::io::stderr())
-        .status()
-        .map_err(|e| format!("the converter did not start: {e}"));
-    let made = match status {
+    let made = match run_to_end(by, command(by, input, &into)?) {
         Ok(s) if s.success() => mzml_files(&into),
         Ok(s) => {
             let _ = std::fs::remove_dir_all(&into);
             return Err(format!("msconvert failed ({s})"));
         }
-        Err(e) => return Err(e),
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&into);
+            return Err(e);
+        }
     };
     if made.is_empty() {
         return Err("msconvert wrote no mzML".into());
@@ -301,8 +350,8 @@ fn outcome(run: &Run) -> Option<Outcome> {
         return Some(fail(4, &format!("{} is missing", p.display()), help));
     }
     let Some(by) = converter(run.given) else {
-        let msg = "the .wiff2 is encrypted and mzLab does not read it; ProteoWizard msconvert was not found";
-        return Some(fail(4, msg, HINT));
+        let msg = format!("the .wiff2 is encrypted and mzLab does not read it; {NOT_FOUND}");
+        return Some(fail(4, &msg, HINT));
     };
     crate::said::say(&format!(
         "note: .wiff2 files are converted by the msconvert of ProteoWizard ({}), not by mzLab",
