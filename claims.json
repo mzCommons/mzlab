@@ -101,6 +101,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/reset-files-paths",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798707083,
     "expires": 1798710683,
     "lease": 3600,
