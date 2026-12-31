@@ -1,4 +1,19 @@
 {
+  "MZML-DUP-SPECTRUM-ID": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798675815,
+    "expires": 1798690215,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/content.rs",
+      "crates/mzlab-core/src/mzmlwrite/pool.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_pool.rs",
+      "crates/mzlab-core/tests/exact_scan.rs"
+    ],
+    "seen": 1798675815
+  },
   "TP-REACTION-ATOMS": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
