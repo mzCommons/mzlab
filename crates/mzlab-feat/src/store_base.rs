@@ -2,6 +2,7 @@
 //! pieces) that `store` writes and `store_read` reads, apart from both so that the reader and `evid` do not depend on the writer. `store` re-exports it.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
 
 use crate::facts::FileFacts;
 
@@ -14,6 +15,15 @@ pub const TABLE_FORMAT_SNR: i64 = 3;
 
 pub(crate) fn bad() -> Error {
     Error::new("error.badMzfeat")
+}
+
+/// Any `ReadAt` behind one type, so that the whole table reader is compiled once and not once for each kind of source (about 8 KB of `.wasm`).
+pub(crate) struct AnySource<'a>(pub(crate) &'a mut dyn ReadAt);
+
+impl ReadAt for AnySource<'_> {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        self.0.read_at(off, buf)
+    }
 }
 
 /// What the meta says about the origin of a table.

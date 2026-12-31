@@ -1,0 +1,6 @@
+- **AG-WASM-TABLE-ROOM** (31 Dec 2026, Refs #10314): `table` had about 8 KB left under its limit (1,291,213 B on a local build, cap 1,236,992). No cap changed.
+  - `wasm_opt` of `table` and `raw` from `@motore` to `@estesi`: `table` -13,303 B, `raw` -18,739 B; gzip of `table` +0.4 % (`--const-hoisting`). Same results, times within noise (node, `tests/feat_table_node.js` on a synthetic series, `raw` reads of one `.mzidx`).
+  - One copy of the table reader instead of one per kind of source (`store_read::read_table_from`, -12,460 B) and one copy of `ms2spec::spectra_with` instead of one per closure type (-1,407 B).
+  - Now `table` 1,264,043 B (+2.19 % over its cap) and `raw` 1,092,588 B (+1.81 %). Measured and not adopted for `table`: `mzlab-core` at "s" (table row traces 1.5 times as long), `optimize_for_size` std (exports 1.33 times), `mzlab-feat` at "s" (117 KB larger), `mzlab-ops` or the bridge crate at "z" (no change).
+  - To get `table` under its cap the code has to move: the readers of the tables of other programs (`import`, about 140 KB) would have to be a module of their own again.
+  - `@estesi` on other modules, size only, times not measured: `attributio-all` 1,798,516 -> 1,781,400 B (under its cap), `flowtab` 2,004,209 -> 1,977,476, `molkit` 977,563 -> 969,312, `flowplan` 406,079 -> 403,597.

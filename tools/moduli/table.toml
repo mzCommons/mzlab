@@ -1,7 +1,7 @@
 uscita = "wasm-feat/table"
 pacchetto = "mzlab-feat-table-wasm"
 chiavi = { table = 3, slots = 4, import = 22 }
-wasm_opt = "@motore"
+wasm_opt = "@estesi"
 parte = "a"
 tetto = 1236992
 misura = 1167947

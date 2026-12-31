@@ -1,7 +1,7 @@
 uscita = "wasm-feat/raw"
 pacchetto = "mzlab-raw-wasm"
 chiavi = { raw = 32, mobility = 33, ticfondo = 20, dad = 36 }
-wasm_opt = "@motore"
+wasm_opt = "@estesi"
 parte = "a"
 tetto = 1073152
 misura = 1019805

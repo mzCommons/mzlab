@@ -115,9 +115,10 @@ pub fn spectra<R: ReadAt>(
 }
 
 /// `spectra` with the options: `blanks` are the files with the role blank (used only with `background`).
+/// `open` is a `dyn` so that one copy of the code serves every caller, whatever closure it passes (about 11 KB of `.wasm`).
 pub fn spectra_with<R: ReadAt>(
     c: &Ctx,
-    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+    open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     o: &SpecOpts,
     blanks: &[usize],
 ) -> Result<(Vec<Option<Ms2>>, SpecInfo)> {
@@ -158,7 +159,7 @@ pub fn spectra_with<R: ReadAt>(
 /// The best scan of the ion of each row: from the file of its purest MS2, then, for the rows still without one, from the other files where they have a peak.
 fn best_spectra<R: ReadAt>(
     c: &Ctx,
-    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+    open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     rows: &[usize],
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
@@ -245,7 +246,7 @@ fn has_peak(c: &Ctx, r: usize, k: usize) -> bool {
 /// Intensities are relative to the strongest peak (= 100), like `legacy::ms2::consensus`.
 fn consensus_spectra<R: ReadAt>(
     c: &Ctx,
-    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+    open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     rows: &[usize],
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
@@ -339,7 +340,7 @@ fn groups(v: &[(f64, f64, u32)], tol: f64) -> Vec<(usize, usize)> {
 /// The m/z that recur in the blank files: in a blank, peaks in at least `BG_SCAN_FRAC` of its scans with a base peak of `BG_MIN_BASE` or more; across
 /// the blanks, those in at least `BG_BLANK_FRAC` of them, the `BG_TOP` strongest.
 fn background_list<R: ReadAt>(
-    open: &mut impl FnMut(usize) -> Result<Index<R>>,
+    open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     blanks: &[usize],
     polarity: i8,
     tol: f64,
