@@ -15,7 +15,7 @@ try:
         def table():
             t = pg.inner_text("#flist"); assert "misto" not in t and "precursor" not in t and "Full Scan + DDA" in t and "MS2 + MRM" in t, t
             assert "Full Scan + MS2" not in t and "pos" not in t and "neg" not in t, t     # IDA = Full Scan + DDA; alternating polarity = a plain Full Scan
-            assert pg.evaluate("[...document.querySelectorAll('#flist td')].some(td=>td.textContent.trim()==='Full Scan')"), t
+            assert pg.evaluate("[...document.querySelectorAll('#flist td b')].some(b=>b.textContent.trim()==='Full Scan')"), t      # the type alone: the name of the series can follow it in the cell
         step("loading table: mixed files say what they hold", table)
         pg.click("text=Load data"); ready(pg)
         def parts():

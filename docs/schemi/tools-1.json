@@ -80,6 +80,7 @@
           "tp.chains",
           "tp.dig_lr",
           "tp.filter",
+          "tp.fragscan",
           "tp.generate",
           "tp.link",
           "tp.network",
@@ -171,6 +172,7 @@
               "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
+              "tp.fragscan@1",
               "tp.generate@1",
               "tp.link@2",
               "tp.network@1",
@@ -296,6 +298,7 @@
               "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
+              "tp.fragscan@1",
               "tp.generate@1",
               "tp.link@2",
               "tp.network@1",
@@ -4342,6 +4345,35 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.fragscan@1"},
+              "name":{"enum":["ions","alpha","min_rel"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"string",
+                    "description":"The m/z of the ions of the parent MS2, separated by commas, three at least"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.000001,
+                    "description":"A scan counts when the chance that its peaks hold its ions by chance is at most this"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":100,
+                    "default":2,
+                    "description":"Peaks under this share of the base peak of the scan are not read"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.generate@1"},
               "name":{
                 "enum":[
@@ -4864,6 +4896,7 @@
                 "tp.chains@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
+                "tp.fragscan@1",
                 "tp.generate@1",
                 "tp.link@2",
                 "tp.network@1",

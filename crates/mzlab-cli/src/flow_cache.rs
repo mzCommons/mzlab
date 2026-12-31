@@ -83,9 +83,25 @@ fn s(v: &str) -> Value {
     Value::Str(v.into())
 }
 
+/// What a run may take again: its own folder unless `fresh`, and the run folders `from`.
+#[derive(Clone, Default)]
+pub(crate) struct Reuse {
+    pub fresh: bool,
+    pub from: Vec<PathBuf>,
+}
+
+impl From<bool> for Reuse {
+    fn from(fresh: bool) -> Self {
+        let from = Vec::new();
+        Reuse { fresh, from }
+    }
+}
+
 /// The entries read from the folder and the ones of this run (taken again or made).
 pub(crate) struct Cache {
     work: PathBuf,
+    /// Other run folders whose results count too (the trials of `flow sweep`), with the entries of their index as if they were of `work`.
+    lent: Vec<(PathBuf, HashMap<String, Entry>)>,
     old: HashMap<String, Entry>,
     now: Mutex<Vec<(String, Entry)>>,
 }
@@ -121,19 +137,25 @@ impl Cache {
                 None
             }
         });
-        let old = entries.map_or_else(HashMap::new, |v| {
-            let list = v.get("entries").map(Value::arr).unwrap_or_default();
-            list.iter()
-                .filter_map(|e| read_entry(work, e))
-                .filter(|(_, e)| stays_in(e))
-                .collect()
-        });
+        let old = entries.map_or_else(HashMap::new, |v| entries_of(work, &v));
         let cache = Cache {
             work: work.to_path_buf(),
+            lent: Vec::new(),
             old,
             now: Mutex::new(Vec::new()),
         };
         (cache, note)
+    }
+
+    /// Also takes what the run folders `from` hold, the first one that has it. A folder with no index, or one that cannot be read, gives nothing.
+    pub fn borrow_from(&mut self, from: &[PathBuf]) {
+        let read = |dir: &PathBuf| {
+            let doc = parse(&std::fs::read(index_path(dir)).ok()?).ok()?;
+            let ours = doc.get("format").and_then(Value::str) == Some(INDEX_FORMAT);
+            // the names of an entry are relative to its folder: read as of `work`, they are where the files go when they are taken
+            ours.then(|| (dir.clone(), entries_of(&self.work, &doc)))
+        };
+        self.lent = from.iter().filter_map(read).collect();
     }
 
     /// The key of `job`. An input counts with its label too: the samples of one `.wiff` (`NAME@ID`) share the SHA-256 of the file, and the name of what a
@@ -165,7 +187,18 @@ impl Cache {
 
     /// What the cache holds for `key`, when its file is still the one it made; the file is registered in `r` with its lineage.
     pub fn take(&self, r: &FileRunner, job: &Job, key: &str) -> Option<Made> {
-        let e = self.old.get(key)?;
+        let own = self.old.get(key);
+        own.and_then(|e| self.restore(r, job, key, e)).or_else(|| {
+            self.lent.iter().find_map(|(dir, entries)| {
+                let e = entries.get(key)?;
+                bring(dir, &self.work, job, e).ok()?;
+                self.restore(r, job, key, e)
+            })
+        })
+    }
+
+    /// The outcome of the entry `e` of `key`, from the files in the run folder.
+    fn restore(&self, r: &FileRunner, job: &Job, key: &str, e: &Entry) -> Option<Made> {
         crate::flow_link::verify_document(&self.work, job, e.hypotheses_sha256.as_deref())?;
         // Earlier schemes cached only the CSV and SVG.
         if job.step.id == "tp.scheme"
@@ -232,6 +265,35 @@ impl Cache {
         };
         below(&self.work) || below(&whole(&r.dir)) || r.inputs.values().any(|q| whole(q) == p)
     }
+}
+
+/// The entries of an index, their files under `work`.
+fn entries_of(work: &Path, index: &Value) -> HashMap<String, Entry> {
+    let list = index.get("entries").map(Value::arr).unwrap_or_default();
+    list.iter()
+        .filter_map(|e| read_entry(work, e))
+        .filter(|(_, e)| stays_in(e))
+        .collect()
+}
+
+/// Puts the files of the entry `e` of the run folder `from` in `work`: links where the disk has them, so N trials keep one copy of what they share. Every
+/// output is written whole and then renamed, so a later run in one folder never changes the file of the other.
+fn bring(from: &Path, work: &Path, job: &Job, e: &Entry) -> std::io::Result<()> {
+    let weak = weak_name(&e.file);
+    // the document `tp.link` writes beside its table (`flow_link.rs`), whose digest the entry holds
+    let document = match job.instance.id.as_str() {
+        "tpl" => "tp-hypotheses.json".to_string(),
+        id => format!("{id}.tp-hypotheses.json"),
+    };
+    let outputs = std::iter::once(&e.file)
+        .chain(e.extra.iter().map(|x| &x.1))
+        .chain(e.more.iter().map(|x| &x.1))
+        .chain([&weak, &document]);
+    // one that is not there is an input handed on as it is, or a companion the step did not write: `restore` tells what is missing
+    for file in outputs.filter(|f| from.join(f).is_file()) {
+        crate::emit::publish(&from.join(file), &work.join(file))?;
+    }
+    Ok(())
 }
 
 /// Where the index of the cache of `work` is.
@@ -333,192 +395,6 @@ impl Cache {
     }
 }
 
-/// A path as written in the index: relative to the run folder, or whole for an input of the plan that is elsewhere.
-fn rel(work: &Path, p: &Path) -> Value {
-    match p.strip_prefix(work) {
-        Ok(p) => s(&p.to_string_lossy()),
-        Err(_) => s(&whole(p).to_string_lossy()),
-    }
-}
-
-fn whole(p: &Path) -> PathBuf {
-    std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf())
-}
-
-fn paths(work: &Path, v: Option<&Value>) -> Vec<PathBuf> {
-    v.map(Value::arr)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(Value::str)
-        .map(|p| work.join(p))
-        .collect()
-}
-
-fn pairs(v: &[(String, Value)]) -> Value {
-    Value::Obj(v.to_vec())
-}
-
-fn write_lineage(work: &Path, l: &Lineage) -> Value {
-    let layers = l
-        .layers
-        .iter()
-        .map(|(step, p)| Value::Arr(vec![s(step), pairs(p)]))
-        .collect();
-    let list = |v: &[PathBuf]| Value::Arr(v.iter().map(|p| rel(work, p)).collect());
-    Value::Obj(vec![
-        ("name".into(), s(&l.name)),
-        ("original".into(), s(&l.original)),
-        ("instance".into(), s(&l.instance)),
-        (
-            "item".into(),
-            l.item.map_or(Value::Null, |k| Value::Num(k as f64)),
-        ),
-        (
-            "first".into(),
-            l.first.as_ref().map_or(Value::Null, |p| rel(work, p)),
-        ),
-        ("layers".into(), Value::Arr(layers)),
-        ("index".into(), list(&l.index)),
-        ("peaks".into(), list(&l.peaks)),
-    ])
-}
-
-fn read_lineage(work: &Path, v: &Value) -> Lineage {
-    let text = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
-    let layers = v.get("layers").map(Value::arr).unwrap_or_default();
-    let layer = |x: &Value| {
-        let step = x.at(0).and_then(Value::str)?.to_string();
-        match x.at(1)? {
-            Value::Obj(kv) => Some((step, kv.clone())),
-            _ => None,
-        }
-    };
-    Lineage {
-        name: text("name"),
-        original: text("original"),
-        instance: text("instance"),
-        item: v.get("item").and_then(Value::f64).map(|k| k as usize),
-        first: v.get("first").and_then(Value::str).map(|p| work.join(p)),
-        layers: layers.iter().filter_map(layer).collect(),
-        index: paths(work, v.get("index")),
-        peaks: paths(work, v.get("peaks")),
-    }
-}
-
-fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
-    let estimates = e
-        .estimates
-        .iter()
-        .map(|(n, v, p)| Value::Arr(vec![s(n), v.clone(), p.clone()]))
-        .collect();
-    let mut fields = vec![
-        ("key".into(), s(key)),
-        ("port".into(), s(&e.port)),
-        ("file".into(), s(&e.file)),
-        ("sha256".into(), s(&e.sha256)),
-        ("type".into(), s(e.ty.name())),
-        ("estimates".into(), Value::Arr(estimates)),
-        (
-            "warnings".into(),
-            Value::Arr(e.warnings.iter().map(|w| s(w)).collect()),
-        ),
-        ("preset".into(), e.preset.as_deref().map_or(Value::Null, s)),
-        ("file_info".into(), e.said.clone().unwrap_or(Value::Null)),
-        (
-            "extra".into(),
-            e.extra.as_ref().map_or(Value::Null, |(p, f, h, t)| {
-                Value::Obj(vec![
-                    ("port".into(), s(p)),
-                    ("file".into(), s(f)),
-                    ("sha256".into(), s(h)),
-                    ("type".into(), s(t.name())),
-                ])
-            }),
-        ),
-        (
-            "more".into(),
-            Value::Arr(
-                e.more
-                    .iter()
-                    .map(|(p, f, h, t)| {
-                        Value::Obj(vec![
-                            ("port".into(), s(p)),
-                            ("file".into(), s(f)),
-                            ("sha256".into(), s(h)),
-                            ("type".into(), s(t.name())),
-                        ])
-                    })
-                    .collect(),
-            ),
-        ),
-        (
-            "lineage".into(),
-            e.lineage
-                .as_ref()
-                .map_or(Value::Null, |l| write_lineage(work, l)),
-        ),
-    ];
-    if let Some(sha) = &e.hypotheses_sha256 {
-        fields.push(("hypotheses_sha256".into(), s(sha)));
-    }
-    Value::Obj(fields)
-}
-
-fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
-    let text = |k: &str| v.get(k).and_then(Value::str).map(str::to_string);
-    let estimates = v.get("estimates").map(Value::arr).unwrap_or_default();
-    let estimate = |x: &Value| {
-        Some((
-            x.at(0)?.str()?.to_string(),
-            x.at(1)?.clone(),
-            x.at(2)?.clone(),
-        ))
-    };
-    let lineage = v
-        .get("lineage")
-        .filter(|l| !l.is_null())
-        .map(|l| read_lineage(work, l));
-    let e = Entry {
-        hypotheses_sha256: text("hypotheses_sha256"),
-        port: text("port")?,
-        file: text("file")?,
-        sha256: text("sha256")?,
-        ty: DataType::from_name(&text("type")?)?,
-        estimates: estimates.iter().filter_map(estimate).collect(),
-        warnings: v
-            .get("warnings")
-            .map(Value::arr)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|w| w.str().map(str::to_string))
-            .collect(),
-        preset: text("preset"),
-        said: v.get("file_info").filter(|f| !f.is_null()).cloned(),
-        lineage,
-        extra: match v.get("extra") {
-            None | Some(Value::Null) => None,
-            Some(output) => Some(read_output(output)?),
-        },
-        // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
-        more: v
-            .get("more")
-            .map_or(Some(&[][..]), |m| match m {
-                Value::Arr(a) => Some(a.as_slice()),
-                _ => None,
-            })?
-            .iter()
-            .map(read_output)
-            .collect::<Option<Vec<_>>>()?,
-    };
-    Some((text("key")?, e))
-}
-
-fn read_output(x: &Value) -> Option<(String, String, String, DataType)> {
-    let text = |key: &str| x.get(key)?.str().map(str::to_string);
-    Some((
-        text("port")?,
-        text("file")?,
-        text("sha256")?,
-        DataType::from_name(x.get("type")?.str()?)?,
-    ))
-}
+#[path = "flow_cache_index.rs"]
+mod index;
+use index::{read_entry, whole, write_entry};

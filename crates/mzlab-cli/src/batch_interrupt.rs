@@ -25,7 +25,9 @@ extern "C" fn interrupt(_: libc::c_int) {
 #[cfg(any(unix, windows))]
 pub(super) fn install(args: &[String]) -> bool {
     let words = crate::idx_cache::hoist(args);
-    if crate::cmd::find(&words).is_none_or(|(entry, _)| entry.name != "flow batch") {
+    if crate::cmd::find(&words)
+        .is_none_or(|(entry, _)| !matches!(entry.name, "flow batch" | "flow sweep"))
+    {
         return true;
     }
     STOP.get_or_init(Arc::default);

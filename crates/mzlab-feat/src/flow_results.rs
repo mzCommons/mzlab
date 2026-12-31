@@ -165,6 +165,23 @@ pub struct Results {
     pub total: usize,
 }
 
+impl Results {
+    /// The rows as `flow_sweep` compares them.
+    pub fn points(&self) -> Vec<crate::flow_sweep::Point> {
+        let point = |r: &Row| crate::flow_sweep::Point {
+            mz: r.mz,
+            q3: r.q3,
+            rt: r.rt,
+            name: r.name.clone(),
+            role: r.role.clone(),
+            formula: r.formula.clone(),
+            ms2: r.ms2,
+            area: r.max_area,
+        };
+        self.rows.iter().map(point).collect()
+    }
+}
+
 /// The answer to `format`: `csv`, `xlsx` or `ids` (the JSON of the rows kept).
 pub fn build(input: &Inputs, request_json: &str, format: &str) -> Result<Vec<u8>> {
     let made = rows(input, &Request::from_json(request_json)?)?;

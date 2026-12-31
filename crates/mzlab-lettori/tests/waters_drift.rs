@@ -184,3 +184,20 @@ fn the_bins_of_a_sonar_function_are_no_drift_times() {
     f[i].1.extend(b"UseSONARMode\t\t\t\tTRUE\r\n");
     assert_eq!(with_drift(&mut *open(f)), 0);
 }
+
+/// The summed spectrum of a SONAR function says which range its quadrupole crossed.
+#[test]
+fn a_sonar_scan_states_the_range_of_its_quadrupole() {
+    let mut f = drift_folder(true, false);
+    let i = f.iter().position(|x| x.0 == "_extern.inf").unwrap();
+    f[i].1
+        .extend(b"UseSONARMode\t\t\t\tTRUE\r\nSONARQuadrupoleStartMass\t\t100.0\r\n");
+    f[i].1
+        .extend(b"SONARQuadrupoleStopMass\t\t900.0\r\nSONARQuadrupolePeakWidth\t\t15\r\n");
+    let header = open(f).scan_header(0, 0).unwrap();
+    let range = header
+        .iter()
+        .find(|x| x.name == "quadrupole range")
+        .unwrap();
+    assert_eq!(range.valore, "100-900, peak width 15");
+}

@@ -25,6 +25,22 @@ def test_a_changed_file_selects_the_tests_that_declare_it(monkeypatch):
     assert verifica.changed_tests({"tools/build_site.py"})[0] == {"-"}           # NO_E2E: none
 
 
+def test_a_changed_helper_selects_the_tests_that_import_it(tmp_path, monkeypatch):
+    for name, text in {"lib": "import lib_page\n", "lib_page": "", "lib_rows": "", "lib_table": "from lib_rows import row\n",
+                       "e2e_a": "from lib import *\nfrom lib_rows import row\n", "e2e_b": "    from lib_table import table\n", "e2e_c": "from lib import *\n"}.items():
+        (tmp_path / f"{name}.py").write_text(text, encoding="utf-8")
+    monkeypatch.setattr(verifica_aree, "E2E", tmp_path)
+    assert verifica.changed_tests({"tests_e2e/lib_rows.py"})[0] == {"e2e_a", "e2e_b"}
+    assert verifica.changed_tests({"tests_e2e/lib_table.py"})[0] == {"e2e_b"}
+    assert verifica.changed_tests({"tests_e2e/lib_page.py"})[0] is None      # `lib` uses it: all of them
+
+
+def test_the_guided_flow_runs_on_its_own_files():
+    """#10223 changed the settings of the guided Flow and a helper of its test, and the test ran only in the night."""
+    for f in ("flow/lazy/flow-button-tp.js", "tests_e2e/lib_flow_reactions.py"):
+        assert "e2e_flow_button" in verifica.changed_tests({f})[0], f
+
+
 def test_every_declared_prefix_matches_a_tracked_file():
     table = verifica.covers()
     assert len(table) > 100

@@ -243,7 +243,7 @@
 #flow-review .flow-find :is(input,select,summary,button){min-height:32px;margin:0}
 #flow-review .flow-find .flow-download{position:relative;margin:0 0 0 auto;padding:0;border:0;background:none}
 #flow-review .flow-find summary{line-height:32px;padding-inline:.75rem;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--ink);font-weight:600}
-#flow-review .flow-find .flow-download[open]>div{position:absolute;z-index:4;top:100%;inset-inline-end:0;display:grid;gap:.4rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.6rem;white-space:nowrap}
+#flow-review .flow-find .flow-download[open]>div{position:absolute;z-index:4;top:100%;inset-inline-end:0;display:grid;gap:.4rem;width:max-content;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.6rem;white-space:nowrap}
 #flow-review .flow-find fieldset{border:0;margin:0;padding:0;display:grid;gap:.2rem}
 #flow-review .flow-find fieldset label{display:flex;gap:.4rem;align-items:center;min-height:28px}
 #flow-review .flow-find [hidden]{display:none}

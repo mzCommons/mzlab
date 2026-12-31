@@ -37,7 +37,7 @@
     box.name = "flow-fold";
     inside.append(...fields);
     box.append(sum, inside);
-    box.addEventListener("keydown", e => { if (e.key === "Escape" && box.open) { e.preventDefault(); box.open = false; sum.focus(); } });
+    U.grid.popup(box, sum);
     return box;
   }
 
@@ -73,6 +73,7 @@
     box.className = "flow-download";
     const summary = node("summary", t("download"));
     box.append(summary, inside);
+    U.grid.popup(box, summary);
     scope.append(node("legend", t("rows")));
     for (const [radio, words] of /** @type {[HTMLInputElement, HTMLElement][]} */ ([[one, oneText], [all, allText]])) {
       radio.type = "radio";

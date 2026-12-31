@@ -83,8 +83,9 @@
 
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
    * @param {number} w @param {number} h @param {any[]} points @param {number | null} parentTop @param {string} [unit] of the times
-   * @param {string} [course] localized summary from the same report as the table */
-  function overTime(w, h, points, parentTop, unit = "min", course = "") {
+   * @param {string} [course] localized summary from the same report as the table
+   * @param {number | null} [edge] the time where the dark ends (U.course.boundary) */
+  function overTime(w, h, points, parentTop, unit = "min", course = "", edge = null) {
     const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.filter(p => p.area != null).map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
     // times too close to be written side by side keep the first one
     const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
@@ -92,6 +93,15 @@
     if (course) {
       svg.prepend(el("desc", {}, course));
       svg.setAttribute("aria-description", course);
+    }
+    if (edge != null) {
+      const said = I18N.t("flow.trend.dark", { at: Number(edge.toPrecision(4)), unit });
+      svg.setAttribute("aria-label", svg.getAttribute("aria-label") + ". " + said);
+      const [from, to, low, high] = [X(times[0]), X(edge), Y(0), Y(top)];
+      svg.append(el("rect", { x: from, y: high, width: Math.max(0, to - from), height: low - high, fill: "var(--muted)", "fill-opacity": .08 }),
+        line([[to, low], [to, high]], "var(--muted)", { "stroke-dasharray": "2 3" }),
+        el("text", { x: to - 3, y: high + 10, "text-anchor": "end", fill: "var(--muted)", "font-size": 11 }, I18N.t("flow.trend.darkWord")),
+        el("text", { x: to + 3, y: high + 10, fill: "var(--muted)", "font-size": 11 }, I18N.t("flow.trend.lightWord")));
     }
     const most = Math.max(...points.map(p => p.parent ?? 0));
     if (most > 0) for (const part of U.course.segments(points, "reference")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(p.reference / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
