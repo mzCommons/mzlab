@@ -207,6 +207,14 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
             false,
         );
     }
+    // precursor-ion and neutral-loss scans are set by the method: a survey scan before them picked nothing
+    if !phys2.is_empty()
+        && phys2
+            .iter()
+            .all(|s| matches!(s.kind_name(), Some("PREC" | "NL" | "NG")))
+    {
+        return (None, false);
+    }
     let plain: Vec<&Scan> = phys2
         .iter()
         .copied()
