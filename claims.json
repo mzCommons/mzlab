@@ -77,34 +77,6 @@
     ],
     "seen": 1798692345
   },
-  "FLOW-INFUSION-POOLED-10216": {
-    "branch": "claude/project-thread-tfb0ns",
-    "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
-    "created": 1798692371,
-    "expires": 1798778771,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-desktop-pool.js",
-      "TP_Mine/files/feat-worker.js",
-      "TP_Mine/js/34_pipeline_run.js",
-      "TP_Mine/js/36_feature_qc.js",
-      "crates/mzlab-cli/src/flow_link.rs",
-      "crates/mzlab-desktop/src/feat.rs",
-      "crates/mzlab-feat-wasm/src/interp_js.rs",
-      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
-      "crates/mzlab-feat/src/finder_base/msn.rs",
-      "crates/mzlab-feat/src/interp",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-msn.js",
-      "flow/lazy/flow-button-result.js",
-      "mzlab/web/lang/contesto/flow-compound.json",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_msn_parent.py"
-    ],
-    "seen": 1798692371
-  },
   "UI-LIB-MATCH-KEYBOARD": {
     "branch": "claude/project-thread-52qnsl",
     "checkout": "9ff1dcc5d2fb4bfea3030ce6ee2912f6",
