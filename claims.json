@@ -77,28 +77,6 @@
     ],
     "seen": 1798692345
   },
-  "FLOW-INFUSION-POOLED-10216": {
-    "branch": "claude/project-thread-tfb0ns",
-    "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
-    "created": 1798691115,
-    "expires": 1798777515,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-desktop-pool.js",
-      "TP_Mine/files/feat-worker.js",
-      "TP_Mine/js/34_pipeline_run.js",
-      "TP_Mine/js/36_feature_qc.js",
-      "crates/mzlab-cli/src/flow_link.rs",
-      "crates/mzlab-desktop/src/feat.rs",
-      "crates/mzlab-feat-wasm/src/interp_js.rs",
-      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
-      "crates/mzlab-feat/src/finder_base/msn.rs",
-      "crates/mzlab-feat/src/interp",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs"
-    ],
-    "seen": 1798691115
-  },
   "FLOW-TP-CHANGE-COVERAGE": {
     "branch": "claude/project-thread-3amd2x",
     "checkout": "283806cd1c84461dacf58e17bd553ab0",
