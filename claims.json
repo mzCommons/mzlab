@@ -1,4 +1,33 @@
 {
+  "10272": {
+    "branch": "claude/project-thread-6d6w99",
+    "created": 1798720115,
+    "expires": 1798734515,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_tp_args.rs",
+      "crates/mzlab-core/src/flow/auto_input.rs",
+      "crates/mzlab-core/src/methodview.rs",
+      "crates/mzlab-feat/src/lcenv.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/inf_tests.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/interp.md",
+      "docs/schemi/file_method-1.json",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-tp.js",
+      "mzlab/web/lang/contesto/flow-goal.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "tests/flow_tp_method.js",
+      "tests_e2e/e2e_flow_tp_method.py"
+    ],
+    "seen": 1798720115
+  },
   "BRUKER-MINITDF": {
     "branch": "claude/project-thread-fj96x7",
     "checkout": "9596240461a242de8da191143c40c84f",
