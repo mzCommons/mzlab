@@ -44,6 +44,7 @@
   },
   "FLOW-TP-PRODUCT-ISF": {
     "branch": "claude/project-thread-2lvlld",
+    "checkout": "a962630b5f6d4762a09785e25d690e87",
     "created": 1798708087,
     "expires": 1798722487,
     "lease": 14400,
