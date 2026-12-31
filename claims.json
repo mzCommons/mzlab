@@ -17,6 +17,25 @@
     ],
     "seen": 1798736026
   },
+  "FLOW-COV-CAT2": {
+    "branch": "claude/covariate-more",
+    "created": 1798736596,
+    "expires": 1798743796,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/covariate.rs",
+      "crates/mzlab-feat/src/covariate_tests.rs",
+      "crates/mzlab-feat/src/flow_covariate.rs",
+      "docs/agenti/flow-conditions.md",
+      "docs/schemi/covariate-1.json",
+      "flow/lazy/flow-form.js",
+      "flow/lazy/flow-views-covariate.js",
+      "mzlab/web/lang/en/flow-conditions.js",
+      "tests_e2e/e2e_flow_covariate_view.py"
+    ],
+    "seen": 1798736596
+  },
   "FLOW-MASS-UNC-AUTO": {
     "branch": "claude/project-thread-umcsiz",
     "checkout": "1643475547ac43e1b3563c7db258f42a",
