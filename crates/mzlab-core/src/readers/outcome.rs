@@ -427,8 +427,7 @@ pub const MEMBER_MISSING: &str = "warn.file.memberMissing";
 /// Cause of the scans of a Waters function whose DAT record width is none of the decoded ones.
 pub const RECORD_WIDTH: &str = "warn.file.recordWidth";
 
-/// Cause of the Waters scans left out as damaged: a record no acquisition writes, an index that does not match its DAT, a function the list or the
-/// calibration lines of `_HEADER.TXT` lost.
+/// Cause of the Waters scans left out as damaged: a record no acquisition writes, an index that does not match its DAT, a function the list or the calibration lines of `_HEADER.TXT` lost.
 pub const WATERS_DAMAGED: &str = "warn.waters.damaged";
 
 /// Cause of the profile scans of a Shimadzu single quadrupole: whole in the file, left out because their records do not say the m/z of the samples.
