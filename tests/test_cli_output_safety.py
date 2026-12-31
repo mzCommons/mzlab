@@ -70,6 +70,7 @@ CASES = {
     "estimate": "msn.mzML",
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
+    "sample export": "samples.json",
     "trace xic": "msn.mzML --mz 100 --ppm 5",
     "peak table": "msn.mzML --auto",
     "peak qc": "msn.mzML --mz 100 --rt 1",
@@ -133,6 +134,10 @@ SMALL = {
     "simulation.json": '{"formula":"C6H12O6","adducts":[{"name":"[M+H]+","percent":100}],"scale":420}',
     "small.msp": "Name: Alpha\nPrecursorMZ: 177.1022\nNum Peaks: 2\n60.5 10\n50.5 100\n",
     "standards.csv": "id,conc\n1,10\n2,20\n",
+    "samples.json": '{"schema":"samples/1","columns":[],"samples":[{"file":"a.mzML","sha256":"","sub_sample":"","kind":"sample",'
+                    '"blank_kind":null,"time":null,"time_unit":"min","time_min":null,"time_confirmed":false,"series":"","replicate":1,'
+                    '"concentration":null,"concentration_unit":null,"injection_order":1,"istd":false,"note":"","compound":"",'
+                    '"sample_id":"","polarity":null,"matrix":"","batch":"","acquired":null,"group":"","reinjection":false,"extra":{}}]}',
     "lipid_standards.csv": "id,class,conc,unit\n1,PC,10,nM\n",
     "areas.csv": "file,id,area,state\nmsn.mzML,1,10,detected\n",
     "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
