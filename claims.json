@@ -119,6 +119,28 @@
     ],
     "seen": 1798694356
   },
+  "FRAGSCAN-PARENT-MS2": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798694694,
+    "expires": 1798705494,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_ms2_asked.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_parent.rs",
+      "crates/mzlab-core/src/rawms2_parent_tests.rs",
+      "crates/mzlab-desktop/tests/parity_routes/raw_ms2.rs",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/raw-ms2-1.json",
+      "tests/test_raw_ms2_wasm.py"
+    ],
+    "seen": 1798694694
+  },
   "TP-ION-LINK-8987": {
     "branch": "claude/project-thread-2jy2l0",
     "created": 1798694191,
