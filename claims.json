@@ -1,6 +1,7 @@
 {
   "NIGHT-STABLE": {
     "branch": "claude/mac-tests-in-prs",
+    "checkout": "101e07d641664ad3bacdc6623fbda4db",
     "created": 1798730495,
     "expires": 1798734095,
     "lease": 3600,
