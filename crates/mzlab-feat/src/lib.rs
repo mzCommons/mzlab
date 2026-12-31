@@ -51,6 +51,7 @@ pub mod facts;
 pub mod famalign;
 pub mod family;
 pub mod famrecord;
+mod grouped_ions;
 pub mod filters;
 pub mod filters_blank;
 pub mod filters_nts;

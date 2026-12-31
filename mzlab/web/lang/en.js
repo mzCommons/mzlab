@@ -46,6 +46,7 @@
     "flow-files",
     "flow-follow",
     "flow-goal",
+    "flow-grouped",
     "flow-import",
     "flow-ions",
     "flow-kin",

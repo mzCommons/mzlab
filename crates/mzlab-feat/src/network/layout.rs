@@ -60,6 +60,7 @@ pub(super) fn nodes(all: &[&NetworkRow], arcs: &[(usize, usize)], tp: &TpBlock) 
                 loss: ranked.and_then(|r| r.loss.clone()),
                 step: step[k].unwrap_or(0),
                 pos: 0,
+                ions: tp.ions_of(all[k].row).to_vec(),
             }
         })
         .collect();

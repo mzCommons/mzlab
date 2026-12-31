@@ -338,6 +338,12 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     )?;
     let mut tp = tp;
     mark_family_rows(&mut tp, &family);
+    tp.add_grouped_ions(
+        &aligned,
+        ions,
+        hypo.registry.polarity,
+        (FAMILY_PPM, FAMILY_RT),
+    );
     let held = aligned.heap_bytes() + tp.heap_bytes();
     if !budget.in_memory(held + aligned.len() * IDENTITY_BYTES) {
         ids = None;
