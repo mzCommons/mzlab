@@ -165,6 +165,15 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS (charge kept):", rows)
             assert len(rows) == 2 and rows[1][1] == "\u2013" and rows[0][1] != "\u2013", rows
         step("properties: ions on the neutral form by default, no logP with the charge kept", props_ion)
+        def erased_meanwhile():
+            # the drawing is erased while the properties of its first piece are computed: no error (the console errors fail the test), the card follows the empty canvas
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc(N)cc1')"); wait_for_js(pg, f"{LBL}.length === 4")
+            pg.evaluate("""(() => { const k = %s, S = k.structService, real = S.convert; window.__erased = 0;
+              S.convert = async function (...a) { const r = await real.apply(this, a); if (a[0] && a[0].output_format === 'chemical/x-daylight-smiles') { S.convert = real; k.editor.clear(); window.__erased++; } return r; }; })()""" % KQ)
+            pg.evaluate(SELALL); wait_for_js(pg, "window.__erased === 1 && !document.querySelector('#prop-body tr')", 20000)
+            pg.wait_for_function("document.querySelector('#prop-card').hidden || document.querySelector('#prop-body').textContent.includes('Select a molecule')", timeout=20000)
+            assert "failed" not in pg.evaluate("document.querySelector('#prop-body').textContent"), pg.evaluate("document.querySelector('#prop-body').textContent")
+        step("properties: the drawing erased while they are computed gives no error", erased_meanwhile)
         def one_logp():
             # #7260: the molecule panel (one structure) and the table of the selection must show the same logP, both from the engine
             SIDE = "(()=>{const r=[...document.querySelectorAll('#ds-properties .ds-row')].find(r=>r.children[0].textContent==='logP');return r?r.children[1].textContent:null})()"

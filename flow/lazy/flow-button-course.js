@@ -85,6 +85,33 @@
     });
   }
 
+  /** Where the dark ends on the time axis of `points`, from the confirmed phases of samples/1; null without both sides or when they overlap.
+   * @param {any[]} points @param {string} samples */
+  function boundary(points, samples) {
+    const side = new Map();
+    for (const s of (samples && JSON.parse(samples).samples) || []) {
+      if (!s.phase_confirmed) continue;
+      if (["initial", "adsorption", "adsorbed"].includes(s.phase)) side.set(s.file, "dark");
+      else if (s.phase === "light") side.set(s.file, "light");
+    }
+    const at = (/** @type {string} */ which) => points.filter(p => p.readings?.some((/** @type {any} */ r) => side.get(r.file) === which)).map(p => p.time);
+    const dark = at("dark"), light = at("light");
+    if (!dark.length || !light.length) return null;
+    const end = Math.max(...dark), start = Math.min(...light);
+    return end <= start ? (end + start) / 2 : null;
+  }
+
+  /** The dark part of a small time course, shaded behind its line, and said in the chart's name. `x` places a time in the plot, `height` is its baseline.
+   * @param {SVGElement} svg @param {SVGElement} plot @param {any[]} points @param {string} samples @param {string} unit @param {(p: any) => number} x @param {number} height */
+  function shade(svg, plot, points, samples, unit, x, height) {
+    const edge = boundary(points, samples);
+    if (edge == null) return;
+    svg.setAttribute("aria-label", svg.getAttribute("aria-label") + ". " + I18N.t("flow.trend.dark", { at: Number(edge.toPrecision(4)), unit }));
+    const from = x(points[0]), rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    for (const [k, v] of Object.entries({ x: from, y: 0, width: Math.max(0, x({ time: edge }) - from), height, style: "fill: var(--muted); fill-opacity: .12; stroke: none" })) rect.setAttribute(k, String(v));
+    plot.append(rect);
+  }
+
   /** @param {any} p @param {boolean} [ref] */
   function missing(p, ref = false) {
     const absent = ref ? p.reference === 0 || (p.parentState === "absent" && p.parent === null) : p.plotted === 0 || (p.state === "absent" && p.area === null);
@@ -188,5 +215,5 @@
   window.addEventListener("scroll", e => { if (!(e.target instanceof Element && e.target.closest(".flow-point"))) dismiss?.(); }, true);
   window.addEventListener("resize", () => dismiss?.());
 
-  U.course = { series, segments, marker, missing, inspect, found, columns, line, words, tabs };
+  U.course = { series, boundary, shade, segments, marker, missing, inspect, found, columns, line, words, tabs };
 })();

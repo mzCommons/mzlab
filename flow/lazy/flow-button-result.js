@@ -132,12 +132,12 @@
         const plot = mark("svg", { viewBox: `0 0 96 ${HIGH}`, width: "100%", height: HIGH, preserveAspectRatio: "none" });
         svg.append(plot);
         if (curve) {
+          U.course.shade(svg, plot, points, samples, unit, x, BASE);
           for (const part of U.course.segments(points, "plotted")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.plotted).toFixed(1)).join(" ") }));
           for (const p of points) svg.append(U.course.marker(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", cy: y(p.plotted ?? 0), r: p.area == null ? 2.5 : 2 }), p));
           U.course.inspect(svg, points, unit, (/** @type {any} */ p) => x(p) / 96);
         } else {
-          const title = mark("title", {});
-          title.textContent = said;
+          const title = Object.assign(mark("title", {}), { textContent: said });
           svg.prepend(title);
           for (const [n, p] of points.entries()) if (Number.isFinite(p.area)) plot.append(mark("rect", { x: 4 + wide * n, y: Math.min(BASE - .5, y(p.area)), width: Math.max(.5, wide - 1), height: Math.max(.5, BASE - y(p.area)) }));
         }

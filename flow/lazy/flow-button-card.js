@@ -41,7 +41,7 @@
     const { part } = U.compound.kit, points = U.course.series(m.files, m.cells, undefined);
     if (points.length < 2 || !points.some((/** @type {any} */ p) => p.area != null)) return null;
     const word = d.course(r).course, said = word ? I18N.t("flow.course." + word) : "";
-    const drawn = U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 130, points, null, U.times(d.samples).unit, said));
+    const drawn = U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 130, points, null, U.times(d.samples).unit, said, U.course.boundary(points, d.samples)));
     return part(t("overTime"), [said && node("small", said)], drawn);
   }
 

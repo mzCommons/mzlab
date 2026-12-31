@@ -29,8 +29,19 @@ def covers() -> list[tuple[str, str]]:
 DOCS = (".md", ".txt", "LICENSE", ".github/", ".gitignore", ".gitattributes", "pyproject.toml")
 
 
+def users(helper: str) -> set[str]:
+    """The tests_e2e scripts that import a helper (`lib_flow_files`), also through another helper; `lib` among them means all of them."""
+    scripts = {f.stem: f.read_text(encoding="utf-8") for f in E2E.glob("*.py")}
+    found, new = set(), {helper}
+    while new:
+        wanted = re.compile(r"^\s*(?:from|import) +(?:" + "|".join(map(re.escape, sorted(new))) + r")\b", re.M)
+        new = {n for n, text in scripts.items() if n not in found and n != helper and wanted.search(text)}
+        found |= new
+    return found
+
+
 def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
-    """(the e2e the files name: every changed tests_e2e/e2e*.py and every e2e whose `# covers:` matches a changed file; the changed files that are core, sorted).
+    """(the e2e the files name: every changed tests_e2e/e2e*.py, every e2e that imports a changed tests_e2e/lib_*.py and every e2e whose `# covers:` matches a changed file; the changed files that are core, sorted).
     A core file is a shared e2e helper or a file no prefix covers: it cannot say which tests it needs, the others still can."""
     tests: set[str] = set()
     core: list[str] = []
@@ -44,6 +55,10 @@ def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
                 core.append(f)
             elif n.startswith("e2e"):
                 tests.add(n)
+            elif n.startswith("lib_"):      # a helper of some tests: those tests, or all of them when `lib` itself uses it
+                by = users(n)
+                if "lib" in by: core.append(f)
+                else: tests |= {u for u in by if u.startswith("e2e")}
             continue
         hit = {n for pre, n in table if f.startswith(pre)}
         if not hit and not f.startswith(NO_E2E):
