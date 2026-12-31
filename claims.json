@@ -62,6 +62,18 @@
     ],
     "seen": 1798688002
   },
+  "SHIMADZU-9956": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798688319,
+    "expires": 1798695519,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs"
+    ],
+    "seen": 1798688319
+  },
   "TP-REPLICATES-PLAN-JSON": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
