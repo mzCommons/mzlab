@@ -126,7 +126,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
         phase: phase_of(&doc)?,
-        column: short_text(&doc, "column")?,
+        column: column_of(&doc)?,
         gradient: gradient_of(&doc)?,
         polymer,
     })
@@ -176,6 +176,25 @@ fn gradient_of(doc: &Value) -> Result<String> {
         .get("lc_method")
         .and_then(gradient_text)
         .unwrap_or_default())
+}
+
+/// The column of the TP option: the text typed, else the column the method of the files names (`lc_method.lc.column`, as the file writes it), else nothing.
+fn column_of(doc: &Value) -> Result<String> {
+    let said = short_text(doc, "column")?;
+    if !said.is_empty() {
+        return Ok(said);
+    }
+    Ok(doc
+        .get("lc_method")
+        .and_then(column_text)
+        .unwrap_or_default())
+}
+
+/// `lc.column` of a `file_method/1` document: the text the file gives for the column, one line of at most 400 characters; nothing when there is none or it is not one line.
+pub fn column_text(doc: &Value) -> Option<String> {
+    let t = doc.get("lc")?.get("column")?.str()?.trim();
+    (!t.is_empty() && t.chars().count() <= 400 && !t.chars().any(char::is_control))
+        .then(|| t.to_string())
 }
 
 /// A free text of the TP option (the column, the gradient): at most 400 characters, no control character.

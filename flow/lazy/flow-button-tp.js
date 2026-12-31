@@ -164,8 +164,8 @@
   /** The phases the user can name, in the order of the list; `auto` is the engine's choice (the column text, then the gradient of the method, else reversed phase). */
   const PHASES = /** @type {[string, string][]} */ ([["auto", "flow.tp.lc.auto"], ["reversed", "flow.tp.lc.reversed"], ["hilic", "flow.tp.lc.hilic"], ["other", "flow.tp.lc.other"], ["unknown", "flow.tp.lc.unknown"]]);
 
-  /** The pump program of the method of the first of these files that has one (three at most), as the `lc` of `file_method/1`: the page only passes it on, `lc_method.rs` of the
-   * engine turns it into the gradient, so the site, the app and the CLI read one method the same way. @param {any[]} files @returns {Promise<any>} */
+  /** The pump program and the column text of the method of the first of these files that has one (three at most), as the `lc` of `file_method/1`: the page only passes it on, the
+   * engine turns it into the gradient and the column, so the site, the app and the CLI read one method the same way. @param {any[]} files @returns {Promise<any>} */
   async function methodOf(files) {
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [];
     for (const f of files.slice(0, 3)) {
@@ -173,7 +173,8 @@
       if (k < 0) continue;
       try {
         const lc = (JSON.parse(await (await fetch("api/metodo?k=" + k)).text()) || {}).method?.lc;
-        if (lc && Array.isArray(lc.gradient) && lc.gradient.length > 1) return { lc: { gradient: lc.gradient, eluents: lc.eluents || [] } };
+        const column = typeof lc?.column === "string" ? lc.column.trim() : "", program = Array.isArray(lc?.gradient) && lc.gradient.length > 1;
+        if (program || column) return { lc: { gradient: program ? lc.gradient : [], eluents: lc.eluents || [], ...(column ? { column } : {}) } };
       } catch (_) { /* a file whose method cannot be read: the next one */ }
     }
     return null;
@@ -195,10 +196,11 @@
     pick.append(phase);
     name.append(column);
     box.className = "flow-lc";
-    const seen = node("span");
+    const seen = node("span"), seenColumn = node("span");
     seen.className = "flow-lc-read";
-    seen.hidden = true;
-    box.append(node("legend", I18N.t("flow.tp.lc")), pick, name, seen);
+    seenColumn.className = "flow-lc-column";
+    seen.hidden = seenColumn.hidden = true;
+    box.append(node("legend", I18N.t("flow.tp.lc")), pick, name, seen, seenColumn);
     /** @type {any} */ let method = null;
     /** The method the files carry: the range of its %B is shown, the engine reads the whole program. @param {any} lcm */
     const read = lcm => {
@@ -206,6 +208,9 @@
       method = lcm;
       seen.hidden = !b.length;
       if (b.length) seen.textContent = I18N.t("flow.tp.lc.read", { from: Math.round(Math.min(...b)), to: Math.round(Math.max(...b)) });
+      const text = lcm?.lc?.column;
+      seenColumn.hidden = !text;
+      if (text) seenColumn.textContent = I18N.t("flow.tp.lc.read.column", { name: text });   // as the file writes it: the operator typed it
     };
     /** what the request carries @returns {Record<string, any>} */
     const request = () => ({ ...(phase.value !== "auto" ? { phase: phase.value } : {}), ...(column.value.trim() ? { column: column.value.trim() } : {}), ...(method ? { lc_method: method } : {}) });

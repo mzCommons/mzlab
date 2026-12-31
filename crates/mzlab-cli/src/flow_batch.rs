@@ -424,7 +424,7 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         return o;
     }
     if a.host.is_none() {
-        tp_args::read_gradient(&mut opts, &a.files);
+        tp_args::read_method(&mut opts, &a.files);
     }
     let mut libs = Vec::new();
     for (from, to) in [

@@ -155,3 +155,19 @@ fn the_method_the_page_read_gives_its_gradient_and_a_typed_one_wins() {
     );
     assert_eq!(tp_request(&doc(r#""phase":"auto""#)).unwrap().gradient, "");
 }
+
+/// The column text of the method goes to the plan as the file wrote it; a typed column wins, and a text that is not one line is not passed on.
+#[test]
+fn the_column_the_method_names_goes_to_the_plan_and_a_typed_one_wins() {
+    use mzlab_core::flow::auto_input::tp_request;
+    let method = |c: &str| format!(r#""lc_method":{{"lc":{{"gradient":[],"column":"{c}"}}}}"#);
+    let doc = |extra: &str| format!("{{\"query\":\"ethanol\",{extra}}}");
+    let column = |extra: &str| tp_request(&doc(extra)).unwrap().column;
+    assert_eq!(column(&method(" BEH Amide 1.7 um ")), "BEH Amide 1.7 um");
+    assert_eq!(
+        column(&format!("{},\"column\":\"ZIC-HILIC\"", method("BEH C18"))),
+        "ZIC-HILIC"
+    );
+    assert_eq!(column(&method("")), "");
+    assert_eq!(column(&method("two\\nlines")), "");
+}

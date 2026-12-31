@@ -346,6 +346,8 @@ pub(super) struct Inlet {
     pub(super) solvents: Vec<(String, String)>,
     pub(super) duration_min: Option<f64>,
     pub(super) oven_c: Option<f64>,
+    /// The column as the file writes it, and where: the `Column Type` of the column manager, else the comment the operator wrote at the sampler or the column module.
+    pub(super) column: Option<(String, &'static str)>,
 }
 
 /// Minutes, mL/min and the percentage of each channel (A, B, and C and D of a pump with four solvents).
@@ -377,9 +379,32 @@ fn gradient_row(r: &str) -> Option<GradientRow> {
     })
 }
 
+/// The text of a column as the file wrote it, read as Windows-1252 where the file was decoded as Latin-1: a control character of the C1 block is the sign (`\u{99}` is `™`).
+fn written(v: &str) -> String {
+    v.chars()
+        .filter_map(|c| match c {
+            '\u{80}' => Some('€'),
+            '\u{91}' => Some('‘'),
+            '\u{92}' => Some('’'),
+            '\u{93}' => Some('“'),
+            '\u{94}' => Some('”'),
+            '\u{96}' => Some('–'),
+            '\u{97}' => Some('—'),
+            '\u{99}' => Some('™'),
+            '\u{a0}' => Some(' '),
+            '\u{81}'..='\u{9f}' => None,
+            c => Some(c),
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 pub(super) fn inlet(t: &str) -> Inlet {
     let mut l = Inlet::default();
     let (mut sezione, mut in_table, mut done) = (String::new(), false, false);
+    let mut commento: Option<String> = None;
     for row in t.lines() {
         let r = row.trim();
         if r.starts_with("--") && r.ends_with("--") {
@@ -412,6 +437,16 @@ pub(super) fn inlet(t: &str) -> Inlet {
         match k {
             "Run Time" if l.duration_min.is_none() => l.duration_min = number(v),
             "Target Column Temperature" if l.oven_c.is_none() => l.oven_c = number(v),
+            "Column Type" if l.column.is_none() && !v.is_empty() => {
+                l.column = Some((written(v), "Column Type"));
+            }
+            "Comment"
+                if commento.is_none()
+                    && !v.is_empty()
+                    && matches!(sezione.as_str(), "AUTOSAMPLER" | "DETECTOR") =>
+            {
+                commento = Some(written(v));
+            }
             _ => {}
         }
         // `Solvent A Name: …` of the first pump that names its solvents
@@ -429,6 +464,9 @@ pub(super) fn inlet(t: &str) -> Inlet {
                 valore: v.to_string(),
             });
         }
+    }
+    if l.column.is_none() {
+        l.column = commento.map(|c| (c, "Comment"));
     }
     l
 }
