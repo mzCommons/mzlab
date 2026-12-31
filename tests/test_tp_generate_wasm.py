@@ -33,6 +33,15 @@ def wasm(pkg, params, rules=RULES):
     return run("node", str(ROOT / "tests" / "tp_generate_node.js"), str(pkg), str(rules), PARENT, json.dumps(params)).stdout
 
 
+def native_parent(tmp_path, parent):
+    """`flow run` of tp.generate over a parent file with the text `parent`."""
+    (tmp_path / "parent.txt").write_text(parent, encoding="utf-8")
+    plan = {"format": "mzflow/2", "inputs": [{"name": "parent.txt", "type": "structure"}],
+            "steps": [{"id": "g", "step": "tp.generate@1", "in": {"parent": "file:parent.txt"}, "params": {}}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(tmp_path), "--out", str(tmp_path / "out"))
+
+
 def native(tmp_path, params, own=None):
     (tmp_path / "parent.txt").write_text(PARENT + "\n", encoding="utf-8")
     inputs, wired = [{"name": "parent.txt", "type": "structure"}], {"parent": "file:parent.txt"}
@@ -86,3 +95,16 @@ def test_an_observed_m2_record_gives_the_same_bytes_in_the_wasm_and_the_cli(pkg,
     assert site == native_text
     assert '"m2_source":"observed","m2_file":"dark.raw","m2_sigma":0.01' in site
     assert site != wasm(pkg, params)
+
+
+def test_an_unknown_adduct_of_the_parent_is_refused_by_name_in_the_wasm_and_the_cli(pkg, tmp_path):
+    """Never [M+H]+ in its place: `tp_parent` (the first call of the page) and `tp_generate` throw the key and the name the CLI reports."""
+    bad = json.dumps({"formula": PARENT, "adduct": "[M+XYZ]+"})
+    ask = "const w = require(process.argv[1]); try { w.tp_parent(process.argv[2]); } catch (e) { process.stdout.write(String(e)); }"
+    calls = [["node", "-e", ask, str(pkg / "mzlab_feat_wasm.js"), bad], ["node", str(ROOT / "tests" / "tp_generate_node.js"), str(pkg), str(RULES), bad, "{}"]]
+    page, generate = (subprocess.run(c, cwd=ROOT, capture_output=True, encoding="utf-8") for c in calls)
+    assert json.loads(page.stdout) == {"error_key": "err.adduct.unknown", "params": {"adduct": "[M+XYZ]+"}}
+    assert generate.returncode and "err.adduct.unknown" in generate.stderr and "[M+XYZ]+" in generate.stderr
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        native_parent(tmp_path, bad)
+    assert "err.adduct.unknown" in str(failed.value) and "[M+XYZ]+" in str(failed.value)

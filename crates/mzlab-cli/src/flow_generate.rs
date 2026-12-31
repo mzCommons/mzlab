@@ -37,7 +37,7 @@ pub fn generate_text(
     imported: &[biot::Parsed],
     isotopes: &[&[u8]],
 ) -> Result<String> {
-    let p = run_tp::read_parent(parent);
+    let p = run_tp::read_parent(parent)?;
     if let Some(polymer) = &p.polymer {
         let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
         let rules = rules.unwrap_or(RULES);

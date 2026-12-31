@@ -385,7 +385,8 @@ fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
     let mut scale = first[3];
     for (m, c) in mz.iter().zip(counts) {
         if let Some((next, rest)) = later.split_first()
-            && *m > next[0]
+            // the mass as its decimal digits say, so that one float step of the sum does not move a point across a boundary
+            && (*m * 1e6).round() / 1e6 > next[0]
         {
             (scale, later) = (next[3], rest);
         }
@@ -399,12 +400,12 @@ fn truncate_milli(x: f64) -> f64 {
     if !x.is_finite() {
         return x;
     }
-    // the nearest thousandth, or the one below when that lies above `x`: `x * 1000` alone can round up to the whole number
-    let near = (x * 1000.0).round();
-    if near / 1000.0 > x {
-        (near - 1.0) / 1000.0
+    // the thousandth of `x * 1000` cut down (521.04, stored just under it, gives 521.039), one less if the product rounded up over `x`
+    let cut = (x * 1000.0).floor();
+    if cut / 1000.0 > x {
+        (cut - 1.0) / 1000.0
     } else {
-        near / 1000.0
+        cut / 1000.0
     }
 }
 
@@ -448,14 +449,16 @@ mod tests {
 
     #[test]
     fn start_mass_is_cut_to_a_thousandth() {
-        // one float step under a round value gives the thousandth below, in f32 and in f64; exact values keep theirs
+        // one float step under a round value gives the thousandth below, in f32 and in f64; values whose product by 1000 is exact keep theirs
         assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
         assert_eq!(truncate_milli(50.0), 50.0);
         assert_eq!(truncate_milli(100.05), 100.05);
         assert_eq!(truncate_milli(100.05_f64.next_down()), 100.049);
         assert_eq!(truncate_milli(149.98_f64.next_down()), 149.979);
-        assert_eq!(truncate_milli(1.001), 1.001);
         assert_eq!(truncate_milli(200.0004), 200.0);
+        // stored just under a round value, with a product by 1000 that stays under it: the thousandth below, as the reference converter
+        assert_eq!(truncate_milli(521.04), 521.039);
+        assert_eq!(truncate_milli(1.001), 1.0);
     }
 }
 

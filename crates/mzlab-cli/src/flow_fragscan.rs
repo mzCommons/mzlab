@@ -9,6 +9,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 use mzlab_feat::parent::parent_of;
+use mzlab_feat::parent_formula::smiles_charge;
 
 use crate::flow::{all_inputs, read_one, write_made, FileRunner};
 
@@ -57,6 +58,11 @@ pub fn fragscan_step() -> Step {
 /// The m/z of the parent ion: its neutral formula with the adduct of the file.
 fn parent_mz(bytes: &[u8]) -> Result<f64> {
     let p = parent_of(bytes)?;
+    // an ion of more than one charge has no m/z here: with the adduct kept it would read as a singly charged one
+    let charge = smiles_charge(&p.smiles);
+    if charge.abs() > 1 {
+        return Err(Error::new("error.hypo.charge").with("charge", format!("{charge:+}")));
+    }
     let f = elements::parse_formula(&p.formula)?;
     elements::ion_mz(elements::mass(&f), &p.adduct)
         .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", p.adduct))

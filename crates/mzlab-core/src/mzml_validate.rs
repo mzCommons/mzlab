@@ -152,6 +152,11 @@ pub fn term_name(acc: &str) -> Option<&'static str> {
     cv::get().term(acc).map(|(name, _)| name)
 }
 
+/// Whether `name` is one the term `acc` had in an older vocabulary (`data/psims-former-names.tsv`).
+pub fn is_former_name(acc: &str, name: &str) -> bool {
+    names::former().any(|pair| pair == (acc, name))
+}
+
 /// The number of terms in the vocabulary table.
 pub fn terms() -> usize {
     cv::get().len()

@@ -8,6 +8,7 @@ use mzlab_core::json::{parse, Value};
 
 use crate::chem::graph::analyse_json;
 use crate::hypo::Structure;
+use crate::parent_formula::written_adduct;
 
 /// The parent of the file: neutral formula, SMILES when there is one, and the retention time and the adduct when the file says them.
 pub struct Parent {
@@ -86,9 +87,9 @@ pub fn parent_of(bytes: &[u8]) -> Result<Parent> {
     }
     let adduct = json
         .as_ref()
-        .and_then(|v| v.get("adduct").and_then(Value::str))
-        .map(|a| a.trim().to_string())
-        .filter(|a| elements::ion_mz(0.0, a).is_some())
+        .map(written_adduct)
+        .transpose()?
+        .flatten()
         .unwrap_or_else(|| "[M+H]+".into());
     let adduct = crate::parent_formula::adduct_of_smiles(&smiles, &adduct).to_string();
     let profile = json

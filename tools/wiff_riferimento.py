@@ -72,7 +72,7 @@ def expected_scan(points, version=2):
     mz = [rs[0][0] + b * rs[0][2] for b, _ in points]
     k, out = 0, []
     for (_, c), m in zip(points, mz):
-        k += k + 1 < len(rs) and m > rs[k + 1][0]  # one range per point at most
+        k += k + 1 < len(rs) and round(m, 6) > rs[k + 1][0]  # one range per point at most
         out.append(c * rs[k][3])
     return mz, out
 

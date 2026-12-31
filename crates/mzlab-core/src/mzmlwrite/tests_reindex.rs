@@ -34,3 +34,13 @@ fn a_wrong_offset_is_rebuilt_and_a_file_that_is_not_mzml_refused() {
     let e = plain_to_indexed(&b"<?xml version=\"1.0\"?><mzXML>"[..], &mut out).unwrap_err();
     assert_eq!(e.key, "err.file.mzmlInvalid");
 }
+
+#[test]
+fn an_id_with_an_entity_is_the_same_in_the_index() {
+    let (plain, _) = indexed_sample(Vec::new());
+    let text = String::from_utf8(plain).unwrap();
+    let text = text.replace("id=\"scan=1\"", "id=\"a&amp;b scan=1\"");
+    let out = wrap(text.as_bytes());
+    let r = validate(&out[..]).unwrap();
+    assert!(r.is_valid(), "{:?}", r.problems);
+}

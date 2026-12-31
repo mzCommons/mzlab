@@ -44,7 +44,7 @@ pub fn tp_dig_inputs(
     index_sizes: Vec<f64>,
 ) -> std::result::Result<DigPrepared, wasm_bindgen::JsValue> {
     let run = || -> Result<DigInputs> {
-        let file = read_parent(parent.as_bytes());
+        let file = read_parent(parent.as_bytes())?;
         let formula = parent_formula(&file, structure)?;
         let p = LinkParent {
             formula: &formula,
@@ -52,6 +52,7 @@ pub fn tp_dig_inputs(
             structure,
             rt: file.rt,
             profile: &file.profile,
+            mass_unc: None,
         };
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
         let mut recipe = match indexes.first_mut() {

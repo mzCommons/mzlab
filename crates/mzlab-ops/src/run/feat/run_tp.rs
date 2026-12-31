@@ -14,6 +14,7 @@ use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
     biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
 };
+use mzlab_feat::parent_formula::written_adduct;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
@@ -33,13 +34,13 @@ pub struct ParentFile {
     pub rt: Option<f64>,
     /// The set of reactions to use (`profiles` of the rule file), empty for the one the rules call their own.
     pub profile: String,
-    /// The adduct of the parent ion when the file says a valid one, else `[M+H]+` (its sign is the polarity of the products).
+    /// The adduct of the parent ion when the file says one, else `[M+H]+` (its sign is the polarity of the products). An unknown name is refused.
     pub adduct: String,
     /// A polymer parent (`{"polymer": {"smiles"|"unit", "n", "ends", "loss"}}`): the products of its short chains are searched (`hypo::chains`).
     pub polymer: Option<PolymerSpec>,
 }
 
-pub fn read_parent(bytes: &[u8]) -> ParentFile {
+pub fn read_parent(bytes: &[u8]) -> Result<ParentFile> {
     let text = String::from_utf8_lossy(bytes);
     let text = text.trim();
     let json = parse(text.as_bytes()).ok().filter(|v| {
@@ -60,23 +61,21 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             .find(|x| !x.is_empty())
             .unwrap_or_default();
         let rt = v.get("rt").and_then(Value::f64).filter(|t| t.is_finite());
-        let adduct = Some(s("adduct"))
-            .filter(|a| elements::ion_mz(0.0, a).is_some())
-            .unwrap_or_else(|| "[M+H]+".into());
-        return ParentFile {
+        let adduct = written_adduct(v)?.unwrap_or_else(|| "[M+H]+".into());
+        return Ok(ParentFile {
             formula,
             smiles: s("smiles"),
             rt,
             profile: s("profile"),
             adduct,
             polymer: PolymerSpec::read(v),
-        };
+        });
     }
     let line = text.lines().next().unwrap_or("").trim();
     let line = mzlab_core::formula_any::typed_formula(line).into_owned();
     // a formula is written as the engine writes it ("C13H24N4O3S"); "CCO" and "CC(C)O" are SMILES
     let is_formula = elements::parse_formula(&line).is_ok_and(|f| elements::fmt(&f) == line);
-    if is_formula {
+    Ok(if is_formula {
         ParentFile {
             formula: line,
             smiles: String::new(),
@@ -94,7 +93,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             adduct: "[M+H]+".into(),
             polymer: None,
         }
-    }
+    })
 }
 
 /// The neutral formula of the parent over its structure text (empty without a SMILES): the one of the file, else the one of the structure.
@@ -216,6 +215,8 @@ pub struct LinkParent<'a> {
     pub rt: Option<f64>,
     /// The set of reactions of the rule file the parent file asks for, "" for the one the rules call their own.
     pub profile: &'a str,
+    /// The mass calibration uncertainty of the files, ppm, when the plan says it (`parent_check::resolve`).
+    pub mass_unc: Option<f64>,
 }
 
 /// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
@@ -456,7 +457,7 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let chosen = parent_check::resolve(table, mz, p.rt, roles)?;
+    let chosen = parent_check::resolve(table, mz, p.rt, roles, p.mass_unc)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,

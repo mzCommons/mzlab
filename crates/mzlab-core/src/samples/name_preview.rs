@@ -41,6 +41,18 @@ fn labelled(name: &str) -> Vec<Field> {
         .collect()
 }
 
+/// The phase a name suggests (`cads`), if any.
+fn phase(word: &str) -> Option<Field> {
+    (!word.is_empty()).then(|| Field {
+        field: "phase",
+        value: word.to_string(),
+        unit: None,
+        span: None,
+        rule: "names/phase",
+        status: "proposed",
+    })
+}
+
 /// The fields of one proposal; `name` is its file name. The proposals come from ONE call for the whole list, so the series of a batch are known.
 fn fields(name: &str, p: &Proposal) -> Vec<Field> {
     let span = |f: &str| {
@@ -101,6 +113,7 @@ fn fields(name: &str, p: &Proposal) -> Vec<Field> {
             status: "proposed",
         });
     }
+    out.extend(phase(&s.phase));
     out.extend(labelled(name));
     // a word the lexicon knows but the table does not read: only a note, the role stays the one of the table
     if !out.iter().any(|f| f.field == "role") {

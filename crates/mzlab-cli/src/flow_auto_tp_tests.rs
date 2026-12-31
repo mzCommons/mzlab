@@ -291,6 +291,21 @@ fn the_adduct_asked_reaches_the_steps_and_the_default_one_leaves_the_plan_as_it_
 }
 
 #[test]
+fn the_dialog_and_the_flag_refuse_an_unknown_adduct_by_its_name() {
+    use mzlab_core::flow::auto_input::tp_request;
+    let doc = |a: &str| format!("{{\"query\":\"ethanol\",\"adduct\":\"{a}\"}}");
+    assert_eq!(tp_request(&doc("")).unwrap().adduct, "");
+    assert_eq!(tp_request(&doc("[M+Cl]-")).unwrap().adduct, "[M+Cl]-");
+    let e = tp_request(&doc("bogus")).expect_err("refused");
+    assert_eq!(e.key, "err.adduct.unknown");
+    let mut o = Options::default();
+    let e = super::tp_args::flag(&mut o, "--tp-adduct", || Ok("[M+XYZ]+".into()))
+        .expect("a --tp flag")
+        .unwrap_err();
+    assert!(e.starts_with("unknown adduct [M+XYZ]+"), "{e}");
+}
+
+#[test]
 fn the_dialog_and_the_flag_take_a_set_of_reactions() {
     use mzlab_core::flow::auto_input::tp_request;
     let doc = |extra: &str| format!("{{\"query\":\"ethanol\"{extra}}}");

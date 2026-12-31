@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mzml-write/1",
+  "title": "mzml-write/1: the result of `mzlab-cli file mzml`",
+  "description": "One item for each file. With `dry_run` an item has no hash and no counts (nothing was written). Code: crates/mzlab-cli/src/mzml_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "dry_run",
+    "out",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mzml-write/1"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "out": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "output"
+            ]
+          },
+          {
+            "required": [
+              "error",
+              "cause"
+            ]
+          }
+        ],
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Size of the new mzML."
+          },
+          "spectra": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Spectra in the new mzML."
+          },
+          "chromatograms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Chromatograms in the new mzML."
+          },
+          "lost": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Spectra and chromatograms the input declares or begins that are broken or missing: not written."
+          },
+          "cut": {
+            "type": "boolean",
+            "description": "The input ends before its `</mzML>`."
+          },
+          "counts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Lists whose `count` was wrong."
+          },
+          "ids": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Repeated or missing ids that got a new one."
+          },
+          "terms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Terms that got the name the vocabulary has today."
+          },
+          "error": {
+            "type": "string",
+            "description": "The key of the error."
+          },
+          "cause": {
+            "type": "string",
+            "description": "The key with its parameters."
+          }
+        }
+      }
+    }
+  }
+}

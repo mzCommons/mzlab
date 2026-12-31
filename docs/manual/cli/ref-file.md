@@ -434,6 +434,31 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 See also: [`file convert`](#file-convert), `spectrum export`, `spectra.ms2`.
 
+## `file mzml`
+
+MzML again, new index.
+
+```
+mzlab-cli file mzml INPUT... --out DIR [--force] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
+| `--force` | bool | force |
+| `--dry-run` | bool | check only |
+
+Output: Text, schema `mzml-write/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`file validate`](#file-validate), [`file convert`](#file-convert), [`file info`](#file-info).
+
 ## `file figure`
 
 Frozen figure.

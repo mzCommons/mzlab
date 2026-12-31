@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 use super::*;
+use std::io::Read;
 
 fn run(bytes: &[u8], e: Enc) -> String {
     let mut s = String::new();

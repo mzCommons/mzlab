@@ -15,7 +15,7 @@ pub fn biot_text(request: &str) -> Result<String> {
         return Ok(biot::list_json(&biot::read_csv(csv)?));
     }
     let text = v.get("parent").and_then(Value::str).unwrap_or("");
-    biot::export_input(&read_parent(text.as_bytes()).smiles)
+    biot::export_input(&read_parent(text.as_bytes())?.smiles)
 }
 
 /// The polarity of a link: a plan that does not write it over a detection that took both lets the files decide (`mzlab_feat::nature`, as `flow run`).

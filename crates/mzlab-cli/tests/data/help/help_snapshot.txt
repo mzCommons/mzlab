@@ -86,6 +86,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]   files to mzML
        mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]   files to mzPeak
        mzlab-cli file mgf INPUT... --out DIR [--force] [...]   MS/MS spectra to MGF
+       mzlab-cli file mzml INPUT... --out DIR [--force] [...]   mzML again, new index
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache
        mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass error
@@ -324,6 +325,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]   files to mzML
        mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]   files to mzPeak
        mzlab-cli file mgf INPUT... --out DIR [--force] [...]   MS/MS spectra to MGF
+       mzlab-cli file mzml INPUT... --out DIR [--force] [...]   mzML again, new index
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache
        mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass error
@@ -562,6 +564,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]   files to mzML
        mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]   files to mzPeak
        mzlab-cli file mgf INPUT... --out DIR [--force] [...]   MS/MS spectra to MGF
+       mzlab-cli file mzml INPUT... --out DIR [--force] [...]   mzML again, new index
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache
        mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass error

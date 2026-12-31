@@ -59,3 +59,30 @@ fn no_ions_is_a_refused_ask() {
     assert!(prov.contains("err.raw.ms2.param"), "{prov}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn a_parent_the_step_cannot_weigh_stops_it_with_its_name() {
+    let (d, _) = parent_run("fragscanbadparent", "a.mzML", true);
+    std::fs::create_dir_all(d.join("work")).unwrap();
+    let params = format!(r#"{{"ions":"{PARENT_IONS}"}}"#);
+    for (parent, key, named) in [
+        (
+            r#"{"formula":"C13H17NO3","adduct":"[M+XYZ]+"}"#,
+            "err.adduct.unknown",
+            "[M+XYZ]+",
+        ),
+        // two charges: with `[M+H]+` kept the m/z would be that of a singly charged ion
+        (
+            r#"{"smiles":"C[n+]1ccc(-c2cc[n+](C)cc2)cc1"}"#,
+            "error.hypo.charge",
+            "+2",
+        ),
+    ] {
+        std::fs::write(d.join("parent.json"), parent).unwrap();
+        let (_, prov) =
+            crate::flow::run_plan(plan(&params).as_bytes(), &d, &d.join("work"), 1, None).unwrap();
+        assert!(!d.join("work/fs.json").exists(), "{prov}");
+        assert!(prov.contains(key) && prov.contains(named), "{prov}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

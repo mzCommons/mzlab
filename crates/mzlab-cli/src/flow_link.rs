@@ -78,6 +78,19 @@ fn report_phases(hypo: Duration, evidence: Duration, total: Duration) {
 /// The `.mzfeat` with `tp/2` and `interp/1` of the table `table` of the series `series` (the files of `lin`), for the parent file `parent` and the
 /// `samples/1` `samples`; `hypotheses` is the `hypotheses/3` of `tp.generate`, which has to be the one of this parent. `rules` is the rule file the
 /// registry was made with (the `rules` port), else the bundled one.
+/// The parent of the link: the file, with the time (`parent_rt`) and the mass calibration uncertainty (`mass_unc`, ppm) the step sets.
+fn link_parent<'a>(job: &Job, p: &'a mzlab_feat::parent::Parent) -> LinkParent<'a> {
+    let number = |name: &str| job.param(name).and_then(|v| v.f64());
+    LinkParent {
+        formula: &p.formula,
+        smiles: &p.smiles,
+        structure: &p.structure,
+        rt: number("parent_rt").or(p.rt),
+        profile: &p.profile,
+        mass_unc: number("mass_unc"),
+    }
+}
+
 fn link_bytes(
     r: &FileRunner,
     job: &Job,
@@ -116,13 +129,7 @@ fn link_bytes(
     let mut laps = Vec::new();
     let made = link_evidence(
         rules.unwrap_or(RULES),
-        &LinkParent {
-            formula: &p.formula,
-            smiles: &p.smiles,
-            structure: &p.structure,
-            rt: job.param("parent_rt").and_then(|v| v.f64()).or(p.rt),
-            profile: &p.profile,
-        },
+        &link_parent(job, &p),
         &String::from_utf8_lossy(hypotheses),
         table,
         &roles,

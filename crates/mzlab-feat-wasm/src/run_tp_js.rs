@@ -16,9 +16,8 @@ use std::cell::RefCell;
 /// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
-pub fn tp_parent(parent: &str) -> String {
-    let bytes = parent.as_bytes();
-    let p = read_parent(bytes);
+pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
+    let p = read_parent(parent.as_bytes()).map_err(crate::js_err)?;
     let mut o = mzlab_core::json::Out::default();
     o.raw("{\"formula\":")
         .str(&p.formula)
@@ -30,7 +29,7 @@ pub fn tp_parent(parent: &str) -> String {
         None => o.raw("null"),
     };
     o.raw("}");
-    o.0
+    Ok(o.0)
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
@@ -51,7 +50,7 @@ pub fn tp_generate(
         for text in &imported {
             list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
         }
-        let p = read_parent(parent.as_bytes());
+        let p = read_parent(parent.as_bytes())?;
         let set = parse(params.as_bytes())?;
         if let Some(polymer) = &p.polymer {
             let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
@@ -142,8 +141,13 @@ impl LinkEvidence {
     }
 }
 
+/// A number the plan sets: NaN says it did not.
+fn given(x: f64) -> Option<f64> {
+    x.is_finite().then_some(x)
+}
+
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
-/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity, the lowest score of a product and the time of the parent the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
+/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity, the lowest score of a product, the time of the parent and the mass calibration uncertainty (ppm) the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
 /// `progress(done, total)` (optional) follows the files read (`link_pace`).
 #[cfg(feature = "proofs")]
@@ -160,6 +164,7 @@ pub fn tp_link_evidence(
     polarity: f64,
     min_score: f64,
     parent_rt: f64,
+    mass_unc: f64,
     budget_mb: f64,
     peaks: js_sys::Array,
     index_read: js_sys::Function,
@@ -167,14 +172,15 @@ pub fn tp_link_evidence(
     progress: Option<js_sys::Function>,
 ) -> std::result::Result<LinkEvidence, wasm_bindgen::JsValue> {
     let run = || -> Result<LinkEvidence> {
-        let file = read_parent(parent.as_bytes());
+        let file = read_parent(parent.as_bytes())?;
         let formula = parent_formula(&file, structure)?;
         let p = LinkParent {
             formula: &formula,
             smiles: &file.smiles,
             structure,
-            rt: parent_rt.is_finite().then_some(parent_rt).or(file.rt),
+            rt: given(parent_rt).or(file.rt),
             profile: &file.profile,
+            mass_unc: given(mass_unc),
         };
         let roles = TpRoles::for_table(samples, table)?;
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
@@ -208,10 +214,7 @@ pub fn tp_link_evidence(
             table,
             &roles,
             &mut recipe,
-            (
-                polarity.is_finite().then_some(polarity),
-                min_score.is_finite().then_some(min_score),
-            ),
+            (given(polarity), given(min_score)),
             Series {
                 indexes: &mut indexes,
                 peaks: &mut hyp_src,
