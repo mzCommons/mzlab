@@ -132,9 +132,9 @@ impl LinkEvidence {
     pub fn pairing(&self) -> String {
         self.pairing.clone()
     }
-    /// Position of the infusion file in the series, -1 without one.
-    pub fn infusion(&self) -> i32 {
-        self.inner.infusion.map_or(-1, |k| k as i32)
+    /// Positions of the infusion files in the series, none without one.
+    pub fn infusion(&self) -> Vec<i32> {
+        self.inner.infusion.iter().map(|&k| k as i32).collect()
     }
 }
 
