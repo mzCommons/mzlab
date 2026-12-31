@@ -426,8 +426,7 @@
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
     const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), chains: U.chains.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
-    let pick = (/** @type {(row: any) => boolean} */ _) => false;
-    const draw = () => {
+    let pick = (/** @type {(row: any) => boolean} */ _) => false; const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
@@ -446,8 +445,7 @@
     if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
     host.append(box);
     draw();
-    const made = (group?.files || []).filter((/** @type {any} */ f) => /\.classes\.(samples|features)\.csv$/.test(f.name));
-    if (made.length) G.TPLAZY.load("flow-results.js", "flow-views-classes.js").then(() => G.FLOW.classesBox(host, made, (/** @type {any} */ row) => pick(U.rows.same.bind(null, row))));
+    const made = (group?.files || []).filter((/** @type {any} */ f) => /\.classes\.(samples|features)\.csv$/.test(f.name)); if (made.length) G.TPLAZY.load("flow-results.js", "flow-views-classes.js").then(() => G.FLOW.classesBox(host, made, (/** @type {any} */ row) => pick(U.rows.same.bind(null, row))));
     // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.
     if (!group?.origin && (!unit || hits)) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: U.words.polarity(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples, files, bytes };
