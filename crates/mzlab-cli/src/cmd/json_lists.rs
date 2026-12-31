@@ -81,6 +81,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "method check",
     "layout check",
     "layout render",
+    "table parent-msn",
     "table polpair",
     "table diff",
     "campaign decide",

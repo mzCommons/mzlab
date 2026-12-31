@@ -45,6 +45,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "check", "/no/assignments.csv"],
     &["table", "compare", "/no/t", "--ref", "a", "--blank", "b"],
     &["table", "pair", "/no/p.csv", "/no/n.csv"],
+    &["table", "parent-msn", "/no/t.mzfeat"],
     &["table", "polpair", "/no/p.mzfeat", "/no/n.mzfeat"],
     &["table", "diff", "/no/a.mzfeat", "/no/b.mzfeat"],
     &["table", "pfas", "/no/t.csv"],

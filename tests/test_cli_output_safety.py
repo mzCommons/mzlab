@@ -47,6 +47,7 @@ CASES = {
     "table check": "assignments.csv",
     "table qc": "tablediff/a.mzfeat",
     "table pair": "pair/pos.mzfeat pair/neg.mzfeat",
+    "table parent-msn": "polpair/pos.mzfeat",
     "table polpair": "polpair/pos.mzfeat polpair/neg.mzfeat",
     "table diff": "tablediff/a.mzfeat tablediff/b.mzfeat",
     "file sequence": "sequence/synthetic-v66.sld",
