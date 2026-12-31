@@ -67,7 +67,7 @@ impl Wide {
         let mut units: Vec<u16> = body
             .chunks_exact(2)
             .map(|c| {
-                let pair = [c[0], c[1]];
+                let pair = <[u8; 2]>::try_from(c).unwrap_or_default();
                 if big {
                     u16::from_be_bytes(pair)
                 } else {
