@@ -1,21 +1,4 @@
 {
-  "MAC-TYPES-OVERRIDE-CHOICE": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798718878,
-    "expires": 1798729678,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/diag-mac-assoc.yml",
-      "crates/mzlab-desktop/Info.plist",
-      "crates/mzlab-desktop/src/assoc_mac.rs",
-      "crates/mzlab-desktop/src/assoc_mac_tests.rs",
-      "crates/mzlab-desktop/tests/assoc.rs",
-      "docs/agenti/desktop-default-app.md"
-    ],
-    "seen": 1798718878
-  },
   "MZML-REWRITE": {
     "branch": "claude/project-thread-xndwfp",
     "checkout": "626f902e2a83440eb4787bf250ecb5b3",
