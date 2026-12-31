@@ -12,6 +12,31 @@
     ],
     "seen": 1798711284
   },
+  "FRAGSCAN-FLOW": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798711405,
+    "expires": 1798722205,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog_tests.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_digl.rs",
+      "crates/mzlab-cli/src/flow_fragscan.rs",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-cli/src/flow_ms2_tests.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/steps_compact_tests.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/schemi/steps-cli-1.json",
+      "docs/schemi/tools-1.json",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1798711405
+  },
   "WATERS-PROFILE-ZEROS": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
