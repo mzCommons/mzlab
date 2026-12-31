@@ -8,7 +8,7 @@ const say = (/** @type {string} */ m) => { if (typeof toast === "function") toas
 
 /**
  * @typedef {{ mz: number, name: string, formula: string, polarity: number, note: string }} LabRow
- * @typedef {{ rows: () => LabRow[], save: (rows: LabRow[]) => void, add: (mz: number, o?: Record<string, unknown>) => void, csv: (rows: LabRow[]) => string, readCsv: (text: string) => Promise<any>, max: number }} Lab
+ * @typedef {{ rows: () => LabRow[], save: (rows: LabRow[]) => boolean, add: (mz: number, o?: Record<string, unknown>) => void, csv: (rows: LabRow[]) => string, readCsv: (text: string) => Promise<any>, max: number }} Lab
  */
 
 /** Draws the section into `box` and wires it; every change is saved at once and the table is drawn again. */
@@ -33,13 +33,15 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
     bIm.onclick = () => fIm.click();
     fIm.onchange = async () => {
       const f = fIm.files && fIm.files[0]; if (!f) return;
+      fIm.value = "";
       let all, nErr = 0;
       try {
         const j = await lab.readCsv(await FILESICURI.readText(f)); nErr = j.errors.length;
         all = j.items.map((/** @type {Record<string, any>} */ r) => ({ mz: r.mz, name: r.name, formula: r.formula, polarity: r.pol, note: r.note }));
       } catch (e_) { const e = /** @type {{ key?: string, params?: Record<string, unknown> }} */ (e_); say(t(e.key || "workflow.err.invalidFormat", e.params)); return; }
       const n = all.slice(0, lab.max);
-      lab.save([...lab.rows(), ...n]); draw();
+      if (!lab.save([...lab.rows(), ...n])) { say(t("lst.lab.importFailed")); return; }
+      draw();
       say(nErr ? t("lst.user.skipped", { n: nErr }) : all.length > lab.max ? t("lst.lab.importedCut", { max: lab.max, m: all.length, rest: all.length - lab.max }) : t("lst.lab.imported", { n: n.length }));
     };
   };
