@@ -7,10 +7,15 @@ use crate::samples::propose;
 use crate::store::{write_table, Origin};
 
 fn table() -> Vec<u8> {
+    table_at(216.1)
+}
+
+/// The same table with the m/z of the product (the second row) where the test wants it.
+fn table_at(product: f64) -> Vec<u8> {
     let mut t = Aligned::with_capacity(2, 3);
     for (mz, rt, a, b) in [
         (200.1, 5.0, 1000.0, 500.0),
-        (216.1, 3.0, 0.0, 300.0),
+        (product, 3.0, 0.0, 300.0),
         (150.0, 8.0, 40.0, 40.0),
     ] {
         t.mz.push(mz);
@@ -24,7 +29,13 @@ fn table() -> Vec<u8> {
                 .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    write_table(&t, &Recipe::default(), &Origin::default())
+    let origin = Origin {
+        inputs: ["zero.mzML", "ten.mzML"]
+            .map(|n| (n.to_string(), String::new()))
+            .to_vec(),
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
 }
 
 const DIG: &str = r#"{"parent_ok":true,"rows":[
@@ -33,9 +44,27 @@ const DIG: &str = r#"{"parent_ok":true,"rows":[
 const BKG: &str = r#"{"schema":"background/1","rows":[{"mz":150.0,"rt":8.0,"bg_ion":"PEG n=3 [M+H]+","bg_level":"2+"}]}"#;
 
 fn made(request: &str, format: &str) -> Vec<u8> {
-    let table = table();
+    made_with(request, format, &[])
+}
+
+fn made_with(request: &str, format: &str, more: &[(&str, &str)]) -> Vec<u8> {
+    made_all(table(), DIG, request, format, more)
+}
+
+fn made_from(table: Vec<u8>, dig: &str, request: &str, format: &str) -> Vec<u8> {
+    made_all(table, dig, request, format, &[])
+}
+
+fn made_all(
+    table: Vec<u8>,
+    dig: &str,
+    request: &str,
+    format: &str,
+    more: &[(&str, &str)],
+) -> Vec<u8> {
     let samples = propose(&["zero.mzML", "ten.mzML"].map(|n| (n.to_string(), String::new())));
-    let files = [("dig.json", DIG), ("bkg.json", BKG)];
+    let mut files = vec![("dig.json", dig), ("bkg.json", BKG)];
+    files.extend_from_slice(more);
     let input = Inputs {
         table: &table,
         samples: &samples,
@@ -46,7 +75,11 @@ fn made(request: &str, format: &str) -> Vec<u8> {
 }
 
 fn csv(request: &str) -> Vec<Vec<String>> {
-    String::from_utf8(made(request, "csv"))
+    csv_with(request, &[])
+}
+
+fn csv_with(request: &str, more: &[(&str, &str)]) -> Vec<Vec<String>> {
+    String::from_utf8(made_with(request, "csv", more))
         .unwrap()
         .lines()
         .map(|l| l.split(',').map(String::from).collect())
@@ -79,6 +112,16 @@ fn every_row_has_what_the_run_says_and_every_file() {
 }
 
 #[test]
+fn the_location_of_each_product_goes_out_with_its_tier_and_its_rules() {
+    const HYP: &str = r#"{"schema":"tp-hypotheses/1","rows":{"1":{"tier":"answer","zone":[2,3]},
+"2":{"tier":"hypothesis","ordered":true,"zones":[{"rank":1,"atoms":[0]},{"rank":1,"atoms":[4,5]},{"rank":3,"atoms":[7]}],"more":0,"rules":["hydroxylation"]}}}"#;
+    let t = csv_with("", &[("tp-hypotheses.json", HYP)]);
+    assert_eq!(column(&t, "location_tier"), ["answer", "hypothesis", ""]);
+    assert_eq!(column(&t, "location_atoms"), ["3 4", "1 / 5 6", ""]);
+    assert_eq!(column(&t, "reaction_rules"), ["", "hydroxylation", ""]);
+}
+
+#[test]
 fn filters_keep_the_rows_that_pass_them_all() {
     let ids = |request: &str| column(&csv(request), "id");
     assert_eq!(ids(r#"{"filter":{"mz_min":180,"mz_max":210}}"#), ["1"]);
@@ -88,6 +131,10 @@ fn filters_keep_the_rows_that_pass_them_all() {
     assert_eq!(ids(r#"{"filter":{"text":"216"}}"#), ["2"]);
     assert_eq!(ids(r#"{"filter":{"ms2":true}}"#), Vec::<String>::new());
     assert_eq!(ids(r#"{"ids":[3,1],"filter":{"area_min":100}}"#), ["1"]);
+    // an empty selection is no row, never the whole table
+    assert_eq!(ids(r#"{"ids":[]}"#), Vec::<String>::new());
+    assert_eq!(csv(r#"{"ids":[]}"#).len(), 1);
+    assert_eq!(ids(r#"{}"#), ["1", "2", "3"]);
     let answer = String::from_utf8(made(r#"{"filter":{"tp":true}}"#, "ids")).unwrap();
     assert_eq!(
         answer,
@@ -101,4 +148,35 @@ fn the_workbook_holds_the_same_table() {
     assert!(book.starts_with(b"PK"));
     let text = String::from_utf8_lossy(&book).into_owned();
     assert!(text.contains("datafile:ten:area") && text.contains("Compounds"));
+}
+
+#[test]
+fn a_run_without_a_sample_sheet_still_heads_every_column() {
+    let table = table();
+    let files = [("dig.json", DIG)];
+    let input = Inputs {
+        table: &table,
+        samples: &[],
+        parent: "",
+        files: &files,
+    };
+    let text = String::from_utf8(build(&input, "", "csv").expect("table")).unwrap();
+    let widths: Vec<usize> = text.lines().map(|l| l.split(',').count()).collect();
+    assert!(widths.iter().all(|&w| w == widths[0]), "{widths:?}");
+    assert!(text.contains("datafile:zero:area") && text.contains("datafile:ten:feature_state"));
+}
+
+#[test]
+fn a_difference_has_the_decimals_of_its_resolution() {
+    let delta = |dig: &str| {
+        let text = String::from_utf8(made_from(table_at(216.0449), dig, "", "csv")).unwrap();
+        let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split(',').collect()).collect();
+        let at = rows[0]
+            .iter()
+            .position(|h| *h == "delta_mz_parent")
+            .unwrap();
+        rows[2][at].to_string()
+    };
+    // the Dig of a unit-resolution series is there: one decimal, as the m/z of the table
+    assert_eq!(delta(DIG), "15.9");
 }

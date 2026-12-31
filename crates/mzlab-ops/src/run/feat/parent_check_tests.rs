@@ -32,13 +32,12 @@ fn only_observations_can_stop_a_series() {
     t.rt.push(1.2);
     t.state.extend([CELL_DETECTED; 4]);
     t.area.extend([50., 1., 10., 5.]);
-    assert_eq!(
-        resolve(&t, Some(1.)).unwrap_err(),
-        "err.flow.link.parentAmbiguous"
-    );
+    // two comparable rows no longer stop the run: the one nearest the given time, else the strongest, is taken
+    assert_eq!(resolve(&t, Some(1.)).unwrap(), 1.);
     assert_eq!(resolve(&t, Some(1.4)).unwrap(), 1.4);
     let unit = |t: &Aligned| check(t, t.mz[1], OFFSET_MAX, None, &r, true);
-    assert_eq!(unit(&t).unwrap_err().key, "err.flow.link.parentAmbiguous");
+    // the second row has the larger area at time zero
+    assert_eq!(unit(&t).unwrap(), 1.2);
     t.mz[1] += OFFSET_MAX / 2.;
     assert_eq!(unit(&t).unwrap(), t.rt[1]);
     t.mz[1] = t.mz[0];
@@ -51,11 +50,13 @@ fn only_observations_can_stop_a_series() {
         &mzlab_feat::recipe::Recipe::default(),
         &Default::default(),
     );
-    assert_eq!(
-        super::resolve(&bytes, t.mz[0], None, &r).unwrap_err().key,
-        "err.flow.link.parentAmbiguous"
-    );
-    assert_eq!(super::resolve(&bytes, t.mz[0], Some(4.), &r).unwrap(), 4.);
+    let c = super::resolve(&bytes, t.mz[0], None, &r).unwrap();
+    assert_eq!((c.rt, c.others, c.given), (4.0, vec![1.0], false));
+    let c = super::resolve(&bytes, t.mz[0], Some(4.), &r).unwrap();
+    assert_eq!((c.rt, c.others, c.given), (4.0, vec![], true));
+    // a given time that lands on a flat series still stops the run
+    let e = super::resolve(&bytes, t.mz[0], Some(1.), &r).unwrap_err();
+    assert_eq!(e.key, "err.flow.link.parentFlat");
 }
 
 /// Two rows of the same mass, apart in time, with these areas at time zero and one treated file.
@@ -87,12 +88,20 @@ fn a_trace_of_the_same_mass_does_not_stop_the_search() {
 }
 
 #[test]
-fn comparable_rows_are_deferred_with_their_times() {
+fn comparable_rows_take_the_strongest_and_name_the_others() {
     let (t, r) = rivals(1000., 101.);
-    let e = check(&t, 100.0, 0.001, None, &r, false).unwrap_err();
-    assert_eq!(e.key, "err.flow.link.parentAmbiguous");
-    assert!(e.params.contains(&("rts", "5.00, 7.50".to_string())));
-    assert_eq!(check(&t, 100.0, 0.001, Some(7.4), &r, false).unwrap(), 7.4);
+    let c = pick(&t, 100.0, 0.001, None, &r, false).unwrap();
+    assert_eq!((c.rt, c.others, c.given), (5.0, vec![7.5], false));
+    // the other row is the one the user wants: its time goes in the card, and then it is the nearest
+    let c = pick(&t, 100.0, 0.001, Some(7.4), &r, false).unwrap();
+    assert_eq!((c.rt, c.given), (7.4, true));
+    // the same choice whatever the order of the rows
+    let (mut u, _) = rivals(101., 1000.);
+    u.rt.swap(0, 1);
+    u.area.swap(0, 2);
+    u.area.swap(1, 3);
+    let c = pick(&u, 100.0, 0.001, None, &r, false).unwrap();
+    assert_eq!((c.rt, c.others), (7.5, vec![5.0]));
 }
 
 #[test]
@@ -100,8 +109,8 @@ fn rows_absent_from_time_zero_are_never_dominant() {
     let (mut t, r) = rivals(1000., 1.);
     t.state[0] = CELL_FILLED;
     t.state[2] = CELL_FILLED;
-    let e = check(&t, 100.0, 0.001, None, &r, false).unwrap_err();
-    assert_eq!(e.key, "err.flow.link.parentAmbiguous");
+    let c = pick(&t, 100.0, 0.001, None, &r, false).unwrap();
+    assert_eq!(c.others.len(), 1);
 }
 
 #[test]

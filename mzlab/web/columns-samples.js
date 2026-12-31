@@ -140,6 +140,15 @@ window.COLS = (() => {
   let namesOpen = false;
   const namesBody = (/** @type {HTMLElement} */ dlg) => /** @type {HTMLElement} */ (dlg.querySelector("#colsnames-body"));
   const namesLoad = (/** @type {HTMLElement} */ dlg) => (window.CNAMES ? Promise.resolve() : loadScript("m:columns-names.js")).then(() => window.CNAMES.ask(namesBody(dlg)));
+  // Keep the active checkbox and any unfinished input intact when visibility changes.
+  function updateMoves(/** @type {HTMLElement} */ dlg, /** @type {string[]} */ on) {
+    for (const button of dlg.querySelectorAll("button[data-cup], button[data-cdown]")) {
+      if (!(button instanceof HTMLButtonElement)) continue;
+      const { cup, cdown } = button.dataset;
+      const i = on.indexOf(cup || cdown || "");
+      button.disabled = i < 0 || i === (cup ? 0 : on.length - 1);
+    }
+  }
   /** @param {string} focusId the control that takes the focus after the dialog is drawn again */
   function drawDialog(dlg, focusId = "") {
     const s = st(), box = /** @type {HTMLElement} */ (dlg.querySelector(".colsbody"));
@@ -147,12 +156,11 @@ window.COLS = (() => {
     const check = (/** @type {string} */ id, /** @type {string} */ name, /** @type {boolean} */ checked, /** @type {boolean} */ off = false) =>
       `<label class="colsrow"><input type="checkbox" data-cc="${EH(id)}"${checked ? " checked" : ""}${off ? " disabled" : ""}> <span>${EH(name)}</span></label>`;
     const custom = s.custom.map((/** @type {Col} */ c) => {
-      const i = s.on.indexOf(c.id);
       return `<li class="colsrow" data-cid="${EH(c.id)}"><input type="checkbox" data-cc="${EH(c.id)}"${on.has(c.id) ? " checked" : ""} aria-label="${EH(t("load.cols.shown", { name: c.name }))}">
 <input type="text" data-cname="${EH(c.id)}" value="${EH(c.name)}" aria-label="${EH(t("load.cols.rename", { name: c.name }))}" size="14">
 <span class="muted sm">${EH(tname(c.type))}${c.unit ? " · " + EH(c.unit) : ""}</span>
-<button type="button" class="sec sm" data-cup="${EH(c.id)}" aria-label="${EH(t("load.cols.up", { name: c.name }))}"${i <= 0 ? " disabled" : ""}>↑</button>
-<button type="button" class="sec sm" data-cdown="${EH(c.id)}" aria-label="${EH(t("load.cols.down", { name: c.name }))}"${i < 0 || i >= s.on.length - 1 ? " disabled" : ""}>↓</button>
+<button type="button" class="sec sm" data-cup="${EH(c.id)}" aria-label="${EH(t("load.cols.up", { name: c.name }))}">↑</button>
+<button type="button" class="sec sm" data-cdown="${EH(c.id)}" aria-label="${EH(t("load.cols.down", { name: c.name }))}">↓</button>
 <button type="button" class="sec sm" data-cdel="${EH(c.id)}" aria-label="${EH(t("load.cols.remove", { name: c.name }))}">&times;</button></li>`;
     }).join("");
     const html = `<fieldset class="colsset"><legend>${EH(t("load.cols.preset"))}</legend>
@@ -166,6 +174,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
 <label>${EH(t("load.cols.unit"))} <input type="text" id="colsunit" size="6"></label>
 <button type="button" id="colsadd">${EH(t("load.cols.add"))}</button></div></fieldset>`;
     box.innerHTML = h`${raw(html)}`;      // every piece above is escaped with EH
+    updateMoves(box, s.on);
     if (focusId) /** @type {HTMLElement | null} */ (box.querySelector(focusId))?.focus();
     if (namesOpen) { if (window.CNAMES) namesBody(dlg).innerHTML = CNAMES.html(); namesLoad(dlg); }      // drawn open: asked again, the names or the cells may have changed
   }
@@ -210,6 +219,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       if (el.dataset.cc) {
         const id = el.dataset.cc;
         save({ ...s, on: el.checked ? [...s.on.filter((/** @type {string} */ x) => x !== id), id] : s.on.filter((/** @type {string} */ x) => x !== id) });
+        updateMoves(dlg, st().on);
         redraw();
       } else if (el.dataset.cname) {
         const name = el.value.trim();

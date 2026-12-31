@@ -24,6 +24,10 @@ NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = requi
 const [dir, params, tp, network, levels, rules, structure] = process.argv.slice(1), read = f => f ? fs.readFileSync(f) : new Uint8Array(0);
 try { process.stdout.write(w.flow_tp_scheme(params, read(tp), read(network), read(levels), read(rules), read(structure))); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
+# the page asks the molkit .wasm for the evidence with the `structure` of each row (the flowtab one has no structure graph): `flow_tp_evidence`, as `flow run` writes it
+EVIDENCE = """const w = require(process.argv[1] + '/mzlab_mol_wasm.js'), fs = require('fs');
+try { process.stdout.write(w.flow_tp_evidence(fs.readFileSync(process.argv[2]))); }
+catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
 def sample(n, i):
@@ -61,6 +65,7 @@ def work(tmp_path_factory):
     (d / "parent_s.json").write_text(json.dumps({"smiles": SMILES}), encoding="utf-8")
     (d / "structure.json").write_text(json.dumps(STRUCTURE), encoding="utf-8")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mol"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm")))
     build("-p", "mzlab-cli")
     (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
     cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "run"))
@@ -70,7 +75,13 @@ def work(tmp_path_factory):
 def wasm(work, params=None, network=True, structure=False):
     out = run("node", "-e", NODE, str(work / "pkg"), json.dumps(params or {}), str(work / "run" / "lnk.mzfeat"), str(work / "run" / "net.json") if network else "", "", str(RULES), str(work / "structure.json") if structure else "").stdout
     assert not out.startswith("ERROR"), out
-    return json.loads(out)
+    made = json.loads(out)
+    # the evidence of the page: the flowtab one plus the `structure` of each row from the molkit .wasm
+    base = made["evidence"]
+    made["evidence"] = run("node", "-e", EVIDENCE, str(work / "mol"), str(work / "run" / "lnk.mzfeat")).stdout
+    assert not made["evidence"].startswith("ERROR"), made["evidence"]
+    assert [{k: v for k, v in r.items() if k != "structure"} for r in json.loads(made["evidence"])["rows"]] == json.loads(base)["rows"]
+    return made
 
 
 def native(folder):

@@ -84,11 +84,16 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
     }
     let diluted = matched.iter().flatten().any(|s| dilution(s).is_some());
     let batched = matched.iter().flatten().any(|s| !s.batch.is_empty());
+    let in_matrix = matched.iter().flatten().any(|s| !s.matrix.is_empty());
     let mut out = String::from(HEAD.trim_end());
-    // the dilution factors and the batches, when the sample table has them
-    for (_, name) in [(diluted, ",dilution"), (batched, ",batch")]
-        .iter()
-        .filter(|c| c.0)
+    // the dilution factors, the batches and the matrices, when the sample table has them
+    for (_, name) in [
+        (diluted, ",dilution"),
+        (batched, ",batch"),
+        (in_matrix, ",matrix"),
+    ]
+    .iter()
+    .filter(|c| c.0)
     {
         out.push_str(name);
     }
@@ -108,6 +113,10 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
         if batched {
             out.push(',');
             out.push_str(&cell(&s.batch));
+        }
+        if in_matrix {
+            out.push(',');
+            out.push_str(&cell(&s.matrix));
         }
         out.push('\n');
     }

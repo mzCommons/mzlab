@@ -5,6 +5,7 @@
 
 use super::auto::Facts;
 use super::auto_tp_judge::{course, evidence, kinetics};
+use super::auto_tp_rep::Rep;
 use super::auto_tp_text::{drawn, formula_of};
 use crate::elements::{self, PROTON};
 use crate::json::Out;
@@ -31,7 +32,7 @@ pub struct TpRequest {
     pub candidates: Vec<Candidate>,
     /// `[M+H]+`, `[M-H]-`, `[M+Na]+`, `[M+NH4]+` or `[M+Cl]-`; empty: the one of the polarity of the group.
     pub adduct: String,
-    /// Formulas kept per generation (0: 100).
+    /// Formulas kept per generation (0: `DEFAULT_MAX_PER_GENERATION`).
     pub max_per_generation: u32,
     /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
     pub roles_confirmed: bool,
@@ -214,7 +215,14 @@ pub fn chain_of(
     let first = times.next();
     let series = times.any(|t| Some(t) != first);
     let treated = !crate::samples::per_tp(list).treated.is_empty();
-    let mut c = chain(req, parent, f, pol, &sha, (series, treated));
+    let mut c = chain(
+        req,
+        parent,
+        f,
+        pol,
+        &sha,
+        (series, treated, super::auto_tp_rep::params(list)),
+    );
     if c.info.status == "planned" && !matches!(parent, Parent::Polymer(_)) {
         c.info.missing = crate::samples::missing_role(list);
         c.notes.extend(roles_note(list, c.info.missing));
@@ -270,6 +278,9 @@ fn generate_params(
 /// Da on each side of an m/z for the targets made of a high-resolution table and for their areas: the 0.5 Da the steps start from belongs to unit
 /// resolution, and here it would join neighbouring ions and sum the background of a whole mass into the area.
 const HR_DA: f64 = 0.01;
+/// Formulas one generation of `tp.generate` keeps when the request gives no cap: 200 (measured on the development studies, #10032: 56 of the 61 known products
+/// the rules can reach instead of 38 at 100, with the rows shown unchanged and the time of the 13-file series within +10 %; 300 costs +17 % in time).
+pub const DEFAULT_MAX_PER_GENERATION: u32 = 200;
 
 fn hr_steps(
     o: &mut Out,
@@ -277,7 +288,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    (time_known, treated, structure): (bool, bool, bool),
+    ((time_known, treated, structure), rep): ((bool, bool, bool), &Rep),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(&req.profile, polarity, adduct, cap);
@@ -335,7 +346,7 @@ fn hr_steps(
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[("da", HR_DA.to_string())],
+        &[&[("da", HR_DA.to_string())][..], &rep[..]].concat(),
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
@@ -403,7 +414,7 @@ pub fn chain(
     f: &Facts,
     pol: i8,
     parent_sha: &str,
-    (time_known, treated): (bool, bool),
+    (time_known, treated, rep): (bool, bool, Rep),
 ) -> Chain {
     let none = without;
     if let Parent::Polymer(p) = parent {
@@ -431,7 +442,7 @@ pub fn chain(
         .map(|f| elements::mass(&f))
         .unwrap_or(0.0);
     let cap = if req.max_per_generation == 0 {
-        100
+        DEFAULT_MAX_PER_GENERATION
     } else {
         req.max_per_generation
     };
@@ -441,7 +452,7 @@ pub fn chain(
         let polarity = if pol < 0 { "-1" } else { "1" };
         let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
         let series = (time_known, treated, structure);
-        hr_steps(&mut o, req, polarity, &adduct, cap, series)
+        hr_steps(&mut o, req, polarity, &adduct, cap, (series, &rep))
     } else {
         lr_steps(&mut o)
     };

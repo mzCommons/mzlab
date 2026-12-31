@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = json.loads((ROOT / "docs/studies/workflow/contract.schema.json").read_text())
 STEPS = json.loads((ROOT / "docs/schemi/steps-attributio-1.json").read_text())
 RECORDS = json.loads((ROOT / "docs/schemi/records-1.json").read_text())
-IDS = ["spectra.chimeric", "formula.ms1", "formula.ms2", "spectra.match", "spectra.insilico", "rt.predict",
+IDS = ["spectra.chimeric", "formula.ms1", "formula.ms2", "formula.classes", "spectra.match", "spectra.insilico", "rt.predict",
        "annot.level", "screen.suspects", "annot.regulatory"]
 
 

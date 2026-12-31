@@ -135,7 +135,7 @@ fn scaninfo_reads_reader_scan_header_without_decoding_peaks() {
         sc.k = Some(k);
     }
     idx.scans = std::sync::Arc::new(scans);
-    let routes = Routes::new(idx);
+    let mut routes = Routes::new(idx);
     let mut src = MockSource { guscio, reader };
     let out = routes.scaninfo(1, &mut src).unwrap();
     let v = json::parse(out.as_bytes()).unwrap();

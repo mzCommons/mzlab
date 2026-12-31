@@ -150,13 +150,14 @@ fn a_function_list_cut_at_a_whole_record_leaves_out_the_rest() {
 
 #[test]
 fn a_calibration_line_cut_leaves_out_its_function_never_uncalibrated() {
-    let whole = read(flags_folder(0x4C));
-    let mut f = flags_folder(0x4C);
+    // function 2 stored uncalibrated (0x18): without its line its m/z would be wrong
+    let whole = read(flags_folder(0x18));
+    let mut f = flags_folder(0x18);
     let (a, b) = FLAGS_CAL;
     let cut = format!(
         "$$ Acquired Name: FLAGS_001\r\n$$ Cal Function 1: {a},{b},T1\r\n$$ Cal Function 2: {a},1.00"
     );
-    *bytes(&mut f, "_HEADER.TXT") = cut.into_bytes();
+    *bytes(&mut f, "_HEADER.TXT") = cut.clone().into_bytes();
     let r = read(f);
     let (n1, n2) = (of_function(&whole, 1).len(), of_function(&whole, 2).len());
     assert_eq!(r.losses, Losses::of(n1 + n2, n1, WATERS_DAMAGED));
@@ -166,6 +167,13 @@ fn a_calibration_line_cut_leaves_out_its_function_never_uncalibrated() {
         "{}",
         r.method
     );
+    // stored calibrated (0x4C), function 2 needs no line: its m/z are those of the whole folder
+    let whole = read(flags_folder(0x4C));
+    let mut f = flags_folder(0x4C);
+    *bytes(&mut f, "_HEADER.TXT") = cut.into_bytes();
+    let r = read(f);
+    assert_eq!(r.losses.lost(), 0);
+    is_part(&r, &whole);
 }
 
 #[test]
@@ -391,7 +399,7 @@ fn a_list_shorter_than_the_traces_is_told() {
 
 #[test]
 fn a_header_cut_before_cal_function_leaves_out_the_uncalibrated_function() {
-    let mut all_scan = flags_folder(0x4C);
+    let mut all_scan = flags_folder(0x18);
     // Cut mid-line on the first header line, before any `$$ Cal Function` line appears.
     *bytes(&mut all_scan, "_HEADER.TXT") = b"$$ Acquired Name: FL".to_vec();
     let e = mzlab_lettori::open_bare(file_set(all_scan), &Limits::sito())

@@ -137,7 +137,12 @@ impl Pda {
             meta.warnings
                 .push("the UV spectra do not agree with the checksum of the file".into());
         }
-        Ok((!read.data.time_min.is_empty()).then_some(read))
+        Ok(Some(read))
+    }
+
+    /// No spectrum could be read.
+    pub(super) fn is_empty(&self) -> bool {
+        self.data.time_min.is_empty()
     }
 
     /// The trace of the detector: the sum of each spectrum.
@@ -193,6 +198,13 @@ impl Shape {
         // without the maxima of all the spectra there is nothing to check them against
         let checked = whole.is_some() && tops.len() == self.scans;
         let (mut time_min, mut twc_mau, mut matrix_mau) = (Vec::new(), Vec::new(), Vec::new());
+        // the maxima are those of each spectrum less the first one, which is zero in most files; a first spectrum that does not decode leaves nothing to check against
+        let mut first = Vec::new();
+        let checked = checked
+            && raw
+                .get(..length(raw, 0).unwrap_or(0))
+                .and_then(|b| values(b, &mut first))
+                .is_some();
         let mut at = 0;
         for k in 0..self.scans {
             let Some(len) = length(raw, at) else { break };
@@ -201,7 +213,9 @@ impl Shape {
             at += len;
             let good = values(block, &mut row).is_some()
                 && row.len() == self.waves.len()
-                && (!checked || row.iter().max() == tops.get(k));
+                && (!checked
+                    || row.iter().max() == tops.get(k)
+                    || row.iter().zip(&first).map(|(v, z)| v - z).max() == tops.get(k).copied());
             if good {
                 time_min.push((self.start + self.step * k as f64) / 60_000.0);
                 twc_mau.push(row.iter().sum::<i64>() as f64 * MAU);

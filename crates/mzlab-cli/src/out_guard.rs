@@ -10,8 +10,8 @@ use mzlab_core::error::Error;
 
 use crate::Outcome;
 
-/// Commands that decide `--out` themselves: `sample import` has its own key for it; the `--out` of `file convert` and `file mzpeak` is a folder that may be its input's folder.
-const OWN: &[&str] = &["sample import", "file convert", "file mzpeak"];
+/// Commands that decide `--out` themselves: `sample import` has its own key for it; the `--out` of `file convert`, `file mzpeak` and `file mgf` is a folder that may be its input's folder.
+const OWN: &[&str] = &["sample import", "file convert", "file mzpeak", "file mgf"];
 
 /// `p` with symlinks and `..` resolved; a path that is not there yet is its folder plus its name.
 pub(crate) fn resolve(p: &Path) -> Option<PathBuf> {

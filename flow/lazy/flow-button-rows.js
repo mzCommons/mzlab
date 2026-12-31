@@ -169,7 +169,7 @@
       row.tp = d.label === "parent" ? "parent" : d.kind === "unexpected" ? "unexplained" : d.label === "weak" ? "weak" : "tp";
       const known = d.steps > 0 && !!d.formula;
       row.proposal = { place, name: d.tp_name || d.name, formula: d.formula, net: known ? d.net_change : "", dm: d.observed_delta_mz, change: known ? d.modification : "", possible: d.label === "possible", others: d.alternatives || [],
-        tentative: d.label !== "parent" && !!d.formula, balance: d.balance };
+        tentative: d.label !== "parent" && !!d.formula, balance: d.balance, changes: d.nominal_changes };
     }
     doc.proposed = true;
     doc.parentMissing = dig.parent_ok === false;

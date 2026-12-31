@@ -24,7 +24,7 @@ const BrukerD = {
   /** the path of the member `n` in the run, with the capitals it has on the disk (`Analysis.yep`): the mzML names it, as the app and the CLI do; a data file given alone has the name of its sample, and takes the one of the member */
   member: (/** @type {any} */ r, /** @type {string} */ n) => {
     const own = r.files[n].name, plain = BrukerD.BRUKER[n];
-    return n === "hystar" || n === "apex" ? r[n] : !plain ? n.slice(2) : own && own.toLowerCase() === plain.toLowerCase() ? own : plain;
+    return n === "hystar" || n === "apex" ? r[n] : !plain ? n.slice(2) : own && (own.toLowerCase() === plain.toLowerCase() || (n === "baf" && r.files.idx)) ? own : plain;
   },
   kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : !r.files.baf && r.files.apex && BrukerD.LEGACY.some(k => r.files[k]) ? "ftms" : r.files.baf || BrukerD.LEGACY.some(k => r.files[k]) ? "baf" : "lc",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
@@ -87,15 +87,21 @@ const NuTof = {
   members: (/** @type {any} */ r) => r.nu.some((/** @type {File} */ f) => /^integrated\.index$/i.test(f.name)) ? r.nu.map((/** @type {File} */ f) => ({ name: r.name + "/" + f.name, blob: f })) : null,
 };
 
+// A run of the ICP-MS ChemStation is a `.D` with `DATA01.ICP` (docs/agenti/agilent-icp.md); the tuning beside it is no data of the run.
+const IcpChem = {
+  is: (/** @type {string} */ rel) => /^data\d+\.icp$/i.test(rel),
+  members: (/** @type {any} */ r) => r.icp.length ? r.icp.map((/** @type {File} */ f) => ({ name: r.name + "/" + f.name, blob: f })) : null,
+};
+
 // «1.5 MB»: the size of a file seen, in the notice of a folder that is not whole
 const agSizeText = /** @type {(n: number) => string} */ n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " kB" : (n / 1048576).toFixed(1) + " MB";
 // what the browser gave for a folder, as the notice lists it (the first 30 entries), so «incomplete copy» can be told from a bug
 const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.found.length ? r.found.slice(0, 30).join(", ") + (r.found.length > 30 ? ", ..." : "") : "-";
 // the outer x.D of x.D/x.D is no run, whatever small file lies in it
 const agOuter = /** @type {(r: { root: string, missing: string[] }, list: { root: string }[]) => boolean} */ (r, list) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
-// a folder of any name with the main file of a run (DATA.MS or MSD1.MS, a Bruker analysis.*, AcqData/MSScan.bin) is a run too (`runfolder::RUN_FILES`): { root, name: "x.D", rel } of the file
+// a folder of any name with the main file of a run (DATA.MS or MSD1.MS, the DATA01.ICP of an ICP-MS, a Bruker analysis.*, AcqData/MSScan.bin) is a run too (`runfolder::RUN_FILES`): { root, name: "x.D", rel } of the file
 // `path` under one of the folders `bare`, else null
-const agMain = /** @type {(path: string) => string | undefined} */ path => (/^(.+\/)(?:(?:data|msd1)\.ms|analysis\.(?:tdf|tsf|baf|yep)|storage\.mcf_idx|integrated\.index|acqdata\/msscan\.bin)$/i.exec(path) || [])[1];
+const agMain = /** @type {(path: string) => string | undefined} */ path => (/^(.+\/)(?:(?:data|msd1)\.ms|data01\.icp|analysis\.(?:tdf|tsf|baf|yep)|storage\.mcf_idx|integrated\.index|acqdata\/msscan\.bin)$/i.exec(path) || [])[1];
 const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, name: string, rel: string } | null} */ (path, bare) => {
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
@@ -210,12 +216,13 @@ const AgilentD = (() => {
     for (const f of files) {
       const loc = locate(f) || agBare(agDirOf(f) + f.name, bare);
       if (!loc || one.has(loc.root)) { if (!loc || agXms(f)) rest.push(f); continue; }
-      const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], nu: [], seen: new Set(), found: [] };
+      const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], nu: [], icp: [], baf: [], seen: new Set(), found: [] };
       runs.set(loc.root, r);
       r.seen.add(loc.rel.toLowerCase()); r.found.push(loc.rel + " (" + agSizeText(f.size) + ")");
-      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (BrukerD.APEX.test(loc.rel)) { if (!r.apex || loc.rel < r.apex) { r.files.apex = f; r.apex = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (NuTof.is(loc.rel)) r.nu.push(f); else if ((OTHER.test(loc.rel) || BrukerD.LC.test(loc.rel)) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
+      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (BrukerD.APEX.test(loc.rel)) { if (!r.apex || loc.rel < r.apex) { r.files.apex = f; r.apex = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (NuTof.is(loc.rel)) r.nu.push(f); else if (IcpChem.is(loc.rel)) r.icp.push(f); else if (/^(?!extension\.baf$)[^./][^/]*\.baf$/i.test(loc.rel)) r.baf.push(f); else if ((OTHER.test(loc.rel) || BrukerD.LC.test(loc.rel)) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
-    const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r) || NuTof.members(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, apex: r.apex, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^(msd|x:[^/]+\.(uv|ch)$)/i.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
+    for (const r of runs.values()) if (!r.files.baf && r.files.idx && r.baf.length === 1) r.files.baf = r.baf[0];   // a data file with another name than analysis.baf (`runfolder::renamed_baf`)
+    const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r) || NuTof.members(r) || IcpChem.members(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, apex: r.apex, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^(msd|x:[^/]+\.(uv|ch)$)/i.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
     const flex = BrukerFlex.group(rest, agDirOf);
     return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
   }

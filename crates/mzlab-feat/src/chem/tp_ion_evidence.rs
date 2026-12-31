@@ -4,8 +4,9 @@
 
 use super::tp_rank::Resolution;
 use crate::comparability::{
-    assess_comparability, compare_pair, AbsenceCause, AcquiredSpectrum, Comparability,
-    CompareParams, EnergyUnit, FragPeak, FragmentOutcome, Reason, SpectrumMeta,
+    compare_pair, isotope_groups, replicate_consensus, AbsenceCause, AcquiredSpectrum,
+    Comparability, CompareParams, EnergyUnit, EvidenceCounts, FragPeak, FragmentOutcome, Reason,
+    ReplicateConsensus, SpectrumMeta,
 };
 use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
@@ -29,10 +30,17 @@ pub struct Scan {
     id: String,
 }
 
-/// What `"ion_evidence"` asked for: the two scans' acquisition, which may be empty (`true`).
+/// Another MS2 of the product (a replicate): its acquisition, its scan ID (needed: a replicate without one is not counted) and its peaks.
+struct Replicate {
+    scan: Scan,
+    peaks: Vec<(f64, f64)>,
+}
+
+/// What `"ion_evidence"` asked for: the two scans' acquisition, which may be empty (`true`), and the other MS2 of the product.
 pub struct Request {
     parent: Scan,
     product: Scan,
+    replicates: Vec<Replicate>,
 }
 
 fn bad() -> Error {
@@ -76,12 +84,53 @@ impl Request {
         Request {
             parent: Scan::default(),
             product: Scan::default(),
+            replicates: vec![],
         }
     }
 }
 
-/// `"ion_evidence": true` or `{"parent": {...}, "product": {...}}` (each: method, instrument, energy, energy_unit `ev`|`nce`, purity 0..1, mz_low,
-/// mz_high, min_rel in per cent, scan); `None` when it is absent or false.
+/// `[[m/z, intensity], ...]` of a replicate.
+fn peak_list(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
+    let Some(Value::Arr(list)) = v else {
+        return Err(bad());
+    };
+    list.iter()
+        .map(|p| match p.arr() {
+            [mz, i] => mz
+                .f64()
+                .filter(|x| x.is_finite())
+                .zip(i.f64().filter(|x| x.is_finite()))
+                .ok_or_else(bad),
+            _ => Err(bad()),
+        })
+        .collect()
+}
+
+fn replicates(v: Option<&Value>) -> Result<Vec<Replicate>> {
+    let Some(v) = v.filter(|v| !v.is_null()) else {
+        return Ok(vec![]);
+    };
+    let Value::Arr(list) = v else {
+        return Err(bad());
+    };
+    list.iter()
+        .map(|x| {
+            let scan = scan(Some(x))?;
+            // a replicate is told apart by its scan ID: without one it could be the same scan again
+            if scan.id.is_empty() {
+                return Err(bad());
+            }
+            Ok(Replicate {
+                scan,
+                peaks: peak_list(x.get("ms2"))?,
+            })
+        })
+        .collect()
+}
+
+/// `"ion_evidence": true` or `{"parent": {...}, "product": {...}, "replicates": [{..., "ms2": [[mz, y], ...]}]}` (each scan: method, instrument,
+/// energy, energy_unit `ev`|`nce`, purity 0..1, mz_low, mz_high, min_rel in per cent, scan; a replicate must name its `scan`); `None` when it is
+/// absent or false.
 pub fn read(v: Option<&Value>) -> Result<Option<Request>> {
     match v {
         None | Some(Value::Null) => Ok(None),
@@ -89,10 +138,12 @@ pub fn read(v: Option<&Value>) -> Result<Option<Request>> {
         Some(x) if x.bool() == Some(true) => Ok(Some(Request {
             parent: Scan::default(),
             product: Scan::default(),
+            replicates: vec![],
         })),
         Some(x @ Value::Obj(_)) => Ok(Some(Request {
             parent: scan(x.get("parent"))?,
             product: scan(x.get("product"))?,
+            replicates: replicates(x.get("replicates"))?,
         })),
         Some(_) => Err(bad()),
     }
@@ -122,7 +173,7 @@ fn meta(s: &Scan, positive: bool, empty: bool, fallback: &str) -> SpectrumMeta {
     }
 }
 
-/// The peaks as per cent of the base peak, strongest first when `top` is given.
+/// The peaks as per cent of the base peak, strongest first when `top` is given; isotope peaks share a group with their stronger peak.
 fn rel_peaks(list: &[(f64, f64)], top: Option<usize>) -> Vec<FragPeak> {
     let base = list.iter().map(|p| p.1).fold(0.0, f64::max);
     if base <= 0.0 {
@@ -143,6 +194,7 @@ fn rel_peaks(list: &[(f64, f64)], top: Option<usize>) -> Vec<FragPeak> {
         v.truncate(n);
         v.sortc_by(|a, b| a.mz.total_cmp(&b.mz));
     }
+    isotope_groups(&mut v, CompareParams::default().tol_ppm);
     v
 }
 
@@ -180,11 +232,21 @@ fn cause(c: AbsenceCause) -> &'static str {
         AbsenceCause::LowSignal => "low_signal",
         AbsenceCause::UnknownDetectability => "unknown_detectability",
         AbsenceCause::CompetingExplanation => "competing_explanation",
-        AbsenceCause::DiagnosticAbsent => "diagnostic_absent",
+        // one pair never makes an absence diagnostic: that word is for `consensus` over replicates
+        AbsenceCause::DiagnosticAbsent => "matched_absent",
     }
 }
 
-fn write_ion(o: &mut Out, x: &FragmentOutcome) {
+fn consensus(c: ReplicateConsensus) -> &'static str {
+    match c {
+        ReplicateConsensus::ConsistentObserved => "observed",
+        ReplicateConsensus::ConsistentDiagnosticAbsent => "reproducibly_missing",
+        ReplicateConsensus::Disagreement => "disagreement",
+        ReplicateConsensus::Unassessable => "unassessable",
+    }
+}
+
+fn write_ion(o: &mut Out, x: &FragmentOutcome, consensus: &str, group: Option<u32>) {
     let (kind, parent, product, ppm, shift, competing) = match x {
         FragmentOutcome::Retained {
             parent_mz,
@@ -237,7 +299,10 @@ fn write_ion(o: &mut Out, x: &FragmentOutcome) {
     } else if competing > 0 {
         o.raw(",\"competing\":").int(competing as i64);
     }
-    o.raw("}");
+    if let Some(g) = group {
+        o.raw(",\"group\":").int(i64::from(g));
+    }
+    o.raw(",\"consensus\":").str(consensus).raw("}");
 }
 
 fn write_status(o: &mut Out, status: &str, reasons: &[Reason]) {
@@ -248,10 +313,34 @@ fn write_status(o: &mut Out, status: &str, reasons: &[Reason]) {
     o.raw("]");
 }
 
+fn write_scan_id(o: &mut Out, id: &str) {
+    if id.is_empty() {
+        o.raw("null");
+    } else {
+        o.str(id);
+    }
+}
+
+fn spectrum(
+    s: &Scan,
+    positive: bool,
+    fallback: &str,
+    list: &[(f64, f64)],
+    top: Option<usize>,
+) -> AcquiredSpectrum {
+    AcquiredSpectrum {
+        meta: meta(s, positive, false, fallback),
+        peaks: rel_peaks(list, top),
+    }
+}
+
 /// `,"ion_evidence":{...}`: `status` is `comparable`, `incomparable` or `unassessable` (with `reasons`), or `no_parent_ms2`, `no_product_ms2`,
 /// `unit_resolution` (a nominal-mass spectrum cannot tell a kept ion from a shifted one) when there is nothing to compare. `delta` is the change of the
 /// neutral mass, in Da; each ion of the parent is `retained`, `shifted` by that change (charge one) or `unobserved` with its `cause`. Retained and
 /// shifted ions are seen in the product whatever the acquisition; only the reading of a missing ion depends on it.
+/// `scans` gives the scan IDs given (`null` when none); an ion with a `group` shares it with its isotope peaks, counted once in `counts`.
+/// One pair never makes an absence diagnostic (`matched_absent`): `consensus` of each ion reads it over the product scans that have an ID:
+/// `observed`, `reproducibly_missing` (at least two distinct comparable scans, all matched absent), `disagreement` or `unassessable`.
 pub fn write(
     o: &mut Out,
     r: &Request,
@@ -277,23 +366,83 @@ pub fn write(
         o.str(s).raw(",\"reasons\":[],\"ions\":[]}");
         return;
     }
-    let (p, t) = spectra(r, parent, product, positive);
+    let p = spectrum(&r.parent, positive, "parent", parent, Some(MAX_IONS));
     let params = CompareParams::default();
-    match assess_comparability(&p.meta, &t.meta, &params) {
-        Comparability::Comparable => write_status(o, "comparable", &[]),
-        Comparability::Incomparable(v) => write_status(o, "incomparable", &v),
-        Comparability::Unassessable(v) => write_status(o, "unassessable", &v),
+    // the product of the page, then its other scans; the scan ID of a report is the one given, so that a scan without one is not counted
+    let t = spectrum(&r.product, positive, "product", product, None);
+    let mut main = compare_pair(&p, &t, delta, &params);
+    main.tp_scan_id.clone_from(&r.product.id);
+    let mut reports = vec![main];
+    for x in &r.replicates {
+        let t = spectrum(&x.scan, positive, "", &x.peaks, None);
+        reports.push(compare_pair(&p, &t, delta, &params));
     }
+    write_comparability(o, &reports[0].comparability);
+    write_scans(o, r);
+    if !r.replicates.is_empty() {
+        o.raw(",\"replicates\":[");
+        for (i, (x, rep)) in r.replicates.iter().zip(&reports[1..]).enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"scan\":")
+                .str(&x.scan.id)
+                .raw(",\"status\":");
+            write_comparability(o, &rep.comparability);
+            o.raw("}");
+        }
+        o.raw("]");
+    }
+    let main = &reports[0];
+    write_counts(o, &main.counts);
+    // a group is told only when it holds more than one ion
+    let shared = |g: u32| {
+        main.outcomes
+            .iter()
+            .filter(|x| x.corr_group() == Some(g))
+            .count()
+            > 1
+    };
     o.raw(",\"ions\":[");
-    for (i, x) in compare_pair(&p, &t, delta, &params)
-        .outcomes
-        .iter()
-        .enumerate()
-    {
+    for (i, x) in main.outcomes.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
-        write_ion(o, x);
+        let said = replicate_consensus(&reports, x.parent_mz(), x.parent_charge(), &params);
+        write_ion(o, x, consensus(said), x.corr_group().filter(|g| shared(*g)));
     }
     o.raw("]}");
+}
+
+fn write_comparability(o: &mut Out, c: &Comparability) {
+    match c {
+        Comparability::Comparable => write_status(o, "comparable", &[]),
+        Comparability::Incomparable(v) => write_status(o, "incomparable", v),
+        Comparability::Unassessable(v) => write_status(o, "unassessable", v),
+    }
+}
+
+/// `,"scans":{"parent":ID|null,"product":[IDs given]}`.
+fn write_scans(o: &mut Out, r: &Request) {
+    o.raw(",\"scans\":{\"parent\":");
+    write_scan_id(o, &r.parent.id);
+    o.raw(",\"product\":[");
+    let ids = std::iter::once(&r.product.id)
+        .chain(r.replicates.iter().map(|x| &x.scan.id))
+        .filter(|s| !s.is_empty());
+    for (i, id) in ids.enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(id);
+    }
+    o.raw("]}");
+}
+
+/// `,"counts":{...}`: each isotope group counted once.
+fn write_counts(o: &mut Out, c: &EvidenceCounts) {
+    o.raw(",\"counts\":{\"retained\":")
+        .int(c.retained_groups as i64)
+        .raw(",\"shifted\":")
+        .int(c.shifted_groups as i64)
+        .raw(",\"matched_absent\":")
+        .int(c.diagnostic_absent_groups as i64)
+        .raw(",\"unobserved_other\":")
+        .int(c.non_diagnostic_unobserved as i64)
+        .raw("}");
 }
 
 /// The two spectra as `write` reads them.
@@ -304,14 +453,8 @@ fn spectra(
     positive: bool,
 ) -> (AcquiredSpectrum, AcquiredSpectrum) {
     (
-        AcquiredSpectrum {
-            meta: meta(&r.parent, positive, false, "parent"),
-            peaks: rel_peaks(parent, Some(MAX_IONS)),
-        },
-        AcquiredSpectrum {
-            meta: meta(&r.product, positive, false, "product"),
-            peaks: rel_peaks(product, None),
-        },
+        spectrum(&r.parent, positive, "parent", parent, Some(MAX_IONS)),
+        spectrum(&r.product, positive, "product", product, None),
     )
 }
 

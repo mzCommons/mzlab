@@ -6,7 +6,7 @@ use super::inf::{FunctionExt, Mode};
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
 
-const RECORD: usize = 416;
+pub(super) const RECORD: usize = 416;
 const SLOTS: usize = 32;
 
 #[derive(Debug, Clone)]
@@ -27,9 +27,14 @@ pub(super) struct Function {
 }
 
 impl Function {
-    /// Channels of a function of SIR or MRM (the low nibble of the type is 9).
+    /// Channels of a function of SIR or MRM (the low nibble of the type is 9, and type 1 is SIR).
     pub(super) fn mirato(&self) -> bool {
-        self.kind & 0x0F == 9
+        self.kind & 0x0F == 9 || self.sir()
+    }
+
+    /// A selected ion recording (type 1): one mass per channel, whatever its Q3 slot holds.
+    pub(super) fn sir(&self) -> bool {
+        self.kind & 0x1F == 1
     }
 
     /// The spectra of a diode array: wavelengths where a mass function has m/z (`uv.rs`).
@@ -93,6 +98,21 @@ impl Function {
             .filter(|&i| self.q1[i] > 0.0)
             .map(|i| (self.q1[i], self.q3[i], self.dwell_s[i]))
             .collect()
+    }
+}
+
+/// The record of a time-of-flight function that `_FUNCTNS.INF` no longer gives (`rebuild.rs`): no range, no channels, no ion mode.
+pub(super) fn flight(indice: u32, reference: bool) -> Function {
+    Function {
+        indice,
+        kind: 0x12,
+        below: if reference { 0x80 } else { 0 },
+        cycle_s: 0.0,
+        tof_depth: 0,
+        set_mass: 0.0,
+        q1: vec![0.0; SLOTS],
+        q3: vec![0.0; SLOTS],
+        dwell_s: vec![0.0; SLOTS],
     }
 }
 

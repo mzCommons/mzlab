@@ -22,6 +22,8 @@ mod device_log;
 mod first;
 mod guess;
 mod head;
+/// The file version of the first LCQ layout, which has no run header of the later kind.
+pub(crate) const FIRST_VERSION: u32 = first::VERSION;
 mod pda;
 mod run_check;
 mod templates;
@@ -398,6 +400,8 @@ pub struct RawFileReader {
     pub scan_parameters_header: GenericDataHeader,
     /// The trailer records, left in the file (read when asked: [`Self::scan_parameters`], `GenericRecordStream::for_each`).
     pub scan_parameters: GenericRecordStream,
+    /// The trailer has a schema but its records are not in the file (cut, or never written).
+    pub trailer_cut: bool,
     /// The positions in the trailer of the fields [`ScanParams`] reads (`SCAN_PARAM_LABELS`), for [`Self::scan_params_known`].
     scan_param_fields: Vec<usize>,
     pub error_log: Vec<ErrorEntry>,
@@ -591,6 +595,7 @@ impl RawFileReader {
         let version = header.version;
 
         // 9-11. Error log, Scan parameters (trailer extra), Instrument/Status log (MS runs only).
+        let mut trailer_cut = false;
         let (
             error_log,
             (scan_parameters_header, scan_parameters),
@@ -650,6 +655,8 @@ impl RawFileReader {
                 }
                 Ok(match found {
                     Some(hdr) if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) => {
+                        // only a schema of the trailer says so: a short file can also be a schema found in another log
+                        trailer_cut = hdr.fields.iter().any(|f| is_scan_param_label(&f.label));
                         (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
@@ -664,6 +671,7 @@ impl RawFileReader {
                             num_scans,
                             size,
                         )? {
+                            trailer_cut = true;
                             return Err(Error::UnexpectedEof {
                                 offset: run_header.scan_params_addr,
                                 needed: size * num_scans as usize,
@@ -890,6 +898,7 @@ impl RawFileReader {
             scan_parameters_header,
             scan_param_fields: scan_parameters.positions(is_scan_param_label),
             scan_parameters,
+            trailer_cut,
             error_log,
             inst_log_header,
             inst_log,

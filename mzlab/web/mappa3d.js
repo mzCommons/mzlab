@@ -581,7 +581,7 @@ export function open(p, opener) {
   });
   const stepCur = (/** @type {number} */ di, /** @type {number} */ dj) => { if (!V.cur) return; V.plane = true; dlg.querySelector('[data-m="pl"]').checked = true; setCur(V.cur.i + di, V.cur.j + dj); };
   dlg.addEventListener("keydown", e => {
-    if (/** @type {any} */ (e.target).matches("input[type=text],input.mzf,select") ) return;
+    if (e.ctrlKey || e.metaKey || (e.target instanceof Element && e.target.matches("input[type=text],input.mzf,input[type=range],select"))) return;
     const k = e.key; let used = true;
     if (ASSE.key(e)) { e.preventDefault(); readout(); return; }
     // the locked axis keeps the other one still

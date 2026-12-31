@@ -119,7 +119,9 @@ impl Loading<'_> {
         let k = cut + rows.iter().filter(|r| r.count > 0).count();
         let changed = self.tars.unread.contains(&n);
         let lost = (self.header_cut || changed) && f.scanning() && dat.is_some();
-        if lost && k > 0 && !self.tars.tarature.contains_key(&n) {
+        // the scans stored already calibrated need no line: the polynomial is never applied to them
+        let needs = rows.iter().any(|r| r.count > 0 && !r.calibrated());
+        if lost && needs && !self.tars.tarature.contains_key(&n) {
             let line = ["Cal Function", "Cal Modification"][usize::from(changed)];
             let why = format!("no whole {line} line in _HEADER.TXT");
             let e = in_file(c, "err.file.headerCut", "_HEADER.TXT");

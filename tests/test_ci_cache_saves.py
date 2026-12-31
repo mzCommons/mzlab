@@ -94,6 +94,17 @@ def test_same_key_prefix_same_paths():
 def test_the_caches_too_big_for_the_quota_are_not_saved():
     """misc-b grew to 6.7 GB, rest-a was 7.5 GB and lint 3.5 GB of the 10 GB of the repository: together they evicted every other cache of main."""
     saves = [(w, j, s) for w, j, s in _steps() if s["uses"].startswith("actions/cache/save@") and "target" in _paths(s)]
-    assert not [j for w, j, _ in saves if w == "rust.yml" and j in ("rust-lint", "rust-misc-b")]
+    assert not [j for w, j, _ in saves if w == "rust.yml" and j in ("rust-lint", "rust-misc-b", "rust-desktop", "rust-cli")]
     shard = [s for w, j, s in saves if (w, j) == ("test.yml", "pytest-shard")]
     assert shard and all("matrix.parte != 'rest-a'" in s["if"] for s in shard)
+
+
+def test_every_crate_of_the_workspace_is_tested_by_a_rust_job():
+    """The crates a job leaves out of `--workspace` are named with `-p` by another job: a split of the jobs drops no crate."""
+    text = (Path(__file__).resolve().parent.parent / ".github/workflows/rust.yml").read_text(encoding="utf-8")
+    calls = [line for line in text.splitlines() if "tools/ci_binari_test.py" in line or "cargo test" in line and "run:" in line]
+    whole = [line for line in calls if "--workspace" in line]
+    assert len(whole) == 1
+    named = set(re.findall(r"-p (mzlab[\w-]*)", text))
+    left = set(re.findall(r"--exclude (mzlab[\w-]*)", whole[0]))
+    assert "mzlab-desktop" in left and left <= named, sorted(left - named)

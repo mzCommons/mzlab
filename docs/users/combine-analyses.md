@@ -1,8 +1,8 @@
 # Combine several analyses of one study
 
 You measured the same samples in more than one way, for example metabolites,
-lipids and proteins. mzLab joins the tables by sample. Then it shows which
-features of two tables move together.
+lipids and proteins. mzLab joins the tables by sample into one table and says
+what is missing.
 
 ## What you need
 
@@ -24,7 +24,6 @@ features of two tables move together.
 ```
 mzlab-cli study sheet metabolites.csv proteins.csv --out samples.csv
 mzlab-cli study join metabolites.csv proteins.csv --samples samples.csv --json
-mzlab-cli study links metabolites.csv proteins.csv --samples samples.csv --adjust batch,subject
 ```
 
 ## What you get
@@ -34,21 +33,11 @@ mzlab-cli study links metabolites.csv proteins.csv --samples samples.csv --adjus
 - Lines that disagree on the subject or the group of one sample. That sample is
   left out.
 - For each table, whether batch and group can be told apart.
-- With two tables or more, the Spearman correlation of each pair of features,
-  the q value (Benjamini-Hochberg over all pairs), and how many pairs pass when
-  the samples are shuffled.
-
-"Remove before comparing" takes away the differences between batches, between
-groups or between subjects. With "Subject", only the changes within each
-subject are compared. You need at least two samples of each subject.
+- The joined values as one CSV file, and the report as JSON.
 
 ## What it does not tell you
 
-The pairs are not validated. We checked the method on two public studies that it
-had not seen, with limits set beforehand, and both checks failed. Use the pairs as
-hints and verify them. The screen, the CSV and the JSON say this too.
-
-A correlation is not a cause, and mzLab gives no biological reading. If each
-batch holds only one group, no method can separate the two. Replicates of one
-sample in one table are averaged. A table with several values of one feature in
-one column is kept as separate features.
+mzLab does not say which features move together and gives no biological reading.
+If each batch holds only one group, no method can separate the two. Replicates of
+one sample in one table are averaged. A table with several values of one feature
+in one column is kept as separate features.

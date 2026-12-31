@@ -13,7 +13,8 @@ use crate::mzml::{ChromKind, Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRUNCATED,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRAILER_LOST,
+    TRUNCATED,
 };
 pub use early::{early_tic, early_tic_or_index, from_head as early_tic_of_head};
 pub use first::{apex, first, First, Warm, Which};
@@ -22,6 +23,7 @@ use stream::Stream;
 use stream::{SKIP_WINDOW, WINDOW};
 
 mod chroms;
+mod cut;
 mod damage;
 mod early;
 mod extra;
@@ -111,7 +113,19 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         m.dim,
     );
     let sha1 = m.sha1.take().map(Some);
-    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::open_error(&e, &mut src))?;
+    let raw = match RawFileReader::open(&mut src) {
+        Ok(raw) => raw,
+        Err(e) => {
+            let refused = crate::raw::open_error(&e, &mut src);
+            // a run that lost its end (cut, or never closed) still holds its scan packets; a damaged or unknown one stays refused
+            let ended = matches!(
+                e,
+                opentfraw::Error::Truncated { .. } | opentfraw::Error::NoRun { .. }
+            );
+            return (ended.then(|| cut::open(src, &name, sha1, limits)).flatten())
+                .unwrap_or(Err(refused));
+        }
+    };
     limits.ok_entries(u64::from(raw.num_scans))?;
     let mut notes = crate::raw::ScanNotes::default();
     let index: Vec<ScanEntry> = (0..raw.num_scans)
@@ -324,7 +338,8 @@ impl Reader for RawReader {
         let (n, cut) = (self.indice.len(), crate::raw::cut_scans(&self.raw));
         let bad = self.damaged.len();
         let detectors = chroms::lost_detectors(self);
-        Ok(if cut > 0 {
+        let trailer = crate::raw::trailer_lost(&self.raw);
+        let losses = if cut > 0 {
             Losses::of(n + cut + bad, n, TRUNCATED)
         } else if bad > 0 {
             Losses::of(n, n - bad, RAW_DAMAGED)
@@ -335,7 +350,12 @@ impl Reader for RawReader {
         }
         .with_headers(self.headers.len())
         .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw))
-        .with_detectors(detectors))
+        .with_detectors(detectors);
+        Ok(if trailer {
+            losses.with_other_mz(TRAILER_LOST)
+        } else {
+            losses
+        })
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

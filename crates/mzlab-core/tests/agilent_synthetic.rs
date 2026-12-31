@@ -468,3 +468,29 @@ fn a_block_of_neither_width_is_an_error() {
     assert_eq!(e.key, "err.file.agilent");
     assert!(e.to_string().contains("12 bytes"), "{e}");
 }
+
+#[test]
+fn the_lc_source_is_written_only_when_every_scan_names_it() {
+    // IonMode is at byte 60 of the 220-byte record, after a 160-byte header
+    let source = |modes: [i32; 4]| {
+        let [mut idx, peak, profile] = lc::two_cycles();
+        for (k, m) in modes.iter().enumerate() {
+            idx[160 + k * 220 + 60..][..4].copy_from_slice(&m.to_le_bytes());
+        }
+        let xsd = lc::xsd("DataDependentScanParamType");
+        let out = conv_help::mzml(FileSet {
+            members: vec![
+                conv_help::member("x.D/AcqData/MSScan.bin", &idx),
+                conv_help::member("x.D/AcqData/MSScan.xsd", &xsd),
+                conv_help::member("x.D/AcqData/MSPeak.bin", &peak),
+                conv_help::member("x.D/AcqData/MSProfile.bin", &profile),
+            ],
+        });
+        let text = String::from_utf8_lossy(&out).into_owned();
+        ["MS:1000073", "MS:1000070"].map(|a| text.contains(a))
+    };
+    assert_eq!(source([64; 4]), [true, false]);
+    assert_eq!(source([32; 4]), [false, true]);
+    assert_eq!(source([1; 4]), [false, false]);
+    assert_eq!(source([64, 64, 32, 32]), [false, false]);
+}

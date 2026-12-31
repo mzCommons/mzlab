@@ -20,7 +20,8 @@
     ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted",
     batches_together: "flow.cal.why.batchesTogether", no_batch: "flow.cal.why.noBatch",
     highest_standard_low: "flow.cal.why.highestLow", blank_high: "flow.cal.why.blankHigh", ion_ratio_failed: "flow.cal.why.ionRatio",
-    no_recovery: "flow.cal.why.noRecovery", spike_outside_range: "flow.cal.why.spikeOutside" });
+    no_recovery: "flow.cal.why.noRecovery", spike_outside_range: "flow.cal.why.spikeOutside",
+    matrix_line: "flow.cal.why.matrixLine", no_matrix_effect: "flow.cal.why.noMatrixEffect" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
@@ -252,6 +253,10 @@
       head: ["flow.cal.col.analyte", "flow.cal.col.istd", "flow.cal.col.unit", "flow.cal.col.a", "flow.cal.col.b", "flow.cal.col.c", "flow.cal.col.n", "flow.cal.col.r2", "flow.cal.col.syx", "flow.cal.col.sw", "flow.cal.col.range", "flow.cal.col.lod", "flow.cal.col.loq", "flow.cal.col.error"].map(k => T(k)),
       rows: r.panels.map((/** @type {any} */ p) => { const c = p.curve, rg = Array.isArray(c.range) ? `${p4(c.range[0])} – ${p4(c.range[1])}` : "–";
         return [c.analyte, c.istd || "", c.unit || "", p4(c.a), p4(c.b), p4(c.c), String(c.n), fx(c.r2, 4), p4(c.s_yx), p4(c.s_w), rg, limits(c.lod, c.unit), limits(c.loq, c.unit), c.error ? T(c.error) : ""]; }) });
+    // the matrix effect: the number and its standard uncertainty, nothing else
+    const effects = r.panels.flatMap((/** @type {any} */ p) => (p.curve.matrix_effect || []).map((/** @type {any} */ m) => [p.curve.analyte, m.matrix, p.curve.batch || "", fx(m.pct, 1), fx(m.u_pct, 1)]));
+    if (effects.length) F.drawTable(host, { caption: T("flow.cal.matrix", { label }), label: T("flow.cal.matrix", { label }),
+      head: ["flow.cal.col.analyte", "flow.cal.col.matrix", "flow.cal.col.batch", "flow.cal.col.me", "flow.cal.col.meu"].map(k => T(k)), rows: effects });
     if (r.log.length) F.drawTable(host, { caption: T("flow.cal.log", { label }), label: T("flow.cal.log", { label }), head: ["flow.cal.col.analyte", "flow.cal.col.sample", "flow.cal.col.choice", "flow.cal.col.reason", "flow.cal.col.note"].map(k => T(k)),
       rows: r.log.map((/** @type {any} */ l) => [l.analyte, l.sample, l.choice, word(WHY, l.reason), l.note]) });
   };

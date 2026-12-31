@@ -57,6 +57,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".im",
     ".sac",
     ".datx",
+    ".icp",
     ".op",
     ".bin",
     ".gcd",
@@ -77,6 +78,9 @@ pub(super) const KNOWN: &[&str] = &[
     ".did",
     ".caf",
     ".scn",
+    ".iarc",
+    // the instrument of a MASsoft run
+    ".env",
     ".dam",
     ".exp",
     ".lcm",

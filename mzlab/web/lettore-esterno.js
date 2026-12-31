@@ -15,7 +15,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.wiff$/i.test(names[0])) return "sciex";   // an old .wiff with its spectra inside (shell.js `wiffWhole`)
   // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
-  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
+  if (names.some(n => /(^|[/\\])analysis\.baf(_idx)?$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
   if (names.some(n => /\.m[/\\]apexacquisition\.method$/i.test(n))) return "misc";   // an FT-ICR run with its signal alone (agilent-d.js `BrukerD.APEX`)
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
@@ -28,14 +28,16 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /\.d[/\\][^/\\]+\.(ch|uv)$/i.test(n))) return "agilent";      // a ChemStation run without a mass spectrometer
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi|h5)$/i.test(names[0])) return "aperti";
-  if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|datx|op|bin|xml|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|peg|smp|uep)$/i.test(names[0])) return "misc";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi|h5|iarc)$/i.test(names[0])) return "aperti";
+  if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|datx|icp|op|bin|xml|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|trift|peg|smp|uep)$/i.test(names[0])) return "misc";
   // Peak lists are opened explicitly. A text member alone cannot identify a vendor folder.
   if (names.length === 1 && /^[^/\\]+\.(mgf|ms[12]|dta|pkl|xy|txt)$/i.test(names[0])) return "misc";
   if (names.length === 1 && /\.(arw|prm|res|result|penx)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
+  if (names.some(n => /(^|[/\\])data\d+\.icp$/i.test(n))) return "misc";      // a run of the ICP-MS ChemStation (agilent-d.js `IcpChem`)
   if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
   if (names.some(n => /\.ffc$/i.test(n))) return "misc";   // a JEOL AccuTOF run: index, spectra and calibration (imzml-pair.js)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
+  if (/^[^/\\]+\.dat$/i.test(names[0]) && names.some(n => /\.(scn|exp)$/i.test(n))) return "misc";   // a MASsoft run: the values, the list of scans, the cycles and the instrument (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   if (names.length === 1 && /\.(dat|asc|cmbx)$/i.test(names[0])) return "thermo";      // a backup of Chromeleon, with the `.raw` in it, and EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";

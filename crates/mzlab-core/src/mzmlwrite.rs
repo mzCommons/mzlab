@@ -54,7 +54,7 @@ impl<W: Write> MzmlWriter<W> {
     fn start(out: W, h: &Header, opz: Options, indexed: bool) -> Result<Self> {
         let indexed = indexed && cfg!(any(not(target_family = "wasm"), feature = "indice"));
         let s = head_text(h, indexed, opz.scrub_origin);
-        let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), chrom_ids: Vec::new(), idx: indexed.then(index::Index::new) };
+        let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), chrom_ids: Vec::new(), spectrum_ids: Default::default(), idx: indexed.then(index::Index::new) };
         w.put(s.as_bytes())?;
         Ok(w)
     }
@@ -89,9 +89,12 @@ impl<W: Write> MzmlWriter<W> {
     pub fn spectrum_with(&mut self, sp: &Spectrum, extra: &SpectrumExtra) -> Result<()> {
         let mut s = std::mem::take(&mut self.text);
         s.clear();
-        let res = self.enc.spettro(self.spectra, sp, extra, &mut s);
+        let mut id = sp.id.clone();
+        content::unique_spectrum_id(&mut self.spectrum_ids, &mut id);
+        let renamed = (id != sp.id).then(|| Spectrum { id: id.clone(), ..sp.clone() });
+        let res = self.enc.spettro(self.spectra, renamed.as_ref().unwrap_or(sp), extra, &mut s);
         self.spectra += 1;
-        self.mark(true, &sp.id);
+        self.mark(true, &id);
         let w = self.put(s.as_bytes());
         self.text = s;
         res.and(w)
@@ -346,6 +349,7 @@ pub struct MzmlWriter<W: Write> {
     text: String,
     /// Chromatogram ids already written, sorted.
     chrom_ids: Vec<String>,
+    spectrum_ids: std::collections::HashSet<u64>,
     /// Positions and checksum, only for `MzmlWriter::indicizzato`.
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     idx: Option<index::Index>,

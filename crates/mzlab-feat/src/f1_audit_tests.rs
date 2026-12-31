@@ -162,3 +162,108 @@ fn missing_and_nonfinite_scores_keep_their_reasons() {
         .iter()
         .all(|d| d.value.is_none() && d.minimum.is_some()));
 }
+
+/// Simulated rows (#9069): each is a product or not by construction. The flags are chosen by hand, so the table says what
+/// each rule does with a kind of row, never how often real data hold that kind.
+fn simulated() -> Vec<(&'static str, bool, Vec<Observation>)> {
+    let flagged = |file, time, reasons| Observation {
+        reasons,
+        ..peak(file, time)
+    };
+    let blank = Observation {
+        minutes: None,
+        ..peak(9, 0.)
+    };
+    vec![
+        (
+            "two good peaks and a weak malformed injection",
+            true,
+            vec![peak(1, 1.), peak(2, 2.), flagged(3, 4., Q_SHAPE | Q_SNR)],
+        ),
+        (
+            "weak transient, good at one time",
+            true,
+            vec![peak(1, 1.), flagged(2, 2., Q_SNR)],
+        ),
+        (
+            "asymmetric at every time",
+            true,
+            vec![flagged(1, 1., Q_SHAPE), flagged(2, 2., Q_SHAPE)],
+        ),
+        (
+            "truncated once",
+            true,
+            vec![peak(1, 1.), peak(2, 2.), flagged(3, 4., Q_POINTS)],
+        ),
+        (
+            "broad at every time",
+            true,
+            vec![flagged(1, 1., REASON_BROAD), flagged(2, 2., REASON_BROAD)],
+        ),
+        (
+            "also in the blank",
+            false,
+            vec![peak(1, 1.), peak(2, 2.), blank],
+        ),
+        ("one clean spike", false, vec![peak(1, 1.)]),
+        (
+            "one spike of few points",
+            false,
+            vec![flagged(1, 1., Q_POINTS)],
+        ),
+        ("spike reinjected", false, vec![peak(1, 1.), peak(2, 1.)]),
+        (
+            "two experiments at different times",
+            false,
+            vec![
+                peak(1, 1.),
+                Observation {
+                    experiment: 2,
+                    ..peak(2, 2.)
+                },
+            ],
+        ),
+        (
+            "two compounds at different retention",
+            false,
+            vec![
+                peak(1, 1.),
+                Observation {
+                    retention: 2.4,
+                    ..peak(2, 2.)
+                },
+            ],
+        ),
+    ]
+}
+
+#[test]
+fn simulated_rows_show_what_each_rule_keeps_and_what_it_lets_through() {
+    // Current OR, one good treated peak, two distinct times; rows are kept or not in that order.
+    let rules = |c: &Comparison| {
+        [
+            !c.aggregate_fails,
+            !c.supported_files.is_empty(),
+            c.distinct_times,
+        ]
+    };
+    let mut kept = [[0; 3]; 2];
+    for (name, product, cells) in simulated() {
+        let got = rules(&compare(&cells, 0.05));
+        let want = match name {
+            "two good peaks and a weak malformed injection" | "truncated once" => {
+                [false, true, true]
+            }
+            "weak transient, good at one time" => [false, true, false],
+            "asymmetric at every time" | "one spike of few points" => [false, false, false],
+            "broad at every time" | "also in the blank" => [true, true, true],
+            _ => [true, true, false],
+        };
+        assert_eq!(got, want, "{name}");
+        for (rule, keeps) in got.into_iter().enumerate() {
+            kept[usize::from(!product)][rule] += u32::from(keeps);
+        }
+    }
+    // Of 5 products and of 6 rows that are not.
+    assert_eq!(kept, [[1, 4, 3], [5, 5, 1]]);
+}

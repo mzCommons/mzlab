@@ -144,11 +144,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
 
     if (hrCut && hand && selectDrop && erase && text) {
       const hrNew = d.createElement("hr"); hrNew.className = hrCut.className;
-      hrCut.after(hrNew);
-      hrCut.after(text);
-      hrCut.after(erase);
-      hrCut.after(selectDrop);
-      hrCut.after(hand);
+      hrCut.after(hand, selectDrop, erase, text, hrNew);
     }
     const left = d.querySelector('[class*="LeftToolbar-module_buttons"]');
     if (left) {
@@ -227,6 +223,11 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     };
     const fit0 = fit; kFit = () => { fit0(); if (placePill(d)) fit0(); };
     kFit(); /** @type {Window} */ (d.defaultView).addEventListener("resize", () => kFit());
+    // Ketcher can change the button set after the frame resize has already been measured.
+    const bar = d.querySelector('[class*="App-module_top"]');
+    if (bar) new MutationObserver(() => {
+      if (bar.scrollWidth > bar.clientWidth) kFit();
+    }).observe(bar, { childList: true, subtree: true });
     d.head.appendChild(st);
     const changed = () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); };
     const rad = mountRadical({ d, K: () => K, changed });
@@ -799,7 +800,7 @@ function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = 
   sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
   const b = Q("#side-toggle"), tl = Q("#side-toggle .tl"), word = hidden ? "draw.side.show" : "draw.side.hide"; tl.setAttribute("data-i18n", word); tl.textContent = I18N.t(word); b.setAttribute("aria-label", tl.textContent);      // the key follows the state: the page translated again keeps the word
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
-  const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
+  const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden && !Q("#v-draw").hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const key = hidden ? "cmd.panel.show" : "cmd.panel.hide", tx = I18N.t(key), tl = hb.querySelector(".tl"); if (tl) { tl.setAttribute("data-i18n", key); tl.textContent = tx; } if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
   if (returnFocus) hb?.focus({ preventScroll: true });
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
 }

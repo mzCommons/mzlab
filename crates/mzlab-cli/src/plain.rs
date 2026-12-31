@@ -100,6 +100,8 @@ pub(crate) mod ref_list_cmd;
 pub(crate) mod search_cmd;
 #[path = "search_commands_cmd.rs"]
 pub(crate) mod search_commands_cmd;
+#[path = "table_check_cmd.rs"]
+pub(crate) mod table_check_cmd;
 #[path = "tic_ion_cmd.rs"]
 pub(crate) mod tic_ion_cmd;
 

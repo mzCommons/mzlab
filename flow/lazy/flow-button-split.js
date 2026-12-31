@@ -66,6 +66,11 @@
     }
     /** @param {HTMLElement} from @param {any[]} rows as the table shows them @param {number} at */
     async function show(from, rows, at) {
+      // The Structure button forwards its click to the row name. Return to the actual invoker.
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && active.matches(".tp-preview button") && from.closest("tr")?.contains(active)) from = active;
+      // Keyboard users need Escape and Tab inside the card, even on a long table.
+      const entering = from.matches(":focus-visible");
       await G.TPLAZY.load("flow-button-compound.js");
       opener = from;
       // the card stays clear of the bar fixed at the top of the window
@@ -79,13 +84,13 @@
       aside.replaceChildren(card);
       aside.hidden = bar.hidden = false;
       mark(r);
-      if (focused >= 0) {
+      if (entering || focused >= 0) {
         // The lazy card inserts its heading and controls together after the module loads.
         const ready = new MutationObserver(() => {
           ready.disconnect();
-          if (!card.isConnected || document.activeElement !== document.body) return;
+          if (!card.isConnected || document.activeElement !== (entering ? from : document.body)) return;
           const move = card.querySelectorAll(nav)[focused];
-          (move && !move.disabled ? move : card.querySelector("h2"))?.focus({ preventScroll: true });
+          (move && !move.disabled ? move : card.querySelector("h2"))?.focus({ preventScroll: !entering });
         });
         ready.observe(card, { childList: true });
       }

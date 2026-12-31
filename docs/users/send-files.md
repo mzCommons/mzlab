@@ -29,16 +29,19 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | LECO | `.peg`, `.smp` | Pegasus GC-MS and GCxGC-MS (Pegasus HT, 4D and BT), ChromaTOF 4 and 5 |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
+| Elementar, Isoprime | `.iarc` of ionOS and IonVantage | one isotope-ratio instrument with an elemental analyser |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
-| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.datx`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Advion expression CMS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.datx`, `.icp`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Advion expression CMS, Agilent 7500 ICP-MS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 | JEOL | `MsData.FFC` with `MsData.FFT` | first AccuTOF, with a FastFlight digitizer |
 | JEOL | `.jpf` and `.jsp`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV, JMS-T100LC, JMS-T100LP |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
 | G.A.S. | `.mea`, `.mea.gz` | FlavourSpec GC-IMS: chromatograms |
+| Hiden Analytical | `.dat` of MASsoft with its `.scn`, `.exp` and `.env` | HAL RC gas analysers: traces and mass sweeps |
 | Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
 | Any maker | spectra saved as text: MGF, MS2, DTA, PKL, two columns | peak lists of older instruments, MALDI spectra |
+| ULVAC-PHI | `.raw` of WinCadence | TRIFT TOF-SIMS: one file |
 | PerkinElmer | `.raw` of TotalChrom | gas chromatographs with FID or TCD: chromatogram |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
@@ -55,7 +58,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, ion mobility runs, and `.uep` packages of UNIFI with ion mobility, MRM or a UV detector.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.
+Two kinds of file cannot be read whatever we receive, because they are encrypted: SCIEX `.wiff2` and Thermo Qtegra `.imexp`. Export the first to mzML and the LabBook of Qtegra to CSV, with the instrument software. For a `.wiff2`, if ProteoWizard is installed, you can also run `mzlab-cli file convert FILE.wiff2 --out FOLDER`.
 
 ## How to offer a file
 
