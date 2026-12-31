@@ -61,14 +61,23 @@ try:
             for k in ("1", "+", "2"): pg.click(f"#calcpad [data-k='{k}']")
             until(pg, "document.querySelector('#calcres').innerText.trim() === '3'"); assert pg.inner_text("#calcres").strip() == "3"
             pg.click("#calcpad [data-k='=']"); until(pg, "document.querySelector('#calcin').value === '3'")
-            assert pg.input_value("#calcin") == "3" and pg.locator("#calctape div").count() == 1 and "1 + 2" in pg.inner_text("#calctape")
+            assert pg.input_value("#calcin") == "3" and pg.locator("#calctape button").count() == 1 and "1 + 2" in pg.inner_text("#calctape")
         step("keypad: 1 + 2 = 3 and the tape", keypad)
         def keyboard():
             pg.fill("#calcin", ""); pg.click("#calcin"); pg.keyboard.type("5*4"); pg.keyboard.press("Enter"); until(pg, "document.querySelector('#calcin').value === '20'")
-            assert pg.input_value("#calcin") == "20" and pg.locator("#calctape div").count() == 2, (pg.input_value("#calcin"), pg.locator("#calctape div").count())
+            assert pg.input_value("#calcin") == "20" and pg.locator("#calctape button").count() == 2, (pg.input_value("#calcin"), pg.locator("#calctape button").count())
             pg.keyboard.type("5"); assert pg.input_value("#calcin") == "5", "a digit after = starts a new calculation"
             pg.fill("#calcin", "Ans+1"); pg.keyboard.press("Enter"); until(pg, "document.querySelector('#calcin').value === '21'"); assert pg.input_value("#calcin") == "21", pg.input_value("#calcin")
-            pg.locator("#calctape div").nth(2).click(); until(pg, "document.querySelector('#calcin').value === '3'"); assert pg.input_value("#calcin") == "3", "a row of the tape puts its result back in the field"
+            pg.locator("#calctape button").nth(2).click(); until(pg, "document.querySelector('#calcin').value === '3'"); assert pg.input_value("#calcin") == "3", "a row of the tape puts its result back in the field"
+            for key, row, want in (("Enter", 2, "3"), (" ", 1, "20")):      # from the keyboard: Tab reaches the rows, Enter and Space recall
+                pg.focus("#calcpad button:last-of-type")
+                for _ in range(8):
+                    pg.keyboard.press("Tab")
+                    if pg.evaluate("document.activeElement.matches('#calctape button')"): break
+                for _ in range(row): pg.keyboard.press("Tab")
+                assert pg.evaluate("getComputedStyle(document.activeElement).outlineStyle") == "solid", "the focused row shows it"
+                pg.keyboard.press(key); until(pg, f"document.querySelector('#calcin').value === '{want}'")
+                assert pg.input_value("#calcin") == want, (key, pg.input_value("#calcin"))
             pg.keyboard.press("Escape"); until(pg, "document.querySelector('#calcin').value === ''"); assert pg.input_value("#calcin") == "" and not pg.evaluate("document.querySelector('#calcdlg').hidden"), "Esc clears first"
         step("keyboard: Enter = result, a new digit starts again, Ans, tape row, Esc clears", keyboard)
         def formula_hides_pad():
