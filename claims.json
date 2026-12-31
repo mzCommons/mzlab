@@ -23,6 +23,26 @@
     ],
     "seen": 1798687653
   },
+  "FLOW-STUDY-PARENT": {
+    "branch": "claude/parent-rt-9068",
+    "created": 1798700637,
+    "expires": 1798715037,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-cli/src/flow_link.rs",
+      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
+      "crates/mzlab-feat/src/steps/tabui_link.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/steps-tabui-1.json",
+      "flow/lazy/flow-live-jobs.js",
+      "tests/link_biot_wasm_node.js",
+      "tests/test_flow_parent_rt.py",
+      "tools/bench_lazy.js"
+    ],
+    "seen": 1798700637
+  },
   "FLOW-TP-ADDUCT-PRODUCTS": {
     "branch": "claude/project-thread-2lvlld",
     "checkout": "a962630b5f6d4762a09785e25d690e87",
