@@ -10,6 +10,7 @@ I18N.add("en", {
   "publink.listing": "Reading the file list…",
   "publink.find": "Filter files",
   "publink.files": "Files of the record",
+  "publink.progress": "Progress of the link",
   "publink.look": "Look inside",
   "publink.look.tip": "List the files in this archive without downloading it",
   "publink.look.aria": "Look inside {name}",
