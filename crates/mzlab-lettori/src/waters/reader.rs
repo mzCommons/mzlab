@@ -313,7 +313,11 @@ pub(super) fn has_data(fs: &FileSet) -> bool {
 /// A folder with the data of a function (`_FUNCnnn.DAT`) is a MassLynx folder; it is surer when `_FUNCTNS.INF` is there and has whole records.
 fn recognize(fs: &mut FileSet) -> Fiducia {
     let base = |m: &mzlab_core::readers::Member| super::folder::base(&m.name).to_ascii_lowercase();
-    if !fs.members.iter().any(|m| waters_run(super::folder::base(&m.name))) {
+    if !fs
+        .members
+        .iter()
+        .any(|m| waters_run(super::folder::base(&m.name)))
+    {
         return Fiducia::No;
     }
     match fs.members.iter().find(|m| base(m) == "_functns.inf") {
