@@ -41,23 +41,6 @@
     ],
     "seen": 1798690528
   },
-  "FLOW-TP-CHANGE-COVERAGE": {
-    "branch": "claude/project-thread-3amd2x",
-    "checkout": "283806cd1c84461dacf58e17bd553ab0",
-    "created": 1798690464,
-    "expires": 1798704864,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-previews.js",
-      "mzlab/web/lang/contesto/flow-card.json",
-      "mzlab/web/lang/en/flow-card.js",
-      "tests_e2e/e2e_flow_previews.py",
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798690464
-  },
   "UI-LINK-RETRY": {
     "branch": "claude/kbd-focus-10075",
     "checkout": "996dd12ccfb745998b2e6115890da1d0",
