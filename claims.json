@@ -18,6 +18,7 @@
   },
   "CDF-PEAK-TABLE": {
     "branch": "claude/project-thread-gw0ckf",
+    "checkout": "40522269f6434d15854959e5b3112c98",
     "created": 1798680339,
     "expires": 1798694739,
     "lease": 14400,
