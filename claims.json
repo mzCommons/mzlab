@@ -29,19 +29,6 @@
     ],
     "seen": 1798726750
   },
-  "AG-WASM-SIZE-START": {
-    "branch": "claude/project-thread-05kgtv",
-    "checkout": "699662ed1b064bf597f1665daad564eb",
-    "created": 1798727991,
-    "expires": 1798735191,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.d/AG-WASM-SIZE-START.md",
-      "tools/cargo_wasm.sh"
-    ],
-    "seen": 1798727991
-  },
   "MAC-TYPES-TEST-RED": {
     "branch": "claude/project-thread-32dx0m",
     "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
