@@ -1,1 +1,37 @@
-{}
+{
+  "FLOW-STUDY-PARENT": {
+    "branch": "claude/project-thread-419rjh",
+    "created": 1798709548,
+    "expires": 1798738348,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/34_pipeline_run.js",
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/contract.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/sample_check.rs",
+      "crates/mzlab-cli/src/sample_check_tests.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/samples_pair.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/samples/check.rs",
+      "crates/mzlab-core/src/samples/from_file.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/validate.rs",
+      "crates/mzlab-core/src/samples/validate_files.rs",
+      "crates/mzlab-core/tests/samples_design.rs",
+      "crates/mzlab-desktop/tests/parity_routes/route_steps.rs",
+      "docs/agenti/index/samples-design.md",
+      "docs/agenti/samples-design.md",
+      "docs/manual/cli/ref-sample.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/sample-check-1.json",
+      "flow/lazy/flow-meta-grid.js",
+      "mzlab/web/samples-doc.js"
+    ],
+    "seen": 1798709548
+  }
+}
