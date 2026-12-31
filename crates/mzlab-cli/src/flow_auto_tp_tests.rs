@@ -6,7 +6,7 @@ use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
 use mzlab_core::flow::{auto_json, check, plan_json, Platform};
 use std::path::Path;
 
-fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
+pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
     Facts {
         name: name.into(),
         sha256: format!(
@@ -43,7 +43,7 @@ fn cand(id: &str, name: &str, formula: &str, smiles: &str) -> Candidate {
     }
 }
 
-fn run(files: &[Facts], tp: TpRequest) -> Auto {
+pub(super) fn run(files: &[Facts], tp: TpRequest) -> Auto {
     let opts = Options {
         tp: Some(tp),
         ..Options::default()
@@ -51,7 +51,7 @@ fn run(files: &[Facts], tp: TpRequest) -> Auto {
     compile(files, &opts, &crate::flow::steps()).unwrap()
 }
 
-fn ethanol() -> TpRequest {
+pub(super) fn ethanol() -> TpRequest {
     TpRequest {
         query: "Ethanol".into(),
         candidates: vec![cand("a1", "ethanol", "C2H6O", "CCO")],
