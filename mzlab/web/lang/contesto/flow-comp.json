@@ -1,0 +1,19 @@
+{
+  "flow.comp.wrong": "Competition kinetics view in Flow; {label} = file name of the result.",
+  "flow.comp.open": "Competition kinetics view in Flow; {name} = file name.",
+  "flow.comp.chart": "Competition kinetics view in Flow; {label} = file name of the result.",
+  "flow.comp.xl": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.yl": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.curve": "Competition kinetics view in Flow; {matrix} = Blank or Sample, {model} = name of the fitted model.",
+  "flow.comp.point": "Competition kinetics view in Flow; {run} = name of the run, {matrix} = Blank or Sample, {c} = probe concentration, {cu} = concentration unit, {rate} = rate of the run, {ru} = rate unit.",
+  "flow.comp.range": "Competition kinetics view in Flow; {lo} = lower end of the interval, {hi} = upper end of the interval.",
+  "flow.comp.col.conc": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.col.rate": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.col.k": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.col.slope": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.col.scav": "Competition kinetics view in Flow; {unit} = unit of the value.",
+  "flow.comp.difference": "Competition kinetics view in Flow; {d} = difference of the scavenging rates, {unit} = unit of the value, {lo} = lower end of the interval, {hi} = upper end of the interval, {blank} = scavenging rate of the blank, {sample} = scavenging rate of the sample, {how} = how the maximum rate was fitted.",
+  "flow.comp.units": "Competition kinetics view in Flow; {c} = probe concentration, {t} = time unit, {k} = rate constant.",
+  "flow.comp.probe": "Competition kinetics view in Flow; {k} = rate constant, {unit} = unit of the value, {source} = where the rate constant comes from.",
+  "flow.comp.noArea": "Competition kinetics view in Flow; {n} = number of points."
+}
