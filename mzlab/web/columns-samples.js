@@ -312,10 +312,23 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     else if (field.left < viewport.left + 4) box.scrollLeft -= Math.ceil(viewport.left + 4 - field.left);
   }
 
+  /** «Import CSV/TSV» over the table: the same preview and undo step as in Sample metadata */
+  function wireImport() {
+    const pick = /** @type {HTMLInputElement | null} */ (document.getElementById("sample-import-file"));
+    document.getElementById("sample-import")?.addEventListener("click", () => pick?.click());
+    pick?.addEventListener("change", async () => {
+      const file = pick.files?.[0];
+      if (!file) return;
+      pick.value = "";
+      await loadScript("m:samples-panel.js");
+      /** @type {any} */ (window).SAMPLES.importFile(file, (/** @type {string} */ text) => window.toast?.(text), () => true, () => { redraw(); document.getElementById("sample-import")?.focus(); });
+    });
+  }
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
     el.querySelector(".ldwrap")?.addEventListener("focusin", revealControl);
     document.getElementById("colsbtn")?.addEventListener("click", open);
+    wireImport();
     document.getElementById("sample-phases")?.addEventListener("click", async () => {
       await loadScript("m:samples-phase.js");
       /** @type {any} */ (window).reviewSamplePhases();
@@ -369,6 +382,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   }
   /** the button over the table @returns {string} */
   const button = () => `<button type="button" class="sec sm" id="colsbtn" aria-haspopup="dialog">${EH(t("load.cols.btn"))}</button>` +
+    (window.SAMPLES?.files().length ? ` <button type="button" class="sec sm" id="sample-import" aria-haspopup="dialog">${EH(t("meta.import"))}</button><input type="file" id="sample-import-file" accept=".tsv,.csv,.txt" hidden>` : "") +
     (window.SAMPLES?.files().some((/** @type {any} */ f) => f.cx?.phaseInfo) ?
       ` <button type="button" class="sec sm" id="sample-phases" aria-haspopup="dialog">${EH(t("load.phases.review"))}</button>` : "");
 

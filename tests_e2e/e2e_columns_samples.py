@@ -1,6 +1,6 @@
 """Extra columns of the loading table: a preset column and a custom one are added from the «Columns» dialog, values are typed in the cells, a reload keeps the definitions and the values,
 and the TSV of the sample table (the export of the Statistics panel) carries the columns. Synthetic files."""
-# covers: mzlab/web/app.css
+# covers: mzlab/web/app.css, mzlab/web/samples-panel.js, mzlab/web/columns-samples.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False
@@ -64,6 +64,18 @@ try:
             row = [l for l in lines if l.startswith("X_t000min.mzML")][0]
             assert row.endswith("\t10\t2.5"), row
         step("the TSV carries the columns", export)
+        def imported():
+            csv = tmp / "meta.csv"; csv.write_text("filename,sample_type,time\nX_t000min.mzML,Blank,\nX_t005min.mzML,Sample,5\nother.mzML,Sample,9\n", encoding="utf-8")
+            kinds = "SAMPLES.files().map(f => SAMPLES.kindOf(f)).join()"
+            before = pg.evaluate(kinds)
+            assert pg.locator("#sample-import").is_visible()
+            pg.set_input_files("#sample-import-file", str(csv)); pg.wait_for_selector("#cmp-preview[open]")
+            assert pg.evaluate("I18N.t('meta.unmatched')") in pg.inner_text("#cmp-preview")
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#cmp-preview", state="detached")
+            assert pg.evaluate(kinds) == before, "cancel changes nothing"
+            pg.set_input_files("#sample-import-file", str(csv)); pg.click("#cmp-preview button:not([autofocus])")
+            pg.wait_for_function("() => SAMPLES.files().some(f => SAMPLES.kindOf(f) === 'blank')")
+        step("Import CSV/TSV over the table: preview, cancel, apply", imported)
         def reload():
             pg.evaluate("nbSave()"); pg.reload(); pg.wait_for_function("typeof NB !== 'undefined' && NB.sampleCols && NB.sampleCols.on.length === 2", timeout=30000)
             assert pg.evaluate("JSON.stringify(NB.sampleCols.on.length)") == "2"
