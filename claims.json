@@ -1,6 +1,7 @@
 {
   "ANNOT-EXPORT": {
     "branch": "claude/library-scope-columns-8939",
+    "checkout": "2d2cb4972f464b5c9cb5201257c1bc2f",
     "created": 1798675910,
     "expires": 1798690310,
     "lease": 14400,
