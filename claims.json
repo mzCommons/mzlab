@@ -1,4 +1,20 @@
 {
+  "MAC-TYPES-OVERRIDE-CHOICE": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798718878,
+    "expires": 1798729678,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/diag-mac-assoc.yml",
+      "crates/mzlab-desktop/Info.plist",
+      "crates/mzlab-desktop/src/assoc_mac.rs",
+      "crates/mzlab-desktop/src/assoc_mac_tests.rs",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "docs/agenti/desktop-default-app.md"
+    ],
+    "seen": 1798718878
+  },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
