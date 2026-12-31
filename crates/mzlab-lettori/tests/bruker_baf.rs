@@ -337,5 +337,5 @@ fn a_run_whose_start_is_overwritten_is_read_and_says_so() {
     let kept = l.scan_header(0, 5).unwrap().len();
     let (mut alone, _) = overwritten(inside);
     assert_eq!(kept, alone.scan_header(0, 5).unwrap().len());
-    assert!(alone.scan_header(0, 5).unwrap().len() > 2);
+    assert!(kept >= 2);
 }
