@@ -158,5 +158,20 @@
       "docs/schemi/raw-ms2-1.json"
     ],
     "seen": 1798693394
+  },
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-e2p4cp",
+    "created": 1798693417,
+    "expires": 1798697017,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/limits.rs",
+      "crates/mzlab-feat/src/hypo/sources.rs",
+      "docs/agenti/wasm-caps-log.d/WASM-CAPS-REMAINING.md",
+      "docs/agenti/wasm-caps.md",
+      "tools/moduli/hr.toml"
+    ],
+    "seen": 1798693417
   }
 }
