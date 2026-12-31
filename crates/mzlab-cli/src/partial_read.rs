@@ -209,6 +209,9 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
         mzlab_core::readers::TRAILER_LOST if headers > 0 => {
             l.with_other_mz(mzlab_core::readers::TRAILER_LOST)
         }
+        mzlab_core::readers::NO_INDEX if headers > 0 => {
+            l.with_other_mz(mzlab_core::readers::NO_INDEX)
+        }
         _ => l.with_headers(headers),
     };
     l.with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
@@ -219,6 +222,9 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
 pub(crate) fn heads_said(cause: &str, heads: u32) -> String {
     match mzlab_core::readers::other_mz_words(cause) {
         _ if cause == mzlab_core::readers::TRAILER_LOST => ", without their scan trailer".into(),
+        _ if cause == mzlab_core::readers::NO_INDEX => {
+            ", points only: no times, MS levels or precursors".into()
+        }
         Some(said) => said.into(),
         None if heads > 0 && cause.starts_with("warn.wiff.") => {
             format!(", {heads} transitions without masses")

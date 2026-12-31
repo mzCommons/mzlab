@@ -72,6 +72,16 @@ impl Archive {
         })
     }
 
+    /// `read` for a caller that takes the numbers as measured: a cut copy still gives the bytes before the cut, but a file whose bytes are all there and fail
+    /// their check (CRC-32, size, packed stream) is damaged somewhere unknown and gives none.
+    pub fn read_sound(&mut self, e: &Entry) -> Result<(Vec<u8>, bool)> {
+        let (bytes, whole) = self.read(e)?;
+        match whole || (!self.listed && (bytes.len() as u64) < e.size) {
+            true => Ok((bytes, whole)),
+            false => Ok((Vec::new(), false)),
+        }
+    }
+
     /// The bytes of `e` and whether they are whole.
     pub fn read(&mut self, e: &Entry) -> Result<(Vec<u8>, bool)> {
         self.limits.fits(e.size)?;

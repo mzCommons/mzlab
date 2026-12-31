@@ -142,6 +142,7 @@ fn the_tp_meta_is_english() {
     assert_eq!(v["schema"], "tp/2");
     b.roles = Some(RoleCounts {
         by_blank: 1,
+        flat_rows: vec![],
         by_t0: 2,
         by_dark: 3,
         no_t0: false,

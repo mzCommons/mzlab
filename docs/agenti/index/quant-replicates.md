@@ -1,0 +1,1 @@
+| the replicate rule of `quant.targets` (`replicates`: every peak of a trace kept only when each file of a group has it and no blank does; `rep_*` columns, `replicates` log key; plan of `flow auto` TP, #9990) | `docs/agenti/quant-replicates.md` |

@@ -215,8 +215,7 @@ METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration
 
 
 def test_a_meth_with_a_fusion_summary_gives_the_same_method_in_the_module_and_the_cli(tools):
-    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1`
-    in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
+    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1` in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
     import meth_sintetico
     ds = meth_sintetico.write(tools["tmp"] / "in_meth" / "fusion.meth")
     cli = da_cli(tools, "meth", ds)
@@ -253,12 +252,13 @@ def test_waters_index_marks_equal_the_cli(tools, line):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_waters_lock_mass_equals_the_cli(tools):
-    """Continuum scans stored as measured with their lock spray reference (`waters_sintetico.write_lockmass`): both faces correct them alike, byte for byte."""
+@pytest.mark.parametrize("writer, said", [("write_lockmass", b"lock mass correction"), ("write_sir", b"SIC 163")])
+def test_waters_lock_mass_and_sir_equal_the_cli(tools, writer, said):
+    """Continuum scans stored as measured with their lock spray reference, and a SIR function (`waters_sintetico`): both faces write them alike, byte for byte."""
     import waters_sintetico
-    ds = waters_sintetico.write_lockmass(tools["tmp"] / "in_waters_lock")
-    cli, wasm = da_cli(tools, "waters_lock", ds), da_wasm(tools, "waters", ds)
-    assert b"lock mass correction" in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    ds = getattr(waters_sintetico, writer)(tools["tmp"] / f"in_waters_{writer}")
+    cli, wasm = da_cli(tools, f"waters_{writer}", ds), da_wasm(tools, "waters", ds)
+    assert said in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):

@@ -131,5 +131,8 @@ pub(super) fn make_work(work: &Path, out: &Path) -> Result<Folders, Outcome> {
         Some(l) => Some(l),
         None => return Err(stop::cancelled()),
     };
+    // the lock is ours: a half file here was left by a run that was killed (`kill -9`, the power)
+    crate::flow_out::lock::sweep_parts(work);
+    crate::flow_out::lock::sweep_parts(&work.join("cache"));
     Ok(folders)
 }

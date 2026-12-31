@@ -91,3 +91,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `flowtab` 1,826,816 -> 1,880,064 B (FLOW-RESULTS-TABLE, #9459, 30 Dec 2026): `flow results`; local build 1,804,321 (main) -> 1,857,394 B (+2.9 %).
 - `flowtab` 1,880,064 -> 1,921,024 B (#8907): `flow_study`; details in `tools/moduli/flowtab.toml`.
 - `lettori-misc` 974,848 -> 1,069,056 B (#8726, #8730, #8877); its toml.
+- `flowtab` 1,921,024 -> 1,949,696 B (#9990): `replicates`; its toml.

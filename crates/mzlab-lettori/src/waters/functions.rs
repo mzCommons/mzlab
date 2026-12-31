@@ -27,9 +27,14 @@ pub(super) struct Function {
 }
 
 impl Function {
-    /// Channels of a function of SIR or MRM (the low nibble of the type is 9).
+    /// Channels of a function of SIR or MRM (the low nibble of the type is 9, and type 1 is SIR).
     pub(super) fn mirato(&self) -> bool {
-        self.kind & 0x0F == 9
+        self.kind & 0x0F == 9 || self.sir()
+    }
+
+    /// A selected ion recording (type 1): one mass per channel, whatever its Q3 slot holds.
+    pub(super) fn sir(&self) -> bool {
+        self.kind & 0x1F == 1
     }
 
     /// The spectra of a diode array: wavelengths where a mass function has m/z (`uv.rs`).

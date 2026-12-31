@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::pack::{self, PartSink};
+use mzlab_core::partial;
 
 pub(crate) fn out_err(e: impl ToString) -> Error {
     Error::new("err.run.output").with("detail", e)
@@ -17,6 +18,7 @@ struct Output {
     to: PathBuf,
     backup: Option<PathBuf>,
     published: bool,
+    _held: partial::Partial,
 }
 
 impl Output {
@@ -79,12 +81,14 @@ impl DirSink {
     }
 
     fn stage(&mut self, tmp: PathBuf, to: PathBuf) -> Result<File, Error> {
-        let f = File::create_new(&tmp).map_err(|e| out_err(format!("{}: {e}", tmp.display())))?;
+        let (f, held) = partial::create(&tmp, || File::create_new(&tmp))
+            .map_err(|e| out_err(format!("{}: {e}", tmp.display())))?;
         self.made.push(Output {
             tmp,
             to,
             backup: None,
             published: false,
+            _held: held,
         });
         Ok(f)
     }
@@ -109,8 +113,10 @@ impl DirSink {
             .write_all(text.as_bytes())
             .map_err(out_err)?;
         let saved = self.dir.join(format!(".{}.mzpack-backup", self.name));
-        fs::create_dir(&saved).map_err(|e| out_err(format!("{}: {e}", saved.display())))?;
-        let result = self.install_all(&saved, force);
+        // noted as a folder: it goes only while it is empty, a backup in it stays
+        let ((), _held) = partial::create(&saved, || fs::create_dir(&saved))
+            .map_err(|e| out_err(format!("{}: {e}", saved.display())))?;
+        let result = partial::settle(|| self.install_all(&saved, force));
         if result.is_ok() {
             for path in self.made.iter().filter_map(|o| o.backup.as_ref()) {
                 if let Err(e) = fs::remove_file(path) {

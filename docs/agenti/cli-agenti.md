@@ -91,6 +91,7 @@ Recipes in `for-agents.md`, commands in `cli.md`, plans and `prov/1` in `rust-fl
 | 9 | time limit |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
+  Ctrl-C and `kill` leave no `.part` (`mzlab_core::partial`).
   Exit codes: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
 - `--` ends the options (`file info -- --odd.mzML`). A stdout on a full disk is exit 6.
 
@@ -121,7 +122,7 @@ Recipes in `for-agents.md`, commands in `cli.md`, plans and `prov/1` in `rust-fl
 `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`, `spectrum get|compare|residual`, `lib default|edit|find|import|manifest|sources`, `spectrum match|list|injections|ions|header|dda-window|link`, `trace cascade`, `layout check|render`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `msn tree`, `raw isotopes|companions|profile`
 `ion mz|peptide|pattern|simulate|fit|formula|glycan`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands|peptides|glyco`, `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|product|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|lipids|semi|dia|peptides|proteins|carryover`, `study join`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|results|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak`, `spectrum export`, `file figure|unzip|fetch`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`
+`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|lipids|semi|dia|peptides|proteins|carryover`, `study join`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|results|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak|mgf`, `spectrum export`, `file figure|unzip|fetch`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`
 `db normative build`, `db insilico pack`, `commands`, `licenses`, `report`, `serve`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `table long`, `study sheet`, `raw where|mdf`, `peak split`, `ion ccs`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
