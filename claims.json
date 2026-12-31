@@ -1,21 +1,4 @@
 {
-  "AGILENT-DX-CRC": {
-    "branch": "claude/project-thread-b1mbhr",
-    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
-    "created": 1798676893,
-    "expires": 1798691293,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/reader/dx.rs",
-      "crates/mzlab-core/src/zipread/archive.rs",
-      "crates/mzlab-core/src/zipread/tests.rs",
-      "crates/mzlab-lettori/src/iarc/reader.rs",
-      "crates/mzlab-lettori/src/traces/unicorn/zip.rs",
-      "crates/mzlab-lettori/tests/traces_only.rs"
-    ],
-    "seen": 1798676893
-  },
   "FLOW-STUDY-COVARIATES": {
     "branch": "claude/project-thread-1z1vvh",
     "checkout": "4dac5eccd0a34779812c4863bb58f13b",
