@@ -409,8 +409,9 @@ function ctxFor(p, e, x, px, py) {
   if (!p._a) return e.preventDefault();
   if (!window.PANELMENU) { e.preventDefault(); loadScript("panel-menu.js").then(() => ctxFor(p, e, x, px, py)); return; }
   const items = [];
-  const inLbl = a => (p._a.lbls || []).some(l => l.ann === a && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
-  const near = p.anns.find(a => a.x >= p._a.x0 && a.x <= p._a.x1 && (inLbl(a) || Math.abs(p._a.X(a.x) - px) < 14));
+  const label = (p._a.lbls || []).find(l => l.ann && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
+  const visible = a => a.x >= p._a.x0 && a.x <= p._a.x1;
+  const near = (label && p.anns.find(a => a === label.ann && visible(a))) || p.anns.find(a => visible(a) && Math.abs(p._a.X(a.x) - px) < 14);
   if (p.type === "map") {
     const a = p._a, mz = a.mzAt(py), lab = mz.toFixed(mzd(p)), f = a.f, dt = scanStep(f.k);
     items.push({ label: I18N.t("ctx.map.where", { rt: x.toFixed(2), mz: lab, file: f.label }), dim: true }, "-");
@@ -631,8 +632,8 @@ const CALC = { ans: 0, tape: /** @type {{ e: any, r: any }[]} */ ([]), fresh: fa
 // the field holds a CALCULATION (digits and + - x / ( )) -> big result, keypad and tape; or a chemical FORMULA -> table of the adducts
 function calcTape() {
   const tp = Q("#calctape"); tp.hidden = !CALC.tape.length || !Q("#calcpad") || Q("#calcpad").hidden;
-  tp.innerHTML = CALC.tape.map((r, i) => `<div data-i="${i}" title="${I18N.t("calc.tape.title")}">${EH(r.e)} = <b>${EH(r.r)}</b></div>`).join("");
-  tp.querySelectorAll("div").forEach(d => d.onclick = () => { const r = CALC.tape[+d.dataset.i]; Q("#calcin").value = r.r; CALC.ans = parseFloat(r.r); CALC.fresh = true; calcRun(); Q("#calcin").focus(); });
+  tp.innerHTML = CALC.tape.map((r, i) => `<button type="button" data-i="${i}" title="${I18N.t("calc.tape.title")}">${EH(r.e)} = <b>${EH(r.r)}</b></button>`).join("");
+  tp.querySelectorAll("button").forEach(d => d.onclick = () => { const r = CALC.tape[+d.dataset.i]; Q("#calcin").value = r.r; CALC.ans = parseFloat(r.r); CALC.fresh = true; calcRun(); Q("#calcin").focus(); });
 }
 async function calcEquals() {
   const t = Q("#calcin").value.trim(), r = await CALCQUI.read(t, CALC.ans);
