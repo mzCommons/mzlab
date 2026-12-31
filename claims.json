@@ -36,23 +36,6 @@
     ],
     "seen": 1798683241
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-stable-31dec",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798685707,
-    "expires": 1798689307,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "flow/js/flow-tool.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/bug-report.js",
-      "mzlab/web/lang/en/settings.js",
-      "tools/ci_night_plan.py",
-      "tools/pytest_night.txt"
-    ],
-    "seen": 1798685707
-  },
   "WIFF-EMPTY-ROW": {
     "branch": "claude/project-thread-nyswtk",
     "checkout": "91e0dad832f84c80b77bc88459524cdd",
