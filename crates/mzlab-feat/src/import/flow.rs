@@ -2,9 +2,8 @@
 //! no step, the record of the import, the `.mzfeat`, the samples, the names, and `import.json` (`flow-import/1`: the external id of every row, all that the
 //! reader took and what was lost). Nothing is computed: a value the table does not give stays empty. The same files in any order give the same bytes.
 
-use std::borrow::Cow;
-
 use mzlab_core::budget::sha256_hex;
+use mzlab_core::csv_safe::decoded;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{build_agent, prov_json, value_text, Activity, Agent, Artifact, Run};
 use mzlab_core::json::{Out, Value};
@@ -289,7 +288,7 @@ fn read_table<'a>(files: &[(&'a str, &[u8])], pol: &str) -> Result<(Table, Vec<S
     mzlab_core::pack::refuse_duplicates(files.iter().map(|f| f.0))?;
     let (mut texts, mut sources) = (Vec::new(), Vec::new());
     for (name, bytes) in files {
-        let text: Cow<str> = String::from_utf8_lossy(bytes);
+        let text = decoded(bytes);
         let sha256 = sha256_hex(bytes);
         let head: String = text.chars().take(20000).collect();
         sources.push(Source {
