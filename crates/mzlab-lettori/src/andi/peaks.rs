@@ -52,6 +52,41 @@ fn warning(key: &str, place: &str) -> Option<V> {
     obj(vec![("key", text(key)), ("place", text(place))])
 }
 
+/// The text columns: names, units and detection codes.
+fn texts(
+    cdf: &Cdf,
+    data: &mut dyn ReadAt,
+    limits: &Limits,
+    rows: &mut [Vec<(&'static str, V)>],
+    cut: &mut bool,
+    bad: &mut Vec<&'static str>,
+) {
+    let total = cdf
+        .find("peak_retention_time")
+        .map_or(0, |v| cdf.elements(v));
+    for (name, key) in TEXTS {
+        let Some(v) = cdf.find(name) else { continue };
+        if v.tipo != Kind::Char {
+            bad.push(name);
+            continue;
+        }
+        if cdf.held(v) < cdf.elements(v) {
+            *cut = true;
+            continue;
+        }
+        match cdf.strings(data, limits, v) {
+            Ok(s) if s.len() as u64 == total => {
+                for (row, s) in rows.iter_mut().zip(s) {
+                    if let Some(s) = text(&s) {
+                        row.push((key, s));
+                    }
+                }
+            }
+            _ => bad.push(name),
+        }
+    }
+}
+
 pub(super) fn read(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> Peaks {
     let mut out = Peaks::default();
     let Some(rt) = cdf.find("peak_retention_time") else {
@@ -90,27 +125,7 @@ pub(super) fn read(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> Peaks {
             }
         }
     }
-    for (name, key) in TEXTS {
-        let Some(v) = cdf.find(name) else { continue };
-        if v.tipo != Kind::Char {
-            bad.push(name);
-            continue;
-        }
-        if cdf.held(v) < cdf.elements(v) {
-            cut = true;
-            continue;
-        }
-        match cdf.strings(data, limits, v) {
-            Ok(s) if s.len() as u64 == total => {
-                for (row, s) in rows.iter_mut().zip(s) {
-                    if let Some(s) = text(&s) {
-                        row.push((key, s));
-                    }
-                }
-            }
-            _ => bad.push(name),
-        }
-    }
+    texts(cdf, data, limits, &mut rows, &mut cut, &mut bad);
     rows.retain(|r| !r.is_empty());
     let found = !rows.is_empty();
     out.table = obj(vec![
