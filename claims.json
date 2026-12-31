@@ -62,6 +62,7 @@
   },
   "WATERS-VERSION-PRESET": {
     "branch": "claude/project-thread-a7kvgs",
+    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
     "created": 1798703498,
     "expires": 1798717898,
     "lease": 14400,
