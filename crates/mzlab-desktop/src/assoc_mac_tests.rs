@@ -4,7 +4,7 @@
 
 use super::*;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 const ONE: &str = "test.mzlabcheck.one";
