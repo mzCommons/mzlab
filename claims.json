@@ -76,5 +76,24 @@
       "tests/test_step_cli.py"
     ],
     "seen": 1798715616
+  },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-31dec-race",
+    "created": 1798716715,
+    "expires": 1798720315,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/test.md",
+      "flow/lazy/flow-button-tp.js",
+      "mzlab/web/draw.js",
+      "tests/test_verifica_aree.py",
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_misti.py",
+      "tests_e2e/e2e_pannello_vuoto.py",
+      "tools/verifica_aree.py"
+    ],
+    "seen": 1798716715
   }
 }
