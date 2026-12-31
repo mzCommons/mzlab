@@ -85,6 +85,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow auto", "mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan", flow_auto::run).schema("flowauto/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow batch", "mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans", flow_batch::run).schema("flowbatch/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow sweep", "mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare", flow_batch::sweep::run).schema("flowsweep/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
+    Entry::new("flow queue", "mzlab-cli flow queue [JOBS.json] [--job JSON...] --out DIR [--in FOLDER...] [--dry-run]   studies in turn", flow_batch::queue::run).schema("flowqueue/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
     Entry::new("flow check", "mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity", crate::flow_json::check).schema("flowcheck/1"),
     Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   run feature tables", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),

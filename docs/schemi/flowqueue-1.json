@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowqueue/1",
+  "title": "flowqueue/1: the answer of `mzlab-cli flow queue [JOBS.json] [--job JSON]... --out DIR --json`",
+  "description": "Several `flow batch` and `flow sweep` runs one after the other. Every job writes DIR/<name>/; DIR/queue.json is this document, written again after each job. The list of jobs a queue reads is {\"schema\":\"flowjobs/1\" (optional),\"jobs\":[{\"name\":\"a-z0-9_-\",\"args\":[...]}]}. No times: the same files give the same bytes. Code: crates/mzlab-cli/src/flow_queue.rs.",
+  "type": "object",
+  "required": ["schema", "code", "jobs"],
+  "properties": {
+    "schema": {"const": "flowqueue/1"},
+    "code": {"type": "integer", "description": "the exit code: 0 every job complete, 1 a file or a group failed in a job, 3 a plan fails the check, 4 a file is unreadable, 5 the molecule of --tp is not usable, 6 cannot write, 9 stopped"},
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "state", "code", "error_key", "params", "result"],
+        "properties": {
+          "name": {"type": "string", "description": "the name of the job and its folder under --out"},
+          "kind": {"enum": ["batch", "sweep"]},
+          "state": {"enum": ["complete", "partial", "error", "stopped", "not processed", "planned"]},
+          "code": {"type": "integer", "description": "the exit code of the job; 9 for one not processed"},
+          "error_key": {"type": ["string", "null"], "description": "why a job has no result, when the command says it"},
+          "params": {"type": "object", "additionalProperties": {"type": "string"}},
+          "result": {"type": ["string", "null"], "description": "<name>/batch.json or <name>/sweep.json under --out, when this run wrote it"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

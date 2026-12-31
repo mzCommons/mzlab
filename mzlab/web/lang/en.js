@@ -61,6 +61,7 @@
     "flow-plan",
     "flow-preview",
     "flow-programs",
+    "flow-queue",
     "flow-report-counts",
     "flow-report-emerging",
     "flow-revision",

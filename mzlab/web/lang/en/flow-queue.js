@@ -1,0 +1,20 @@
+I18N.add("en", {
+  "flow.queue.add": "Add study",
+  "flow.queue.add.tip": "Files, molecule and parameters of one more study. It runs after the ones before it.",
+  "flow.queue.join": "Add to queue",
+  "flow.queue.keep.out": "Do not add",
+  "flow.queue.added": "Added: {name}",
+  "flow.queue.title": "Queue",
+  "flow.queue.study": "Study",
+  "flow.queue.state": "State",
+  "flow.queue.actions": "Actions",
+  "flow.queue.now": "Study {k} of {n}",
+  "flow.queue.waiting": "waiting",
+  "flow.queue.running": "running",
+  "flow.queue.cancelled": "cancelled",
+  "flow.queue.cancel": "Cancel",
+  "flow.queue.cancel.one": "Cancel {name}",
+  "flow.queue.open": "Open",
+  "flow.queue.open.one": "Open the results of {name}",
+  "flow.queue.back": "Back to the queue"
+});

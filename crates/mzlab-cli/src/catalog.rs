@@ -80,6 +80,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--to", "end"),
     ("--at", "RT"),
     ("--in", "files, folders"),
+    ("--job", "{name, args}"),
     ("--id", "step/channel id"),
     ("--node", "full MSn path"),
     ("--budget", "budget"),

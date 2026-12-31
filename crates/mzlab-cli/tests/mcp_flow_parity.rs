@@ -379,3 +379,34 @@ fn a_file_read_in_part_is_said_to_the_client() {
     assert_eq!(line(&mcp[0]), line(&cli[0]), "{}", mcp[0].beside);
     assert!(!mcp[0].beside.contains("done in"), "{}", mcp[0].beside);
 }
+
+/// Two studies in a queue, one of them a `flow sweep`: the same files by a tool call and by the command; a job cannot name a file outside the root.
+#[test]
+fn a_queue_of_studies() {
+    let two = ["MRM-Sample-0min.mzML", "MRM-Sample-15min.mzML"].map(example);
+    let job = |name: &str, more: &[&str]| {
+        let mut args = vec!["data/MRM-Sample-0min.mzML", "data/MRM-Sample-15min.mzML"];
+        args.extend(more);
+        json!({"name": name, "args": args}).to_string()
+    };
+    let jobs = [job("plain", &[]), job("two", &["--vary", "mrm.snr=10,30"])];
+    let queue = json!({"flags": {"job": jobs, "out": "q", "workers": 1, "json": true}});
+    let [mcp, _] = both("queue", &two, &[("flow_queue", queue)]);
+    assert_eq!(mcp[0].exit, 0, "{} {}", mcp[0].text, mcp[0].beside);
+    let doc: Value = serde_json::from_str(&mcp[0].text).unwrap();
+    assert_eq!(doc["jobs"][1]["result"], "two/sweep.json", "{doc}");
+
+    let base = tempfile::tempdir().unwrap();
+    let root = root_with(base.path(), &two);
+    std::fs::write(base.path().join("outside.mzML"), &two[0].1).unwrap();
+    let away = base.path().join("outside.mzML").display().to_string();
+    let job = json!({"name": "out", "args": [away]}).to_string();
+    let call = ("flow_queue", json!({"flags": {"job": [job], "out": "q"}}));
+    let said = by_mcp(&root, &[call]);
+    assert!(
+        said[0].exit != 0 && said[0].text.contains("err.mcp.path.outside"),
+        "{}",
+        said[0].text
+    );
+    assert!(!root.join("q").exists());
+}
