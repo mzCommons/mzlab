@@ -1,28 +1,4 @@
 {
-  "10220": {
-    "branch": "claude/lc-gradient-page",
-    "checkout": "d126b940bf2147e48d18f0e08b18720c",
-    "created": 1798703197,
-    "expires": 1798717597,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
-      "crates/mzlab-cli/src/flow_tp_args.rs",
-      "crates/mzlab-core/src/flow/auto_input.rs",
-      "crates/mzlab-core/src/flow/lc_method.rs",
-      "crates/mzlab-core/src/flow/mod.rs",
-      "docs/agenti/interp.md",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/contesto/flow-goal.json",
-      "mzlab/web/lang/en/flow-goal.js",
-      "tests/flow_tp_method.js",
-      "tests/test_flow_tp_method.py"
-    ],
-    "seen": 1798703197
-  },
   "BRUKER-DAMAGED-COUNT": {
     "branch": "claude/project-thread-fj96x7",
     "checkout": "9596240461a242de8da191143c40c84f",
