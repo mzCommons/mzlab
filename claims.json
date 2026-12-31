@@ -86,6 +86,7 @@
   },
   "FORMULA-CLASSES": {
     "branch": "claude/project-thread-c0qksy",
+    "checkout": "7628148c408c4882994d31331f9d0f6f",
     "created": 1798694356,
     "expires": 1798715956,
     "lease": 21600,
