@@ -1,18 +1,4 @@
 {
-  "FLOW-STUDY-IMPORT": {
-    "branch": "claude/sample-import-ui",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798715466,
-    "expires": 1798719066,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/samples-panel.js",
-      "tests_e2e/e2e_columns_samples.py"
-    ],
-    "seen": 1798715466
-  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
