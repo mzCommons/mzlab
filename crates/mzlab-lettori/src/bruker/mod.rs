@@ -23,6 +23,9 @@ pub mod lc_only;
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 mod per_frame;
+/// miniTDF folders (ProteoScape exports): docs/agenti/bruker-minitdf.md.
+pub mod minitdf;
+mod minitdf_tables;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod recal;
 #[cfg(any(feature = "bruker", feature = "tutte"))]

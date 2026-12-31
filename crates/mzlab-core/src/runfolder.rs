@@ -26,6 +26,16 @@ const COMPANIONS: [&str; 8] = [
     "chromatography-data.sqlite",
 ];
 
+/// The two spectrum tables of a Bruker miniTDF export, and the other files its reader takes: how their names end (docs/agenti/bruker-minitdf.md).
+const MINITDF: [&str; 2] = [".ms2spectrum.parquet", ".msframe.parquet"];
+const MINITDF_COMPANIONS: [&str; 5] = [
+    ".ms2spectrum.bin",
+    ".msframe.bin",
+    ".mzcalib.parquet",
+    ".timscalib.parquet",
+    ".globalmetadata.parquet",
+];
+
 /// How the names of the files of a Waters run start.
 const WATERS: [&str; 6] = [
     "_func",
@@ -67,7 +77,8 @@ pub fn waters_run(name: &str) -> bool {
 
 /// The main file of a run, by its name in any case.
 pub fn main_file(name: &str) -> bool {
-    RUN_FILES.iter().any(|f| name.eq_ignore_ascii_case(f)) || waters_run(name)
+    let l = name.to_ascii_lowercase();
+    RUN_FILES.contains(&l.as_str()) || MINITDF.iter().any(|e| l.ends_with(e)) || waters_run(name)
 }
 
 /// The `.baf` of a run whose data file has another name than `analysis.baf`, among the files `names`: the only one beside `analysis.baf_idx` when no `analysis.baf` is there.
@@ -98,6 +109,7 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
         || COMPANIONS.contains(file)
         || container(file)
         || nu(file)
+        || MINITDF.iter().chain(&MINITDF_COMPANIONS).any(|e| file.ends_with(e))
         || WATERS.iter().any(|w| file.starts_with(w));
     let holds = dirs.iter().position(|d| *d == "acqdata");
     holds
