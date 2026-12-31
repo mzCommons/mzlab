@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 from mzlab.chem import elements  # noqa: E402
+from check_acronyms import weak  # noqa: E402
 from classes_structure import classes as structure_classes  # noqa: E402
 
 csv.field_size_limit(1 << 24)
@@ -52,6 +53,19 @@ def test_size_and_uniqueness():
         vals = [r[k].lower() for r in CAT]
         assert len(set(vals)) == len(vals), (k, [v for v, n in collections.Counter(vals).items() if n > 1])
     assert all(r["origin"] == "catalog" and r["catalog"] == "hrms" for r in CAT)
+
+
+def test_every_short_name_finds_all_its_compounds():
+    rows = read("mzlab/chem/acronyms.csv")
+    pairs = [(r["acronym"].lower(), r["compound"]) for r in rows]
+    assert len(set(pairs)) == len(pairs), [p for p, n in collections.Counter(pairs).items() if n > 1]
+    assert [r["acronym"] for r in rows if not r["papers"].isdigit()] == [], "run tools/check_acronyms.py"
+    assert weak(rows) == [], "a short name with too few papers"
+    has = {r["name"]: names(r) for r in CAT}
+    assert [(a, c) for a, c in pairs if a not in has[c]] == []
+    # CBZ is carbamazepine and carbendazim: both answer, none is chosen for the person
+    of = lambda a: {c for x, c in pairs if x == a}
+    assert of("degdma") == {"diethylene glycol dimethacrylate"} and of("cbz") == {"carbamazepine", "carbendazim"}
 
 
 HAND = {"fosetyl"}          # the only rows whose descriptors are hand-given (`query` = hand): no PubChem record is the anion that is measured
