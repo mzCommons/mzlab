@@ -57,7 +57,43 @@ fn no_ions_is_a_refused_ask() {
         crate::flow::run_plan(plan("{}").as_bytes(), &d, &d.join("work"), 1, None).unwrap();
     assert!(!d.join("work/fs.json").exists(), "{prov}");
     assert!(prov.contains("err.raw.ms2.param"), "{prov}");
+    // the error names the parameter and gives a value, never an empty «» (#10320)
+    assert!(prov.contains("ions") && prov.contains("none"), "{prov}");
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn two_ions_name_the_ions_and_their_text() {
+    let (d, _) = parent_run("fragscantwo", "a.mzML", true);
+    std::fs::write(d.join("parent.json"), PARENT).unwrap();
+    std::fs::create_dir_all(d.join("work")).unwrap();
+    let (_, prov) = crate::flow::run_plan(
+        plan(r#"{"ions":"100.05,120.08"}"#).as_bytes(),
+        &d,
+        &d.join("work"),
+        1,
+        None,
+    )
+    .unwrap();
+    assert!(prov.contains("100.05,120.08"), "{prov}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_ion_mz_is_the_one_the_browser_gets_from_the_same_function() {
+    use mzlab_feat::parent_formula::{ion_mz_of, parent_ion_mz};
+    assert_eq!(ion_mz_of("C13H17NO3", "[M+H]+").unwrap(), 236.12812);
+    assert_eq!(
+        ion_mz_of("C13H17NO3", "[M+Z]+").unwrap_err().key,
+        "err.adduct.unknown"
+    );
+    // the page asks with the SMILES too: two charges are refused there as in the app
+    let two = "C[n+]1ccc(-c2cc[n+](C)cc2)cc1";
+    assert_eq!(
+        parent_ion_mz(two, "C12H14N2", "[M+H]+").unwrap_err().key,
+        "error.hypo.charge"
+    );
+    assert_eq!(parent_ion_mz("", "C13H17NO3", "[M+H]+").unwrap(), 236.12812);
 }
 
 #[test]
