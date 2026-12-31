@@ -18,6 +18,7 @@
   },
   "FLOW-STUDY-COVARIATES": {
     "branch": "claude/project-thread-1z1vvh",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798682099,
     "expires": 1798689299,
     "lease": 7200,
