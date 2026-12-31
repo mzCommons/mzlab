@@ -1,19 +1,4 @@
 {
-  "10273": {
-    "branch": "claude/project-thread-6d6w99",
-    "checkout": "e3d3302886484b62860d6e7e143cc193",
-    "created": 1798712198,
-    "expires": 1798726598,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_pillars.rs",
-      "crates/mzlab-feat/src/interp/json.rs",
-      "crates/mzlab-feat/tests/pillars.rs",
-      "docs/agenti/interp.md"
-    ],
-    "seen": 1798712198
-  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
