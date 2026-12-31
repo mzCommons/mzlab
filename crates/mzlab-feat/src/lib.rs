@@ -117,6 +117,7 @@ pub mod interp_read;
 pub mod ionnet;
 pub mod isotopes;
 pub mod kin_block;
+pub mod lcenv;
 pub mod kin_decay;
 pub mod kinetic;
 pub mod known;

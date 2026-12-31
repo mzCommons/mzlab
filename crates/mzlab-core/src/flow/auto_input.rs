@@ -125,6 +125,9 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
+        phase: phase_of(&doc)?,
+        column: short_text(&doc, "column")?,
+        gradient: short_text(&doc, "lc_gradient")?,
         polymer,
     })
 }
@@ -144,6 +147,32 @@ fn profile_of(doc: &Value) -> Result<String> {
         "message",
         "profile is the name of a set of reactions: letters, digits and _, several joined with +",
     ))
+}
+
+/// The `phase` of the TP option: `auto`, `reversed`, `hilic`, `other`, `unknown` or nothing.
+fn phase_of(doc: &Value) -> Result<String> {
+    let p = doc
+        .get("phase")
+        .and_then(Value::str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if p.is_empty() || ["auto", "reversed", "hilic", "other", "unknown"].contains(&p.as_str()) {
+        return Ok(p);
+    }
+    Err(Error::new("err.cli.usage").with(
+        "message",
+        "phase is auto, reversed, hilic, other or unknown",
+    ))
+}
+
+/// A free text of the TP option (the column, the gradient): at most 400 characters, no control character.
+fn short_text(doc: &Value, key: &str) -> Result<String> {
+    let t = doc.get(key).and_then(Value::str).unwrap_or("").trim();
+    if t.chars().count() <= 400 && !t.chars().any(char::is_control) {
+        return Ok(t.to_string());
+    }
+    Err(Error::new("err.cli.usage").with("message", format!("{key} is a short text of one line")))
 }
 
 /// The files whose facts could not be read (`[{"file","detail"}]`).
