@@ -1,5 +1,5 @@
 {
-  "about": "One sample table for the site, the app and the CLI (#9063): two experiments that share their times, a reinjection, a negative run, a duplicated file name and a file without a time. Names, times and signals are invented; the mzML are written by tests_e2e/synth.py with the seed of each file.",
+  "about": "One sample table for the site, the app and the CLI (#9063): two experiments that share their times, a reinjection with its replicate number written, a negative run, a duplicated file name and a file without a time. Names, times and signals are invented; the mzML are written by tests_e2e/synth.py with the seed of each file.",
   "files": [
     {"path": "one/ExpA_t000min.mzML", "seed": 1},
     {"path": "one/ExpA_t010min.mzML", "seed": 2},
@@ -11,16 +11,19 @@
     {"path": "two/ExpA_t010min.mzML", "seed": 8, "renamed": "ExpA_t010min_2.mzML"}
   ],
   "samples": {
-    "one/ExpA_t000min.mzML": ["ExpA", "t0", 0],
-    "one/ExpA_t010min.mzML": ["ExpA", "sample", 10],
-    "one/ExpA_t010min_rep2.mzML": ["ExpA", "sample", 10],
-    "one/ExpA_t010min_neg.mzML": ["ExpA", "sample", 10],
-    "one/ExpA_final.mzML": ["ExpA", "sample", null],
-    "one/ExpB_t000min.mzML": ["ExpB", "t0", 0],
-    "one/ExpB_t010min.mzML": ["ExpB", "sample", 10],
-    "two/ExpA_t010min.mzML": ["ExpA", "sample", 10]
+    "one/ExpA_t000min.mzML": ["ExpA", "t0", 0, "ExpA"],
+    "one/ExpA_t010min.mzML": ["ExpA", "sample", 10, "ExpA"],
+    "one/ExpA_t010min_rep2.mzML": ["ExpA", "sample", 10, "ExpA"],
+    "one/ExpA_t010min_neg.mzML": ["ExpA", "sample", 10, "ExpA"],
+    "one/ExpA_final.mzML": ["ExpA", "sample", null, "ExpA"],
+    "one/ExpB_t000min.mzML": ["ExpB", "t0", 0, "ExpB"],
+    "one/ExpB_t010min.mzML": ["ExpB", "sample", 10, "ExpB"],
+    "two/ExpA_t010min.mzML": ["ExpA", "sample", 10, "ExpA"]
   },
-  "checks": [
+  "written": {
+  "one/ExpA_t010min_rep2.mzML": 2
+ },
+ "checks": [
     ["noBlank", "ExpA", null],
     ["noBlank", "ExpB", null],
     ["noDark", "ExpA", null],
