@@ -98,6 +98,7 @@
   },
   "WATERS-SIR": {
     "branch": "claude/project-thread-a7kvgs",
+    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
     "created": 1798680760,
     "expires": 1798695160,
     "lease": 14400,
