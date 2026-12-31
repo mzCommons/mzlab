@@ -395,6 +395,7 @@
     "../../flow/lazy/flow-web-inclusion.js",
     "../../flow/lazy/flow-web-qc.js",
     "../../flow/lazy/flow-web-ms2links.js",
+    "../../flow/lazy/flow-web-fragscan.js",
     "../../flow/lazy/flow-web-suspects.js",
     "../../flow/lazy/flow-imported.js",
     "../../flow/lazy/flow-msn-molecule.js",

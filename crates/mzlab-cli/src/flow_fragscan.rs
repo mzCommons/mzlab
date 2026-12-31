@@ -4,12 +4,11 @@
 
 use std::path::PathBuf;
 
-use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 use mzlab_feat::parent::parent_of;
-use mzlab_feat::parent_formula::smiles_charge;
+use mzlab_feat::parent_formula::parent_ion_mz;
 
 use crate::flow::{all_inputs, read_one, write_made, FileRunner};
 
@@ -44,6 +43,7 @@ pub fn fragscan_step() -> Step {
                 .doc("Peaks under this share of the base peak of the scan are not read"),
         ],
         runs_in: RunsIn {
+            wasm: Some("raw"),
             native: true,
             ..RunsIn::default()
         },
@@ -58,14 +58,7 @@ pub fn fragscan_step() -> Step {
 /// The m/z of the parent ion: its neutral formula with the adduct of the file.
 fn parent_mz(bytes: &[u8]) -> Result<f64> {
     let p = parent_of(bytes)?;
-    // an ion of more than one charge has no m/z here: with the adduct kept it would read as a singly charged one
-    let charge = smiles_charge(&p.smiles);
-    if charge.abs() > 1 {
-        return Err(Error::new("error.hypo.charge").with("charge", format!("{charge:+}")));
-    }
-    let f = elements::parse_formula(&p.formula)?;
-    elements::ion_mz(elements::mass(&f), &p.adduct)
-        .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", p.adduct))
+    parent_ion_mz(&p.smiles, &p.formula, &p.adduct)
 }
 
 /// `tp.fragscan`: `raw-ms2/1` written next to the other outputs of the run.
@@ -77,7 +70,7 @@ pub(crate) fn fragscan_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let param = |n: &str| job.param(n).and_then(|v| v.f64()).map(|v| v.to_string());
     args.extend([
         "--parent".into(),
-        format!("{}", (parent_mz(&parent.1)? * 1e6).round() / 1e6),
+        format!("{}", parent_mz(&parent.1)?),
         "--ions".into(),
         job.param("ions")
             .and_then(|v| v.str())
@@ -98,10 +91,25 @@ pub(crate) fn fragscan_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let out = crate::raw_cmd::ms2::ms2_run(args);
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     if out.code != 0 {
-        // the command's own error document (`error/1`) is the detail; the key is the one of a refused ask
+        // the refusal of the command names the parameter and its value: the plan shows those, and «none» for a value that is empty
+        let said = |n: &str| {
+            out.error
+                .as_ref()
+                .filter(|f| f.key == "err.raw.ms2.param")
+                .and_then(|f| f.params.iter().find(|(k, _)| k == n))
+                .map(|(_, v)| v.clone())
+        };
+        let value = said("value").unwrap_or_else(|| out.stderr.trim().to_string());
         return Err(Error::new("err.raw.ms2.param")
-            .with("name", "tp.fragscan")
-            .with("value", text));
+            .with("name", said("name").unwrap_or_else(|| "tp.fragscan".into()))
+            .with(
+                "value",
+                if value.trim().is_empty() {
+                    "none".to_string()
+                } else {
+                    value
+                },
+            ));
     }
     write_made(r, job, text, DataType::Report)
 }

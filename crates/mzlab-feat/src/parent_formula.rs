@@ -1,7 +1,7 @@
 //! The molecular formula of the parent from a formula or a SMILES (`neutral_formula`, `smiles_formula`). The error texts are those of Python
 //! (`str(e)`), since the page shows them.
 
-use mzlab_core::elements::{ion_mz, mass_of, parse_formula, Formula};
+use mzlab_core::elements::{self, ion_mz, mass_of, parse_formula, Formula};
 use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 
@@ -274,6 +274,23 @@ pub fn smiles_charge(s: &str) -> i64 {
         total += if tail.starts_with('+') { n } else { -n };
     }
     total
+}
+
+/// The m/z of the parent ion of a formula and an adduct, rounded to 1e-6: what `tp.fragscan` hands to `raw ms2 parent` in the app, the CLI and the browser.
+pub fn ion_mz_of(formula: &str, adduct: &str) -> Result<f64, Error> {
+    let f = parse_formula(formula)?;
+    let mz = elements::ion_mz(elements::mass(&f), adduct)
+        .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", adduct))?;
+    Ok((mz * 1e6).round() / 1e6)
+}
+
+/// `ion_mz_of` for a parent that may be given as SMILES: an ion of more than one charge has no m/z here (with the adduct kept it would read as a singly charged one).
+pub fn parent_ion_mz(smiles: &str, formula: &str, adduct: &str) -> Result<f64, Error> {
+    let charge = smiles_charge(smiles);
+    if charge.abs() > 1 {
+        return Err(Error::new("error.hypo.charge").with("charge", format!("{charge:+}")));
+    }
+    ion_mz_of(formula, adduct)
 }
 
 /// The adduct of a parent given as SMILES: an ion of one charge gets none (`[M]+`, `[M]-`), whatever is asked; any other keeps `adduct`.

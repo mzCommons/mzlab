@@ -13,7 +13,7 @@ use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::link_pace::{self, Part, Told};
 use std::cell::RefCell;
 
-/// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
+/// A SMILES or a formula in the parent file, as `{"formula","smiles","adduct","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
@@ -23,6 +23,11 @@ pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsVa
         .str(&p.formula)
         .raw(",\"smiles\":")
         .str(&p.smiles);
+    // the adduct of the parent ion, as the app reads it (a charged SMILES is its own ion)
+    o.raw(",\"adduct\":")
+        .str(mzlab_feat::parent_formula::adduct_of_smiles(
+            &p.smiles, &p.adduct,
+        ));
     o.raw(",\"rt\":");
     match p.rt {
         Some(t) => o.num(t),
@@ -30,6 +35,17 @@ pub fn tp_parent(parent: &str) -> std::result::Result<String, wasm_bindgen::JsVa
     };
     o.raw("}");
     Ok(o.0)
+}
+
+/// The m/z of the parent ion of `formula` with `adduct`, `smiles` (empty for a formula) refusing an ion of two charges (`tp.fragscan`): the number the app and the CLI give `raw ms2 parent`; an error is `{error_key, params}`.
+#[cfg(feature = "proofs")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn tp_parent_mz(
+    smiles: &str,
+    formula: &str,
+    adduct: &str,
+) -> std::result::Result<f64, wasm_bindgen::JsValue> {
+    mzlab_feat::parent_formula::parent_ion_mz(smiles, formula, adduct).map_err(crate::js_err)
 }
 
 /// `tp.generate` in the browser: the registry of the hypotheses of the parent file `parent` (text) with the structure text of its SMILES (empty for a formula)
