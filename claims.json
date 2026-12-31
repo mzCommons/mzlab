@@ -16,6 +16,28 @@
     ],
     "seen": 1798676893
   },
+  "CI-MISC-B-TIME": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798677088,
+    "expires": 1798691488,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "docs/agenti/ci-fast.md",
+      "docs/agenti/ci-selection.md",
+      "docs/agenti/index/wasm-caps-log-2026-12c.md",
+      "docs/agenti/rust.md",
+      "docs/agenti/wasm-caps-log-2026-12c.md",
+      "docs/agenti/wasm-caps-log.d/README.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tests/test_ci_cache_saves.py",
+      "tests/test_wasm_caps_log.py",
+      "tools/pre_pr.py",
+      "tools/wasm_caps_log.py"
+    ],
+    "seen": 1798677088
+  },
   "TP-REPLICATES-9990": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
