@@ -173,6 +173,13 @@ fn check_polymer(t: &TpRequest) -> Result<(), Outcome> {
         .map_err(|e| Outcome::fail_error(&e))
 }
 
+/// The molecule and the gradient of the method of the files, for the plan (`resolve` and `read_gradient`).
+pub(super) fn prepare(o: &mut Options, files: &[std::path::PathBuf]) -> Result<(), Outcome> {
+    resolve(o)?;
+    read_gradient(o, files);
+    Ok(())
+}
+
 /// Puts the records of the typed molecule into the option (nothing without `--tp`).
 pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     let Some(t) = o.tp.as_mut() else {

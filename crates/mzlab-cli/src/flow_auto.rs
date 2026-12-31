@@ -230,10 +230,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             }
         }
     }
-    if let Err(o) = tp_args::resolve(&mut a.opts) {
+    if let Err(o) = tp_args::prepare(&mut a.opts, &a.files) {
         return o;
     }
-    tp_args::read_gradient(&mut a.opts, &a.files);
     let mut auto = match compile(&facts, &a.opts, &crate::flow::steps()) {
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
