@@ -1,5 +1,5 @@
 //! Index rows: offsets past 4 GiB and damaged rows that must place no block. Invented numbers.
-use super::{parse, sound, Entry, HEADER, ROW};
+use super::{parse, sound, takes_nothing, Entry, HEADER, ROW};
 
 fn offsets(all: &[u32]) -> Vec<u64> {
     let mut data = vec![0; HEADER];
@@ -72,4 +72,25 @@ fn a_damaged_row_places_no_block() {
     assert_eq!(rows(&time), [true, true, false, true, false]);
     // `rows` gives every entry a current: one with no block is damaged
     assert_eq!(rows(&[(44, 10, 1.0), (54, 0, 2.0)]), [true, false]);
+}
+
+#[test]
+fn a_row_with_a_current_and_no_bytes_loses_nothing() {
+    let entry = |offset, size, time_ms, points| Entry {
+        offset,
+        size,
+        time_ms,
+        tic: 1.0,
+        points,
+        scan: true,
+    };
+    let rows = [
+        entry(44, 10, 1.0, 1.0),
+        entry(54, 0, 2.0, 0.0), // the next row starts here: there was never a block
+        entry(54, 10, 3.0, 1.0),
+        entry(64, 0, 4.0, 0.0), // bytes before the next row: the length is damaged
+        entry(74, 0, 5.0, 0.0), // the last row: nothing to tell by
+    ];
+    let lost: Vec<bool> = (0..rows.len()).map(|k| !takes_nothing(&rows, k)).collect();
+    assert_eq!(lost, [true, false, true, true, true]);
 }

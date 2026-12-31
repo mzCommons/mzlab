@@ -93,7 +93,7 @@ const TOURINVITO = (() => {
       if (info instanceof HTMLElement) info.focus({ preventScroll: true });
     };
     /** @param {KeyboardEvent} e */
-    const onKey = e => { if (e.key === "Escape") later(div.contains(document.activeElement)); };
+    const onKey = e => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog:modal")) later(div.contains(document.activeElement)); };      // Help or a dialog above takes its own Esc
     run(); document.addEventListener("keydown", onKey);
     try { /** @type {HTMLElement} */ (div.querySelector("#tour-inv-si")).focus({ preventScroll: true }); } catch (_) { /* focus is only a help: the invitation works without it */ }
     // whoever is reading or choosing keeps it: the countdown stops while the pointer or a focus move is inside and goes on after

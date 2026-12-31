@@ -29,8 +29,9 @@
     return { box, press };
   }
 
-  /** The name a group is saved under. A result opened from a file has the name of that file, prefix included. @param {string} group */
-  const named = group => (/^(partial-)?flow-/.test(group) ? group.replace(/^partial-/, "") : "flow-" + group);
+  /** The name a group is saved under. A live group keeps its whole name behind «flow-», whatever it starts with. A result opened from a file has the name of that file,
+   * which already holds its prefixes: they are not added twice. @param {string} group @param {boolean} [reopened] the group came from a saved package */
+  const named = (group, reopened = false) => (reopened ? (/^(partial-)?flow-/.test(group) ? group.replace(/^partial-/, "") : "flow-" + group) : "flow-" + group);
 
   // Step ids may contain dots. Only the last suffix denotes a file type or port.
   const stemOf = (/** @type {string} */ name) => name.replace(/\.[^.]+$/, "");
@@ -41,7 +42,7 @@
     const list = node("ul"), all = group?.files || [], record = group?.record;
     list.className = "flow-saves";
     if (record) {
-      const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + named(g.group) + ".flowpkg", await packed()));
+      const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + named(g.group, !!group?.bytes) + ".flowpkg", await packed()));
       press.className = "primary";
       list.append(line(box, I18N.t("flow.export.package")));
     } else list.append(line(node("span", I18N.t("flow.package.no.record"))));
@@ -52,7 +53,7 @@
     const fed = new Set(steps.flatMap(p => Object.values(p.in || {}).map(v => stemOf(String(v).replace(/^\?/, ""))))), work = (/** @type {string} */ name) => { const stem = stemOf(name), step = steps.find(p => p.id === stem)?.step; return !!step && !step.startsWith("export.") && fed.has(stem); };
     const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name) && !work(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
     // saved under the name of the group, like the result: «csv.csv» among the downloads says nothing
-    for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group) + (f.name === csvs.at(-1) ? "" : "-" + stemOf(f.name))));
+    for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group, !!group?.bytes) + (f.name === csvs.at(-1) ? "" : "-" + stemOf(f.name))));
     if (!rest.length) return [list];
     const more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));

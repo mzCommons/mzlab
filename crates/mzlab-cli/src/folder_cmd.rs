@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use mzlab_core::json::Out;
-use mzlab_core::runfolder::waters_data;
+use mzlab_core::runfolder::waters_run;
 
 use crate::Outcome;
 
@@ -139,7 +139,7 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
         return Some("d");
     }
     let mut files = fs::read_dir(dir).into_iter().flatten().flatten();
-    if files.any(|e| waters_data(&e.file_name().to_string_lossy())) {
+    if files.any(|e| waters_run(&e.file_name().to_string_lossy())) {
         return Some("waters-raw");
     }
     if n.ends_with(".raw") {

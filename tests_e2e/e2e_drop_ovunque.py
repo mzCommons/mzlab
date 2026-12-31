@@ -63,6 +63,17 @@ try:
                 pg.evaluate("picker => { if (picker) window.showDirectoryPicker = picker; }", native_picker)
                 native_picker.dispose()
         step("Open folder is inside the drop frame below the formats, full drop target, keyboard order drop then folder", layout)
+        def long_name():
+            assert pg.evaluate("ST.files.length") == 0
+            name = "Long_" + "x" * 178 + ".mzML"
+            pg.evaluate("name => upload([new File(['not a spectrum file'], name)], 'data')", name)
+            wait_for_js(pg, f"document.body.textContent.includes('{name}')", 90000)
+            for w, h in ((820, 1180), (1440, 900)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
+                assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), (w, pg.evaluate("document.documentElement.scrollWidth"))
+            pg.click("#unopen [data-a=close]")
+            pg.set_viewport_size({"width": 1300, "height": 900})
+        step("a long name of an unreadable file stays inside the empty screen", long_name)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
@@ -204,6 +215,19 @@ try:
             assert pg.evaluate("document.getElementById('drop-all').hidden")
         step("the app's native drag events hold the same overlay (DROP.hint)", native_hint)
         pg.evaluate("document.getElementById('drop-all').hidden = true")
+        def empty_and_long():
+            # no readable entry: a data target says what the page says, and no row appears
+            pg.set_viewport_size({"width": 820, "height": 1180})
+            rows = pg.evaluate("ST.files.length")
+            for target in ("#drop", "body"):
+                pg.evaluate("""sel => { const ev = new Event('drop', {bubbles: true, cancelable: true});
+                    Object.defineProperty(ev, 'dataTransfer', {value: {types: ['Files'], files: [], items: []}});
+                    document.querySelector(sel).dispatchEvent(ev); }""", target)
+                wait_for_js(pg, "!document.getElementById('drop-all').hidden && /Not data files/.test(document.getElementById('drop-all').textContent)")
+                assert pg.evaluate("ST.files.length") == rows
+                pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=15000)
+            pg.set_viewport_size({"width": 1300, "height": 900})
+        step("an empty drop is told on a data target as on the page, and adds no row", empty_and_long)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]

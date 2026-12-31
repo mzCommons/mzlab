@@ -41,12 +41,16 @@ window.avvisoAuto = function(el, o = {}) {
   const stop = () => { if (!tm) return; clearTimeout(tm); tm = 0; left = Math.max(1000, left - (Date.now() - t0)); };
   el.addEventListener("mouseenter", () => { over = true; stop(); });
   el.addEventListener("mouseleave", () => { over = false; go(); });
-  el.addEventListener("focusin", () => { inside = true; stop(); });
+  let previous = /** @type {HTMLElement | null} */ (null); el.addEventListener("focusin", e => { if (!inside) previous = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null; inside = true; stop(); });
   el.addEventListener("focusout", e => { if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) { inside = false; go(); } });
   if (o.x !== false && !el.querySelector("button.x")) {
     // the shared close X (index.html)
     const b = document.createElement("button"); b.type = "button"; b.className = "x"; b.textContent = "×";
-    b.setAttribute("aria-label", I18N.t("avviso.close")); b.onclick = () => close("x"); el.appendChild(b);
+    b.setAttribute("aria-label", I18N.t("avviso.close")); b.onclick = () => {
+      const back = el.contains(document.activeElement) ? previous : null;
+      close("x");
+      if (back?.isConnected && document.activeElement === document.body) back.focus({ preventScroll: true });
+    }; el.appendChild(b);
   }
   go();
   return () => close("api");
@@ -981,7 +985,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   m._ret = m._from; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
-  PLACE.at(m, ev.clientX + off, ev.clientY + off, ev.clientY);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
+  PLACE.event(m, ev, off);      // its real size: a finger makes the rows taller and wider; no room below: above the pointer
   m.querySelector('div[role^=menuitem]:not(.dim)')?.focus({ preventScroll: true });
 }
 document.addEventListener("pointerup", () => { const m = Q("#ctx"); if (m._lp && !m.hidden) m._up = Date.now(); }, true);

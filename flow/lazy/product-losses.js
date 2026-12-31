@@ -70,5 +70,11 @@
     return whole;
   }
 
-  U.losses = { block, read };
+  /** The lines the rules give for the ion of the product at `mzValue`: its loss, the rules and the groups; none for an ion that is no arc. @param {any} set the answer of the engine @param {number} mzValue @returns {string[]} */
+  function about(set, mzValue) {
+    if (!set || set.skipped || !Array.isArray(set.arcs)) return [];
+    return set.arcs.filter((/** @type {any} */ a) => Math.abs(a.mz - mzValue) < 0.003).flatMap((/** @type {any} */ a) => { const x = lines(a); return [x.head, ...x.items]; });
+  }
+
+  U.losses = { block, read, about };
 })();

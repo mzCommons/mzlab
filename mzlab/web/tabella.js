@@ -175,7 +175,11 @@ const TABELLA = (() => {
     paint(box);
     const msg = (/** @type {string} */ s) => { const m = box.querySelector("#feat-msg"); if (m) m.textContent = s || ""; };
     box.onchange = (/** @type {Bag} */ e) => {
-      if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const tx = FILESICURI.decode(new Uint8Array(buf)); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
+      if (e.target.id === "feat-file" && e.target.files[0]) {
+        // the field is emptied at once: a corrected file at the same path then fires a new change event after an error
+        const file = e.target.files[0]; e.target.value = ""; msg("");
+        file.arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const tx = FILESICURI.decode(new Uint8Array(buf)); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
+      }
     };
     box.onclick = async (/** @type {Bag} */ e) => {
       const sort = e.target.closest("#feat-tab th button");

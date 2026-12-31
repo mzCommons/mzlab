@@ -126,6 +126,7 @@
     "../../mzlab/web/history.js",
     "../../mzlab/web/asse.js",
     "../../mzlab/web/eventi.js",
+    "../../mzlab/web/calc-box.js",
     "../../mzlab/web/tooltip.js",
     "../../mzlab/web/uv-azioni.js",
     "../../mzlab/web/hr.js",

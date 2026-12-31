@@ -40,3 +40,10 @@ fn a_sir_function_gives_one_trace_per_mass() {
     );
     assert!(l.method(0).unwrap().contains("\"SIR\""));
 }
+
+#[test]
+fn a_folder_with_no_data_of_its_functions_says_so() {
+    let files = vec![("_FUNCTNS.INF".into(), function_record(0x12, 0x25, 1.0, &[]))];
+    let e = mzlab_lettori::open_bare(file_set(files), &Limits::sito()).err();
+    assert_eq!(e.expect("refused").key, "err.file.noFunctionData");
+}

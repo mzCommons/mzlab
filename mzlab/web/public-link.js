@@ -52,6 +52,9 @@ function site() {
 /** what the boxes of the list stand for, by their value @type {Row[]} */ let rows = [];
 /** a list or a download under way; a new one, or Cancel, makes the old one stale */
 let turn = 0, busy = false;
+/** the control that had the keyboard when the work began @type {HTMLElement | null} */ let held = null;
+/** nothing in the dialog has the keyboard: a disabled button lets it go @param {HTMLElement} d */
+const dropped = d => !document.activeElement || document.activeElement === document.body || document.activeElement === d;
 
 /** the dialog, made once @returns {HTMLDialogElement} */
 function dialog() {
@@ -68,6 +71,7 @@ function dialog() {
   $("#pl-h").textContent = T("publink.title"); $("#pl-l").textContent = T("publink.label"); $("#pl-in").placeholder = T("publink.example");
   $("#pl-in").title = T("publink.tip"); $("#pl-no").textContent = T("common.cancel"); $("#pl-find").placeholder = T("publink.find"); $("#pl-find").setAttribute("aria-label", T("publink.find"));
   $("#pl-list").setAttribute("aria-label", T("publink.files"));
+  $("#pl-bar").setAttribute("aria-label", T("publink.progress"));
   $("form").onsubmit = (/** @type {Event} */ e) => { e.preventDefault(); if (!busy) (doc ? open : list)(d).catch(x => tell(d, x)); };
   $("#pl-in").oninput = () => { halt(d); clear(d); };
   $("#pl-find").oninput = () => { const q = $("#pl-find").value.trim().toLowerCase(); for (const li of d.querySelectorAll("li")) /** @type {HTMLElement} */ (li).hidden = !(li.textContent || "").toLowerCase().includes(q); };
@@ -102,10 +106,13 @@ function button(d) {
 }
 /** @param {HTMLElement} d @param {boolean} on */
 function work(d, on) {
+  if (on) held = /** @type {HTMLElement | null} */ (document.activeElement);
   busy = on;
   const bar = part(d, "bar"); bar.hidden = !on; bar.removeAttribute("value");
   for (const i of d.querySelectorAll("li input,li button")) /** @type {HTMLInputElement} */ (i).disabled = on;
-  d.toggleAttribute("aria-busy", on); button(d);
+  if (on) d.setAttribute("aria-busy", "true"); else d.removeAttribute("aria-busy");
+  button(d);
+  if (!on && /** @type {HTMLDialogElement} */ (d).open && dropped(d)) held?.focus();
 }
 /** @param {HTMLElement} d */
 function clear(d) { doc = null; part(d, "rec").hidden = true; part(d, "msg").textContent = ""; part(d, "msg").classList.remove("bad"); part(d, "in").removeAttribute("aria-invalid"); button(d); }
@@ -118,7 +125,10 @@ function tell(d, e) {
   let j = e; if (typeof e === "string") try { j = JSON.parse(e); } catch (_) { j = { message: e }; }
   part(d, "msg").textContent = j.error_key ? I18N.err(j).message : String(j.message || j);
   part(d, "msg").classList.add("bad");
-  if (!doc) { part(d, "in").setAttribute("aria-invalid", "true"); part(d, "in").focus(); }
+  if (!doc) {
+    part(d, "in").setAttribute("aria-invalid", "true");
+    if (document.activeElement !== part(d, "no")) part(d, "in").focus();      // not from «Cancel», where the reader went meanwhile
+  }
 }
 
 /** the runs mzLab opens, a line each @param {Row[]} runs @param {(r: Row) => boolean} on which are ticked */

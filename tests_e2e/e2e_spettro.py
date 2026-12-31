@@ -49,6 +49,20 @@ try:
                 for b in lb[i + 1:]: assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (a, b)
             H = pg.evaluate(f"{SPEC}._a.H"); assert all(14 <= y and y + h < H for _, y, _, h in lb), (lb, H)
         step("notes on close peaks do not cover each other", notes_apart)
+        def note_menu():
+            x, y = pg.evaluate(f"""() => {{
+                const p = {SPEC}, rect = p.cv.getBoundingClientRect();
+                const label = p._a.lbls.find(l => l.ann === p.anns[1]);
+                return [rect.left + label.x + label.w / 2, rect.top + label.y + label.h / 2];
+            }}""")
+            pg.mouse.click(x, y, button="right"); wait_for_js(pg, CTX_OPEN)
+            edit = pg.locator('#ctx [data-azione="ann.edit"]')
+            assert "note number 1" in edit.inner_text()
+            assert "note number 1" in pg.locator('#ctx [data-azione="ann.delete"]').inner_text()
+            edit.click()
+            assert pg.input_value("#askin") == "note number 1"
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#askdlg').open")
+        step("the selected note label takes precedence over a nearby peak", note_menu)
         def ruler():
             pg.evaluate(f"(()=>{{const p={SPEC};p.anns=[];p.zoom=null;p.zoomY=null;draw(p)}})()"); frames(pg, 3)
             a = peak_x(364.4); pg.mouse.click(a["x"], a["y"] + 3, button="right"); wait_for_js(pg, CTX_OPEN)

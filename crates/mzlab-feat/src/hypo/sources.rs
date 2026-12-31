@@ -182,7 +182,10 @@ fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts
     });
     let cut = (all.len() - cap) as u32;
     all.truncate(cap);
-    (all.into_iter().collect(), cut)
+    // one by one, not `collect`: a `collect` into a map carries its own copy of the std sort (about 4 KB of `.wasm`)
+    let mut kept = BTreeMap::new();
+    kept.extend(all);
+    (kept, cut)
 }
 
 /// `from_rules` and the log of its generations. A generation over `max_per_generation` (0 = no cap) keeps the formulas of the best prediction level, then

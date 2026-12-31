@@ -394,7 +394,17 @@ fn table_text_shows_the_role_of_each_file() {
     let (code, out, _) = run(&["sample", "table", "--names", f.to_str().unwrap(), "--text"]);
     assert_eq!(code, 0);
     let rows: Vec<Vec<&str>> = out.lines().map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows[0], ["file", "role", "time_min", "series", "replicate"]);
+    assert_eq!(
+        rows[0],
+        [
+            "file",
+            "role",
+            "time_min",
+            "series",
+            "replicate",
+            "time_confirmed"
+        ]
+    );
     let role = |n: &str| rows.iter().find(|r| r[0] == n).map(|r| r[1]).unwrap();
     assert_eq!(role("MQ_H2O2_T00"), "t0");
     assert_eq!(role("MQ_H2O2_T30"), "sample");

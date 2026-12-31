@@ -267,6 +267,9 @@ mod edge_tests;
 #[path = "flow_auto_polymer_tests.rs"]
 mod polymer_tests;
 #[cfg(test)]
+#[path = "flow_auto_rep_tests.rs"]
+mod rep_tests;
+#[cfg(test)]
 #[path = "flow_auto_roles_tests.rs"]
 mod roles_tests;
 #[cfg(test)]

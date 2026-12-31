@@ -64,6 +64,9 @@
 .flow-one .flow-figure .due{fill:none;stroke:var(--muted);stroke-width:1.5}
 .flow-one .flow-zone{background:#fff;border-radius:6px;padding:.4rem}
 .flow-one .flow-zone svg{display:block;width:100%;height:auto;max-height:260px}
+.flow-one .flow-zone:empty{display:none}
+#flow-review .flow-one .tp-zone-pick{min-height:44px;width:100%;text-align:left;font-weight:400;border-color:transparent;background:none}
+#flow-review .flow-one .tp-zone-pick[aria-pressed=true]{border-color:var(--accent);box-shadow:none}
 .flow-one .flow-areas :is(td,th){padding:.3rem .4rem}
 .flow-one .flow-areas tr:last-child td{border-bottom:0}
 .flow-one .flow-areas .most{font-weight:600}
