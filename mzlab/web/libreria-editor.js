@@ -99,7 +99,7 @@ function draw(/** @type {Editor} */ e, /** @type {any} */ doc) {
   sum.textContent = [t("lib.edit.sum", { n: n(doc.records), kept: n(doc.kept), changed: n(doc.changed), out: n(out) }), wrong.length ? t("lib.edit.wrong", { list: wrong.join(", ") }) : ""].join(" ");
   body.replaceChildren(...doc.rows.map((/** @type {any} */ r) => {
     const b = el("button", { type: "button", text: r.name || t("lib.edit.noName"), title: r.name });
-    b.onclick = () => edit(e, r);
+    b.onclick = () => { edit(e, r); form.querySelector("input")?.focus(); };
     const tr = el("tr", { class: [r.status === "removed" ? "out" : "", r.record === e.picked ? "sel" : ""].join(" ").trim() || false, "data-record": r.record }, el("td", { class: "num", text: String(r.record) }), el("td", {}, b),
       el("td", { class: "num", text: r.precursor == null ? "" : r.precursor.toFixed(4) }), ...[r.adduct, r.polarity === "positive" ? "+" : r.polarity === "negative" ? "−" : "", r.formula, r.ce].map(text => el("td", { text })),
       el("td", { class: "num", text: String(r.peaks) }), el("td", { class: "st", text: state(r) }));

@@ -259,6 +259,58 @@ pub fn sac() -> Vec<u8> {
     b
 }
 
+/// The masses of `icp`, from the highest as the instrument writes them, with the element and the seconds on each.
+pub const METALS: [(u16, &str, f32); 3] = [(208, "Pb", 0.1), (56, "Fe", 0.05), (9, "Be", 0.1)];
+/// The bytes of a sweep of `icp`, and where the first one is.
+pub const SWEEP: usize = 24 + 10 * METALS.len() + 10;
+pub const FIRST_SWEEP: usize = 0x2f2 + 24 * METALS.len();
+
+/// A `DATA01.ICP` of the ICP-MS ChemStation with `n` sweeps, 1.5 s apart: sweep `k` has 10 + k counts of lead, 20 of iron, k of beryllium.
+pub fn icp(n: usize) -> Vec<u8> {
+    let mut b = vec![0u8; FIRST_SWEEP];
+    let word = |at: usize| (at as u32 / 2 + 1).to_le_bytes();
+    let mut put = |at: usize, v: &[u8]| b[at..at + v.len()].copy_from_slice(v);
+    let text = |s: &str| [&[s.len() as u8], s.as_bytes()].concat();
+    put(0, &[1, 0x32]);
+    put(4, &text("ICP-MS DATA 3201"));
+    put(0x18, &text("invented"));
+    put(0xb2, &text(" 2 Jan 2020  03:04 pm"));
+    put(0xda, &text("NEB"));
+    put(0x142, &text("G0000A JP00000000"));
+    put(0x104, &word(FIRST_SWEEP + n * SWEEP));
+    put(0x108, &word(FIRST_SWEEP));
+    put(0x116, &(n as u32).to_le_bytes());
+    for (k, (mass, name, _)) in METALS.iter().enumerate() {
+        put(0x2f2 + 24 * k, &mass.to_le_bytes());
+        put(0x2f2 + 24 * k + 3, name.as_bytes());
+    }
+    let seconds = |k: usize| 1.5 * (k + 1) as f64;
+    for k in 0..n {
+        let counts = [10.0 + k as f32, 20.0, k as f32];
+        b.extend((SWEEP as u16 / 2 + 1).to_le_bytes());
+        b.extend(seconds(k).to_le_bytes());
+        for v in [7 + 5 * METALS.len() as u16, 1, 0, METALS.len() as u16] {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend((56u16 * 20).to_le_bytes());
+        b.extend(20f32.to_le_bytes());
+        for ((mass, _, dwell), y) in METALS.iter().zip(counts) {
+            b.extend((mass * 20).to_le_bytes());
+            b.extend(dwell.to_le_bytes());
+            b.extend(y.to_le_bytes());
+        }
+        b.extend([5, 0, 4, 0, 0, 0]);
+        b.extend(counts.iter().sum::<f32>().to_le_bytes());
+    }
+    for k in 0..n {
+        b.extend(word(FIRST_SWEEP + k * SWEEP));
+        b.extend(seconds(k).to_le_bytes());
+        b.extend(0.25f32.to_le_bytes());
+        b.extend((30.0 + 2.0 * k as f32).to_le_bytes());
+    }
+    b
+}
+
 /// A SHRIMP `.op` with two spots of two scans and two masses; the lines end with a return.
 pub fn op() -> Vec<u8> {
     let spot = |name: &str, minute: u32, first: u32| {
@@ -302,6 +354,50 @@ pub fn prawn() -> Vec<u8> {
     .into_bytes()
 }
 
+/// The flight times in nanoseconds of the ions of `trift`, pass by pass. The first of the second pass has no m/z.
+pub const FLIGHTS: [&[u32]; 3] = [&[3000, 2000, 3000], &[500, 4000], &[2000]];
+
+/// The head of a TRIFT `.raw` in version `version` of the layout: √(m/z) = microseconds - 1, bins of 0.5 ns.
+pub fn trift_head(version: &str) -> Vec<u8> {
+    let text = format!("SOFH\r\nTechnique: +TofSIMS\r\nFileType: RDSSM\r\nSoftwareVersion: WINCADENCE V4.2\r\nAcqFilename: invented.RAW\r\nAcqFileDate:  20  1  2  3: 4: 5\r\nOperator: someone\r\nCalibrated: no\r\nMass/Time: 1.0\r\nMassOffset: -1.0\r\nSpecBinSize: 0.50000\r\nSecIonPolarity: -\r\nRawFileFormatVersion: {version}\r\nHeaderSize: 512\r\nEOFH\r\n");
+    let mut b = text.into_bytes();
+    b.resize(512, b' ');
+    b
+}
+
+/// A block of a TRIFT `.raw`, written `ms` after the start.
+fn trift_block(kind: u16, ms: u32, records: &[[u32; 2]]) -> Vec<u8> {
+    let mut b = kind.to_le_bytes().to_vec();
+    b.extend(ms.to_le_bytes());
+    b.extend([0xad; 6]);
+    b.extend((8 * records.len() as u32).to_le_bytes());
+    b.extend(records.iter().flatten().flat_map(|v| v.to_le_bytes()));
+    b
+}
+
+/// A `.raw` of a TRIFT: three passes in two blocks, the marks of a pass that ends between them, and the block that ends the file.
+pub fn trift() -> Vec<u8> {
+    let ion = |t: &u32| [(1 << 31) | (t * 1000), (3 << 11) | 7];
+    let mut list: Vec<[u32; 2]> = Vec::new();
+    for (k, pass) in FLIGHTS.iter().enumerate() {
+        if k > 0 {
+            list.push([1 << 31, 1 << 30]);
+        }
+        list.extend(pass.iter().map(ion));
+    }
+    // the second pass starts in the first block and ends in the last one
+    let (a, b) = list.split_at(5);
+    [
+        trift_head("3.0"),
+        trift_block(1, 600, a),
+        trift_block(2, 900, &[]),
+        trift_block(3, 900, &[]),
+        trift_block(1, 1500, b),
+        trift_block(0, 1800, &[]),
+    ]
+    .concat()
+}
+
 /// Every file above by name.
 pub fn all() -> Vec<(&'static str, Vec<u8>)> {
     vec![
@@ -316,6 +412,9 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
         ("spots.op", op()),
         ("prawn.xml", prawn()),
         ("flow.datx", advion::datx()),
+        ("metals.icp", icp(6)),
+        ("replicates.icp", icp(3)),
+        ("surface.raw", trift()),
     ]
 }
 

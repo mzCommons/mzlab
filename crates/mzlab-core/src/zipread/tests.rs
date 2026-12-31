@@ -238,6 +238,8 @@ fn names_follow_the_folder_rule_and_clashes_are_refused() {
         assert!(known(&path), "{f}");
         assert_eq!(display_name(&path), f);
     }
+    // the instrument of a MASsoft run, never the settings of a program
+    assert!(known("gas/run 1.env") && !known("site/.env"));
     assert!(!known("S 1/SampleInfo.xml") && !known("analysis.tdf_bin") && !known("S 1/_notes.txt"));
     let (mut m, l) = open(zip(&[("a/run.mzML", 0, b"x"), ("b/RUN.mzml", 0, b"y")], 0));
     assert_eq!(

@@ -38,11 +38,13 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | iontof | misc | N | R | .itm, .ita, .itmx, .itax of SIMS instruments. One scan over the surface is one spectrum. | `iontof.rs` |
 | leap-rhit | misc | N | R | .RHIT hits of an atom probe: the mass spectrum its program left in the file. | `rare.rs` |
 | atomprobe | misc | N | R | .epos, .pos ions of an atom probe, no time. A spectrum is a histogram of a group of ions. | `rare.rs` |
+| trift | misc | N | R | .raw of a TRIFT (TOF-SIMS). One pass over the surface is one spectrum. | `rare.rs` |
 | mibi | misc | N | R | .bin of a MIBIscope. One row of the image is one spectrum. | `rare.rs` |
 | imc-mcd | misc | N | R | .mcd of an imaging mass cytometer. A region is a sample, a pixel a spectrum. | `rare.rs` |
 | cameca | misc | N | R | .im of a NanoSIMS, no time. One plane is one spectrum. | `rare.rs` |
 | quadstar | misc | N | R | .sac scans of a gas analyser. | `rare.rs` |
 | advion-datx | misc | N | R | .datx of the expression CMS. The packed profiles are unpacked one at a time. | `advion.rs` |
+| agilent-icp | misc | N | R | .icp of the ICP-MS ChemStation, alone or in its .d. A trace for each mass, or a few spectra. | `icpchem.rs` |
 | nu-tof | misc | N | R | Folder with integrated.index. Peak areas, one spectrum for some acquisitions. | `rare.rs` |
 | shrimp | misc | N | R | .op or .xml. A spot is a sample with traces alone, no spectra. | `rare.rs` |
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
@@ -67,6 +69,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | pfeiffer-qmp | misc | N | R | Quadera mass currents and analog traces with independent clocks. | `qmp.rs` |
 | mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |
 | jeol-fastflight | misc | N | R | .FFC of a JEOL AccuTOF with its .FFT. Every spectrum is read once at opening. Without a .mzcal, traces only. | `fastflight.rs` |
+| hiden-massoft | misc | N | R | Hiden MASsoft .dat with its .scn, .exp and .env. Traces with independent clocks, or a spectrum for each mass sweep. | `hiden.rs` |
 | axima-run | misc | N | R | .run of an Axima (MALDI) with its .raw and .cal. One spectrum, no time. | `axima.rs` |
 | bruker-ftms | misc | N | R | .d of an FT-ICR with ser or fid and no analysis.baf. Each spectrum is computed from its signal. | `bruker_ftms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
@@ -82,9 +85,10 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
 | mbi | aperti | N | R | .mbi ion mobility run on HDF5. One frame is one spectrum. | `mbi.rs` |
 | tofwerk-h5 | aperti | N | R | .h5 run of TofDaq. One measured buffer is one spectrum. | `tofwerk.rs` |
+| elementar-iarc | aperti | N | R | .iarc archive of an isotope-ratio instrument. One sample for each line of the sequence, traces alone, no spectra. | `iarc.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2 and .lcdx. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx and .imexp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Reading a row
 

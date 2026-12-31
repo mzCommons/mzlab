@@ -1,1 +1,1 @@
-| Rare instruments: atom probe `.epos`, `.pos`, `.rhit`; MIBIscope `.bin`; Hyperion `.mcd`; NanoSIMS `.im`; Quadstar `.sac`; Advion expression CMS `.datx`; SHRIMP `.op`, `.xml`; Nu Instruments folders | `docs/agenti/rare.md` |
+| Rare instruments: atom probe `.epos`, `.pos`, `.rhit`; MIBIscope `.bin`; Hyperion `.mcd`; NanoSIMS `.im`; Quadstar `.sac`; Advion expression CMS `.datx`; SHRIMP `.op`, `.xml`; Nu Instruments folders; TRIFT `.raw` (TOF-SIMS) | `docs/agenti/rare.md` |
