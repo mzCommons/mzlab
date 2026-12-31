@@ -3,9 +3,10 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::statref::RefOpts;
+use mzlab_feat::evid::parent_at::HYPOTHESIS_RT;
 use mzlab_feat::evid::parent_at::{places, start, Place};
 use mzlab_feat::store::{read_table_from, Slice};
-use mzlab_feat::table::Aligned;
+use mzlab_feat::table::{Aligned, Cell};
 use mzlab_feat::tp::parent_evidence::{assess, Decision};
 use mzlab_feat::tp::{TpRoles, OFFSET_MAX};
 
@@ -19,6 +20,31 @@ pub(super) struct Chosen {
     pub others: Vec<f64>,
     /// The time came from the user (the card), not from the areas.
     pub given: bool,
+    /// The time of the user, when it fits no row on the aligned axis and fits the peak as recorded in a file: `rt` is then the aligned time of that row.
+    pub raw: Option<f64>,
+}
+
+/// The candidates whose peak, on the time axis of a file before the alignment, is within the window of `at`, the nearest first. Only the files of time zero
+/// say it: a treated file can hold a product of the same mass. A member of a family is left out, because the cells of its row have the times of another ion.
+fn as_recorded(t: &Aligned, found: Vec<Place>, t0: &[usize], at: f64) -> Vec<Place> {
+    let off = |p: &Place| {
+        let cells = t0.iter().filter(|&&k| k < t.n_files);
+        cells
+            .filter(|&&k| matches!(t.look(p.row, k), Cell::Detected(_)))
+            .filter_map(|&k| t.apex_rt.get(p.row * t.n_files + k))
+            .map(|&rt| (f64::from(rt) - at).abs())
+            .fold(f64::INFINITY, f64::min)
+    };
+    let mut near: Vec<(f64, Place)> = found
+        .into_iter()
+        .filter(|p| p.member_mz.is_none())
+        .map(|p| (off(&p), p))
+        .filter(|x| x.0 <= HYPOTHESIS_RT)
+        .collect();
+    mzlab_core::sortc::slice_by(&mut near, |a, b| {
+        a.0.total_cmp(&b.0).then(a.1.rt.total_cmp(&b.1.rt))
+    });
+    near.into_iter().map(|x| x.1).collect()
 }
 
 /// The comparable candidates in the order of the choice: the one nearest the time the user gave, else the one with the largest area at time zero,
@@ -98,6 +124,12 @@ fn pick(
 ) -> Result<Chosen> {
     let mut evidence_tol = tol;
     let mut found = places(t, ion, tol, rt, &roles.t0);
+    // A time read in a raw file can be outside the window once the runs are aligned: look for it on the axis of the files, and go on with the aligned time.
+    let mut raw = None;
+    if let (true, Some(at)) = (found.is_empty(), rt) {
+        found = as_recorded(t, places(t, ion, tol, None, &roles.t0), &roles.t0, at);
+        raw = (!found.is_empty()).then_some(at);
+    }
     // Match the unit-resolution product gate: the broad offset window can
     // include distinct ions. Equal offsets stay comparable candidates.
     if unit && found.len() > 1 {
@@ -111,7 +143,10 @@ fn pick(
         evidence_tol = nearest;
     }
     // Comparable candidates: the run goes on with the first of them and says so; the user picks another by giving its time.
-    let found = ranked(t, found, &roles.t0, rt);
+    let found = match raw {
+        Some(_) => found,
+        None => ranked(t, found, &roles.t0, rt),
+    };
     let others = others(&found);
     let candidate = match found.first() {
         None if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
@@ -120,7 +155,10 @@ fn pick(
         None => return Err(Error::new("err.flow.link.parent").with("mz", ion)),
         Some(p) => p,
     };
-    let at = rt.unwrap_or(candidate.rt);
+    let at = match raw {
+        Some(_) => candidate.rt,
+        None => rt.unwrap_or(candidate.rt),
+    };
     // A family member has no independent area trace. Do not use the
     // representative's curve to reject it, or pool independent conditions.
     if candidate.member_mz.is_none() && roles.conditions.len() <= 1 && !roles.t0.is_empty() {
@@ -135,6 +173,7 @@ fn pick(
         rt: at,
         others,
         given: rt.is_some(),
+        raw,
     })
 }
 

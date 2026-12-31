@@ -61,6 +61,7 @@
   "err.flow.link.noTreated": "Engine error message; the role names are the ones of the sample list.",
   "err.why.request": "Engine error message; {detail} = what is wrong with the request of the search for a missing ion.",
   "err.flow.link.noControl": "Engine error message; the role names are the ones of the sample list.",
+  "warn.flow.link.parentRaw": "Flow warning after tp.link: the retention time written for the parent fits no row of the aligned table, and fits the peak of a row as recorded in a file of time zero; the aligned time of that row was taken",
   "warn.flow.link.parentChosen": "Flow warning after tp.link: two or more rows of the parent mass were comparable; the one with the largest area at time zero was taken and the products did not change with the others",
   "warn.flow.link.parentChosenDiffers": "Flow warning after tp.link: two or more rows of the parent mass were comparable; the one with the largest area at time zero was taken and the products change with another",
   "err.flow.link.parentRetention": "Flow parent evidence check before linking transformation products.",
