@@ -1,5 +1,5 @@
 """The Flow side card keeps ranked zones and their evidence separate from the answer."""
-# covers: flow/lazy/flow-button-card.js, mzlab/web/lang/en/flow-detail.js, mzlab/web/lang/contesto/flow-detail.json
+# covers: flow/lazy/flow-button-card.js, mzlab/web/app-flow-results.css, mzlab/web/lang/en/flow-detail.js, mzlab/web/lang/contesto/flow-detail.json
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -70,6 +70,20 @@ def check(browser, width, height, zoom):
     expect(rows).to_have_count(3)
     expect(rows).to_contain_text(["Rank 1", "Rank 1", "Rank 3"])
     expect(rows).to_contain_text(["Atoms 4", "Atoms 2, 3", "Atoms 1"])
+    picks = rows.get_by_role("button")
+    expect(picks).to_have_count(3)
+    picks.nth(1).focus()
+    page.keyboard.press("Enter")
+    zone = page.locator("details", has=summary).locator(".flow-zone svg")
+    expect(zone).to_have_count(1)
+    expect(picks.nth(1)).to_have_attribute("aria-pressed", "true")
+    picks.nth(2).focus()
+    page.keyboard.press("Space")
+    expect(picks.nth(1)).to_have_attribute("aria-pressed", "false")
+    expect(picks.nth(2)).to_have_attribute("aria-pressed", "true")
+    expect(zone).to_have_count(1)
+    page.keyboard.press("Space")
+    expect(zone).to_have_count(0)
     expect(rows.first).to_contain_text("Supports")
     expect(rows.first).to_contain_text("product")
     expect(rows.first).to_contain_text("Against")

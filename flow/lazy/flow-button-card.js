@@ -45,8 +45,9 @@
     return part(t("overTime"), [said && node("small", said)], drawn);
   }
 
-  /** The engine's zone order and the fragments on each side, separate from the drawing. @param {any} h */
-  function hypotheses(h) {
+  /** The engine's zone order and the fragments on each side. Each zone is a button: one at a time it marks its atoms on the parent, so a keyboard or touch user sees every alternative and none is taken as joint with another.
+   * @param {any} h @param {string} smiles the parent */
+  function hypotheses(h, smiles) {
     const { el } = U.compound.kit;
     const detail = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.detail.${key}`, params);
     const list = node("ul"), panel = el("details", "tp-detail", node("summary", detail("locations")));
@@ -55,9 +56,32 @@
       const known = ["no_ms2", "nothing_separates", "change_not_ordered"].includes(h.reason);
       panel.append(node("p", known ? detail("reason." + h.reason) : detail("unranked")));
     }
+    const holder = el("div", "flow-zone"), buttons = [];
+    let turn = 0;
+    /** @param {HTMLButtonElement} button @param {number[]} atoms */
+    const choose = async (button, atoms) => {
+      const mine = ++turn, off = button.getAttribute("aria-pressed") === "true";
+      buttons.forEach(b => b.setAttribute("aria-pressed", "false"));
+      holder.replaceChildren();
+      if (off || !smiles) return;
+      button.setAttribute("aria-pressed", "true");
+      const drawing = await U.productPicture(smiles, atoms).catch(() => null);
+      if (!drawing || mine !== turn) return;
+      U.structures.bracket?.(drawing, atoms);
+      drawing.svg.setAttribute("role", "img");
+      drawing.svg.setAttribute("aria-label", t("zone"));
+      holder.replaceChildren(drawing.svg);
+    };
     for (const zone of h.zones) {
       const atoms = I18N.t("flow.tps.atoms", { ids: zone.atoms.map((/** @type {number} */ i) => i + 1).join(", ") });
-      const row = node("li", ranked ? detail("rank", { rank: zone.rank, atoms }) : atoms);
+      const button = /** @type {HTMLButtonElement} */ (node("button", ranked ? detail("rank", { rank: zone.rank, atoms }) : atoms));
+      button.type = "button";
+      button.className = "tp-zone-pick";
+      button.setAttribute("aria-pressed", "false");
+      button.onclick = () => choose(button, zone.atoms);
+      buttons.push(button);
+      const row = node("li", "");
+      row.append(button);
       for (const side of ["for", "against"]) {
         if (!zone[side]?.length) continue;
         const peaks = zone[side].map((/** @type {any} */ peak) => detail(peak.of === "parent" ? "parentPeak" : "productPeak", { mz: I18N.fix(peak.mz, 4) }));
@@ -65,7 +89,7 @@
       }
       list.append(row);
     }
-    panel.append(list);
+    panel.append(list, holder);
     if (h.more) panel.append(node("p", detail("more", { n: h.more })));
     return panel;
   }
@@ -78,7 +102,7 @@
     const parentDoc = doc.ms2 && d.parent ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null;
     const found = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error }));
     const said = found?.said, one = said?.answer === "structure" && said.structures[0]?.explains ? said.structures[0] : null;
-    if (said?.answer === "open" && said.hypothesis?.zones?.length) place.after(hypotheses(said.hypothesis));
+    if (said?.answer === "open" && said.hypothesis?.zones?.length) place.after(hypotheses(said.hypothesis, d.sites.parent));
     const zone = said?.answer === "zone" ? said.zone : found?.zone, atoms = one ? one.change || [] : zone?.atoms.length ? zone.atoms : pointed(r, d);
     if (!one && !atoms.length) {
       if (found?.why) place.replaceChildren(U.reasons.part(found, r, () => structure(place, r, d, doc)));

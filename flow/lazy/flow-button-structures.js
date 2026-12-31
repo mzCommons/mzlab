@@ -312,11 +312,31 @@
     /** @type {any} */ let figure = null;
     let turn = 0;
 
+    /** The line under the table for the one ion of the product that is lit: the parent ion it keeps or moves, and the groups the rules link to its loss if the formula is the first one of the row. @type {HTMLElement} */
+    const link = box("p", "tp-said tp-ions-status tp-ion-link");
+    link.setAttribute("role", "status");
+    /** @type {Map<string, Promise<any>>} */ const groupsOf = new Map();
+    let linkTurn = 0;
+    /** @param {{ peaks: Set<string> } | null} what */
+    const linked = async what => {
+      const mine = ++linkTurn, key = what?.peaks.size === 1 ? [...what.peaks][0] : "", [side, k] = key ? key.split(":").map(Number) : [-1, -1];
+      const p = side === 0 ? sides[0][k] : null;
+      if (!p) { link.textContent = ""; return; }
+      const evidence = U.ions.about(said.ion_evidence, p.mz);
+      link.textContent = evidence.join(" ");
+      const f = d.digits > 1 ? found.formulas?.[0] : "";
+      if (!f || !found.run) return;
+      if (!groupsOf.has(f)) groupsOf.set(f, found.run(f).catch(() => null));
+      const groups = U.losses.about(await groupsOf.get(f), p.mz);
+      if (mine === linkTurn && groups.length) link.textContent = [...evidence, I18N.t("flow.losses.if", { f }), ...groups].join(" ");
+    };
+
     /** Marks what is lit, in the three places. @param {{ peaks: Set<string>, atoms: number[], atom: number } | null} what */
     const show = what => {
       for (const g of figure?.svg.querySelectorAll(".tp-peak") || []) { const on = what?.peaks.has(g.dataset.side + ":" + g.dataset.k); g.classList.toggle("on", !!on); g.classList.toggle("off", !!what && !on); }
       for (const [key, { tr, pick }] of rows) { tr.classList.toggle("on", !!what?.peaks.has(key)); pick.setAttribute("aria-pressed", String(!!pinned?.peaks.has(key) && pinned.atom < 0)); }
       shown?.light(what?.atoms || []);
+      linked(what);
       for (const [i, c] of [...(shown?.svg.querySelectorAll(".tp-atom") || [])].entries()) c.classList.toggle("on", what?.atom === i);
     };
     const ofPeak = (/** @type {string} */ key) => { const [side, k] = key.split(":").map(Number); return { peaks: new Set([key]), atoms: sides[side][k].atoms || [], atom: -1 }; };
@@ -369,7 +389,7 @@
     const whole = box("section", "flow-tps",
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
-      box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
+      box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll, link)),
       U.ions.detail(said.detail, o.tools.copy, said.where),
       U.ions.block(said.ion_evidence, o.tools.copy),
       U.losses.block({ formulas: found.formulas, run: found.run }, o.tools.copy));

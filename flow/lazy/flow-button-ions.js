@@ -98,5 +98,12 @@
     return whole;
   }
 
-  U.ions = { block, detail: detailBlock };
+  /** What the engine says of one ion of the product: the parent ion it keeps or moves (`ion_evidence`), nothing when none matches; never a word for an ion that is not there. @param {any} e `ion_evidence` @param {number} mzValue @returns {string[]} */
+  function about(e, mzValue) {
+    if (!e?.ions) return [];
+    return e.ions.filter((/** @type {any} */ i) => i.product_mz !== undefined && ["retained", "shifted"].includes(i.outcome) && Math.abs(i.product_mz - mzValue) < 0.003).map((/** @type {any} */ i) =>
+      t("link." + i.outcome, { parent: mz(i.parent_mz), mz: mz(i.product_mz), shift: i.shift === undefined ? "" : (i.shift < 0 ? "\u2212" : "+") + Math.abs(i.shift).toFixed(4) }));
+  }
+
+  U.ions = { block, detail: detailBlock, about };
 })();
