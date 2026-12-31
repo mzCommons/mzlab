@@ -141,7 +141,7 @@ try:
             assert len(after) == len(before)
             assert after[0] == before[0]  # The stored parent drawing is unchanged.
             # Without traces a drawing that needs them becomes the net change of the formula or a dash; the difference column keeps the changes.
-            endings = [next(c for c in row[1:] if c.startswith(("+", "−"))).split(" ", 1)[-1].split("|")[0] for row in before[1:]]
+            endings = [next(c for i, c in enumerate(row[1:], 1) if i != 3 and c.startswith(("+", "−"))).split(" ", 1)[-1].split("|")[0] for row in before[1:]]  # not the structure cell (3), which says the net change too
             assert endings == ["ΔFormula = 0", "−H2 +O2", "+O", "+O2", "−H2"], (endings, before)
             # the product with the composition of the parent says the measured difference and that the formula is unchanged (#9071)
             assert any(c.split("|")[0] == "−0.0001 ΔFormula = 0" for c in before[1][1:]), before[1]
