@@ -74,5 +74,19 @@
       "tools/moduli/flowtab.toml"
     ],
     "seen": 1798728512
+  },
+  "MAC-TYPES-TEST-RED2": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798728565,
+    "expires": 1798735765,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/diag-mac-assoc.yml",
+      "crates/mzlab-desktop/src/assoc_mac.rs",
+      "crates/mzlab-desktop/src/assoc_mac_tests.rs",
+      "docs/agenti/desktop-default-app.md"
+    ],
+    "seen": 1798728565
   }
 }
