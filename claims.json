@@ -41,5 +41,20 @@
       "tests/test_cli_output_safety.py"
     ],
     "seen": 1798710521
+  },
+  "WATERS-PROFILE-ZEROS": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798710717,
+    "expires": 1798725117,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/src/waters/lockmass.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798710717
   }
 }
