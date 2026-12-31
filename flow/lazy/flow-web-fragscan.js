@@ -90,11 +90,13 @@
 
   const fmt = (/** @type {number} */ v, /** @type {number} */ d) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : "");
 
-  /** the lines and the table of a finished run: one line of chance level per file, then the groups (the best scan of each); the file is a column only with more than one @param {any} doc @param {HTMLElement} host */
-  const draw = (doc, host) => {
+  /** the lines and the table of a finished run: where the ions come from when the plan wrote none, one line of chance level per file, then the groups (the best scan of each); the file is a column only with more than one
+   * @param {any} doc @param {HTMLElement} host @param {boolean} [infusion] the ions are the peaks of the MS2 of the parent in its infusion */
+  const draw = (doc, host, infusion = false) => {
     const { el } = F, files = /** @type {any[]} */ (doc.files || []), rows = /** @type {any[]} */ (doc.rows || []), sums = /** @type {any[]} */ (doc.summary || []), several = files.length > 1;
     const n = doc.query?.ions ? String(doc.query.ions).split(",").length : 0;
     host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group holds" : "groups hold"} ${n ? "the " + n : "the"} ions of the parent. Evidence only: read it against the chance level of the run.` }));
+    if (infusion) host.append(el("p", { class: "fl-note", text: "Ions taken from the MS2 of the parent in its infusion." }));
     for (const [i, f] of files.entries()) {
       const c = f.control || {}, found = sums[i] ? sums[i].n_groups_found : rows.filter(r => r.file === f.file).length;
       host.append(el("p", { class: "fl-note", text: `${several ? f.file + ": " : ""}${found} found. With the ions moved, chance gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));
@@ -140,9 +142,10 @@
       host.dataset.key = f.name + f.text.length;
       try {
         const doc = JSON.parse(f.text);
-        draw(doc, host);
+        const inst = F.instanceOf(S.plan, ids[0]), set = { ...F.defaults(inst, F.stepOf(S.reg, inst), true), ...(inst.params || {}) };
+        draw(doc, host, !String(set.ions ?? "").trim() && F.refs(inst, "table").length > 0);
         // the drawing waits for the engine and never holds the table back; the parent as a formula has none
-        F.webTp.parentDrawn(S, F.instanceOf(S.plan, ids[0])).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
+        F.webTp.parentDrawn(S, inst).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
       } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
     };
     kept.set(host, paint); paint();
