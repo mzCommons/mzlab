@@ -85,6 +85,86 @@
     });
   }
 
+  /** One curve for each experiment of samples/1, so two time courses at the same times never make one mean. A time zero without an experiment is the start of all of them;
+   * with one experiment, or none, there is one curve with no name. @param {any[]} files @param {any[]} cells @param {any[] | undefined} parent @param {string} [samples] @returns {{ name: string, points: any[] }[]} */
+  function curves(files, cells, parent, samples) {
+    const of = new Map(((samples && JSON.parse(samples).samples) || []).map((/** @type {any} */ s) => [s.file, s]));
+    /** @type {Map<string, { name: string, files: any[] }>} */
+    const named = new Map();
+    const rest = [];
+    for (const f of files) if (Number.isFinite(f.time)) {
+      const s = of.get(f.file), name = s?.series || s?.experiment_id || "", key = name && JSON.stringify([s.experiment_id || "", s.series || ""]);
+      if (!key) rest.push(f);
+      else if (named.has(key)) named.get(key)?.files.push(f);
+      else named.set(key, { name, files: [f] });
+    }
+    const others = rest.filter(f => f.time !== 0);
+    if (named.size + (others.length ? 1 : 0) < 2) return [{ name: "", points: series(files, cells, parent) }];
+    const zero = rest.filter(f => f.time === 0), list = [...named.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })).map(e => ({ name: e.name, files: [...zero, ...e.files] }));
+    if (others.length) list.push({ name: I18N.t("flow.trend.unnamed"), files: [...zero, ...others] });
+    return list.map(e => ({ name: e.name, points: series(e.files, cells, parent) }));
+  }
+
+  /** The times of the curves, each once: the places the inspector steps through. One curve keeps its own points. @param {{ name: string, points: any[] }[]} list @returns {any[]} */
+  function merge(list) {
+    if (list.length === 1) return list[0].points;
+    const times = [...new Set(list.flatMap(c => c.points.map(p => p.time)))].sort((a, b) => a - b);
+    return times.map(time => {
+      const parts = list.flatMap(c => c.points.filter(p => p.time === time).map(point => ({ name: c.name, point })));
+      return { time, parts, readings: parts.flatMap(x => x.point.readings) };
+    });
+  }
+
+  /** The colour and dashes of curve `i` of `n`: the colour alone never tells two experiments apart. @param {number} i @param {number} n @returns {{ colour: string, dash: string, key: string }} */
+  const look = (i, n) => n < 2 ? { colour: "var(--accent)", dash: "", key: "solid" } : {
+    colour: typeof PAL === "undefined" ? "var(--accent)" : PAL[i % PAL.length], dash: ["", "7 3", "2 3", "10 3 2 3"][i % 4], key: ["solid", "dashed", "dotted", "double"][i % 4] };
+
+  /** The names of the experiments with their line, for a chart that has more than one. @param {{ name: string }[]} list @returns {HTMLElement | null} */
+  function legend(list) {
+    if (list.length < 2) return null;
+    const box = node("span");
+    box.className = "flow-keys";
+    for (const [i, c] of list.entries()) {
+      const mark = document.createElement("i"), { colour, key } = look(i, list.length), item = node("span", c.name);
+      mark.className = "key-line";
+      mark.setAttribute("aria-hidden", "true");
+      mark.style.borderTop = `${key === "double" ? 4 : 2}px ${key} ${colour}`;
+      item.prepend(mark);
+      box.append(item);
+    }
+    return box;
+  }
+
+  /** The measured point with the largest area, with the name of its curve. @param {{ name: string, points: any[] }[]} list @returns {any} */
+  function tallest(list) {
+    let best = null;
+    for (const c of list) for (const p of c.points) if (Number.isFinite(p.area) && (!best || p.area > best.area)) best = { ...p, name: c.name };
+    return best;
+  }
+
+  /** The curves of the small chart of a table row: a line and its points for each experiment, the points marked with their time in `points` (the inspector finds them).
+   * @param {SVGElement} svg @param {SVGElement} plot @param {{ name: string, points: any[] }[]} list @param {any[]} points @param {(p: any) => number} x @param {(a: number) => number} y
+   * @param {(tag: string, at: Record<string, string | number>) => any} mark */
+  function spark(svg, plot, list, points, x, y, mark) {
+    for (const [i, c] of list.entries()) {
+      const { colour, dash } = look(i, list.length);
+      for (const part of segments(c.points, "plotted")) {
+        const run = mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.plotted).toFixed(1)).join(" ") });
+        Object.assign(run.style, { stroke: colour, strokeDasharray: dash });
+        plot.append(run);
+      }
+    }
+    for (const [i, c] of list.entries()) {
+      const { colour } = look(i, list.length);
+      for (const p of c.points) {
+        const dot = mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", cy: y(p.plotted ?? 0), r: p.area == null ? 2.5 : 2 });
+        dot.style.fill = colour;
+        dot.dataset.at = String(points.findIndex(q => q.time === p.time));
+        svg.append(marker(dot, p, colour));
+      }
+    }
+  }
+
   /** Where the dark ends on the time axis of `points`, from the confirmed phases of samples/1; null without both sides or when they overlap.
    * @param {any[]} points @param {string} samples */
   function boundary(points, samples) {
@@ -118,11 +198,11 @@
     return I18N.t(absent ? "flow.report.emerging.not_detected" : "flow.trend.missing");
   }
 
-  /** @param {SVGElement} dot @param {any} p */
-  function marker(dot, p) {
+  /** @param {SVGElement} dot @param {any} p @param {string} [colour] of its curve */
+  function marker(dot, p, colour = "var(--accent)") {
     if (p.area == null) {
       dot.style.fill = "var(--panel)";
-      dot.setAttribute("stroke", p.plotted == null ? "var(--muted)" : "var(--accent)");
+      dot.setAttribute("stroke", p.plotted == null ? "var(--muted)" : colour);
       dot.setAttribute("stroke-width", "1.5");
       if (p.plotted == null) dot.setAttribute("stroke-dasharray", "2 2");
     }
@@ -140,11 +220,14 @@
     return parts.filter(part => part.length > 1);
   }
 
-  /** @param {any} p @param {string} unit @param {boolean} parent */
+  /** The words of a time: the mean and every replicate, of each experiment there. @param {any} p @param {string} unit @param {boolean} parent @returns {string} */
   function detail(p, unit, parent) {
     const values = (/** @type {any} */ r) => (r.area ?? missing(r)) + (parent ? " · " + I18N.t("flow.trend.parent", { value: r.parent ?? missing(r, true) }) : "");
-    const label = I18N.t(p.readings.length > 1 ? "flow.trend.mean" : "flow.trend.area", { value: values(p) });
-    return [p.time + " " + unit + " · " + label, ...p.readings.map((/** @type {any} */ r) => r.file + " · " + values(r))].join("\n");
+    const one = (/** @type {any} */ q, /** @type {string} */ name) => {
+      const label = I18N.t(q.readings.length > 1 ? "flow.trend.mean" : "flow.trend.area", { value: values(q) });
+      return [(name ? name + ": " : "") + q.time + " " + unit + " · " + label, ...q.readings.map((/** @type {any} */ r) => r.file + " · " + values(r))].join("\n");
+    };
+    return p.parts ? p.parts.map((/** @type {any} */ x) => one(x.point, x.name)).join("\n") : one(p, "");
   }
 
   /** One inspector across the table and the expanded graph, inside the active dialog.
@@ -159,10 +242,11 @@
     svg.classList.add("flow-inspect");
     svg.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End Escape");
     let index = 0;
+    const unmark = () => { for (const dot of svg.querySelectorAll(".flow-current")) dot.classList.remove("flow-current"); };
     const close = () => {
       tip.remove();
       svg.removeAttribute("aria-describedby");
-      svg.querySelector(".flow-current")?.classList.remove("flow-current");
+      unmark();
       if (dismiss === close) dismiss = null;
     };
     /** @param {number} n */
@@ -174,10 +258,10 @@
         (svg.closest(".flow-one,dialog") || document.body).append(tip);
         svg.setAttribute("aria-describedby", tip.id);
       }
-      svg.querySelector(".flow-current")?.classList.remove("flow-current");
+      unmark();
       index = n;
       const p = points[n], box = svg.getBoundingClientRect();
-      svg.querySelectorAll("circle")[n]?.classList.add("flow-current");
+      for (const dot of svg.querySelectorAll(`circle[data-at="${n}"]`)) dot.classList.add("flow-current");
       tip.textContent = say(p, unit, parent);
       tip.scrollTop = 0;
       // Bounding boxes include CSS zoom. Percentages keep the offset in viewport coordinates.
@@ -215,5 +299,5 @@
   window.addEventListener("scroll", e => { if (!(e.target instanceof Element && e.target.closest(".flow-point"))) dismiss?.(); }, true);
   window.addEventListener("resize", () => dismiss?.());
 
-  U.course = { series, boundary, shade, segments, marker, missing, inspect, found, columns, line, words, tabs };
+  U.course = { series, curves, merge, look, legend, tallest, spark, boundary, shade, segments, marker, missing, inspect, found, columns, line, words, tabs };
 })();

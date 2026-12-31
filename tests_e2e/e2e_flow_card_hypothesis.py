@@ -17,7 +17,7 @@ SETUP = r"""() => {
   const empty = () => node("div");
   window.QTOOLS = {guided:{
     node, button: (text, onclick) => Object.assign(node("button", text), {onclick}),
-    course: {series: () => []}, figures: {fluid: empty},
+    course: {curves: () => [], merge: () => [], legend: () => null}, figures: {fluid: empty},
     scan: {create: () => ({section:empty(), listen(){}, start(){}})},
     productPicture: async () => ({svg:document.createElementNS("http://www.w3.org/2000/svg", "svg")}),
     traces: {read: async () => ({doc:{ms2:{},xic:[]}})},

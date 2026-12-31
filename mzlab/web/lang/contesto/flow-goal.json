@@ -29,6 +29,7 @@
   "flow.goal.polymer.loss.tip": "Flow, first screen: the form of a polymer in the choice of what to look for.",
   "flow.trend.area": "Area of one injection in the Flow point inspector. {value} is the measured area or its absence.",
   "flow.trend.mean": "Mean area of measured replicates at this time. {value} is the mean or its absence.",
+  "flow.trend.unnamed": "Legend and point inspector of a chart with two or more experiments: the curve of the files whose experiment is not named.",
   "flow.trend.parent": "Area of the dashed parent series. {value} is the parent area or its absence.",
   "flow.goal.card": "Small text of the Identify card after a run on a molecule at unit resolution; {n} = number of proposed products.",
   "flow.trend.time": "Head of a column of the table of results in Flow: a small curve of the areas over the time of the samples; {from}, {to} = first and last time, {unit} = min or h.",
