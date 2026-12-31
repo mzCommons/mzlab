@@ -45,5 +45,16 @@ I18N.add("en", {
   "flow.trend.mean": "Mean area {value}",
   "flow.trend.parent": "Parent area {value}",
   "flow.trend.missing": "Not measured",
-  "flow.trend.top": "Largest at {at}"
+  "flow.trend.top": "Largest at {at}",
+  "flow.tp.lc": "Chromatography",
+  "flow.tp.lc.phase": "Phase",
+  "flow.tp.lc.auto": "Auto",
+  "flow.tp.lc.reversed": "Reversed phase",
+  "flow.tp.lc.hilic": "HILIC",
+  "flow.tp.lc.other": "Other",
+  "flow.tp.lc.unknown": "Unknown",
+  "flow.tp.lc.phase.tip": "How the column separates. Reversed phase: a later product is less polar. HILIC: a later product is more polar. Other or unknown: the retention time judges no product. Auto reads the column, then the gradient of the method, else reversed phase.",
+  "flow.tp.lc.column": "Column",
+  "flow.tp.lc.column.example": "BEH C18",
+  "flow.tp.lc.column.tip": "The column as the method names it, for example BEH C18 or ZIC-HILIC. With Auto it names the phase."
 });

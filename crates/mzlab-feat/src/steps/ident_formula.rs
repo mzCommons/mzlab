@@ -246,6 +246,13 @@ pub(super) fn rt_predict() -> Step {
                 .default_num(0.2)
                 .unit("min")
                 .doc("A change of RT within this margin gives no direction"),
+            Param::choice("phase", "Phase", &["auto", "reversed", "hilic", "other", "unknown"])
+                .default_str("auto")
+                .doc("How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else reversed phase")
+                .advanced(),
+            Param::text("column", "Column")
+                .doc("The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase")
+                .advanced(),
             Param::choice("order", "Order", &["none", "residual"])
                 .default_str("none")
                 .doc("residual: within each query the candidates with the smallest |residual| first; a candidate without a prediction last"),

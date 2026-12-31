@@ -33,6 +33,15 @@ pub(super) fn flag(
                 .ok_or_else(|| "--tp-max needs a whole number from 1 to 1000".to_string())
         }),
         "--tp-profile" => value().map(|v| tp_mut(o).profile = v),
+        "--tp-phase" => value().and_then(|v| {
+            let v = v.trim().to_ascii_lowercase();
+            ["auto", "reversed", "hilic", "other", "unknown"]
+                .contains(&v.as_str())
+                .then(|| tp_mut(o).phase = v)
+                .ok_or_else(|| "--tp-phase is auto, reversed, hilic, other or unknown".to_string())
+        }),
+        "--tp-column" => value().map(|v| tp_mut(o).column = v),
+        "--tp-gradient" => value().map(|v| tp_mut(o).gradient = v),
         // a polymer: `--tp` holds the repeat unit as SMILES with two open ends (or its name with `--tp-unit`), `--tp-n` the chain lengths
         "--tp-n" => value().map(|v| polymer_mut(o).n = v),
         "--tp-unit" => value().map(|v| polymer_mut(o).unit = v),
@@ -44,6 +53,112 @@ pub(super) fn flag(
         }
         _ => return None,
     })
+}
+
+/// The pump program of the first of `files` whose own method holds one, as `t:%B;...` (minutes, percent of the organic channel), when the option gives none: the
+/// RT pillar checks the phase against it. A file without a method, or a method that is not read, gives nothing and is not an error.
+pub(super) fn read_gradient(o: &mut Options, files: &[std::path::PathBuf]) {
+    let Some(t) = o.tp.as_mut().filter(|t| t.gradient.is_empty()) else {
+        return;
+    };
+    for file in files.iter().take(3) {
+        let m = crate::idx_cache::joining(|| {
+            crate::method_cmd::run(vec![file.to_string_lossy().into_owned()])
+        });
+        if m.code != 0 {
+            continue;
+        }
+        if let Some(g) = json::parse(&m.stdout).ok().and_then(|d| gradient_text(&d)) {
+            t.gradient = g;
+            return;
+        }
+    }
+}
+
+/// Words that name an organic eluent.
+const ORGANIC: [&str; 7] = [
+    "acn",
+    "acetonitrile",
+    "meoh",
+    "methanol",
+    "isopropanol",
+    "ipa",
+    "thf",
+];
+
+/// Does the eluent of a channel name an organic solvent? A name that says water or a buffer first is not.
+fn organic(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let word = |w: &str| {
+        n.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|x| x == w)
+    };
+    ORGANIC.iter().any(|w| word(w))
+        && !n.contains("h2o")
+        && !n.contains("h20")
+        && !n.contains("water")
+}
+
+/// `lc.gradient` of a `file_method/1` document as `t:%B;...`, %B being the organic channel: when the method names the eluent of channel A as organic and
+/// the one of B as not, the points are 100 - B. None under two points with a %B.
+fn gradient_text(doc: &Value) -> Option<String> {
+    let lc = doc.get("lc")?;
+    let eluent = |ch: &str| {
+        lc.get("eluents")
+            .map_or(&[][..], |e| e.arr())
+            .iter()
+            .find(|e| e.get("channel").and_then(Value::str) == Some(ch))
+            .and_then(|e| e.get("name")?.str())
+            .map(organic)
+    };
+    let flip = eluent("A") == Some(true) && eluent("B") == Some(false);
+    let pts: Vec<String> = lc
+        .get("gradient")?
+        .arr()
+        .iter()
+        .filter_map(|p| {
+            let b = p.get("B_pct")?.f64()?;
+            Some(format!(
+                "{}:{}",
+                p.get("t_min")?.f64()?,
+                if flip { 100.0 - b } else { b }
+            ))
+        })
+        .collect();
+    (pts.len() >= 2).then(|| pts.join(";"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn doc(a: &str, b: &str) -> Value {
+        let e = format!(
+            "[{{\"channel\":\"A\",\"name\":\"{a}\"}},{{\"channel\":\"B\",\"name\":\"{b}\"}}]"
+        );
+        json::parse(format!("{{\"lc\":{{\"gradient\":[{{\"t_min\":0,\"B_pct\":80}},{{\"t_min\":15,\"B_pct\":0}}],\"eluents\":{e}}}}}").as_bytes()).unwrap()
+    }
+
+    /// A HILIC method as Agilent writes it: water with a buffer in A, acetonitrile in B, B falling.
+    #[test]
+    fn the_gradient_is_the_organic_channel_whichever_channel_it_is() {
+        assert_eq!(
+            gradient_text(&doc("H2O, 5mM AmOAc", "ACN")).as_deref(),
+            Some("0:80;15:0")
+        );
+        assert_eq!(
+            gradient_text(&doc("Acetonitrile", "Water + 0.1% FA")).as_deref(),
+            Some("0:20;15:100")
+        );
+        assert_eq!(
+            gradient_text(&doc("buffer", "eluent B")).as_deref(),
+            Some("0:80;15:0")
+        );
+        let none =
+            json::parse(b"{\"lc\":{\"gradient\":[{\"t_min\":0,\"B_pct\":null}],\"eluents\":[]}}")
+                .unwrap();
+        assert_eq!(gradient_text(&none), None);
+    }
 }
 
 /// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.

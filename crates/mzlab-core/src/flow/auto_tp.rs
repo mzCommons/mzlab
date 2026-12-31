@@ -38,6 +38,11 @@ pub struct TpRequest {
     pub roles_confirmed: bool,
     /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
     pub profile: String,
+    /// The chromatography of the runs, for the RT pillar of `tp.pillars`: the phase (`auto`, `reversed`, `hilic`, `other`, `unknown`; empty = `auto`), the
+    /// column as the method names it and the gradient (`t:%B;...`). Empty: nothing said, and the step decides from what it has.
+    pub phase: String,
+    pub column: String,
+    pub gradient: String,
     /// The molecule is a polymer: its chains are searched and no signal of the polymer is asked for. `query` may hold the SMILES of the unit or the name.
     pub polymer: Option<PolymerReq>,
 }
@@ -356,7 +361,7 @@ fn hr_steps(
     }
     evidence(o, structure, &mut ids);
     if req.roles_confirmed && time_known && treated {
-        course(o, &mut ids);
+        course(o, &mut ids, req);
     }
     ids
 }

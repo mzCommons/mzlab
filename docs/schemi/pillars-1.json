@@ -93,7 +93,8 @@
         "pseudocount_origin",
         "floor",
         "drop",
-        "rules_profile"
+        "rules_profile",
+        "lc"
       ],
       "properties": {
         "cos_min": {
@@ -134,6 +135,78 @@
         },
         "rules_profile": {
           "type": "string"
+        },
+        "lc": {
+          "type": "object",
+          "description": "The chromatography the RT pillar read the shifts through. phase: how the column separates (reversed: later = less polar; hilic: later = more polar; other or unknown: the RT judges no product). source: set by the user, column (the column text names it), gradient (only the gradient points to it) or assumed (nothing said: reversed phase as before). notes: gradient_unreadable, column_says_other_phase, gradient_falls_for_reversed, gradient_rises_for_hilic, hilic_starts_low_in_organic, reversed_starts_high_in_organic.",
+          "required": [
+            "phase",
+            "source",
+            "column",
+            "column_class",
+            "gradient",
+            "notes"
+          ],
+          "properties": {
+            "phase": {
+              "enum": [
+                "reversed",
+                "hilic",
+                "other",
+                "unknown"
+              ]
+            },
+            "source": {
+              "enum": [
+                "set",
+                "column",
+                "gradient",
+                "assumed"
+              ]
+            },
+            "column": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "column_class": {
+              "enum": [
+                "reversed",
+                "hilic",
+                "other",
+                "unknown",
+                null
+              ]
+            },
+            "gradient": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "start_b": {
+                  "type": "number"
+                },
+                "end_b": {
+                  "type": "number"
+                },
+                "trend": {
+                  "enum": [
+                    "rising",
+                    "falling",
+                    "flat"
+                  ]
+                }
+              }
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -319,7 +392,9 @@
                   "other_side",
                   "no_rule",
                   "rule_free",
-                  "within_margin"
+                  "within_margin",
+                  "phase_not_polarity",
+                  "phase_unknown"
                 ]
               },
               "shift_min": {
@@ -345,6 +420,14 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "delta_logp": {
+                "type": "number",
+                "description": "Predicted logP of the structure of the row minus the parent_logp; only with both."
+              },
+              "expected_from": {
+                "const": "logp",
+                "description": "Only when no rule gave a side and the change of logP did."
               }
             }
           },

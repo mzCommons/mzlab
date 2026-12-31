@@ -8,6 +8,7 @@ use crate::attributio::review::rtlogp::{
     calibrate, check, check_terms, organic_fraction, CalPoint, LogPValues, MIN_N,
 };
 use crate::hypo::Dir;
+use crate::lcenv::Lc;
 use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
@@ -225,12 +226,18 @@ fn flag(b: Option<bool>) -> &'static str {
     }
 }
 
-/// The direction of the RT change against the parent and whether it agrees with the change of logP.
+/// The direction of the RT change against the parent, read as a polarity by the phase of the column (`phase`, `column`, `lc_gradient`; reversed unless they say
+/// otherwise), and whether it agrees with the change of logP. A phase that does not order by polarity gives no direction.
 fn direction(o: &mut Out, job: Params, p: &Parent, delta: f64, rt: Option<f64>) {
     let Some((prt, rt)) = p.rt.zip(rt) else {
         return;
     };
-    let seen = Dir::from_delta_logp(rt - prt, num(job, "rt_margin"));
+    let lc = Lc::resolve(
+        &text_of(job, "phase"),
+        &text_of(job, "column"),
+        &text_of(job, "lc_gradient"),
+    );
+    let seen = lc.phase.side(rt - prt, num(job, "rt_margin"));
     let name = match seen {
         Dir::MorePolar => "more_polar",
         Dir::LessPolar => "less_polar",
