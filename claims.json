@@ -1,4 +1,19 @@
 {
+  "BRUKER-DAMAGED-COUNT": {
+    "branch": "claude/project-thread-fj96x7",
+    "created": 1798682510,
+    "expires": 1798696910,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_partial_tests.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/shown.rs"
+    ],
+    "seen": 1798682510
+  },
   "LIP-CHAIN-EVIDENCE": {
     "branch": "claude/project-thread-8vjdb1",
     "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
