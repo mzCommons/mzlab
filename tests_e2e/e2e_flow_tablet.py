@@ -2,6 +2,7 @@
 canvas can be tapped once scrolled in view, and the form of the selected step is two columns, every label in the first one (a hidden ⓘ note leaves no gap), its «More (N)» summary at least 24 px tall.
 On a phone (390x844 portrait, forced workspace) no field of the form, the two boxes of a range included, is wider than the inspector.
 Run from the repo root: python3 tests_e2e/e2e_flow_tablet.py"""
+# covers: flow/lazy/flow-canvas.js, flow/lazy/flow-form.js, mzlab/web/app-flow
 import socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

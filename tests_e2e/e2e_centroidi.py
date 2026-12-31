@@ -1,6 +1,7 @@
 """«Reduce every peak to a single point» (Settings): a low-resolution profile mzML gets a copy `<name>.centroidi.mzML` loaded next to it, the original stays as it is; the card says
 «Profile» / «One point per peak»; the status shows «N of M». On the built site with the Rust engine and WITHOUT Pyodide; a synthetic file (no laboratory data).
 Needs the site and the .wasm: python tools/build_site.py (the .wasm is built as in e2e_wiff.py)."""
+# covers: mzlab/web/rust-centroidi.js
 import shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np

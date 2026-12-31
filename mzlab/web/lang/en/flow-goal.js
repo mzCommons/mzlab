@@ -60,5 +60,6 @@ I18N.add("en", {
   "flow.tp.lc.column": "Column",
   "flow.tp.lc.column.example": "BEH C18",
   "flow.tp.lc.column.tip": "As the method names it, e.g. BEH C18. With Auto it sets the phase.",
-  "flow.tp.lc.read": "Method gradient: {from} to {to} %B"
+  "flow.tp.lc.read": "Method gradient: {from} to {to} %B",
+  "flow.tp.lc.read.column": "Method column: {name}"
 });

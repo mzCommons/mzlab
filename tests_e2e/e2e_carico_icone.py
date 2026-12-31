@@ -1,5 +1,6 @@
 """Loading screen: the method field is a slim row (no card box, still a drop target and a file picker); the loading overlay and the shared
 progress panel show a turning ring (still with reduced motion) and the finished panel a check mark."""
+# covers: mzlab/web/avanzamento.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

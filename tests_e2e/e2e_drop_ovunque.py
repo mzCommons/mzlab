@@ -1,4 +1,5 @@
 """Files dragged over the window from any view: a window-wide overlay says they can be released, the drop opens them in the Data view; a file of another type gets a clear message instead."""
+# covers: mzlab/web/drop-ovunque.js
 import sys, os, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

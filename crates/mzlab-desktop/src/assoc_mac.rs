@@ -1,7 +1,7 @@
 //! macOS: the program that opens a kind of file, through Launch Services (the call the Finder uses for «Change All…»). The only `unsafe` of the feature on a
 //! Mac: system calls and the release of what they hand back. The Finder sees only the last extension, and a type can cover more than data: macOS itself
-//! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). A type that nobody declares (`dyn.…`) cannot be
-//! given to a program: `Info.plist` declares the ones of mzLab, and those that no other program opens are then of mzLab without any change.
+//! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). `Info.plist` declares no type: a declared type
+//! sets aside the program the person chose for the extension. The made-up types (`dyn.…`) that the system gives these files can be set like the others.
 
 use crate::assoc::{offered, Kind, Seen, KINDS};
 use std::collections::BTreeMap;

@@ -60,15 +60,20 @@ fn the_kinds_are_the_ones_of_the_bundle_configuration() {
     );
 }
 
-/// Without a declaration macOS refuses to set the program that opens a type.
+/// A declared type sets aside the program the person chose for that extension, at the first start after an update and before any switch is touched.
 #[test]
-fn the_mac_bundle_declares_every_type_except_the_one_of_macos() {
-    let plist =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Info.plist")).unwrap();
-    let named = |k: &&Kind| plist.contains(&format!("<array><string>{}</string></array>", k.ext()));
-    let missing: Vec<_> = KINDS.iter().filter(|k| !named(k)).map(Kind::ext).collect();
-    assert_eq!(missing, ["raw"]);
-    assert_eq!(plist.matches("<key>UTTypeIdentifier</key>").count(), 39);
+fn the_mac_bundle_declares_no_type_of_its_own() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let plist = std::fs::read_to_string(format!("{dir}/Info.plist")).unwrap();
+    for key in ["UTImportedTypeDeclarations", "UTExportedTypeDeclarations"] {
+        assert!(!plist.contains(&format!("<key>{key}</key>")), "{key}");
+    }
+    for conf in ["tauri.conf.json", "tauri.macos.conf.json"] {
+        let text = std::fs::read_to_string(format!("{dir}/{conf}")).unwrap();
+        for key in ["\"exportedType\"", "\"contentTypes\""] {
+            assert!(!text.contains(key), "{conf}: {key}");
+        }
+    }
 }
 
 #[test]

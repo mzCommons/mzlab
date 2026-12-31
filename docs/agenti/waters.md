@@ -69,6 +69,7 @@ Reader in `crates/mzlab-lettori/src/waters/` (feature `waters`, `ENTRY` `id: "wa
   - SONAR has the same files with the quadrupole position as bin: summed, notice "SONAR quadrupole position". Targeted functions (HDMRM) are chromatograms, notice "ion mobility".
   - Tests: `waters_drift.rs`, `drift_tests.rs`, `lzrw3_tests.rs`, `external_parity_waters.rs`, `tests/test_waters_drift_parity.py`.
 - CCS of a drift time: from `mob_cal.csv` (`mobcal.rs`), the curve MassLynx copies in the folder: `Coefficient`, `Exponent` and `t0` of its head, checked on its own table of standards (more than half within 10 %). The numbers are those of the Waters library within 32 bits at charge 1: the drift time goes in as it is, without the EDC delay. A folder without the file has no CCS; a file that is cut, incomplete or not the curve of its standards is named in a notice. SONAR never has one.
+- SONAR: a spectrum is the sum over the quadrupole positions (same m/z and intensities as msconvert with the bins added); the scan header states the quadrupole range and peak width of `_extern.inf`. The position of each bin is not decoded.
 
 ## `method/1` and mzML header
 - `Header::run_params` carries `("mzLab method/1", documento)`. Sections: `instrument` (model and serial from `Instrument: MODELLO#SERIALE`), `origin` (folder, SHA-1 of every `_FUNCnnn.DAT`, `file_created` from "Acquired Date/Time"), `sample` (name = "Sample Description", vial = "Bottle Number", id), `operator` ("User Name", "Submitter", "Laboratory Name" and the paths, marked `identity`: never copied into the mzML).

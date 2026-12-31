@@ -135,6 +135,8 @@ pub(super) struct FunctionExt {
     pub(super) mobilita: bool,
     /// SONAR: the quadrupole moves over a range during the scan (positions not decoded).
     pub(super) sonar: bool,
+    /// The range of that quadrupole and its peak width: start, stop, width (m/z).
+    pub(super) quad: [Option<f64>; 3],
     pub(super) polarita: Option<i8>,
     pub(super) set_mass: Option<f64>,
     /// Its own lines say `MSMSMode MSMS`.
@@ -162,6 +164,18 @@ fn yes(v: &str) -> bool {
     ["YES", "TRUE"]
         .iter()
         .any(|y| v.trim().eq_ignore_ascii_case(y))
+}
+
+/// `UseSONARMode` and the range and peak width of the quadrupole.
+fn sonar(f: &mut FunctionExt, key: &str, v: &str) {
+    let k = match key {
+        "UseSONARMode" => return f.sonar |= yes(v),
+        "SONARQuadrupoleStartMass" => 0,
+        "SONARQuadrupoleStopMass" => 1,
+        "SONARQuadrupolePeakWidth" => 2,
+        _ => return,
+    };
+    f.quad[k] = number(v).filter(|&m| m > 0.0);
 }
 
 fn mode_of(tail: &str) -> Mode {
@@ -249,8 +263,9 @@ fn settle(e: &mut Extern, ramps: Ramps) {
     }
     // only the first function of the low and high energy pair says SONAR: the other moves the quadrupole with it
     if e.funzioni.values().any(|f| f.sonar) {
+        let quad = e.funzioni.values().find(|f| f.sonar).map(|f| f.quad);
         let parents = e.funzioni.values_mut().filter(|f| f.mode == Mode::Parent);
-        parents.for_each(|f| f.sonar = true);
+        parents.for_each(|f| (f.sonar, f.quad) = (true, quad.unwrap_or_default()));
     }
 }
 
@@ -307,9 +322,7 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             ("ADC Pushes Per IMS Increment" | "TofADC.PPIMSInc.Setting", _) => {
                 e.pushes = e.pushes.or(number(&v).filter(|&n| n > 0.0));
             }
-            ("UseSONARMode", Some(n)) if yes(&v) => {
-                e.funzioni.entry(n).or_default().sonar = true;
-            }
+            (b, Some(n)) if b.contains("SONAR") => sonar(e.funzioni.entry(n).or_default(), b, &v),
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
             }
@@ -346,6 +359,8 @@ pub(super) struct Inlet {
     pub(super) solvents: Vec<(String, String)>,
     pub(super) duration_min: Option<f64>,
     pub(super) oven_c: Option<f64>,
+    /// The column as the file writes it, and where: the `Column Type` of the column manager, else the comment the operator wrote at the sampler or the column module.
+    pub(super) column: Option<(String, &'static str)>,
 }
 
 /// Minutes, mL/min and the percentage of each channel (A, B, and C and D of a pump with four solvents).
@@ -377,9 +392,32 @@ fn gradient_row(r: &str) -> Option<GradientRow> {
     })
 }
 
+/// The text of a column as the file wrote it, read as Windows-1252 where the file was decoded as Latin-1: a control character of the C1 block is the sign (`\u{99}` is `™`).
+fn written(v: &str) -> String {
+    v.chars()
+        .filter_map(|c| match c {
+            '\u{80}' => Some('€'),
+            '\u{91}' => Some('‘'),
+            '\u{92}' => Some('’'),
+            '\u{93}' => Some('“'),
+            '\u{94}' => Some('”'),
+            '\u{96}' => Some('–'),
+            '\u{97}' => Some('—'),
+            '\u{99}' => Some('™'),
+            '\u{a0}' => Some(' '),
+            '\u{81}'..='\u{9f}' => None,
+            c => Some(c),
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 pub(super) fn inlet(t: &str) -> Inlet {
     let mut l = Inlet::default();
     let (mut sezione, mut in_table, mut done) = (String::new(), false, false);
+    let mut commento: Option<String> = None;
     for row in t.lines() {
         let r = row.trim();
         if r.starts_with("--") && r.ends_with("--") {
@@ -412,6 +450,16 @@ pub(super) fn inlet(t: &str) -> Inlet {
         match k {
             "Run Time" if l.duration_min.is_none() => l.duration_min = number(v),
             "Target Column Temperature" if l.oven_c.is_none() => l.oven_c = number(v),
+            "Column Type" if l.column.is_none() && !v.is_empty() => {
+                l.column = Some((written(v), "Column Type"));
+            }
+            "Comment"
+                if commento.is_none()
+                    && !v.is_empty()
+                    && matches!(sezione.as_str(), "AUTOSAMPLER" | "DETECTOR") =>
+            {
+                commento = Some(written(v));
+            }
             _ => {}
         }
         // `Solvent A Name: …` of the first pump that names its solvents
@@ -429,6 +477,9 @@ pub(super) fn inlet(t: &str) -> Inlet {
                 valore: v.to_string(),
             });
         }
+    }
+    if l.column.is_none() {
+        l.column = commento.map(|c| (c, "Comment"));
     }
     l
 }

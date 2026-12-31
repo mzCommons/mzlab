@@ -1,6 +1,7 @@
 """Tabui, the «Structure» tab of an open row (TP_Mine/js/47_tp_struttura.js, `TPSTRUCT`, drawn through `TPMOL`): fed with synthetic `interp/1` rows (no wasm needed), it shows the head sentence, the product on its parent
 (a certain site as a structure, a ring as one bond from its centre, another zone or the whole parent in brackets), the table of the classes, «Open in Draw» (the V3000 loads in the Draw tab) and the Identity text
 («+O», «+O (ring A?)», «+O (?)»). Checked in the light and dark themes, at 390 px without horizontal scroll of the page, with reduced motion, and with axe. Run from the repo root: python3 tests_e2e/e2e_tabui_struttura.py"""
+# covers: TP_Mine/js/47_tp_struttura.js
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

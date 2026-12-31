@@ -1,6 +1,7 @@
 """Display option "Peaks of a scan" (profile / centroids / both) of a high-resolution spectrum of one scan: the profile points come from the engine
 (`api/scan?profile=1`, answered here by a stand-in because the site of the test has no .raw reader), are drawn as the profile line, and the centroids stay
 as sticks over it for "both". Desktop 1280 and 1440, tablet landscape and portrait: the option is in the Display panel, nothing overflows."""
+# covers: mzlab/web/profile-view.js, mzlab/web/profilo
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants

@@ -1,10 +1,10 @@
 //! The real Launch Services with two invented programs, registered and removed here, only on a Mac of the CI: elsewhere macOS asks the person at the
-//! computer which of the two shall open the invented type. The first program declares the types of the real `Info.plist` and must open every kind that no
-//! other program opens. From macOS 26.4 a change waits for the user, so there the test proves that the system takes the request, not that it carries it out.
+//! computer which of the two shall open the invented type. Like mzLab they declare no type, so the system gives the invented extension a made-up one
+//! (`dyn.…`), which must still be settable. From macOS 26.4 a change waits for the user, so there the test proves that the system takes the request.
 
 use super::*;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 const ONE: &str = "test.mzlabcheck.one";
@@ -20,8 +20,8 @@ impl Drop for App {
     }
 }
 
-/// A program that declares `types` and opens `exts`. Beside the test program: Launch Services may leave out the temporary folders.
-fn app(id: &str, types: &str, exts: &[String]) -> App {
+/// A program that opens `exts`. Beside the test program: Launch Services may leave out the temporary folders.
+fn app(id: &str, exts: &[String]) -> App {
     let me = std::env::current_exe().unwrap();
     let dir = me.with_file_name(format!("{id}.app"));
     let _ = std::fs::remove_dir_all(&dir);
@@ -40,7 +40,6 @@ fn app(id: &str, types: &str, exts: &[String]) -> App {
 <key>CFBundleExecutable</key><string>run</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>UTImportedTypeDeclarations</key><array>{types}</array>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeExtensions</key><array>{exts}</array>
 <key>CFBundleTypeName</key><string>check</string>
@@ -59,54 +58,34 @@ fn app(id: &str, types: &str, exts: &[String]) -> App {
     App(dir)
 }
 
-fn declared() -> String {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("Info.plist");
-    let text = std::fs::read_to_string(file).unwrap();
-    let from = text
-        .split_once("<key>UTImportedTypeDeclarations</key>")
-        .unwrap()
-        .1;
-    let from = from.split_once("<array>").unwrap().1;
-    from.split_once("\n  </array>").unwrap().0.to_string()
-}
-
 #[test]
-fn a_declared_type_goes_to_a_program_and_to_another() {
+fn a_type_that_nobody_declares_goes_to_a_program_and_to_another() {
     if std::env::var_os("GITHUB_ACTIONS").is_none() {
         return;
     }
-    let invented = "<dict><key>UTTypeIdentifier</key><string>test.mzlabcheck.data</string><key>UTTypeConformsTo</key><array><string>public.data</string></array>\
-        <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzlabcheck</string></array></dict></dict>"
-        .to_string();
-    let types = invented.clone() + &declared();
     let mut exts = vec!["mzlabcheck".to_string()];
     exts.extend(KINDS.iter().map(Kind::ext));
-    let one = app(ONE, &types, &exts);
-    // Launch Services takes the declarations in on its own time
-    let known =
-        |e: &String| uti_of(e).is_some_and(|u| !u.starts_with("dyn.") && handler_of(&u).is_some());
+    let one = app(ONE, &exts);
+    let uti = uti_of("mzlabcheck").unwrap();
+    assert!(uti.starts_with("dyn."), "{uti}");
+    // Launch Services takes a new program in on its own time
     for _ in 0..100 {
-        if exts.iter().all(known) {
+        if handler_of(&uti).is_some() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let types: Vec<_> = exts.iter().map(|e| (e, uti_of(e))).collect();
-    assert!(exts.iter().all(known), "{types:?}");
     assert_eq!(name_of(ONE).as_deref(), Some(ONE));
+    // straight to the log: which kinds another program of a new Mac opens
     let others: Vec<_> = seen(ONE)
         .into_iter()
         .zip(&KINDS)
         .filter(|(s, _)| !s.ours)
         .map(|(s, k)| (k.label, s.by, uti_of(&k.ext())))
         .collect();
-    // straight to the log: which kinds another program of a new Mac opens
     let _ = writeln!(std::io::stderr(), "assoc_mac: not free: {others:?}");
-    assert!(others.iter().all(|o| o.1.is_some()), "{others:?}");
-    assert!(!others.iter().any(|o| [".mzML", ".wiff"].contains(&o.0)));
 
-    let uti = uti_of("mzlabcheck").unwrap();
-    let two = app(TWO, &invented, &exts[..1]);
+    let two = app(TWO, &exts[..1]);
     let to = if handler_of(&uti).is_some_and(|h| h.eq_ignore_ascii_case(ONE)) {
         TWO
     } else {

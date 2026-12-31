@@ -76,3 +76,8 @@ Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.
 - Limits: the MS1 scan is the one before the MS2 with the same sign (a mixed file reads its own sign); a profile MS1 is read as peaks (`rawms2_checks/peaks.rs`: apex height, two peaks when the valley is under half of the lower one), so two ions the analyzer did not separate count as one. The CLI has no `z`; the route does.
 - Tests: `rawms2_checks_tests.rs` (pure, co-isolated, unit resolution), `raw_ms2_cmd_tests.rs` (CLI bytes = route bytes).
 
+## Flow step `tp.fragscan` (FRAGSCAN)
+
+The step `tp.fragscan` (`flow_fragscan.rs`) is `raw ms2 parent` in a plan: the ions of the parent looked for in every product-ion scan of high-resolution runs, kept or moved by the loss of a product, with the chance level of the same run beside them. The output `raw-ms2/1` has the bytes of the command.
+Inputs `source` (mzML, many), `parent` (formula and adduct give the m/z of the parent ion) and an optional `reference` run whose scans are taken out; parameters `ions` (the m/z of the parent MS2, three at least), `alpha`, `min_rel`.
+Evidence only: no row and no weight in any score. Not yet: the browser executor, the ions from the card MS2 or from `interp.parent.msn` (`parentmsn/1`), the drawing of the compatible sites.
