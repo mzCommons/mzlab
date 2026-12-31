@@ -2,7 +2,7 @@
 ion that stands for the row marked, and a product with one ion has no such part. Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_grouped_ions.py"""
 # covers: flow/lazy/flow-button-compound.js, flow/lazy/flow-button-rows.js, mzlab/web/lang/en/flow-grouped.js
-import os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -64,7 +64,7 @@ try:
 
         def alone():
             one.get_by_role("button", name="Results").click(); expect(one).to_have_count(0)
-            names = table.locator("td:first-child button").filter(has_text=pg.get_by_text("TP ")); other = [n for n in names.all_inner_texts() if n.strip() != "TP 333"][0].strip()
+            names = table.locator("td:first-child button").filter(has_text=re.compile("^TP ")); other = [n for n in names.all_inner_texts() if n.strip() != "TP 333"][0].strip()
             open_product(other)
             expect(one.locator("summary", has_text="Grouped ions")).to_have_count(0)
         step("a product with one ion has no such part", alone)
