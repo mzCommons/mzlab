@@ -138,6 +138,26 @@
     ],
     "seen": 1798692833
   },
+  "FRAGSCAN-PARENT-MS2": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798693180,
+    "expires": 1798721980,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_ms2_asked.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_parent.rs",
+      "crates/mzlab-core/src/rawms2_parent_tests.rs",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/raw-ms2-1.json"
+    ],
+    "seen": 1798693180
+  },
   "UI-LIB-MATCH-KEYBOARD": {
     "branch": "claude/project-thread-52qnsl",
     "checkout": "9ff1dcc5d2fb4bfea3030ce6ee2912f6",
