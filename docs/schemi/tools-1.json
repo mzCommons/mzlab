@@ -2262,6 +2262,8 @@
                   "mass_lo",
                   "mass_hi",
                   "blank_pattern",
+                  "replicates",
+                  "replicate_groups",
                   "standards",
                   "ms_level",
                   "smooth_half",
@@ -2381,6 +2383,16 @@
                     "type":"string",
                     "default":"",
                     "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Read every peak of each trace, not the tallest: a target is kept for a group of files only when each file of the group has a peak (S/N 5, 5 points, local noise) at the same time, within 0.15 min, and no blank has one there. The table gains rep_* columns (group, apex, S/N, points, height, files, blanks) and the log lists each kept peak with its numbers per file. Needs blank_pattern; off writes no new column or key"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Groups apart by ';', each a comma list of case-insensitive globs over the file names (replicates on); empty = every file that is no blank is one group"
                   },
                   {
                     "type":"string",
