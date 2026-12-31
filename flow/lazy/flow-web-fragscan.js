@@ -1,20 +1,23 @@
 // @ts-check
 // Flow (administrator mode): tp.fragscan in this browser, and the card that shows what it found. The ions of the parent are looked for in the MS2 scans of every file of the plan that is open in Data:
 // one call of the route `api/rawms2?op=parent` per file (the .wasm `raw`, the function `mzlab-cli raw ms2 parent` calls), so the groups, the chance and the control are the engine's. The parent ion m/z is
-// `tp_parent_mz` of the `hr` .wasm, the number the app gives the command. The run before the treatment (`reference`) is not read by the route: a plan that wires it stays with the app.
+// `tp_parent_mz` of the `hr` .wasm, the number the app gives the command. The run before the treatment (`reference`) is read by the same route (`op=seen`): its scans are taken out, as in the app.
 // Evidence only: the card lists the groups with the chance level of the run beside them and changes no score. English only.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
   const STEPS = ["tp.fragscan"];
+  // the groups drawn under the table: the best ones, which are listed first
+  const MAX_DRAWN = 6;
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
-  const RULE = "\nroute-per-open-file,no-reference";
+  const RULE = "\nroute-per-open-file,reference-seen";
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
 
-  /** the position in Data of each file the port `source` names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app @param {any} S @param {any} inst */
-  const sources = (S, inst) => {
-    const refs = F.refs(inst, "source").map((/** @type {any} */ r) => String(r));
+  /** the position in Data of each file the port names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app (null) @param {any} S @param {any} inst @param {string} [port] */
+  const sources = (S, inst, port = "source") => {
+    const refs = F.refs(inst, port).map((/** @type {any} */ r) => String(r));
+    if (!refs.length && port === "reference") return [];
     if (!refs.length || refs.some((/** @type {string} */ r) => !r.startsWith("file:"))) return null;
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files : [];
     return refs.map((/** @type {string} */ r) => {
@@ -55,18 +58,22 @@
     const j = J().job(spec), p = await F.runners.web.kit.getPool();
     // a file the plan names that is not open in Data throws: the live session shows it as the error of the step
     const list = sources(x.S, inst);
-    // the route reads one run: the run before the treatment and a source that another step makes stay with the app
-    if (!list || F.refs(inst, "reference").length) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n")), hit = await J().recall(p, key, inst.id);
+    // the run before the treatment is the first file of its port, as in the app; a source or a reference that another step makes stays with the app
+    const before = list && sources(x.S, inst, "reference");
+    if (!list || !before) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + RULE + "\n" + list.map(f => f.name).join("\n") + "\n" + (before[0] ? before[0].name : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
       const set = { ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }, ions = typeof set.ions === "string" ? set.ions : "";
       const mz = await F.webTp.parentIon(x.S, inst);
+      // the scans the run before the treatment already fragmented: `P:T` of each, as the route gives them (nothing rounded)
+      const seen = before[0] ? (await ask("api/rawms2?" + new URLSearchParams({ k: String(before[0].k), op: "seen" }))).rows.map((/** @type {number[]} */ r) => r[0] + ":" + r[1]).join(",") : "";
       const got = [];
       for (const [i, f] of list.entries()) {
         const q = new URLSearchParams({ k: String(f.k), op: "parent", parent: String(mz), ions, limit: "0" });
+        if (seen) q.set("seen", seen);
         if (typeof set.alpha === "number") q.set("alpha", String(set.alpha));
         if (typeof set.min_rel === "number") q.set("min_rel", String(set.min_rel));
         got.push({ name: f.name, answer: await ask("api/rawms2?" + q) });
@@ -97,6 +104,25 @@
     if (table) table.style.fontVariantNumeric = "tabular-nums";
   };
 
+  /** The parent drawn once for each of the first groups, with what its ions place: a light area for the atoms that stay and a thin outline where the change can be (the rule of the Structure column, `tp-structures/1` with `ions`).
+   * No group gives a mark when its ions place nothing. @param {any} doc @param {HTMLElement} host @param {{ smiles: string, positive: boolean }} parent @param {string} now the key of the text drawn when this was asked: another run drawn since leaves this out */
+  const drawParts = async (doc, host, parent, now) => {
+    const G = /** @type {any} */ (globalThis), rows = /** @type {any[]} */ (doc.rows || []).filter(r => Array.isArray(r.ions) && r.ions.length).slice(0, MAX_DRAWN);
+    if (!rows.length || !parent.smiles) return;
+    await G.TPLAZY.load("flow-button-structures.js", "flow-button-previews.js");
+    const U = G.QTOOLS.guided, { el } = F, list = el("div", { class: "fl-fragscan-parts" });
+    for (const r of rows) {
+      const said = JSON.parse(await U.structures.ask(JSON.stringify({ smiles: parent.smiles, positive: parent.positive, ions: r.ions.map((/** @type {any} */ i) => ({ ion: i.ion, kind: i.kind })) }))).where;
+      if (!said || !(said.stays?.length || said.changes?.length)) continue;
+      const drawing = await U.structures.marked(parent.smiles, said), caption = `${fmt(r.rt, 2)} min, ${fmt(r.precursor_mz, 4)} (${fmt(r.delta, 4)})`;
+      drawing.svg.setAttribute("role", "img"); drawing.svg.setAttribute("aria-label", "Parent with marks, group at " + caption);
+      list.append(el("figure", { class: "fl-fragscan-part" }, drawing.svg, el("figcaption", { text: caption })));
+    }
+    if (!list.childNodes.length || host.dataset.key !== now) return;
+    const key = U.productPreviews.heading().querySelector(".tp-key");
+    host.append(el("div", { class: "fl-fragscan-where" }, el("h5", { text: "Where it changed" }), ...(key ? [key] : []), list));
+  };
+
   /** @type {WeakMap<HTMLElement, () => void>} */ const kept = new WeakMap();
   let heard = false;
   /** the block «Parent ions in MS2» of a node whose step is tp.fragscan: what the last run of this browser found @param {any} S @param {any} node @returns {HTMLElement | null} */
@@ -110,7 +136,12 @@
       box.hidden = !f;
       if (!f || host.dataset.key === f.name + f.text.length) return;
       host.dataset.key = f.name + f.text.length;
-      try { draw(JSON.parse(f.text), host); } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
+      try {
+        const doc = JSON.parse(f.text);
+        draw(doc, host);
+        // the drawing waits for the engine and never holds the table back; the parent as a formula has none
+        F.webTp.parentDrawn(S, F.instanceOf(S.plan, ids[0])).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
+      } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
     };
     kept.set(host, paint); paint();
     if (!heard) { heard = true; document.addEventListener("flow:live-view", () => { for (const n of document.querySelectorAll(".fl-fragscan")) kept.get(/** @type {HTMLElement} */ (n))?.(); }); }
@@ -118,5 +149,5 @@
   };
   (F.extraResults = F.extraResults || []).push(card);
 
-  F.webFragscan = { run, STEPS, documentOf, card, draw };
+  F.webFragscan = { run, STEPS, documentOf, card, draw, parts: drawParts };
 })();
