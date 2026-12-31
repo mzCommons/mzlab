@@ -271,6 +271,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("rank the features that rise or fall over time", "table.trend"),
     ("features only in the treated samples and not in the control", "table.conditions"),
     ("correlate features with pH across independent reactors", "table.covariate"),
+    ("how much of each feature was removed in the dark and under light", "table.removal"),
     ("prioritise features by trend intensity and level", "table.trend"),
     ("turn the parameter proposals into set lines for my plan", "llm params"),
     ("how many side lobes did the alignment drop", "features.align"),

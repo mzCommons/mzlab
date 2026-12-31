@@ -214,6 +214,7 @@ mod chunked;
 pub mod plausible;
 pub mod covariate;
 pub mod flow_covariate;
+pub mod flow_removal;
 pub mod stat;
 pub mod study;
 pub mod steps;
