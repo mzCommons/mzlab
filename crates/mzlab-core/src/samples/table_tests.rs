@@ -153,3 +153,14 @@ fn a_name_that_fits_two_files_changes_neither_and_an_unknown_hash_never_falls_ba
         assert_eq!(table(&doc).samples[0].time, None);
     }
 }
+
+#[test]
+fn a_provenance_line_of_an_export_is_skipped() {
+    let start = files(&["x.mzML"]);
+    let doc = import(
+        &start,
+        "# mzLab 0.0.0 test line\nfilename\tsample_type\nx.mzML\tqc\n",
+    )
+    .unwrap();
+    assert_eq!(table(&doc).samples[0].kind, "qc");
+}
