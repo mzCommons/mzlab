@@ -1,4 +1,23 @@
 {
+  "CLI-CACHE-DIFF": {
+    "branch": "claude/project-thread-42ox78",
+    "created": 1798725047,
+    "expires": 1798739447,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/idx_cache_tests.rs",
+      "crates/mzlab-cli/src/idx_trim.rs",
+      "crates/mzlab-cli/src/idx_trim_tests.rs",
+      "crates/mzlab-feat/src/tablediff/mod.rs",
+      "crates/mzlab-feat/tests/tablediff.rs",
+      "docs/agenti/cli-index-cache.md",
+      "docs/manual/cli/index.md",
+      "mzlab/web/lang/contesto/errors-n-w.json"
+    ],
+    "seen": 1798725047
+  },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
     "checkout": "cd7a51421c02438da139b2460f4b6b02",
