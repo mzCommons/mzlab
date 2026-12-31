@@ -1,3 +1,4 @@
+# covers: mzlab/web/app-header.css
 # e2e_header_opaco: the top header is fully opaque and above the panels (scrolled content never shows through or catches the clicks of its buttons);
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

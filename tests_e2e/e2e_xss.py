@@ -1,3 +1,4 @@
+# covers: mzlab/web/cartella-carica.js, mzlab/web/upload-helpers.js
 # e2e_xss: HTML in a file name or in the instrument / run metadata of an mzML is shown as text, runs nothing, and the CSP is not violated in the basic flow
 import os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))

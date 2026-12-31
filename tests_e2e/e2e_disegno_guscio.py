@@ -1,4 +1,5 @@
 """Disegno shell first: on a direct #/draw address the loading note and the "Quick draw" field are shown before Ketcher is ready, and a SMILES sent in that gap is drawn once the editor is up."""
+# covers: mzlab/web/disegno-avvio.js, mzlab/web/disegno-cerca.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8934, wd="/tmp/wd_dguscio")

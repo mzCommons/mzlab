@@ -1,5 +1,6 @@
 """axe-core on the areas not covered by e2e_axe_grafici / e2e_a11y_dati: the HR bench, Drawing (Ketcher's own iframe excluded) and the guided tour.
 Same rule as e2e_axe_grafici: no serious or critical violation (wcag2a/2aa/21a/21aa/22aa). axe comes from axe-playwright-python or $AXE_JS; without either: SKIP."""
+# covers: mzlab/web/app-base.css, mzlab/web/tour.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *

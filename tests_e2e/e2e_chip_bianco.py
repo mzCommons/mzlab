@@ -1,4 +1,5 @@
 """Internal blank: its text is a chip in the bar above the plot above the plot («Blank 0.3–2 min · 1.23e5 cps»), never drawn over the trace; × removes it, a click re-picks the stretch."""
+# covers: mzlab/web/fondo-chip.js, mzlab/web/baseline-chip.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

@@ -1,4 +1,5 @@
 """Loading an MSn infusion file opens the precursor tree in the side bar (not the file list); loading an LC file keeps the file list. Synthetic files."""
+# covers: mzlab/web/infusione-albero.js, mzlab/web/infusione.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

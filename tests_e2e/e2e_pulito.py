@@ -1,4 +1,5 @@
 """Block B: clean interface: one "?" only, every icon-only button has a label, short load screen, neutral palette names."""
+# covers: mzlab/web/help.js, mzlab/web/help-about.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

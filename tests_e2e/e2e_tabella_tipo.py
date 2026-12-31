@@ -1,4 +1,5 @@
 """Table of the loaded files: Type «standard» shows the concentration column also for a Full Scan file; Type «blank» leaves Time and concentration empty and not editable."""
+# covers: mzlab/web/columns-samples.js, mzlab/web/samples-table.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8874, wd="/tmp/wd_tipo")

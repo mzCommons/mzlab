@@ -1,5 +1,6 @@
 """«What can this number be?» under the floating Calculator (Drawing), the Adducts and the Neutral losses tabs of Adducts & losses (no data file needed):
 groups for 214 / 30 / 18 / 100+114 / 21.98, resolution detected from the number (no switch), polarity, no observed field, no layout jump, cross-links, keystroke time, no engine miss; the contaminant list is read in the idle time after load."""
+# covers: mzlab/web/calc-qui-html.js, mzlab/web/calc-qui.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

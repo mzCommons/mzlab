@@ -1,5 +1,6 @@
 """The stand-alone HTML of `mzlab-cli msn figure` (80 ions of tests_e2e/fixtures/msngrafo_grande.json), opened from file://: size, no network request, no console error,
 the two views, the keyboard, «Copy data», the SVG and PNG downloads and axe-core clean. No server and no engine are involved."""
+# covers: mzlab/web/msngrafo-vista.js
 import sys, os, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *

@@ -1,4 +1,5 @@
 """The «# mzLab ...» line of an MS2 spectrum export carries the scan (precursor, activation, CE, RT, scan number, polarity); an MS1 spectrum the number of its scan; copy, CSV and xlsx share it."""
+# covers: mzlab/web/provenienza.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

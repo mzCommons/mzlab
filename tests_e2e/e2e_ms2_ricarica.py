@@ -1,4 +1,5 @@
 """Second load (demo files): the panels already open stay on their files, with data, when a second group of files is loaded (the list is reopened file by file; the files not back yet keep their index by name)."""
+# covers: mzlab/web/tabs.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

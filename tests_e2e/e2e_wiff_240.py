@@ -2,6 +2,7 @@
 they all load without an error and without reloading the page, the list keeps the order of the names, at most 4 index builders run together, «Cancel» in the middle stops the rest, and the same pairs again are «from cache».
 Small pairs by default (about 2 min). MZLAB_CARICO_DIR=DIR measures a folder of real-size pairs (tools/wiff_grande.py --samples 1 --scans 1200 --points 3333): prints seconds, peak MB of the browser processes and of the page heap, GB of OPFS.
 Needs the site and the .wasm (python tools/build_site.py + wasm, see e2e_wiff.py). Run from the repo root: python3 tests_e2e/e2e_wiff_240.py"""
+# covers: mzlab/web/ordine.js, mzlab/web/wiff-pair.js
 import json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright

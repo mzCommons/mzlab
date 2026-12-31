@@ -2,6 +2,7 @@
 (1) no graph is set up (canvas sized, context made) while #v-data is still hidden;
 (2) the first visible TIC is drawn from the provisional TIC of the indexing, with the real api/chrom still on its way (held back here until the test lets it go);
 (3) api/chrom is asked for before api/metodo (the series list of an instrument log waits for it), and once per chromatogram, not once per redraw."""
+# covers: mzlab/web/tic-provvisorio.js, mzlab/web/area-lavoro.js
 import os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

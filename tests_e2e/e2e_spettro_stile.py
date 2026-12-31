@@ -1,5 +1,6 @@
 """Plotting style of the spectrum (SPEC-STYLE-PICK): automatic stays the default; sticks, line and shaded line can be picked per panel, also for
 centroid data; reachable from the parameters popover and kept in the panel state. The m/z labels stay inside the plot, also for a peak at its edge."""
+# covers: mzlab/web/figure-scene.js, mzlab/web/spettro.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

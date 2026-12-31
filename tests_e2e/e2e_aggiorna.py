@@ -1,4 +1,5 @@
 """Desktop update notice (mzlab/web/aggiorna.js) with a simulated Tauri: silent check, manual check, download with progress, restart, new app, errors, once a day; release and opt-in build notices."""
+# covers: mzlab/web/aggiorna.js, mzlab/web/aggiorna-app.js, mzlab/web/aggiorna-auto.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

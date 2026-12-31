@@ -1,5 +1,6 @@
 """Right click on the RT x m/z map (mappa.js): the sight (spectrum + XIC) stays on the clicked point while the menu is open, even if the pointer leaves
 the map towards the menu; «Lock sight» keeps it after the menu closes (Esc unlocks); closing the menu without a choice gives the sight back to the pointer."""
+# covers: mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"

@@ -3,6 +3,7 @@ After every action no panel on screen is blank: every MS2 pair draws a visible f
 MRM / SIM panel draws the channels of the files shown. Actions: row click, double click (only this file), file / group / precursor boxes, user groups,
 the ‹ › arrows and the file chooser, remove + undo, undo, reload. Needs the site and the .wasm (python3 tools/prepara_sito.py).
 Run from the repo root: python3 tests_e2e/e2e_ms2_invariante.py [seeds]"""
+# night only: about 200 s, over the 150 s a pull request allows
 import json, random, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

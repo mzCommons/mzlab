@@ -1,6 +1,7 @@
 """«File and instrument» and «List of the scans» of the information bar of the bench: one grid for every section (labels column of the same width), «Scans by type»
 readable from 320 to 900 px (no cell narrower than 6 ch, count and RT never wrap, no word broken), MS levels with a superscript (copied as «MSn»), empty rows left
 out, placeholder software with its tooltip; the scan count in the header, fixed decimals per column. Synthetic Orbitrap file; the layout checks use a file-info answer made up here."""
+# covers: mzlab/web/banco-file.js, mzlab/web/banco-scans.js, mzlab/web/metodo-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

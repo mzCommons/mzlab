@@ -1,5 +1,6 @@
 """Warning / info / error / success boxes (class .notice) and the «Acquisition method» window: text readable (>= 4.5:1) in the light and in the dark theme.
 Checks the contrast of every box variant from its computed colours, and axe-core (color-contrast) on the method window when axe is available."""
+# covers: mzlab/web/metodo-finestra.js, mzlab/web/app-base.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 

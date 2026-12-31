@@ -1,6 +1,7 @@
 """Statistica, «Kendrick mass defect» with a feature table of thousands of ions (synthetic): the plot draws its points as one path per series instead of one
 button per point, the click and the hover find the nearest ion, a new selection keeps the plot (and its «Dati» button), a click on a point does not paint the
 whole panel again, the «Dati» table writes its rows a chunk at a time while the count and Copy cover all of them."""
+# covers: mzlab/web/kmd.js, mzlab/web/kmd-nuvola.js, mzlab/web/kmd-vista.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

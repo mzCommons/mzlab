@@ -1,5 +1,6 @@
 """«+ scan» of the spectrum cell (high-resolution bench): every scan of the file in time order, opened as a TIC with the scan under it at the chosen place.
 Synthetic Orbitrap DDA file (no real data needed)."""
+# covers: mzlab/web/banco.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

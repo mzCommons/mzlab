@@ -1,5 +1,6 @@
 """Side list, user groups that are all single files (FullScan-0min, FullScan-5min...): no header per file, rows listed flat, «Group by» hidden; a group of 2 files brings the headers and the button back
 and the chosen key applies again; the key is never lost."""
+# covers: mzlab/web/groups.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

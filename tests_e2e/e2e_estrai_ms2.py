@@ -1,4 +1,5 @@
 """Right click on a peak label of a low-resolution Full Scan spectrum whose m/z is the precursor of MS2 scans: «Extract MS2 scan» opens that MS2 spectrum."""
+# covers: mzlab/web/spettro.js, mzlab/web/xic-lente.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

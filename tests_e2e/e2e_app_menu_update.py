@@ -1,5 +1,6 @@
 """Desktop app after a component update: older apps save the downloaded page without `desktop-menu.js` (#9630), so the site page loads the
 copy inside the program. The menu works with such a page, the script runs once with a page that already has it, and a browser never asks for it."""
+# covers: mzlab/web/nativo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,6 +1,7 @@
 """Landing measure: the states of the first screen and of the first minutes, on the built site (reduced motion, 1440x900, synthetic files only).
 Prints ONE JSON line with the keys first, drop, first_panel, proposal_race, hr_drop, remove_all, render_cost, w820, return. Only what is true on both the
 old and the new landing is asserted (no page error, no horizontal scroll at 820 px, rows arrive, CLS of the first paint); every other number is only printed."""
+# night only: a measurement, no check
 import json, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

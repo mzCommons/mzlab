@@ -1,4 +1,5 @@
 """Polarity made visible: sign next to the file names (list and loading table), default adduct from the panel's own files, sign in the legend when + and - are overlaid, polarity first in the Adducts table."""
+# covers: mzlab/web/tipo-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

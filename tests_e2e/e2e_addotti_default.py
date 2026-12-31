@@ -1,4 +1,5 @@
 """Adducts tab of «Adducts & losses»: the standard adduct list shows by default (for the polarity in use), with no explanatory info line; typing filters, clearing brings back the last query's table; ESI+, ESI− or both; the two tabs only; the calculator folds. Reference lists name polymer series by repeat units, not «n=3»."""
+# covers: mzlab/web/liste-panel.js, mzlab/web/liste.js
 import sys
 from lib import *
 

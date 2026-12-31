@@ -1,5 +1,6 @@
 """Two Full Scan files with the TICs overlaid: scrolling or clicking the TIC never moves the scans (or the spectrum) to the other file.
 The file selected in the side panel stays the active one; the linked mass spectrum shows that single file."""
+# covers: mzlab/web/scroll.js, mzlab/web/tic-ion.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,6 +1,7 @@
 """Libraries tab: the Exact | Analog switch. Exact finds the identical precursor (entropy is the sort key); Analog finds a library spectrum whose precursor is shifted
 by oxygen, adds the Δm/z column with the name of the shift («+O», from the engine), ranks by the modified cosine, and the mirror joins the shifted peaks.
 A library with only the +O analogue finds nothing in Exact. Synthetic library and file; no request leaves the site."""
+# covers: mzlab/web/ident-pannello.js, mzlab/web/livelli.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

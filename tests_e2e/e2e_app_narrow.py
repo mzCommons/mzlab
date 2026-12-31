@@ -1,6 +1,7 @@
 """Desktop app in a narrow window (500 and 683 px: a half of a 1366 px laptop screen, the minimum of the window): the page has no horizontal scroll, the window buttons
 sit at the top right inside the window, nothing of the header lies under them, and the tools bar (Method included) is in reach. The site page plus the desktop's own
 title bar CSS and a window-button box stand in for the app (the same rules, prepare.py links the CSS the same way); macOS shows its traffic-light room instead."""
+# covers: mzlab/web/app-header.css, mzlab/web/app-phone.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

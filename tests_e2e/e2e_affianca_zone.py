@@ -1,3 +1,4 @@
+# covers: mzlab/web/arrange.js, mzlab/web/arrange-edge.js
 # e2e_affianca_zone: drop zones of the grip in the 4 directions of the target panel (above, below, left, right), each with its own label in the preview
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

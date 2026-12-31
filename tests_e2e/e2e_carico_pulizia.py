@@ -1,4 +1,5 @@
 """Loading screen tidy-up: no «drag here to place side by side» bubble; the folder button leaves the central label clear and stays on screen (1440 and 400 px, light and dark); the file selector (arrows + name menu) is aligned and the menu is as wide as its content, truncated with the full name in the tooltip."""
+# covers: mzlab/web/esempi-tip.js, mzlab/web/app-landing.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8913, wd="/tmp/wd913")

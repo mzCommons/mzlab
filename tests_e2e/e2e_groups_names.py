@@ -1,5 +1,6 @@
 """Group names are unique whatever the spelling («Full_scan» = «FULL SCAN» = an experiment-type group): setting, renaming and a new group with a taken name are refused with a note;
 a file dragged (real mouse) into a user group, out onto its own type header, and refused onto a foreign type header (a file never changes experiment type)."""
+# covers: mzlab/web/groups-dnd.js, mzlab/web/groups.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_drag import press

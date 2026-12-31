@@ -1,4 +1,5 @@
 """The «Groups» control of the side panel header: named «Groups», always fully visible (no ellipsis, not in the overflow of the header), and present only while the file list is the selected panel."""
+# covers: mzlab/web/groups.js, mzlab/web/panel-header.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib

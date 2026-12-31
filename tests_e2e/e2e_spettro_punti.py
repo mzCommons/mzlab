@@ -1,5 +1,6 @@
 """«Only points» display of the spectrum: every point is a dot, no line and no sticks between them; reachable from the parameters popover (low resolution)
 and from the display options (DISP), kept in the panel state."""
+# covers: mzlab/web/spettro.js, mzlab/web/visualizza.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

@@ -1,4 +1,5 @@
 """Click rule on a peak of the Full Scan spectrum (demo files): the double click opens its MS2 if a scan of that precursor exists (tolerance of the Banco), otherwise its XIC; never only one of the two silently."""
+# covers: mzlab/web/tabs.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"

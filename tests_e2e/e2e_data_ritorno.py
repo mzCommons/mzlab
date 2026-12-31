@@ -1,5 +1,6 @@
 """Coming back to Data from another page shows the panels at their final place on the first frame: no slide of the panels or of the side list
 (the sidebar layout of the page that was hidden is restored at once, TRANS.jump). Real motion on (the other tests run with reduced motion). Synthetic files."""
+# covers: mzlab/web/transizioni.js, mzlab/web/disegno-tablet.js
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth

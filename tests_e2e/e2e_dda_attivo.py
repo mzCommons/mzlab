@@ -1,4 +1,5 @@
 """Four HR DDA files (blank, t0, t15, t30): the file open first is not the blank, the spectrum follows the file picked in the list, no '· Full Scan' on a DDA."""
+# covers: mzlab/web/dda.js, mzlab/web/dda-marcatori.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load, HERE, ds, np

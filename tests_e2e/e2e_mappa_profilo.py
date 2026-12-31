@@ -1,5 +1,6 @@
 """Sideways spectrum of the RT x m/z map (mappa.js, drawSide) on a PROFILE file: the profile is a continuous line/area of the original points
 (min-max decimated by pixel row), not one bar per peak; at strong zoom every point is drawn. Synthetic profile file (tools/dati_sintetici.py)."""
+# covers: mzlab/web/mappa-render.js, mzlab/web/mirino.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

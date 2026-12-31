@@ -1,4 +1,5 @@
 """Adducts & losses are ONE panel with one toolbar button and two tabs; the last tab used is remembered and survives a reload."""
+# covers: mzlab/web/paletta.js
 import sys
 from lib import *
 

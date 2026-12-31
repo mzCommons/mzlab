@@ -1,4 +1,5 @@
 """Golden logo: in the dark theme (and dark high contrast) the gold is brighter than in the light theme, so it stays readable (measured >= 4.5:1 on the header); the light theme keeps its own."""
+# covers: mzlab/web/logo-piccone.js, mzlab/web/app-header.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

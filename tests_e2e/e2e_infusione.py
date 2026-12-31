@@ -1,5 +1,6 @@
 """INF_B: a direct-infusion MSn file is ONE item «MSn infusion» with the tree of its precursors: the nodes are the filters of the cells, the spectrum of a node is its
 mean (or sum), «Fragment ion» goes to the child node. Synthetic file of TP_Mine/tests/msn_synth.py (no real data); a DDA file stays «Full Scan + DDA»."""
+# covers: mzlab/web/infusione.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load

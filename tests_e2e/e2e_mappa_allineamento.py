@@ -2,6 +2,7 @@
 - Header remains on a single line (< 36px) even with a 60-character file name;
 - Side spectrum (m/z) and bottom XIC (RT) precisely align with the map canvas (tolerance <= 1px);
 - Window resize / full-screen maintains exact alignment."""
+# covers: mzlab/web/mappa.js, mzlab/web/app-touch-map.css
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

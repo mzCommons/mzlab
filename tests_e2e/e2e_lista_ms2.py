@@ -1,4 +1,5 @@
 """File list: the product-ion (MS2) group starts folded and folds/unfolds with the mouse and the keyboard (header, chevron, per-file toggle); precursor rows read «Precursor …»; no «Profile»/«Centroid» text on file rows. Demo files, light and dark, phone width."""
+# covers: mzlab/web/groups.js, mzlab/web/lista-file.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import re
 from lib import *

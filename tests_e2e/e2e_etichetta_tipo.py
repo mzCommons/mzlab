@@ -1,4 +1,5 @@
 """The label of a part of a mixed file names the kind of acquisition (Full Scan / DDA / MRM), not the scan level (MS1)."""
+# covers: mzlab/web/dda-marcatori.js, mzlab/web/panel-kind.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
