@@ -32,6 +32,17 @@
     ],
     "seen": 1798713805
   },
+  "FLOW-SWEEP": {
+    "branch": "claude/project-thread-7btpia",
+    "created": 1798714033,
+    "expires": 1798728433,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_cli_doc.py"
+    ],
+    "seen": 1798714033
+  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
