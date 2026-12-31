@@ -1,1 +1,19 @@
-{}
+{
+  "MGF-UTF16": {
+    "branch": "claude/project-thread-v7yxvm",
+    "created": 1798685897,
+    "expires": 1798693097,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/peaktext/reader.rs",
+      "crates/mzlab-lettori/tests/peak_text.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/text.rs",
+      "crates/mzlab-lib/tests/parse.rs",
+      "docs/agenti/peak-text.md"
+    ],
+    "seen": 1798685897
+  }
+}
