@@ -19,6 +19,7 @@
   },
   "FLOW-COV-CAT2": {
     "branch": "claude/covariate-more",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798736596,
     "expires": 1798743796,
     "lease": 7200,
