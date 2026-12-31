@@ -41,14 +41,18 @@ fn intact_file_with_uv_before_ms_opens_with_its_scans() {
 }
 
 #[test]
-fn cut_before_the_ms_run_header_is_refused_as_truncated() {
+fn cut_before_the_ms_run_header_keeps_only_the_points_of_the_packets() {
     let (raw, ms_rh) = build_raw_ms_last(3, &uv());
     let cut = raw[..(ms_rh as usize + 8)].to_vec();
     match RawFileReader::open(Cursor::new(&cut)) {
         Err(opentfraw::Error::Truncated { stage, .. }) => assert_eq!(stage, "RunHeader"),
         other => panic!("expected a cut-file refusal, got {:?}", other.map(|_| ())),
     }
-    assert!(mzlab_lettori::open(set(cut), &Limits::sito()).is_err());
+    // the reader refuses the run; its scan packets are still walked, and the run says the index is lost
+    let mut l = mzlab_lettori::open(set(cut), &Limits::sito()).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert_eq!(lost.cause, mzlab_core::readers::NO_INDEX);
+    assert!(lost.partial() && lost.no_times);
 }
 
 #[test]

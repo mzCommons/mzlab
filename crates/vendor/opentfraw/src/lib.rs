@@ -18,6 +18,7 @@ pub mod method_scan;
 pub mod mzml;
 pub mod pacchetto;
 pub mod raw_file_info;
+pub mod recover;
 pub mod reaction;
 pub mod robust;
 pub mod run_header;

@@ -459,6 +459,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         super::shown::SETTINGS_CUT,
         super::shown::START_DAMAGED,
         super::shown::TRAILER_LOST,
+        super::shown::NO_INDEX,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,

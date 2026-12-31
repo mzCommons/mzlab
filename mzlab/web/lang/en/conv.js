@@ -82,6 +82,7 @@ I18N.add("en", {
   "conv.row.massCal": "a part of the mass calibration (MSMassCal.bin or DefaultMassCal.xml) is lost: the m/z are computed with what is left and can be wrong; all the scans are read",
   "conv.row.settingsCut": "the file with the settings or the list of the scans is cut short: level, polarity, times, collision energies or names may be missing; all the scans are read",
   "conv.row.trailerLost": "the end of the .raw is lost: the selected ion, charge and other values of the scan trailer are missing, so MS2 show the isolation target or no precursor; all the scans are read",
+  "conv.row.noIndex": "the index of the .raw is lost: only the points of each scan are read, without retention times, MS levels, polarity, precursors or other detector traces",
   "conv.row.recalibration": "the recalibration (Calibrator.ami or calibration.sqlite) cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",
   "conv.sum.full": "{n} full scan",
