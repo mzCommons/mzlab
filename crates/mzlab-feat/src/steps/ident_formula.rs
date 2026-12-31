@@ -117,6 +117,10 @@ pub(super) fn classes() -> Step {
         ratio("oc_max", "Largest O/C", "0: no limit"),
         ratio("hc_min", "Smallest H/C", "0: no limit"),
         ratio("hc_max", "Largest H/C", "0: no limit"),
+        Param::boolean("count_first", "Count the first formula")
+            .default_bool(false)
+            .doc("On: a feature with several candidate formulas is counted with the one ranked first, marked as not unique with the number of candidates. Off: it is counted apart")
+            .tip("Counts the first of several formulas, marked as not unique."),
     ];
     let csv = |name, format, title| Port::new(name, DataType::Report, title).format(format);
     Step {
@@ -142,7 +146,7 @@ pub(super) fn classes() -> Step {
         ..attributio_step(
             "formula.classes",
             "Element classes",
-            "Groups the features that have one formula by the elements it holds (CHO, CHNO and so on) and gives for each file the count, the summed area and the area-weighted O/C and H/C of each class; each feature also gets its double bond equivalents and, for CHO, 2O/C - H/C. A feature with several candidate formulas or none, or outside the limits you set, is counted apart. A class names elements, not a kind of compound.",
+            "Groups the features that have one formula by the elements it holds (CHO, CHNO and so on) and gives for each file the count, the summed area and the area-weighted O/C and H/C of each class; each feature also gets its double bond equivalents and, for CHO, 2O/C - H/C. A feature with several candidate formulas (unless you ask to count the first, marked as not unique) or none, or outside the limits you set, is counted apart. A class names elements, not a kind of compound.",
         )
     }
 }

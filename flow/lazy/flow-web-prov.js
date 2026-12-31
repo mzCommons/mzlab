@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
+  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "formula.classes", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
     "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.chains", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics", "quant.competition",
     "table.kinetic_class", "tp.pillars", "table.trend", "table.conditions", "table.covariate", "table.removal", "table.plausible"];
   const OUT = "mzlab/flow/";
@@ -92,8 +92,9 @@
       for (const [n, o] of portsOf(inst).entries()) {
         if (n < from) continue;
         const f = x.files.get(n ? inst.id + "." + o.port : j.item ? x.jk(j) : inst.id);
-        if (!f || typeof f.text !== "string") { if (n) continue; return null; }
-        const b = enc(f.text), name = f.name;
+        // a workbook is kept as its bytes, every other output as its text
+        if (!f || typeof f.text !== "string" && !(f.text instanceof Uint8Array)) { if (n) continue; return null; }
+        const b = typeof f.text === "string" ? enc(f.text) : f.text, name = f.name;
         if (keep) await keep(name, { text: f.text });
         if (last(name) === "json") told.push({ at: c.order.get(j), name, text: f.text });
         out.push({ ...o, sha256: await hex(b), bytes: b.length, label: name });

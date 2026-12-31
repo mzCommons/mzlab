@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 #[derive(Debug)]
 pub struct Report {
     pub rows: Vec<(String, Assignment)>,
+    /// Per row, in the order of `rows`: m/z, RT, then the area cell of each sample ("" = absent), as the table writes them.
+    pub cells: Vec<Vec<String>>,
     pub samples: Vec<Sample>,
 }
 
@@ -30,6 +32,8 @@ pub struct Descriptor {
     pub oc: Option<f64>,
     pub hc: Option<f64>,
     pub carbon_oxidation: Option<f64>,
+    /// How many formulas fit the feature. Above 1 this one is the first of them, counted because the user asked.
+    pub candidates: usize,
 }
 
 #[derive(Default, Debug)]
@@ -44,6 +48,8 @@ pub struct Sample {
 #[derive(Default, Debug)]
 pub struct Totals {
     pub count: usize,
+    /// Of `count`, the features whose formula is the first of several.
+    pub not_unique: usize,
     pub area: f64,
     pub mean_oc: Option<f64>,
     pub mean_hc: Option<f64>,
@@ -97,10 +103,12 @@ fn descriptor(candidate: &Value) -> Result<Descriptor> {
         oc,
         hc,
         carbon_oxidation,
+        candidates: 1,
     })
 }
 
-fn assignment(row: &Value) -> Result<Assignment> {
+/// With `count_first` a feature with several formulas takes the one the search ranked first, and keeps their number.
+fn assignment(row: &Value, count_first: bool) -> Result<Assignment> {
     let Some(result) = row.get("result") else {
         return row
             .get("error")
@@ -111,22 +119,22 @@ fn assignment(row: &Value) -> Result<Assignment> {
     let Some(Value::Arr(candidates)) = result.get("candidates") else {
         return Err(bad());
     };
-    // The search picks a top hit even when other candidates remain.
-    match candidates.as_slice() {
-        [] => Ok(Assignment::Missing),
-        [_] if row
-            .get("n_candidates")
-            .and_then(Value::f64)
-            .is_some_and(|n| n > 1.0) =>
-        {
-            Ok(Assignment::Ambiguous)
+    let Some(first) = candidates.first() else {
+        return Ok(Assignment::Missing);
+    };
+    // The search picks a top hit even when other candidates remain, and `n_candidates` counts those it did not list.
+    let found = row.get("n_candidates").and_then(Value::f64).unwrap_or(0.0);
+    let n = candidates.len().max(found as usize);
+    if n > 1 && !count_first {
+        return Ok(Assignment::Ambiguous);
+    }
+    match result.get("chosen") {
+        None | Some(Value::Null) if n > 1 => Ok(Assignment::Ambiguous),
+        None | Some(Value::Null) => Ok(Assignment::Missing),
+        Some(Value::Num(0.0)) => {
+            descriptor(first).map(|d| Assignment::Assigned(Descriptor { candidates: n, ..d }))
         }
-        [one] => match result.get("chosen") {
-            None | Some(Value::Null) => Ok(Assignment::Missing),
-            Some(Value::Num(0.0)) => descriptor(one).map(Assignment::Assigned),
-            _ => Err(bad()),
-        },
-        _ => Ok(Assignment::Ambiguous),
+        _ => Err(bad()),
     }
 }
 
@@ -139,6 +147,7 @@ impl Sample {
             Assignment::Assigned(d) => {
                 let t = self.classes.entry(d.class.clone()).or_default();
                 t.count += 1;
+                t.not_unique += usize::from(d.candidates > 1);
                 t.area += area;
                 if !t.area.is_finite() {
                     return Err(Error::new("error.badTable"));
@@ -159,18 +168,24 @@ impl Sample {
     }
 }
 
+fn features_by_id(features: &[Value]) -> Result<BTreeMap<&str, &Value>> {
+    let mut by_id = BTreeMap::new();
+    for feature in features {
+        let id = feature
+            .get("id")
+            .and_then(Value::str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(bad)?;
+        if by_id.insert(id, feature).is_some() {
+            return Err(bad());
+        }
+    }
+    Ok(by_id)
+}
+
 /// Summarise a full CSV or .mzfeat table with the corresponding formula.ms1 output.
 /// Empty cells are absent. A measured zero counts but carries no ratio weight.
 pub fn summarize(table: &[u8], formulas: &[u8], limits: &Limits) -> Result<Report> {
-    collect(table, formulas, limits, |_, _, _| {})
-}
-
-fn collect(
-    table: &[u8],
-    formulas: &[u8],
-    limits: &Limits,
-    mut measured: impl FnMut(usize, usize, f64),
-) -> Result<Report> {
     let table = read_table(table)?;
     if table.areas.is_empty() {
         return Err(Error::new("err.flow.formula.table").with("column", "datafile:*:area"));
@@ -184,17 +199,7 @@ fn collect(
     let Some(Value::Arr(features)) = doc.get("features") else {
         return Err(bad());
     };
-    let mut by_id = BTreeMap::new();
-    for feature in features {
-        let id = feature
-            .get("id")
-            .and_then(Value::str)
-            .filter(|s| !s.is_empty())
-            .ok_or_else(bad)?;
-        if by_id.insert(id, feature).is_some() {
-            return Err(bad());
-        }
-    }
+    let mut by_id = features_by_id(features)?;
     let mut samples: Vec<_> = table
         .areas
         .iter()
@@ -204,19 +209,23 @@ fn collect(
         })
         .collect();
     let mut rows = Vec::with_capacity(table.rows.len());
+    let mut cells = Vec::with_capacity(table.rows.len());
     for (index, row) in table.rows.iter().enumerate() {
+        let text = |col: usize| row.get(col).map_or("", |v| v.trim()).to_string();
+        let mut shown = vec![text(table.mz), text(table.rt)];
         let id = row
             .get(table.id)
             .ok_or_else(|| Error::new("error.badTable"))?;
         let feature = by_id
             .remove(id.as_str())
             .ok_or_else(|| Error::new("error.badMzfeat"))?;
-        let assigned = match assignment(feature)? {
+        let assigned = match assignment(feature, limits.count_first)? {
             Assignment::Assigned(d) if !limits.allows(&d)? => Assignment::Outside(d),
             other => other,
         };
-        for (file, ((name, col), sample)) in table.areas.iter().zip(&mut samples).enumerate() {
-            let cell = row.get(*col).map_or("", |v| v.trim());
+        for ((name, col), sample) in table.areas.iter().zip(&mut samples) {
+            let cell = text(*col);
+            shown.push(cell.clone());
             if cell.is_empty() {
                 continue;
             }
@@ -230,19 +239,22 @@ fn collect(
                         .with("column", format!("datafile:{name}:area"))
                 })?;
             sample.add(&assigned, area)?;
-            measured(file, index, area);
         }
+        cells.push(shown);
         rows.push((id.clone(), assigned));
     }
     if !by_id.is_empty() {
         return Err(Error::new("error.badMzfeat"));
     }
-    Ok(Report { rows, samples })
+    Ok(Report {
+        rows,
+        cells,
+        samples,
+    })
 }
 
 mod export;
 mod limits;
-pub mod points;
 mod step;
 pub use limits::Limits;
 pub use step::{classes_texts, Texts};
