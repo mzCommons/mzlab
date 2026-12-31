@@ -1756,7 +1756,7 @@
           {
             "properties":{
               "step":{"const":"formula.classes@1"},
-              "name":{"enum":["elements","oc_max","hc_min","hc_max"]},
+              "name":{"enum":["elements","oc_max","hc_min","hc_max","count_first"]},
               "value":{
                 "anyOf":[
                   {
@@ -1764,7 +1764,12 @@
                     "default":"any",
                     "description":"Ranges as C:0-40,H:0-80,O:0-20; an element not listed is outside. any: no element limit"
                   },
-                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"}
+                  {"type":"number","minimum":0,"default":0,"description":"0: no limit"},
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"On: a feature with several candidate formulas is counted with the one ranked first, marked as not unique with the number of candidates. Off: it is counted apart"
+                  }
                 ]
               }
             },
