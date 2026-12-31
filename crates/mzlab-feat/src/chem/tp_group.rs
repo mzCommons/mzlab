@@ -118,6 +118,7 @@ impl<'a> GroupHypotheses<'a> {
 
     /// The rules of the generation that give the formula of row `id`, written after its assessment and apart from it.
     fn note_rules(&mut self, id: u32, rules: &[&str]) {
+        let places = reaction_places(&self.graph, rules);
         let Some(row) = self.rows.get_mut(&id) else {
             return;
         };
@@ -129,7 +130,16 @@ impl<'a> GroupHypotheses<'a> {
         for (i, rule) in rules.iter().enumerate() {
             out.raw(if i > 0 { "," } else { "" }).str(rule);
         }
-        out.raw("]}");
+        out.raw("]");
+        if !places.is_empty() {
+            out.raw(",\"rule_atoms\":[");
+            for (i, set) in places.iter().enumerate() {
+                out.raw(if i > 0 { "," } else { "" });
+                super::atoms(&mut out, set);
+            }
+            out.raw("]");
+        }
+        out.raw("}");
         *row = out.0;
     }
 
@@ -146,6 +156,23 @@ impl<'a> GroupHypotheses<'a> {
         out.raw("}}");
         out.0
     }
+}
+
+/// Places the reactions of a product can act on; empty when one of the ways to its formula has no place, so no place is claimed for it.
+fn reaction_places(graph: &Mol, rules: &[&str]) -> Vec<Vec<usize>> {
+    let mut out: Vec<Vec<usize>> = Vec::new();
+    for rule in rules {
+        let sites = crate::chem::rule_sites::of_label(graph, rule);
+        if sites.is_empty() {
+            return Vec::new();
+        }
+        for set in sites {
+            if !out.contains(&set) {
+                out.push(set);
+            }
+        }
+    }
+    out
 }
 
 /// `tp-hypotheses/1` from a `tp-hypotheses-input/1` (`row::hypotheses::request`): the same call on the site and natively. Nothing when the parent has no
