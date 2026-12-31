@@ -1,7 +1,7 @@
 """The filters and the download above the table of the results of Flow (flow/lazy/flow-button-find.js), with the real engine: a filter narrows the rows and says how many of how many, one click
 clears it, and the CSV and the workbook hold the shown rows or all of them, with area and height of every file. The bar fits the desktop and the tablet in both orientations.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_find.py"""
-# covers: flow/lazy/flow-button-find.js, flow/lazy/flow-button-result.js, flow/lazy/worker-flow-package.js
+# covers: mzlab/web/app-flow-grid.css, mzlab/web/app-side-panels.css, flow/lazy/flow-button-find.js, flow/lazy/flow-button-result.js, flow/lazy/worker-flow-package.js
 import base64, csv, io, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -50,6 +50,18 @@ try:
         pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
         bar = review.locator(".flow-find"); expect(bar).to_be_visible(timeout=120000)
+        def toolbar():
+            controls = bar.locator("form > input[type=text], form > select, summary")
+            heights = controls.evaluate_all("els => els.map(el => el.getBoundingClientRect().height)")
+            assert len(heights) == 5 and len(set(heights)) == 1 and heights[0] >= 34, heights
+            icon = review.locator(".flow-sort").first
+            expect(icon).to_be_visible()
+            assert icon.evaluate("""el => {
+                const style = getComputedStyle(el, "::after");
+                return style.content === '""' && style.maskImage.includes("image/svg+xml")
+                    && style.backgroundColor === style.color;
+            }""")
+        step("five equal toolbar controls and a text-coloured SVG sort icon", toolbar)
         rows = review.locator(".flow-table tbody tr")
         count = bar.locator("[role=status]")
         before = rows.count()
@@ -137,6 +149,28 @@ try:
                     if os.environ.get("SHOTS"): pg.screenshot(path=f"{os.environ['SHOTS']}/find-{w}-dl.png")
                     menu.locator("summary").press("Enter")
         step("the bar and its menus fit the four sizes", sizes)
+        def nothing_shown():
+            menu, search = bar.locator(".flow-download"), bar.get_by_role("textbox", name="Search")
+            every = take("CSV", "all")[1]
+            first = rows.first.locator("td.num").first.inner_text()
+            menu.locator("summary").click()
+            if menu.locator("fieldset").is_hidden():   # every row is on screen: a filter first, so there is a choice
+                search.fill(first[:5]); expect(menu.locator("fieldset")).to_be_visible()
+            menu.get_by_label("shown").check(); menu.evaluate("e => e.open = false")
+            search.fill("no such compound"); expect(rows).to_have_count(0); expect(count).to_have_text(f"0 of {before} compounds")
+            menu.locator("summary").click()
+            expect(menu.get_by_label("shown (0)")).to_be_disabled()
+            for label in ("CSV", "Excel"):
+                expect(menu.get_by_role("button", name=label, exact=True)).to_be_disabled()
+            menu.get_by_label("all").check()
+            assert take("CSV")[1] == every   # every row only because «all» was picked
+            menu.evaluate("e => e.open = false")
+            search.fill(first[:5]); expect(count).to_contain_text(f" of {before}"); expect(rows).not_to_have_count(0)
+            kept = rows.count()
+            assert len(take("CSV", "shown")[1].decode().splitlines()) == kept + 1
+            bar.get_by_role("button", name="Reset").click(); expect(rows).to_have_count(before)
+            assert take("CSV", "all")[1] == every
+        step("with no row shown, the shown rows cannot be saved", nothing_shown)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)
         b.close()
 finally:

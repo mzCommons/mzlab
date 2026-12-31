@@ -23,5 +23,17 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape")
         expect(topic).to_be_hidden()
         expect(opener).to_be_focused()
+
+        opener.press("Enter")
+        expect(topic.locator(".x")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(topic.locator(".logo")).to_be_focused()
+        topic.locator(".ifoot a").press("Tab")
+        # Crossing the browser chrome can take an extra Tab before focus returns to the page.
+        if not page.evaluate("document.hasFocus()"):
+            page.keyboard.press("Tab")
+        expect(topic).to_be_hidden()
+        expect(opener).not_to_be_focused()
+        expect(page.locator(":focus")).to_be_in_viewport()
     finally:
         run.close()

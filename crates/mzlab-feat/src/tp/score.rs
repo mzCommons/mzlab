@@ -16,7 +16,8 @@ use mzlab_core::peakq::local_evidence::Support;
 
 use super::candidates::{element_fit, formula_text, formulas_near, limits_of, sub_masses, KEPT};
 use super::{
-    FitCandidate, LocalTrace, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED,
+    FitCandidate, LocalTrace, Ranked, TpBlock, ST_CONTROL, ST_TP, ST_UNEXPLAINED, VIA_FORMULA,
+    VIA_IMPORTED,
 };
 use crate::aligned::Aligned;
 use crate::evid::producers::{neutral_of, Peaks};
@@ -397,17 +398,23 @@ fn ion_text(c: &Counts, z: i32) -> String {
 
 /// The rows shown as products: those from `min_score` up, plus the best of the run when they stand out from the rest of it (`TOP_SHARE` of the scored rows,
 /// at most `TOP_ROWS`). The second arm is what carries the threshold from one kind of study to another: a series whose evidence is weaker everywhere, such as
-/// metabolites without an MS2 of the parent, still gives its shortlist instead of an empty table.
-fn shown_rows(scores: &[(usize, f64)], min_score: f64) -> BTreeSet<usize> {
+/// metabolites without an MS2 of the parent, still gives its shortlist instead of an empty table. `hidden` are the scores of rows that only the flat-signal cells
+/// of the references took out (`RoleCounts::flat_rows`): they stand in the distribution the share is taken from and are never shown, so that reading a flat
+/// signal in the blank and the t0 (#9380) takes background out of the table without shortening the list of the best rows (#10146).
+fn shown_rows(scores: &[(usize, f64)], min_score: f64, hidden: &[f64]) -> BTreeSet<usize> {
     let mut out: BTreeSet<usize> = scores
         .iter()
         .filter(|(_, s)| *s >= min_score)
         .map(|(r, _)| *r)
         .collect();
-    if scores.len() < TOP_MIN {
+    if scores.len() + hidden.len() < TOP_MIN {
         return out;
     }
-    let mut sorted: Vec<f64> = scores.iter().map(|(_, s)| *s).collect();
+    let mut sorted: Vec<f64> = scores
+        .iter()
+        .map(|(_, s)| *s)
+        .chain(hidden.iter().copied())
+        .collect();
     crate::sortc::slice_by(&mut sorted, |a, b| a.total_cmp(b));
     let Some(cut) = quantile(&sorted, TOP_SHARE) else {
         return out;
@@ -460,7 +467,14 @@ impl TpBlock {
         scores.retain(|(r, _)| support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
-        let mut shown = shown_rows(&alone, inp.min_score);
+        let hidden: Vec<f64> = self.roles.as_ref().map_or_else(Vec::new, |c| {
+            let rows = c.flat_rows.iter().map(|&r| r as usize);
+            let ranked = rows.filter(|&r| r < self.status.len() && self.status[r] == ST_CONTROL);
+            ranked
+                .filter_map(|r| ranker.best(r).first()?.ranked.as_ref().map(|k| k.score))
+                .collect()
+        });
+        let mut shown = shown_rows(&alone, inp.min_score, &hidden);
         shown.extend(
             scores
                 .iter()

@@ -76,6 +76,7 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let gate = r.gate(job);
     let mut pace = gate.pace();
     let part = crate::flow_out::lock::part_of(&out);
+    let _held = mzlab_core::partial::track(&part);
     let built =
         crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop);
     let built = crate::flow_out::lock::finish_part(&part, &out, built);

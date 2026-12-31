@@ -429,6 +429,13 @@ fn progress_jsonl_is_one_json_line_per_job() {
                 assert!(j.get("item_name").is_some_and(Value::is_null));
             }
             assert!(j.get("ms").and_then(Value::f64).is_some());
+            // only a step whose table can be read before the run ends says where it is
+            let partial = j.get("partial");
+            assert_eq!(partial.is_some(), instance == "gap", "{instance}");
+            if let Some(partial) = partial {
+                assert_eq!(str_of(partial, "stage"), "groups");
+                assert!(std::path::Path::new(&str_of(partial, "file")).is_file());
+            }
         }
         assert!(
             jobs.iter()

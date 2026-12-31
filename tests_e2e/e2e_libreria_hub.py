@@ -21,6 +21,20 @@ try:
         tabs.first.tap()
         assert pg.locator("#lib-pick").is_visible()
         assert pg.locator("#libdlg").evaluate("d => d.scrollWidth <= d.clientWidth")
+        gnps = pg.locator('#libdlg button[aria-controls="lib-tip-gnps"]')
+        mona = pg.locator('#libdlg button[aria-controls="lib-tip-mona"]')
+        for width, height in ((820, 1180), (1180, 820)):
+            pg.set_viewport_size({"width": width, "height": height})
+            gnps.scroll_into_view_if_needed()
+            box = gnps.bounding_box()
+            assert min(box["width"], box["height"]) >= 44, box
+            assert box["y"] + box["height"] <= mona.bounding_box()["y"], box
+            # Tap near the shared edge, where the next row used to intercept the touch.
+            pg.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] - 4)
+            assert gnps.get_attribute("aria-expanded") == "true"
+            assert mona.get_attribute("aria-expanded") == "false"
+            gnps.tap()
+            pg.locator("#lib-tip-gnps").wait_for(state="hidden")
         pg.keyboard.press("Escape")
         pg.locator("#libdlg").wait_for(state="hidden")
         print("  ", ("library tabs support keyboard and touch", "ok"))

@@ -93,7 +93,8 @@ fn a_matched_acquisition_makes_the_absence_readable() {
         .unwrap()
         .2
         .unwrap();
-    assert_ne!(cause, "unassessable_acquisition");
+    // one pair is never a diagnostic absence
+    assert_eq!(cause, "matched_absent");
     // eV and NCE are never equated
     let nce = scan.replace("\"ev\"", "\"nce\"");
     let b = ask(&format!(
@@ -133,4 +134,126 @@ fn nothing_to_compare_is_said() {
         "{{\"smiles\":\"{PARENT}\",\"change\":\"+O\",\"ion_evidence\":7}}"
     ))
     .is_err());
+}
+
+const SCAN: &str = "\"method\":\"dda\",\"instrument\":\"qtof\",\"energy\":30,\"energy_unit\":\"ev\",\"purity\":0.95,\"mz_low\":50,\"mz_high\":300,\"min_rel\":1";
+
+fn consensus_of(v: &Value, mz: f64) -> String {
+    v.get("ion_evidence")
+        .unwrap()
+        .get("ions")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|i| (i.get("parent_mz").and_then(Value::f64).unwrap() - mz).abs() < 1e-3)
+        .and_then(|i| i.get("consensus"))
+        .and_then(Value::str)
+        .unwrap()
+        .to_string()
+}
+
+fn with_replicates(product_scan: &str, replicates: &str) -> Value {
+    ask(&format!(
+        "\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2},\"ion_evidence\":{{\"parent\":{{{SCAN},\"scan\":\"p\"}},\"product\":{{{SCAN}{product_scan}}},\"replicates\":[{replicates}]}}"
+    ))
+}
+
+#[test]
+fn scan_ids_are_kept_and_one_scan_never_says_reproducibly_missing() {
+    let one = with_replicates(",\"scan\":\"t1\"", "");
+    let e = one.get("ion_evidence").unwrap();
+    assert_eq!(
+        e.get("scans").unwrap().get("parent").and_then(Value::str),
+        Some("p")
+    );
+    assert_eq!(
+        e.get("scans").unwrap().get("product").unwrap().arr().len(),
+        1
+    );
+    assert_eq!(consensus_of(&one, 51.0230), "unassessable");
+    assert_eq!(consensus_of(&one, 93.0573), "observed");
+    // no ID given: the key is there and says so, and the scan is not counted
+    let none = ask(&format!(
+        "\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2},\"ion_evidence\":true"
+    ));
+    let e = none.get("ion_evidence").unwrap();
+    assert!(e.get("scans").unwrap().get("parent").unwrap().is_null());
+    assert!(e
+        .get("scans")
+        .unwrap()
+        .get("product")
+        .unwrap()
+        .arr()
+        .is_empty());
+}
+
+#[test]
+fn reproducibly_missing_needs_two_distinct_comparable_scans() {
+    let rep = |id: &str| format!("{{{SCAN},\"scan\":\"{id}\",\"ms2\":{MOVED}}}");
+    let two = with_replicates(",\"scan\":\"t1\"", &rep("t2"));
+    assert_eq!(consensus_of(&two, 51.0230), "reproducibly_missing");
+    assert_eq!(consensus_of(&two, 93.0573), "observed");
+    // the same scan again is one scan
+    let same = with_replicates(",\"scan\":\"t1\"", &rep("t1"));
+    assert_eq!(consensus_of(&same, 51.0230), "unassessable");
+    // a replicate where the ion is seen contradicts the absence
+    let seen =
+        format!("{{{SCAN},\"scan\":\"t2\",\"ms2\":[[121.0284,100],[93.0335,50],[51.0230,40]]}}");
+    let split = with_replicates(",\"scan\":\"t1\"", &seen);
+    assert_eq!(consensus_of(&split, 51.0230), "disagreement");
+    // another energy is incomparable: it is told and not counted
+    let other = format!(
+        "{{{},\"scan\":\"t2\",\"ms2\":{MOVED}}}",
+        SCAN.replace("\"energy\":30", "\"energy\":60")
+    );
+    let mixed = with_replicates(",\"scan\":\"t1\"", &other);
+    assert_eq!(consensus_of(&mixed, 51.0230), "unassessable");
+    let r = mixed
+        .get("ion_evidence")
+        .unwrap()
+        .get("replicates")
+        .unwrap()
+        .arr();
+    assert_eq!(
+        r[0].get("status").and_then(Value::str),
+        Some("incomparable")
+    );
+}
+
+#[test]
+fn a_replicate_needs_its_scan_id_and_its_peaks() {
+    for bad in [
+        format!("{{{SCAN},\"ms2\":{MOVED}}}"),
+        format!("{{{SCAN},\"scan\":\"t2\"}}"),
+    ] {
+        let r = structures_json(&format!(
+            "{{\"smiles\":\"{PARENT}\",\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2},\"ion_evidence\":{{\"replicates\":[{bad}]}}}}"
+        ));
+        assert!(r.is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn isotope_peaks_share_a_group_and_are_counted_once() {
+    // the parent has 105.0335 and its isotope 106.0369 (weaker); the product keeps both, moved
+    let parent = "[[105.0335,100],[106.0369,7],[93.0573,40]]";
+    let product = "[[121.0284,100],[122.0318,7],[93.0573,40]]";
+    let a = ask(&format!(
+        "\"ms2\":{product},\"parent_ms2\":{parent},\"ion_evidence\":{{\"parent\":{{{SCAN}}},\"product\":{{{SCAN}}}}}"
+    ));
+    let e = a.get("ion_evidence").unwrap();
+    let ions = e.get("ions").unwrap().arr();
+    let group = |mz: f64| {
+        ions.iter()
+            .find(|i| (i.get("parent_mz").and_then(Value::f64).unwrap() - mz).abs() < 1e-3)
+            .and_then(|i| i.get("group").and_then(Value::f64))
+    };
+    assert!(group(105.0335).is_some());
+    assert_eq!(group(105.0335), group(106.0369));
+    assert!(group(93.0573).is_none());
+    // two peaks, one group: shifted counts once
+    assert_eq!(
+        e.get("counts").unwrap().get("shifted").and_then(Value::f64),
+        Some(1.0)
+    );
 }

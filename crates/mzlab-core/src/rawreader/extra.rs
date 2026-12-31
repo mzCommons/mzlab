@@ -231,7 +231,10 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
             let p = (r.livello >= 2)
                 .then(|| last[usize::from(r.livello) - 1])
                 .flatten();
-            last[usize::from(r.livello)] = Some(k as u32);
+            // a zoom scan looks at the ion picked from the survey before it: it is no parent of the MS2 that follows
+            if !zoom(r) {
+                last[usize::from(r.livello)] = Some(k as u32);
+            }
             p
         })
         .collect()
@@ -289,6 +292,25 @@ pub(super) fn named_parent(
     usize::try_from(i64::from(master?) - i64::from(first))
         .ok()
         .filter(|&j| j < k && index[j].livello < index[k].livello)
+}
+
+fn zoom(r: &ScanEntry) -> bool {
+    r.filtro.contains(" Z ")
+}
+
+/// The charge a zoom scan measured for the ion of the MS2 right after it: an ion trap leaves 0 in the trailer of the MS2, and msconvert gives the zoom's.
+fn zoom_charge(l: &mut RawReader, k: usize, mz: Option<f64>) -> Option<i32> {
+    let j = k.checked_sub(1).filter(|&j| zoom(&l.indice[j]))?;
+    let idx = l.row(j).ok()?;
+    let entry = l.raw.scan_index.get(idx as usize)?;
+    if !(entry.low_mz..=entry.high_mz).contains(&mz?) {
+        return None;
+    }
+    let scan = l.raw.run_header.sample_info.first_scan_number + idx;
+    l.raw
+        .scan_params(&mut l.src, scan)?
+        .charge_state()
+        .filter(|&z| z > 0)
 }
 
 /// Half the window msconvert sums the parent scan over for the intensity of a selected ion (`MS:1000042`), whatever the isolation window says
@@ -429,9 +451,18 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
             named_parent(&l.indice, k, master, first).or(l.parents.get(k)?.map(|j| j as usize));
         let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
+        if let [one] = e.precursors.as_mut_slice()
+            && one.charge.is_none()
+        {
+            one.charge = zoom_charge(l, k, one.selected_mz);
+        }
         if let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
             one.intensity = precursor_intensity(l, j, k, one.iso_target.or(one.selected_mz));
         }
+    }
+    if let Some(kind) = m.parent_scan {
+        let (accession, name) = super::header::parent_term(kind.filter_word());
+        e.cv_params.push(CvPar::new(accession, name, ""));
     }
     e.params = user_params(&l.raw, params, &m, row);
     if !row && !s.profile {

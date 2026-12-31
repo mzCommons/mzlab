@@ -95,6 +95,47 @@
         "description": "indices of the heavy atoms of the parent SMILES, symmetry equivalents kept together"
        }
       }
+     },
+     "structure": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Optional, written by `flow run` and the app (and by the browser through the molkit .wasm): what the MS2 of the product supports, from the same engine as the page of the compound (`tp-structures/1` with `detail` and `where`) on the `ms2.consensus` of the row and the `parent.ms2` kept in the meta of the interpretation. Absent in a file written before it existed or without the structure engine: read that as not computed, never as no structure. `status` is `computed` (`level` answer, hypothesis or none; `detail` and `where` as `tp-structures/1` writes them; `parent_ms2` false when the run kept no MS2 of the parent, so nothing was compared with it) or `not_computed` with `why`: `unit` (unit resolution proposes no structure), `parent` (no SMILES), `formula`, `ion` (the MS2 is of another ion of the family), `ms2` (no usable MS2) or `failed`. null: the row was not interpreted. `parent_mapping` and `site` are the earlier method (`sites/1`) and stay as they are.",
+      "properties": {
+       "status": {
+        "enum": [
+         "computed",
+         "not_computed"
+        ]
+       },
+       "level": {
+        "enum": [
+         "answer",
+         "hypothesis",
+         "none"
+        ]
+       },
+       "parent_ms2": {
+        "type": "boolean"
+       },
+       "detail": {
+        "type": "object"
+       },
+       "where": {
+        "type": "object"
+       },
+       "why": {
+        "enum": [
+         "unit",
+         "parent",
+         "formula",
+         "ion",
+         "ms2",
+         "failed"
+        ]
+       }
+      }
      }
     }
    }

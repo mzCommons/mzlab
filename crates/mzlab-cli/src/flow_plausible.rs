@@ -6,9 +6,14 @@ use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 
-/// The one step of this file, chained by `flow::all_executors`.
-pub(crate) const EXECUTORS: &[(&str, Exec)] =
-    &[("table.plausible", Exec::File("report", plausible_job))];
+#[path = "flow_formula_classes.rs"]
+mod formula_classes;
+
+/// The steps chained by `flow::all_executors`: the one of this file and the element classes of the formulas.
+pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
+    ("table.plausible", Exec::File("report", plausible_job)),
+    ("formula.classes", Exec::Made(formula_classes::classes_job)),
+];
 
 /// The `plausible/1` text of `table` under the parameters of the job.
 pub fn plausible_text(job: &Job, table: &[u8]) -> Result<String> {

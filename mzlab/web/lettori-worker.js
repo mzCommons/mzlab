@@ -31,7 +31,7 @@ function errOf(/** @type {any} */ e, /** @type {string} */ fam) {
   return { error_key: "err.file.wiffLoad", params: { family: fam, detail: String(e && e.message || e) } };
 }
 
-/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string, zstdTried?: boolean }} m */
+/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string, zstdTried?: boolean, fmt?: string }} m */
 async function run(m) {
   const post = (/** @type {any} */ x, /** @type {Transferable[]} */ t = []) => /** @type {any} */ (self).postMessage({ id: m.id, ...x }, t);
   let sink = null, read = /** @type {ReturnType<typeof reader> | null} */ (null);
@@ -49,7 +49,8 @@ async function run(m) {
     if (m.op === "mzpeak") {
       const s = sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
       // a full disk is told as such, not as a writer that failed
-      try { w.write_mzpeak(names[0], sizes[0], from, (/** @type {Uint8Array} */ p) => s.write(p), (/** @type {number} */ pc) => post({ progress: { pc } })); } catch (e) { throw s.error() || e; }
+      const put = (/** @type {Uint8Array} */ p) => s.write(p), tell = (/** @type {number} */ pc) => post({ progress: { pc } });
+      try { if (m.fmt === "mgf") w.write_mgf(sizes[0], from, put, tell); else w.write_mzpeak(names[0], sizes[0], from, put, tell); } catch (e) { throw s.error() || e; }
       const r = await s.finish(); sink = null;
       return post(r);
     }

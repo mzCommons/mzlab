@@ -21,6 +21,10 @@ mod common_fastflight;
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
 mod common_ftms;
+#[path = "../src/hiden/fixture.rs"]
+mod common_hiden;
+#[path = "../tests/common_iarc/mod.rs"]
+mod common_iarc;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
@@ -311,6 +315,7 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, b) in common_isodat::all() {
         w(&format!("isodat/{name}"), b);
     }
+    w("iarc/run.iarc", common_iarc::run());
     w("element/run.dat", common_element::run().bytes());
     traces(w);
     // spectra as labelled text: a profile of JEOL, a library, the scans of a run
@@ -324,6 +329,9 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     }
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
+    }
+    for (name, b) in common_hiden::experiment("gas") {
+        w(&format!("hiden/{name}"), b);
     }
     for (name, b) in common_ftms::folder("run.d", 3) {
         w(&format!("ftms/{name}"), b);

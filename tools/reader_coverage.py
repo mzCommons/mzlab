@@ -34,7 +34,7 @@ import external_reference as er  # noqa: E402
 import reference_tree  # noqa: E402
 
 TABLE = ROOT / "docs" / "reader-coverage.md"
-FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".peg", ".smp", ".uep", ".h5", ".t2d", ".xms", ".sms", ".jpf", ".jsp", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".datx", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".ffc", ".mzdb", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx")
+FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".peg", ".smp", ".uep", ".h5", ".iarc", ".t2d", ".xms", ".sms", ".jpf", ".jsp", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".icp", ".datx", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".ffc", ".mzdb", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx")
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",
@@ -304,9 +304,9 @@ def proof_class(e: str) -> str:
 # --- maker by type of experiment, counted from the rows of the table ------------------------------------------------
 
 EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
-MAKERS = {"Pfeiffer Vacuum": ("pfeiffer-qmp",),
-          "Agilent": ("agilent-d", "agilent-dx"), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-mcf", "bruker-yep", "bruker-ftms", "varian-xms", "varian-sms", "bruker-lc"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
-          "Thermo": ("thermo-raw", "thermo-isodat", "thermo-element"), "Waters": ("waters-raw", "waters-uep", "uep"), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "LECO": ("leco", "peg", "smp"), "TOFWERK": ("tofwerk-h5",), "IONTOF": ("iontof",), "Rare instruments": ("advion-datx", "atomprobe", "mibi", "imc-mcd", "cameca", "quadstar", "shrimp", "nu-tof"), "Any maker (JEOL .jpf, JCAMP-DX)": ("jcamp",), "Any maker (GRAMS .spc)": ("grams-spc",), "Any maker (GAML)": ("gaml",), "Any maker (AnIML)": ("animl",), "JEOL (AccuTOF, FastFlight)": ("jeol-fastflight",), "G.A.S.": ("gas-mea",), "Any maker (text)": ("peak-text",), "PerkinElmer (TotalChrom)": ("totalchrom",), "Any maker (mzDB)": ("mzdb",), "Shimadzu (Axima)": ("axima-run",), "Any maker (ANDI-MS export)": ("andi-ms",)}
+MAKERS = {"Pfeiffer Vacuum": ("pfeiffer-qmp",), "Hiden Analytical": ("hiden-massoft",),
+          "Agilent": ("agilent-d", "agilent-dx", "agilent-icp"), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-mcf", "bruker-mcf", "bruker-yep", "bruker-ftms", "varian-xms", "varian-sms", "bruker-lc"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
+          "Thermo": ("thermo-raw", "thermo-isodat", "thermo-element"), "Waters": ("waters-raw", "waters-uep", "uep"), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "LECO": ("leco", "peg", "smp"), "TOFWERK": ("tofwerk-h5",), "Elementar": ("elementar-iarc",), "IONTOF": ("iontof",), "Rare instruments": ("advion-datx", "atomprobe", "mibi", "imc-mcd", "cameca", "quadstar", "shrimp", "nu-tof", "trift"), "Any maker (JEOL .jpf, JCAMP-DX)": ("jcamp",), "Any maker (GRAMS .spc)": ("grams-spc",), "Any maker (GAML)": ("gaml",), "Any maker (AnIML)": ("animl",), "JEOL (AccuTOF, FastFlight)": ("jeol-fastflight",), "G.A.S.": ("gas-mea",), "Any maker (text)": ("peak-text",), "PerkinElmer (TotalChrom)": ("totalchrom",), "Any maker (mzDB)": ("mzdb",), "Shimadzu (Axima)": ("axima-run",), "Any maker (ANDI-MS export)": ("andi-ms",)}
 VERDICTS = ("equal", "different", "unsettled", "unchecked")
 NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known
 SECTION = "## By maker and type of experiment"

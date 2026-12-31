@@ -119,6 +119,13 @@ pub fn flow_moiety(params_json: &str, table: &[u8]) -> std::result::Result<Strin
     mzlab_feat::chem::moiety::moiety_text(&params, table).map_err(js_err)
 }
 
+/// The `evidence` of `tp.scheme` with the `structure` of every row (`tp-evidence/1`, #8984): the level of detail and the zone `tp-structures/1` gives from the stored MS2 of the row
+/// and of the parent. `flow run` writes the same bytes; the `flowtab` `.wasm` has no structure graph, so the page asks this one for the file it saves.
+#[wasm_bindgen]
+pub fn flow_tp_evidence(tp: &[u8]) -> std::result::Result<String, JsValue> {
+    mzlab_feat::flow_scheme::evidence_json_structures(tp).map_err(js_err)
+}
+
 /// The user's `feature-decisions/1` of a feature card with the picture of its structure drawn (`chem::card_draw::drawn`), the text `card_page` of
 /// `msngrafo` reads; the app's `feat/table` `card` and `mzlab-cli table card --decisions` draw the same bytes.
 #[wasm_bindgen]

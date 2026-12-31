@@ -7,10 +7,11 @@ use mzlab_core::step::{DataType, Kind};
 use mzlab_feat::steps::records::{records, records_json};
 use mzlab_feat::steps::{attributio, registry};
 
-const IDS: [&str; 9] = [
+const IDS: [&str; 10] = [
     "spectra.chimeric",
     "formula.ms1",
     "formula.ms2",
+    "formula.classes",
     "spectra.match",
     "spectra.insilico",
     "rt.predict",
@@ -32,7 +33,7 @@ fn committed(name: &str, text: &str) {
 }
 
 #[test]
-fn registry_lists_the_nine_steps_in_the_order_of_the_chain() {
+fn registry_lists_the_steps_in_the_order_of_the_chain() {
     let ids: Vec<_> = attributio().iter().map(|s| s.id).collect();
     assert_eq!(ids, IDS);
     let core: Vec<_> = registry().iter().map(|s| s.id).collect();

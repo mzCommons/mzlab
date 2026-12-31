@@ -41,7 +41,7 @@ const fn kind(
 /// belong to something else (netCDF, Thermo methods, Chromeleon backups) and the drawings, which are no data; all keep «Open with».
 /// Waters, Agilent and Bruker data are folders, which no system opens this way.
 #[rustfmt::skip]
-pub const KINDS: [Kind; 38] = [
+pub const KINDS: [Kind; 40] = [
     kind("open", ".mzML", "mzML", "application/x-mzml"),
     kind("open", ".mzXML", "mzXML", "application/x-mzxml"),
     kind("open", ".mzMLb", "mzMLb", "application/x-mzmlb"),
@@ -80,6 +80,8 @@ pub const KINDS: [Kind; 38] = [
     kind("other", ".qmp", "qmp", "application/x-pfeiffer-qmp"),
     kind("other", ".sac", "sac", "application/x-quadstar-sac"),
     kind("other", ".datx", "datx", "application/x-advion-datx"),
+    kind("other", ".iarc", "IARC", "application/x-elementar-iarc"),
+    kind("other", ".icp", "icp", "application/x-agilent-icp"),
 ];
 
 /// Not offered on a Mac: macOS declares `.jpf` as JPEG 2000 (`public.jpeg-2000`), so turning it on would also take the `.jp2` pictures.

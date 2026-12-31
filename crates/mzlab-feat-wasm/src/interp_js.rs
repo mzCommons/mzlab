@@ -6,7 +6,7 @@ use js_sys::Function;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::Index;
 use mzlab_core::json::Value;
-use mzlab_feat::interp::run::{run_to, run_to_with};
+use mzlab_feat::interp::run::{run_observed, run_to};
 use wasm_bindgen::prelude::*;
 
 /// The `.mzfeat` of `table_read` (`size` bytes) with the block `interp`, written to `write(offset, bytes)`: `{"bytes", "sha256"}`. The `.mzidx` of the
@@ -76,7 +76,8 @@ pub fn table_interp(
 }
 
 /// `tp.link@2` after the proofs, in the browser: `interp_build` over the table `table` that `tp_link_evidence` made, with the thresholds of the step
-/// (`params`, a JSON object; a missing name keeps the default). `parent`, `registry`, `polarity` and `infusion` are what `tp_link_evidence` gave.
+/// (`params`, a JSON object; a missing name keeps the default). `parent`, `registry`, `polarity` and `infusion` are what `tp_link_evidence` gave. Returns the
+/// `tp-hypotheses-input/1` of the products, empty when the parent has no structure.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn tp_link_interp(
@@ -109,8 +110,14 @@ pub fn tp_link_interp(
     } else {
         None
     };
+    // what the hypothesis sidecar is made from, told to the caller: the structures are in another .wasm (`molkit` `tp_hypotheses`)
+    let mut sidecar = String::new();
+    let mut names = Vec::new();
+    for k in 0..index_sizes.len() {
+        names.push(open(k).map_err(js_err)?);
+    }
     to_sink(write, |sink| {
-        run_to_with(
+        run_observed(
             &mut mzlab_feat::store::Slice(table),
             table.len() as u64,
             (parent, registry, polarity.signum() as i8),
@@ -118,8 +125,14 @@ pub fn tp_link_interp(
             &mut |k| open(k),
             inf.as_mut(),
             sink,
+            |input, output| {
+                sidecar = mzlab_feat::row::hypotheses::request(input, output, &mut names)?
+                    .unwrap_or_default();
+                Ok(())
+            },
         )
-    })
+    })?;
+    Ok(sidecar)
 }
 
 fn getter(params: &str) -> std::result::Result<Value, JsValue> {

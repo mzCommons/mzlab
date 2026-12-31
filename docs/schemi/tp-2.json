@@ -84,6 +84,10 @@
      "type": "integer",
      "description": "rows dropped by gate 1 because of the blank control (present only when the roles of the files were given)"
     },
+    "dropped_by_flat_cells": {
+     "type": "integer",
+     "description": "of the rows dropped by a reference, those that only the flat-signal cells that gap filling made in the references took out (`roles.flat_rows`; present only when it is not zero)"
+    },
     "dropped_by_t0": {
      "type": "integer",
      "description": "rows dropped by gate 1 because of the t0 control (present only when the roles of the files were given)"
@@ -267,6 +271,14 @@
       "type": "string"
      },
      "description": "the types of the blank files"
+    },
+    "flat_rows": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "rows of the table, from 1, that a reference took out only through the flat-signal cells of gap filling; the share of the best rows counts them and no output shows them (present only when there are some)"
     }
    }
   }

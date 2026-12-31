@@ -44,6 +44,7 @@ CASES = {
     "table slots": "tablediff/a.mzfeat --id 1",
     "table card": "tablediff/a.mzfeat --id 1",
     "table kinetics": "tablediff/a.mzfeat --id 1",
+    "table check": "assignments.csv",
     "table qc": "tablediff/a.mzfeat",
     "table pair": "pair/pos.mzfeat pair/neg.mzfeat",
     "table polpair": "polpair/pos.mzfeat polpair/neg.mzfeat",
@@ -69,6 +70,7 @@ CASES = {
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
     "trace xic": "msn.mzML --mz 100 --ppm 5",
+    "peak table": "msn.mzML --auto",
     "peak qc": "msn.mzML --mz 100 --rt 1",
     "raw info": "msn.mzML",
     "raw scan": "msn.mzML --rt 0,1",
@@ -110,6 +112,7 @@ FOLDERS = {
     "layout render": "layout.json msn.mzML",
     "file pack": "msn.mzML",
     "file mzpeak": "msn.mzML",
+    "file mgf": "msn.mzML",
     "file unpack": "RUN/../pack/p.pack.json",
     "file unzip": "msn.zip",
 }
@@ -131,6 +134,7 @@ SMALL = {
     "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
                    '"comparisons":[],"factors":[],"batches":[]}',
     "layout.json": '{"schema":"layout/1","name":"x","panels":[{"type":"chrom"}]}',
+    "assignments.csv": "name,formula,ion,mz\nAlpha,CH4,[M+H]+,unknown\n",
     "scene.json": '{"dpi":300,"scene":{"width":600,"height":300,"background":null,"primitives":[{"Polyline":'
                   '{"points":[[12,90],[36,24]],"width":1,"color":[0,0,0]}}]}}',
 }

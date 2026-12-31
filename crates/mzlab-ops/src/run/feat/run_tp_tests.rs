@@ -6,6 +6,13 @@ use super::*;
 
 const RULES: &[u8] = include_bytes!("../../../../../TP_Mine/data/regole_tp_3.json");
 const CSV: &str = include_str!("../../../../../tests/dati/biotransformer_output.csv");
+fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
+    let roles = TpRoles {
+        t0: t0.to_vec(),
+        ..TpRoles::default()
+    };
+    parent_check::resolve(table, mz, None, &roles).map(|c| c.rt)
+}
 const PARENT: &str = "C12H17ClN2O3S";
 
 fn parent() -> LinkParent<'static> {

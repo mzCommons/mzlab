@@ -159,7 +159,7 @@ impl State {
             self.store.lock().unwrap_or_else(|e| e.into_inner()).restamp(name, st)?;
         }
         // missing: the spectra the file declares beyond the ones it holds or lists without their event, and why (the row of the loading warns, as on the site)
-        text(format!("{{\"ms\":{},\"missing\":{},\"cause\":\"{}\"}}", t0.elapsed().as_millis(), st.missing, cause))
+        text(format!("{{\"ms\":{},\"missing\":{},\"cause\":\"{}\",\"short\":{}}}", t0.elapsed().as_millis(), st.missing, cause, st.short))
     }
 
     #[allow(unused_variables)]
@@ -183,7 +183,7 @@ impl State {
                 Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
             },
-            "scaninfo" => match eng.idx.get(&u("slot")) {
+            "scaninfo" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) if r.has_scans() => text(r.scaninfo(f("sid") as usize, &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 _ => text(""),
             },

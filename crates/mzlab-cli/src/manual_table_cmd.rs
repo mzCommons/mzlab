@@ -87,7 +87,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               the file; fill_ms never changes the ions of an ems or epi scan, and when the fill time of these scans changes the area counts each scan with its own and the other cells are those of the scan of the apex. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {{\"columns\": [NAME], \"rows\": [{{NAME: TEXT}}]}} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
               answer is JSON already and --json changes nothing
-  --out PATH  write there instead of the standard output
+  --out PATH  write there instead of the standard output; a name ending in .xlsx writes a workbook (same columns, numbers as numbers), only with --windows
+              without --auto or --shifts; stdout is then empty, or with --json {{\"format\": \"xlsx\", \"rows\": N, \"bytes\": N}}
 
 Columns, in this order: {head}.
 sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file or

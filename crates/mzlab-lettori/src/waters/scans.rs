@@ -88,6 +88,10 @@ impl WatersReader {
         if self.checked {
             return Ok(());
         }
+        self.lock = super::lockmass::of(&mut self.c, &self.funs, &self.ext)?;
+        if let super::lockmass::State::Left(why) = &self.lock {
+            super::reader::note(&mut self.warnings, &self.c.name, why.clone());
+        }
         let mut keep = Vec::with_capacity(self.map.len());
         // the damaged scans of each function, and of the scans of 6-byte records: function, place in `map`, sum of the counts
         let mut per = vec![0usize; self.funs.len()];

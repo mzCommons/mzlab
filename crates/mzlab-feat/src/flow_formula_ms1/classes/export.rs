@@ -44,8 +44,12 @@ impl Report {
             match assignment {
                 Assignment::Missing => row.push(word("missing")),
                 Assignment::Ambiguous => row.push(word("ambiguous")),
-                Assignment::Assigned(d) => row.extend([
-                    word("assigned"),
+                Assignment::Assigned(d) | Assignment::Outside(d) => row.extend([
+                    word(if matches!(assignment, Assignment::Assigned(_)) {
+                        "assigned"
+                    } else {
+                        "outside_limits"
+                    }),
                     text(&d.formula),
                     text(&d.class),
                     number(d.oc),
@@ -77,7 +81,12 @@ impl Report {
                     number(totals.mean_hc),
                 ]);
             }
-            for (status, count) in [("ambiguous", sample.ambiguous), ("missing", sample.missing)] {
+            let apart = [
+                ("ambiguous", sample.ambiguous),
+                ("missing", sample.missing),
+                ("outside_limits", sample.outside),
+            ];
+            for (status, count) in apart {
                 let mut row = vec![
                     text(&sample.name),
                     word(status),

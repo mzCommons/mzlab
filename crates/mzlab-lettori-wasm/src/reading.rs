@@ -308,12 +308,23 @@ pub fn open_with_sha1(
 }
 /// The choice of the page for the lock mass correction (`read.measured`, rust-nativo.js): the m/z as measured (`Reader::leave_lock_mass`). Only the module with such a reader.
 pub(crate) fn as_measured(
-    #[cfg_attr(not(feature = "misc"), allow(unused_variables))]
+    #[cfg_attr(
+        not(any(feature = "misc", feature = "waters")),
+        allow(unused_variables)
+    )]
     l: &mut dyn mzlab_core::readers::Reader,
-    #[cfg_attr(not(feature = "misc"), allow(unused_variables))] c: usize,
-    #[cfg_attr(not(feature = "misc"), allow(unused_variables))] read: &Function,
+    #[cfg_attr(
+        not(any(feature = "misc", feature = "waters")),
+        allow(unused_variables)
+    )]
+    c: usize,
+    #[cfg_attr(
+        not(any(feature = "misc", feature = "waters")),
+        allow(unused_variables)
+    )]
+    read: &Function,
 ) {
-    #[cfg(feature = "misc")]
+    #[cfg(any(feature = "misc", feature = "waters"))]
     if js_sys::Reflect::get(read, &"measured".into()).is_ok_and(|v| v.is_truthy()) {
         // a sample that cannot be read says why when it is: the choice holds for the whole reader before the answer
         let _ = l.leave_lock_mass(c);

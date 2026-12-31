@@ -99,7 +99,7 @@ fn a_name_of_the_catalogue_gets_the_hr_chain_that_passes_the_check() {
     }
     let text = plan_json(&g.plan);
     assert!(
-        text.contains("\"max_per_generation\":100") && text.contains("\"generation_log\":true")
+        text.contains("\"max_per_generation\":200") && text.contains("\"generation_log\":true")
     );
     assert!(check(&g.plan, &crate::flow::steps(), Platform::Native).is_empty());
 }

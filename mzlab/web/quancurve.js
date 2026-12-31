@@ -99,13 +99,14 @@ function wireSpikes(d, redraw) {
   d.querySelectorAll("[data-spike-del]").forEach(el => el.addEventListener("click", () => { S.spikes = S.spikes.filter((_, i) => i !== +el.dataset.spikeDel); keep(); redraw(); }));
 }
 
-/** The sample table of the open files with two columns of columns-samples.js: «Dilution factor» as the free value `dilution` the engine multiplies the amount by, and «Batch». */
+/** The sample table of the open files with three columns of columns-samples.js: «Dilution factor» as the free value `dilution` the engine multiplies the amount by, «Batch» and «Matrix». */
 function samplesDoc() {
   const files = live(), doc = SAMPLES_DOC.doc(files), typed = NB.sampleEx || {};
   doc.samples.forEach((s, i) => {
-    const { dil: v, batch } = typed[fileBase(files[i].file)] || {};
+    const { dil: v, batch, matrix } = typed[fileBase(files[i].file)] || {};
     if (v != null && v !== "") s.extra = { dilution: +v };
     if (batch) s.batch = String(batch);
+    if (matrix) s.matrix = String(matrix);
   });
   return doc;
 }
@@ -173,6 +174,14 @@ function checks(c) {
   for (const v of k.recovery || []) bits.push(h`<span title="${t("qcal.chk.rec.tip")}">${t("qcal.chk.rec", { x: fx(v.x), unit: c.unit || "", n: `${v.measured}/${v.n}` })}${v.mean_pct == null ? "" : `: ${fx(v.mean_pct, 1)}%`}${v.cv_pct == null ? "" : ", " + t("qcal.chk.cv", { v: fx(v.cv_pct, 1) })}</span>`);
   return bits.length ? h`<p data-qcal-checks>${raw(bits.join(" · "))}</p>` : "";
 }
+/** The matrix effect of each matrix of an analyte: the number and its standard uncertainty, nothing else. */
+function matrixEffect(c) {
+  const list = c.matrix_effect || [], cell = v => v == null ? "–" : fx(v, 1);
+  if (!list.length) return "";
+  const rows = list.map(m => h`<tr><th scope="row">${m.matrix}</th><td class="num">${cell(m.pct)}</td><td class="num">${cell(m.u_pct)}</td></tr>`).join("");
+  return h`<table class="qq-tab" data-qcal-matrix style="width:auto"><thead><tr><th scope="col">${t("qcal.me.matrix")}</th><th scope="col" title="${t("qcal.me.tip")}">${t("qcal.me.pct")}</th><th scope="col">${t("qcal.me.u")}</th></tr></thead><tbody>${raw(rows)}</tbody></table>`;
+}
+
 /** The QC levels measured in several batches, one line each. */
 const acrossBatches = list => (list || []).length ? h`<section class="qcal-one" data-qcal-batches><h4>${t("qcal.across")}</h4>${raw(list.map(q => h`<p>${t("qcal.across.row", { a: q.analyte, x: fx(q.x), unit: q.unit || "", n: q.n, k: q.batches, bias: (q.bias_pct > 0 ? "+" : "") + fx(q.bias_pct, 1), cw: fx(q.cv_within_pct, 1), ct: fx(q.cv_total_pct, 1) })}</p>`).join(""))}</section>` : "";
 
@@ -225,12 +234,14 @@ function xlsx() {
   const rec = (last.cal.curves || []).flatMap(c => (c.checks?.recovery || []).flatMap(v => v.samples.map(s => [c.analyte, c.batch || "", c.unit || "", v.x, s.sample, s.found ?? "", s.unspiked ?? "", s.pct ?? "", String(s.outside_range)])));
   const QC = ["x", "n", "measured", "within", "tol_pct", "mean", "bias_pct", "cv_pct"];
   const qc = (last.cal.curves || []).flatMap(c => (c.checks?.qc || []).map(q => [c.analyte, c.batch || "", c.unit || "", ...QC.map(k => q[k] ?? "")]));
+  const me = (last.cal.curves || []).flatMap(c => (c.matrix_effect || []).map(m => [c.analyte, c.batch || "", m.matrix, m.pct ?? "", m.u_pct ?? ""]));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note, l.batch || ""]);
   G.dlx(t("qcal.xlsx.file"), [
     { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn", "ion_ratio", "ion_ratio_ref", "ion_ratio_tol"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
     { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn", "batch", "standards", "standards_within", "highest_standard_pct", "ion_ratios_checked", "ion_ratios_fail_40"], rows: curves, widths: Array(25).fill(14) },
     ...(qc.length ? [{ name: t("qcal.xlsx.qc"), head: ["analyte", "batch", "unit", ...QC], rows: qc, widths: Array(11).fill(14) }] : []),
     ...(rec.length ? [{ name: t("qcal.xlsx.rec"), head: ["analyte", "batch", "unit", "added", "sample", "found", "unspiked", "recovery_pct", "outside_range"], rows: rec, widths: Array(9).fill(14) }] : []),
+    ...(me.length ? [{ name: t("qcal.xlsx.me"), head: ["analyte", "batch", "matrix", "matrix_effect_pct", "standard_uncertainty_pct"], rows: me, widths: Array(5).fill(14) }] : []),
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note", "batch"], rows: log, widths: [14, 16, 20, 24, 30, 14] },
   ], { table: "calibration" });
 }
@@ -251,7 +262,7 @@ async function draw(d) {
   const body = last.error ? h`<p class="qcal-err">${t(last.error, last.params)}</p>` : (() => {
     const all = csvRows(last.csv), head = all[0] || [], rows = all.slice(1), cs = last.cal.curves || [];
     const warn = last.warnings.length ? h`<p class="qcal-warn">${last.warnings.map(w => t(w)).join(" ")}</p>` : "";
-    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline"><h4>${c.analyte}${c.batch == null ? "" : ` (${c.batch || t("qcal.batch.none")})`}</h4>${raw(istdPick(c.analyte))}</div>${raw(caption(c))}${raw(checks(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1 1 810px;min-width:0;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") + acrossBatches(last.cal.qc_batches) : h`<p>${t("qcal.none")}</p>`);
+    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline"><h4>${c.analyte}${c.batch == null ? "" : ` (${c.batch || t("qcal.batch.none")})`}</h4>${raw(istdPick(c.analyte))}</div>${raw(caption(c))}${raw(checks(c))}${raw(matrixEffect(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1 1 810px;min-width:0;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") + acrossBatches(last.cal.qc_batches) : h`<p>${t("qcal.none")}</p>`);
   })();
   // Follow the current control even if the user moved on while the request was pending.
   const focus = document.activeElement === document.body ? pendingFocus :

@@ -181,6 +181,21 @@ pub struct Section {
     pub(crate) joined: bool,
 }
 
+/// The TIC cell of a scan table row. `+0.0` means the file states none, so a stated zero is kept as `-0.0`: the two stay apart through the index.
+pub fn tic_cell(stated: Option<f64>) -> f64 {
+    stated.map_or(0.0, |v| if v == 0.0 { -0.0 } else { v })
+}
+
+/// The TIC every answer shows for a scan: the stated one, else `sum` (that of its points, as the TIC trace), with `true` when it is the sum.
+pub fn tic_shown(cell: f64, sum: f64) -> (f64, bool) {
+    if cell.to_bits() == 0 {
+        (sum, true)
+    } else {
+        // `-0.0 + 0.0` is `0.0`: a stated zero prints as `0`
+        (cell + 0.0, false)
+    }
+}
+
 pub(crate) const NAMES: [&str; 10] = [
     "rt", "tic", "scan_ids", "sumint", "bp_mz", "bp_inten", "fence", "mz", "inten", "pos",
 ];
@@ -402,6 +417,26 @@ impl<R: ReadAt> Index<R> {
         };
         let k = format!("{level}/{p}");
         self.keys.iter().find(|(n, _)| *n == k).map(|(_, i)| *i)
+    }
+
+    /// [`tic_shown`] of scan `sid`; `None` when the file states none and no section holds its points.
+    pub fn scan_tic(&mut self, sid: usize) -> Result<Option<(f64, bool)>> {
+        let Some((cell, level, pol)) = self.scans.get(sid).map(|s| (s.tic, s.level, s.polarity))
+        else {
+            return Ok(None);
+        };
+        if cell.to_bits() != 0 {
+            return Ok(Some(tic_shown(cell, 0.0)));
+        }
+        let Some(si) = self
+            .section_of(level, None)
+            .or_else(|| self.section_of(level, Some(pol)))
+        else {
+            return Ok(None);
+        };
+        let ar = self.arrays(si)?;
+        let j = ar.scan_ids.iter().position(|&i| i == sid as i64);
+        Ok(j.and_then(|j| ar.sumint.get(j)).map(|&sum| (sum, true)))
     }
 
     pub fn hr1(&self) -> bool {

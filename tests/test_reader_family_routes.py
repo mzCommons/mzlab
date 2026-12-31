@@ -30,3 +30,16 @@ def test_the_engine_sends_each_member_to_the_family_of_the_page():
     got = json.loads(r.stdout)
     assert "bruker storage.mcf_idx" in got
     assert {k: v for k, v in got.items() if k.split(" ")[0] != v} == {}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_a_dat_goes_by_the_files_beside_it():
+    script = """
+globalThis.window = globalThis; globalThis.location = { href: "http://x/" };
+const { famigliaEsterna } = await import(process.argv[1]);
+const sets = [["a.dat"], ["a.dat", "a.scn", "a.env"], ["A.DAT", "a.exp"], ["r.raw/_FUNC001.DAT", "r.raw/m.exp"]];
+console.log(JSON.stringify(sets.map(famigliaEsterna)));
+"""
+    r = subprocess.run(["node", "--input-type=module", "-e", script, (WEB / "lettore-esterno.js").as_uri()], capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == ["thermo", "misc", "misc", "waters"]

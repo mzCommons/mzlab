@@ -165,7 +165,7 @@ impl Engine {
         size: f64,
         read: Function,
     ) -> Result<String, JsValue> {
-        match self.idx.get(&slot) {
+        match self.idx.get_mut(&slot) {
             Some(r) if r.has_scans() => r
                 .scaninfo(sid as usize, &mut self.nat.src(slot, read, size)?.0)
                 .map_err(|e| error_json(&e)),
@@ -374,26 +374,9 @@ pub(crate) fn session_items(items: &str) -> Result<Vec<mzlab_core::originroute::
     mzlab_core::originroute::session_items(items).map_err(|e| error_json(&e))
 }
 
-/// The routes over the files of the session (evidence of origin, maps).
+/// The routes over one file of the session that need more than its index; `api/origin` is in the module `origin`.
 #[wasm_bindgen]
 impl Engine {
-    /// `api/origin` over the session `items` for the item `k`; `query` = `mz`, `parent`, `rt0`, `rt1`, `formula`.
-    /// Empty = Python's (a file without index).
-    pub fn origin(&mut self, items: &str, k: i32, query: &str) -> Result<String, JsValue> {
-        use mzlab_core::originroute::{origin_route, Ask};
-        let metas = session_items(items)?;
-        let q = Query::parse(query);
-        let num = |n: &str| q.num(n).map_err(|e| error_json(&e));
-        let (Some(mz), Some(parent)) = (num("mz")?, num("parent")?) else {
-            return Ok(String::new());
-        };
-        let ask = Ask { k: k as i64, mz, parent, rt0: num("rt0")?, rt1: num("rt1")?, formula: q.some("formula") };
-        match origin_route(&metas, &mut self.idx, &ask).map_err(|e| error_json(&e))? {
-            Some(rep) => Ok(mzlab_core::jsonb::write(&rep)),
-            None => Ok(String::new()),
-        }
-    }
-
     /// `api/subxic` of the high-resolution survey in `slot` (the item `k` of the session): empty = Python's (not high resolution, a request Python refuses).
     pub fn subxic(&mut self, slot: u32, k: i32, query: &str) -> Result<String, JsValue> {
         let Some(r) = self.idx.get_mut(&slot) else { return Ok(String::new()) };

@@ -65,7 +65,7 @@ impl RunLock {
 
 /// Removes the `NAME.PID.part` files a killed run left in the folder, and the `NAME.PID.mzidx.scratch` an index step keeps beside its part while it writes;
 /// the lock is ours, so no live run owns one (a part of a step is written and renamed inside the lock).
-fn sweep_parts(work: &Path) {
+pub(crate) fn sweep_parts(work: &Path) {
     let Ok(dir) = std::fs::read_dir(work) else {
         return;
     };
@@ -74,6 +74,7 @@ fn sweep_parts(work: &Path) {
         let stem = name
             .strip_suffix(".part")
             .or_else(|| name.strip_suffix(".mzidx.scratch"));
+        // NAME.PID, or NAME.PID.N when the first name was taken (`emit::new_part`)
         let stale = stem.is_some_and(|s| {
             s.rsplit_once('.')
                 .is_some_and(|(_, pid)| !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()))
@@ -146,7 +147,7 @@ pub(crate) fn finish_part<T>(
     done: mzlab_core::error::Result<T>,
 ) -> mzlab_core::error::Result<T> {
     let done = done.and_then(|v| {
-        std::fs::rename(part, path)
+        mzlab_core::partial::settle(|| std::fs::rename(part, path))
             .map(|_| v)
             .map_err(|e| crate::emit::output_error(path, e))
     });

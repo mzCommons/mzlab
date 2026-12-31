@@ -22,7 +22,7 @@ function colorFile(f, ev) {
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
   const close = () => {
-    const back = ev.kbd && d.contains(document.activeElement);
+    const back = d.contains(document.activeElement);
     d.remove();
     // Applying a colour rebuilds the file list, including the original checkbox.
     if (back) Q(`#flst .fl:not(.pr) > input[data-k="${f.k}"]`)?.focus();
@@ -54,6 +54,7 @@ async function fileCtx(e, f) {
     ...(mzml || fun.length ? ["-"] : []),
     ...(mzml ? [
       { label: I18N.t("files.ctx.validate"), icon: icon("M19 9V7l-5-5H5v20h9M14 2v6h5M10 15l4 4 7-8"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) },
+      { label: I18N.t("files.ctx.mgf"), icon: icon("M4 20V4M4 20h16M8 20v-7M12 20V7M16 20v-4"), tip: I18N.t("conv.fmt.mgf.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file], "mgf")) },
       { label: I18N.t("files.ctx.mzpeak"), icon: icon("M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"), tip: I18N.t("conv.fmt.mzpeak.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file])) }
     ] : []),
     ...fun.map((/** @type {Bag} */ item) => ({ ...item, icon: icon("M3 6h6m4 0h8M3 18h10m4 0h4M9 3v6m8 6v6") })),
