@@ -23,6 +23,19 @@
     ],
     "seen": 1798687653
   },
+  "CLI-PEAKS-HELP": {
+    "branch": "claude/ref-peaks-help",
+    "created": 1798689319,
+    "expires": 1798696519,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "docs/manual/cli/ref-file.md",
+      "docs/manual/cli/ref-mcp.md"
+    ],
+    "seen": 1798689319
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-stable-31dec",
     "checkout": "1752d31940e447258fc541b46b5172d7",
