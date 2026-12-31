@@ -296,7 +296,7 @@ fn the_dialog_and_the_flag_refuse_an_unknown_adduct_by_its_name() {
     let doc = |a: &str| format!("{{\"query\":\"ethanol\",\"adduct\":\"{a}\"}}");
     assert_eq!(tp_request(&doc("")).unwrap().adduct, "");
     assert_eq!(tp_request(&doc("[M+Cl]-")).unwrap().adduct, "[M+Cl]-");
-    let e = tp_request(&doc("bogus")).err().expect("refused");
+    let e = tp_request(&doc("bogus")).expect_err("refused");
     assert_eq!(e.key, "err.adduct.unknown");
     let mut o = Options::default();
     let e = super::tp_args::flag(&mut o, "--tp-adduct", || Ok("[M+XYZ]+".into()))
