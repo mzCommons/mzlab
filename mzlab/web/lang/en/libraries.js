@@ -364,6 +364,7 @@ I18N.add("en", {
   "lib.edit.add.tip": "Installs the edited library here, so searches use it",
   "lib.edit.saved": "Saved: {n} records.",
   "lib.edit.added": "Added to the libraries as “{name}”.",
+  "lib.edit.replace": "Discard unsaved changes and open another library?",
   "lib.edit.unsaved": "The changes are not saved. Close again to leave them.",
   "lib.edit.sum": "{n} records: {kept} kept ({changed} changed), {out} left out.",
   "lib.edit.wrong": "Still to look at: {list}.",
