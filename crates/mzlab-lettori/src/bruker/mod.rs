@@ -20,7 +20,9 @@ pub mod lc;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 pub mod lc_only;
 /// miniTDF folders (ProteoScape exports): docs/agenti/bruker-minitdf.md.
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod minitdf;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 mod minitdf_tables;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
