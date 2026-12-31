@@ -18,6 +18,7 @@
   },
   "FLOW-INFUSION-INSTRUMENT": {
     "branch": "claude/project-thread-tfb0ns",
+    "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
     "created": 1798735476,
     "expires": 1798749876,
     "lease": 14400,
