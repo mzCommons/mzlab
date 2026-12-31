@@ -192,6 +192,17 @@ fn choices_json(
     Value::Arr(choices)
 }
 
+/// The ion formula of the parent, as the meta block of `interp/1` writes it.
+fn parent_ion_of(interp: &Rows) -> String {
+    interp
+        .meta()
+        .get("parent")
+        .and_then(|p| p.get("ion_formula"))
+        .and_then(Value::str)
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// The logP of the parent that `interp/1` stores in its rows (`parent.logp_pred`), when the parent has a structure that reads.
 fn stored_logp(interp: &Rows, tp: &[u8], n: u64) -> Result<Option<f64>> {
     let Some(&id) = interp.ids.first() else {
@@ -298,13 +309,7 @@ pub fn pillars_text(
     let n = tp.len() as u64;
     let interp = Rows::open(&mut Slice(tp), n)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse_for(rules, interp.meta())?;
-    let parent_ion = interp
-        .meta()
-        .get("parent")
-        .and_then(|p| p.get("ion_formula"))
-        .and_then(Value::str)
-        .unwrap_or_default()
-        .to_string();
+    let parent_ion = parent_ion_of(&interp);
     let lc = lc_of(params);
     let typed_logp = number(params, "parent_logp");
     let parent_logp = typed_logp.or(stored_logp(&interp, tp, n)?);
