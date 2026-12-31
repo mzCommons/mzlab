@@ -13,6 +13,8 @@ const say = (/** @type {string} */ m) => { if (typeof toast === "function") toas
 
 /** Draws the section into `box` and wires it; every change is saved at once and the table is drawn again. */
 export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
+  /** focuses the first of these that the drawn table holds */
+  const focus = (/** @type {string[]} */ ...sel) => { for (const s of sel) { const el = /** @type {HTMLElement | null} */ (box.querySelector(s)); if (el) { el.focus(); return; } } };
   const draw = () => {
     const rows = lab.rows();
     const row = (/** @type {LabRow} */ r, /** @type {number} */ i) => h`<tr><td><input data-i="${i}" data-c="mz" data-num=">0" value="${r.mz}" style="width:84px" aria-label="m/z"></td><td><input data-i="${i}" data-c="name" value="${r.name}" aria-label="${t("lst.col.name")}"></td><td><input data-i="${i}" data-c="formula" value="${r.formula}" style="width:110px" aria-label="${t("lst.col.formula")}"></td>
@@ -26,8 +28,16 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
       const r = lab.rows(), x = /** @type {Record<string, any>} */ (r[+/** @type {string} */ (inp.dataset.i)]); if (!x) return;
       const c = /** @type {string} */ (inp.dataset.c); x[c] = c === "mz" ? numIt(inp.value) || x.mz : c === "polarity" ? +inp.value : inp.value; lab.save(r);
     }; });
-    box.querySelectorAll("[data-del]").forEach(el => { /** @type {HTMLElement} */ (el).onclick = () => { const r = lab.rows(); r.splice(+/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.del), 1); lab.save(r); draw(); }; });
-    /** @type {HTMLElement} */ (box.querySelector("#lab-add")).onclick = () => { lab.add(100.0, { name: t("lst.lab.newName") }); draw(); };
+    box.querySelectorAll("[data-del]").forEach(el => { /** @type {HTMLElement} */ (el).onclick = () => {
+      const r = lab.rows(), i = +/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.del); r.splice(i, 1); lab.save(r); draw();
+      // the keyboard stays in the list: the row that took this place, the one above, or «Add»
+      focus(`[data-del="${i}"]`, `[data-del="${i - 1}"]`, "#lab-add");
+    }; });
+    /** @type {HTMLElement} */ (box.querySelector("#lab-add")).onclick = () => {
+      const n = lab.rows().length; lab.add(100.0, { name: t("lst.lab.newName") }); draw();
+      const i = lab.rows().length > n ? /** @type {HTMLInputElement | null} */ (box.querySelector(`[data-c="mz"][data-i="${n}"]`)) : null;
+      if (i) { i.focus(); i.select(); } else focus("#lab-add");
+    };
     /** @type {HTMLElement} */ (box.querySelector("#lab-xl")).onclick = () => { if (typeof dl === "function") dl("lab_contaminants.csv", lab.csv(lab.rows()), "text/csv", { table: "lab-contaminants" }); };
     const bIm = /** @type {HTMLElement} */ (box.querySelector("#lab-im")), fIm = /** @type {HTMLInputElement} */ (box.querySelector("#lab-f"));
     bIm.onclick = () => fIm.click();
@@ -41,7 +51,7 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
       } catch (e_) { const e = /** @type {{ key?: string, params?: Record<string, unknown> }} */ (e_); say(t(e.key || "workflow.err.invalidFormat", e.params)); return; }
       const n = all.slice(0, lab.max);
       if (!lab.save([...lab.rows(), ...n])) { say(t("lst.lab.importFailed")); return; }
-      draw();
+      draw(); focus("#lab-im");
       say(nErr ? t("lst.user.skipped", { n: nErr }) : all.length > lab.max ? t("lst.lab.importedCut", { max: lab.max, m: all.length, rest: all.length - lab.max }) : t("lst.lab.imported", { n: n.length }));
     };
   };
