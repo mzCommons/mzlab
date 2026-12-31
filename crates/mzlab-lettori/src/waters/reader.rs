@@ -228,7 +228,7 @@ impl Reader for WatersReader {
             params,
             frame,
             // the number of the function, as msconvert writes it
-            preset: u32::try_from(f.f.indice).ok(),
+            preset: Some(f.f.indice),
             ..Default::default()
         }
     }
