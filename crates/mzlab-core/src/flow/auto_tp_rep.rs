@@ -20,7 +20,10 @@ fn list(files: &[usize], samples: &[Sample]) -> Option<String> {
 
 /// The parameters of `quant.targets` for the group, or none: the controls (time zero, blank, dark) and one `;` part per treated point
 /// (series and time) with two files or more.
-pub(super) fn params(samples: &[Sample]) -> Vec<(&'static str, String)> {
+/// The parameters written for `tpq`: name and value.
+pub(super) type Rep = Vec<(&'static str, String)>;
+
+pub(super) fn params(samples: &[Sample]) -> Rep {
     let p = per_tp(samples);
     let controls: Vec<usize> = [&p.t0, &p.blank, &p.dark]
         .into_iter()

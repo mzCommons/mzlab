@@ -478,8 +478,7 @@ impl Job {
             log: text::log(
                 &self.p,
                 &files,
-                &choices,
-                &warnings,
+                (&choices[..], &warnings[..]),
                 &rows,
                 &self.names,
                 &self.targets,

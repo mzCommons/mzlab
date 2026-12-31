@@ -5,6 +5,7 @@
 
 use super::auto::Facts;
 use super::auto_tp_judge::{course, evidence, kinetics};
+use super::auto_tp_rep::Rep;
 use super::auto_tp_text::{drawn, formula_of};
 use crate::elements::{self, PROTON};
 use crate::json::Out;
@@ -287,7 +288,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    ((time_known, treated, structure), rep): ((bool, bool, bool), &[(&'static str, String)]),
+    ((time_known, treated, structure), rep): ((bool, bool, bool), &Rep),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(&req.profile, polarity, adduct, cap);
@@ -413,7 +414,7 @@ pub fn chain(
     f: &Facts,
     pol: i8,
     parent_sha: &str,
-    (time_known, treated, rep): (bool, bool, Vec<(&'static str, String)>),
+    (time_known, treated, rep): (bool, bool, Rep),
 ) -> Chain {
     let none = without;
     if let Parent::Polymer(p) = parent {

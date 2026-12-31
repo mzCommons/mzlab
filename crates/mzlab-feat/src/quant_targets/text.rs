@@ -289,8 +289,7 @@ fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
 pub(crate) fn log(
     p: &Params,
     files: &[FileLog],
-    choices: &[Choice],
-    warnings: &[String],
+    (choices, warnings): (&[Choice], &[String]),
     rows: &[Row],
     names: &[String],
     targets: &[Target],
