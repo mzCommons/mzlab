@@ -38,26 +38,6 @@
     ],
     "seen": 1798705891
   },
-  "FLOW-STUDY-SAMPLES": {
-    "branch": "claude/samples-experiment-9063",
-    "checkout": "164634e4bbd648919cd702ac6fd05193",
-    "created": 1798706285,
-    "expires": 1798720685,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/open-now.js",
-      "mzlab/web/ruoli-carica.js",
-      "mzlab/web/ruoli-celle.js",
-      "mzlab/web/samples-table.js",
-      "mzlab/web/samples.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_sample_series.py"
-    ],
-    "seen": 1798706285
-  },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
     "checkout": "cd7a51421c02438da139b2460f4b6b02",
