@@ -13,6 +13,34 @@
     ],
     "seen": 1798715466
   },
+  "FRAGSCAN-FLOW": {
+    "branch": "claude/project-thread-54zzpr",
+    "created": 1798715616,
+    "expires": 1798726416,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog_tests.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_digl.rs",
+      "crates/mzlab-cli/src/flow_fragscan.rs",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-cli/src/flow_ms2_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/steps_compact_tests.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/steps-cli-1.json",
+      "docs/schemi/tools-1.json",
+      "flow/lazy/flow-names.js",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256",
+      "tests/test_parita_passi.py",
+      "tests/test_step_cli.py"
+    ],
+    "seen": 1798715616
+  },
   "NIGHT-STABLE": {
     "branch": "claude/night-31dec-race",
     "checkout": "1752d31940e447258fc541b46b5172d7",
