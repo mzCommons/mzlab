@@ -59,24 +59,36 @@
   /** One-based atoms, as the drawing counts them. @param {number[]} atoms */
   const atomText = atoms => I18N.t("flow.tps.atoms", { ids: atoms.map(i => i + 1).join(", ") });
 
-  /** The lines of the record, one for each thing it says. @param {any} d `detail` of the engine @returns {{ lines: string[], rows: string[] }} */
-  function detailLines(d) {
+  const tw = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.where.${key}`, params);
+  /** Where the change can be, one line for each thing the engine placed; the reason when it placed nothing. @param {any} w `where` of the engine, or null @returns {string[]} */
+  function whereLines(w) {
+    if (!w || typeof w !== "object") return [];
+    if (w.skipped) { const key = `flow.where.why.${w.skipped}`, why = I18N.t(key); return [tw("skipped", { why: why === key ? String(w.skipped).replaceAll("_", " ") : why })]; }
+    const out = [];
+    if (w.changes?.length) out.push(tw("changes", { atoms: atomText(w.changes) }));
+    if (w.stays?.length) out.push(tw("stays", { atoms: atomText(w.stays) }));
+    if (w.lost) out.push(tw("lost", { formula: w.lost }));
+    return out.length ? out : [tw("none")];
+  }
+
+  /** The lines of the record, one for each thing it says. @param {any} d `detail` of the engine @param {any} [where] `where` of the engine @returns {{ lines: string[], rows: string[] }} */
+  function detailLines(d, where) {
     const level = d.level === "answer" && d.structure ? td("levelStructure") : wordOf("level", d.level);
     const place = d.level === "answer" ? atomText(d.zone) : d.level === "hypothesis" ? d.zone.map(atomText).join(" / ") : "";
     const head = [
       td("delta", { delta: (d.delta < 0 ? "\u2212" : "+") + Math.abs(d.delta).toFixed(4) }),
       td("formula." + d.composition.from, { formula: d.composition.formula }),
-      [level, place, d.reason ? wordOf("reason", d.reason) : ""].filter(Boolean).join(": ")];
+      [level, place, d.reason ? wordOf("reason", d.reason) : ""].filter(Boolean).join(": "), ...whereLines(where)];
     const rows = d.alternatives.map((/** @type {any} */ x) => [x.smiles, wordOf("status", x.status),
       ...x.reasons.map((/** @type {string} */ r) => wordOf("why", r, { mz: x.ion ? x.ion.mz.toFixed(4) : "" }))].join(" \u2014 "));
     if (d.more) rows.push(td("more", { n: d.more }));
     return { lines: head, rows };
   }
 
-  /** The closed part, or null for a record this page cannot read. @param {any} d @param {(label: string, text: () => Record<string, string>) => HTMLElement} copy */
-  function detailBlock(d, copy) {
+  /** The closed part, or null for a record this page cannot read. @param {any} d @param {(label: string, text: () => Record<string, string>) => HTMLElement} copy @param {any} [where] `where` of the engine: a record without it is read as before */
+  function detailBlock(d, copy, where) {
     if (!d || !d.composition || !Array.isArray(d.alternatives)) return null;
-    const read = detailLines(d), whole = document.createElement("details"), head = document.createElement("summary"), list = document.createElement("ul");
+    const read = detailLines(d, where), whole = document.createElement("details"), head = document.createElement("summary"), list = document.createElement("ul");
     whole.className = "tp-detail flow-conditions";
     head.textContent = td("title");
     for (const text of [...read.lines, ...read.rows]) { const li = document.createElement("li"); li.textContent = text; list.append(li); }

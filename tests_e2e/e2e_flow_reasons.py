@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     page.set_content('<div id="flow-review"><article class="flow-one"></article></div>')
     page.add_style_tag(path=WEB / "app-flow-results.css")
     page.evaluate(SETUP)
-    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-compound", "flow-button", "draw"):
+    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-where", "flow-compound", "flow-button", "draw"):
         page.add_script_tag(path=WEB / f"lang/en/{name}.js")
     for module in ("structures", "reasons", "ions"):
         page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
@@ -174,6 +174,26 @@ with sync_playwright() as pw:
         "OC2 \u2014 Left out \u2014 the ion at m/z 121.0284 is not explained by it \u2014 unstable by a fixed rule, not measured", "2 more left out"])
     detail.get_by_role("button", name="Copy detail").click()
     assert page.evaluate("copied").splitlines()[0] == "Observed change: +15.9949 Da" and "Left out" in page.evaluate("copied")
+    # where the change can be (`where` of the engine) joins the same list and the same copy; a record without it reads as before, and a reason says why nothing is placed
+    page.evaluate("""() => {
+      const d = {delta: -43.9898, composition: {formula: "C9H13N", from: "formula"}, level: "hypothesis", zone: [[2], [5]], more: 0, alternatives: []};
+      const copy = (name, text) => Object.assign(document.createElement("button"), {textContent: name, onclick: () => { window.copied = text()["text/plain"]; }});
+      const at = (w) => QTOOLS.guided.ions.detail(d, copy, w);
+      window.placed = at({skipped: null, stays: [0, 1], changes: [4, 5], ions: [], lost: "CO2"}).querySelectorAll("li");
+      window.placed = [...window.placed].map(li => li.textContent);
+      window.reasoned = [...at({skipped: "unit_resolution", stays: [], changes: [], ions: [], lost: null}).querySelectorAll("li")].map(li => li.textContent);
+      window.empty = [...at({skipped: null, stays: [], changes: [], ions: [], lost: null}).querySelectorAll("li")].map(li => li.textContent);
+      window.plain = [...at(undefined).querySelectorAll("li")].map(li => li.textContent);
+      document.querySelector("article").replaceChildren(at({skipped: null, stays: [0], changes: [4], ions: [], lost: null}));
+    }""")
+    assert page.evaluate("placed").count("Possible site of the change: Atoms 5, 6") == 1 and "Kept in the ions of the product: Atoms 1, 2" in page.evaluate("placed")
+    assert "Formula taken away: CO2" in page.evaluate("placed")
+    assert "Where the change can be: not placed (not measured at unit resolution)" in page.evaluate("reasoned")
+    assert "Where the change can be: no atoms placed" in page.evaluate("empty")
+    assert not [x for x in page.evaluate("plain") if x.startswith("Where the change")]
+    one.locator("details.tp-detail summary").press("Enter")
+    one.locator("details.tp-detail").get_by_role("button", name="Copy detail").click()
+    assert "Possible site of the change: Atoms 5" in page.evaluate("copied")
     for width in (1440, 1024, 768, 390):
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width

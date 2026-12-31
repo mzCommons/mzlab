@@ -370,7 +370,7 @@
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
-      U.ions.detail(said.detail, o.tools.copy),
+      U.ions.detail(said.detail, o.tools.copy, said.where),
       U.ions.block(said.ion_evidence, o.tools.copy),
       U.losses.block({ formulas: found.formulas, run: found.run }, o.tools.copy));
     initialChoice(said, selector, holder, list, choose);
