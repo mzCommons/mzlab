@@ -33,8 +33,11 @@ fn phase(word: &str) -> Option<Phase> {
     })
 }
 
+/// The points of the samples, and the table columns left out with the reason.
+type Points = (Vec<Point>, Vec<(usize, &'static str)>);
+
 /// The columns that take part, and for every other one why not.
-fn points(l: &Loaded, samples: &[u8]) -> Result<(Vec<Point>, Vec<(usize, &'static str)>)> {
+fn points(l: &Loaded, samples: &[u8]) -> Result<Points> {
     let rows = sample_rows(l, samples)?;
     let all = from_json(samples).map_err(|e| unreadable(e.key))?;
     let full = |row: &crate::samples::Sample| {
