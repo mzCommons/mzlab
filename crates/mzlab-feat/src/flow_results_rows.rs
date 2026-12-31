@@ -242,7 +242,14 @@ impl Run {
             mz,
             q3: t.q3.get(r).copied().filter(|q| *q > 0.0),
             rt,
-            delta: self.parent_row.map(|p| mz - t.mz[p]),
+            // at unit resolution (the Dig of `tp.dig_lr` is there) a difference has the one decimal of the m/z
+            delta: self.parent_row.map(|p| {
+                if docs.dig.is_some() {
+                    mzlab_core::json::round(mz - t.mz[p], 1)
+                } else {
+                    mz - t.mz[p]
+                }
+            }),
             score: p.and_then(|p| p.score),
             level: if level == "0" { "" } else { level }.to_string(),
             ms2: t.meta.ms2_file.get(r).is_some_and(|&f| f != NO_FILE),
@@ -258,6 +265,7 @@ impl Run {
             course,
             half_life,
             notes,
+            location: docs.location(id),
             searched,
         };
         (row, cond)
@@ -275,10 +283,9 @@ pub fn rows(input: &Inputs, request: &Request) -> Result<Results> {
     let all: Vec<usize> = (0..t.len())
         .filter(|&r| left.as_ref().is_none_or(|k| k.contains(&t.id(r))))
         .collect();
-    let order: Vec<usize> = if request.ids.is_empty() {
-        all.clone()
-    } else {
-        request.ids.iter().filter_map(|&i| t.row_of_id(i)).collect()
+    let order: Vec<usize> = match &request.ids {
+        None => all.clone(),
+        Some(ids) => ids.iter().filter_map(|&i| t.row_of_id(i)).collect(),
     };
     let mut rows = Vec::new();
     let mut conditions = HashMap::new();

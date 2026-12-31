@@ -205,8 +205,12 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
             l.with_other_mz(mzlab_core::readers::AGILENT_MASS_CAL)
         }
         mzlab_core::readers::SETTINGS_CUT => l.with_settings_cut(headers > 0),
+        mzlab_core::readers::START_DAMAGED => l.with_start_damaged(headers > 0),
         mzlab_core::readers::TRAILER_LOST if headers > 0 => {
             l.with_other_mz(mzlab_core::readers::TRAILER_LOST)
+        }
+        mzlab_core::readers::NO_INDEX if headers > 0 => {
+            l.with_other_mz(mzlab_core::readers::NO_INDEX)
         }
         _ => l.with_headers(headers),
     };

@@ -181,9 +181,18 @@ const TABELLA = (() => {
       const sort = e.target.closest("#feat-tab th button");
       if (sort && tb) return featurePreview.sort(tb, sort.parentElement);
       if (e.target.id === "feat-go") {
-        const b = e.target; b.disabled = true; msg("");
-        try { await fromList(/** @type {HTMLTextAreaElement} */ (box.querySelector("#feat-list")).value, (i, n) => { msg(t("feat.progress", { i, n })); /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.remove("bad"); }); paint(box); }
-        catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.add("bad"); }
+        const b = e.target, held = document.activeElement === b;
+        const field = /** @type {HTMLTextAreaElement} */ (box.querySelector("#feat-list"));
+        b.disabled = true; msg("");
+        try {
+          await fromList(field.value, (i, n) => { msg(t("feat.progress", { i, n })); /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.remove("bad"); });
+          paint(box);
+        } catch (err_) {
+          const err = /** @type {Lanciato} */ (err_);
+          msg(String(err.message || err));
+          /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.add("bad");
+          if (held && (document.activeElement === document.body || document.activeElement === b)) field.focus();
+        }
         b.disabled = false;
       } else if (e.target.id === "feat-mzf") { try { fromMzFinder(); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }
       else if (e.target.id === "feat-clear") { tb = null; document.dispatchEvent(new CustomEvent("tabella")); paint(box); }

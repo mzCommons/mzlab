@@ -10,7 +10,12 @@ use super::ms::counts::is_fill;
 use super::netcdf::{broken, scale, Cdf, Var};
 
 /// A text the file keeps as a global attribute or as a `char` variable.
-fn text(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option<String> {
+pub(super) fn text(
+    cdf: &Cdf,
+    data: &mut dyn ReadAt,
+    limits: &Limits,
+    name: &str,
+) -> Option<String> {
     cdf.text(name).map(str::to_string).or_else(|| {
         let v = cdf.find(name)?;
         cdf.strings(data, limits, v)
@@ -20,16 +25,21 @@ fn text(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option
     })
 }
 
-/// A scalar variable (or global attribute) as a number; a fill value is none.
-fn scalar(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option<f64> {
-    let x = cdf.number(name).or_else(|| {
-        let v = cdf.find(name)?;
-        let mut x = cdf.read(data, limits, v, 0, cdf.elements(v).min(1)).ok()?;
-        x.retain(|&y| !is_fill(v, y));
-        scale(&mut x, v);
-        x.first().copied()
-    });
-    x.filter(|x| x.is_finite() && *x != -9999.0)
+/// A scalar variable (or global attribute) as a number; a fill value is none. A variable the header declares and the file no longer
+/// holds is damage, never taken as absent: the times would move without a word.
+fn scalar(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Result<Option<f64>> {
+    let mut x = cdf.number(name);
+    if let (None, Some(v)) = (x, cdf.find(name)) {
+        let n = cdf.elements(v).min(1);
+        if cdf.held(v) < n {
+            return Err(broken(&format!("{name} lies past the end of the file")));
+        }
+        let mut read = cdf.read(data, limits, v, 0, n)?;
+        read.retain(|&y| !is_fill(v, y));
+        scale(&mut read, v);
+        x = read.first().copied();
+    }
+    Ok(x.filter(|x| x.is_finite() && *x != -9999.0))
 }
 
 /// Where the times of the points come from.
@@ -62,8 +72,8 @@ fn times(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, n: u64, held: u64) -
             return Ok(Times::Each(t));
         }
     }
-    let delay = scalar(cdf, data, limits, "actual_delay_time").unwrap_or(0.0);
-    match scalar(cdf, data, limits, "actual_sampling_interval").filter(|p| *p > 0.0) {
+    let delay = scalar(cdf, data, limits, "actual_delay_time")?.unwrap_or(0.0);
+    match scalar(cdf, data, limits, "actual_sampling_interval")?.filter(|p| *p > 0.0) {
         Some(p) => Ok(Times::Even(delay, p)),
         None if held < 2 => Ok(Times::Even(delay, 0.0)),
         None => Err(Error::new("err.file.cdfNoTimes")),
@@ -109,6 +119,20 @@ fn units(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> String {
         .unwrap_or_default()
 }
 
+/// The seconds or minutes that make one minute: `retention_unit` names the unit of every retention value of the file ("Minutes", "time in
+/// minutes"); the standard says seconds when it is missing.
+pub(super) fn per_minute(cdf: &Cdf) -> f64 {
+    let minutes = ["retention_unit", "retention_units"]
+        .iter()
+        .find_map(|a| cdf.text(a))
+        .is_some_and(|u| u.to_ascii_lowercase().contains("min"));
+    if minutes {
+        1.0
+    } else {
+        60.0
+    }
+}
+
 /// The one chromatogram of the file.
 pub(super) fn entries(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> Vec<ChromatogramEntry> {
     vec![ChromatogramEntry {
@@ -143,12 +167,7 @@ pub(super) fn trace(
         y.iter_mut().for_each(|y| *y = *y * factor + offset);
     }
     let base = times(cdf, data, limits, n, held)?;
-    // `retention_unit` names the unit of every retention value of the file ("Minutes", "time in minutes"); the standard says seconds when it is missing
-    let minutes = ["retention_unit", "retention_units"]
-        .iter()
-        .find_map(|a| cdf.text(a))
-        .is_some_and(|u| u.to_ascii_lowercase().contains("min"));
-    let per_minute = if minutes { 1.0 } else { 60.0 };
+    let per_minute = per_minute(cdf);
     let (time, intensity): (Vec<f64>, Vec<f64>) = y
         .into_iter()
         .enumerate()

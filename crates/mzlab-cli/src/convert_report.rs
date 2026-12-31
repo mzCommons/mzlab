@@ -220,6 +220,8 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                     };
                     let heads = if cause == mzlab_core::readers::TRAILER_LOST {
                         ", without their scan trailer".to_string()
+                    } else if cause == mzlab_core::readers::NO_INDEX {
+                        ", points only: no times, MS levels or precursors".to_string()
                     } else if heads > 0 && cause.starts_with("warn.wiff.") {
                         format!(", {heads} transitions without masses")
                     } else if heads > 0 {

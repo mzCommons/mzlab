@@ -48,11 +48,13 @@ export const FORMATI = [
   { re: /\.arw$/i, ext: ".arw", vendors: ["Waters"], fmt: ".arw", st: "read" },
   { re: /\.cmbx$/i, ext: ".cmbx", vendors: ["Thermo"], fmt: ".cmbx", st: "read" },
   { re: /\.prm$/i, ext: ".prm", vendors: ["DataApex"], fmt: "Clarity .prm", st: "read" },
-  { re: /\.(dat|asc)$/i, ext: ".dat", vendors: ["Agilent", "Thermo"], fmt: "EZChrom / ELEMENT", st: "read" },
+  { re: /\.dat$/i, ext: ".dat", vendors: ["Agilent", "Thermo", "Hiden Analytical"], fmt: "EZChrom / ELEMENT / MASsoft", st: "read" },
+  { re: /\.asc$/i, ext: ".asc", vendors: ["Agilent", "Thermo"], fmt: "EZChrom / ELEMENT", st: "read" },
   { re: /\.(res|result)$/i, ext: ".res", vendors: ["Cytiva"], fmt: "UNICORN", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
   { re: /\.h5$/i, ext: ".h5", vendors: ["TOFWERK"], fmt: "TofDaq", st: "read" },
+  { re: /\.iarc$/i, ext: ".iarc", vendors: ["Elementar", "Isoprime"], fmt: ".iarc", st: "read" },
   { re: /\.itm$/i, ext: ".itm", vendors: ["IONTOF"], fmt: ".itm", st: "read" },
   { re: /\.ita$/i, ext: ".ita", vendors: ["IONTOF"], fmt: ".ita", st: "read" },
   { re: /\.itmx$/i, ext: ".itmx", vendors: ["IONTOF"], fmt: ".itmx", st: "read" },
@@ -66,6 +68,9 @@ export const FORMATI = [
   { re: /\.im$/i, ext: ".im", vendors: ["CAMECA"], fmt: ".im", st: "read" },
   { re: /\.sac$/i, ext: ".sac", vendors: ["Pfeiffer Vacuum"], fmt: ".sac", st: "read" },
   { re: /\.datx$/i, ext: ".datx", vendors: ["Advion"], fmt: ".datx", st: "read" },
+  { re: /\.icp$/i, ext: ".icp", vendors: ["Agilent"], fmt: "ICP-MS ChemStation", st: "read" },
+  // encrypted: only Qtegra opens it, and exports it
+  { re: /\.imexp$/i, ext: ".imexp", vendors: ["Thermo"], fmt: "Qtegra", st: "unsupported", why: "err.file.qtegra" },
   { re: /\.op$/i, ext: ".op", vendors: ["SHRIMP"], fmt: ".op", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },
@@ -80,4 +85,16 @@ export function classify(name) {
   return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st, why: f.why } : null;
 }
 
-/** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify };
+/** The steps to make an mzML of a `.wiff2`, for the computer the page runs on; text through `t`, which gets catalogue keys. */
+export function wiff2How(/** @type {(k: string) => string} */ t, /** @type {string} */ platform) {
+  const docker = (/** @type {string} */ extra) => `<pre class="cmd">docker run --rm ${extra}-e WINEDEBUG=-all -v "$PWD:/data" proteowizard/pwiz-skyline-i-agree-to-the-vendor-licenses wine msconvert /data/FILE.wiff2 --mzML --zlib -o /data</pre>`;
+  const list = (/** @type {string[]} */ keys) => `<ol>${keys.map(k => `<li>${t(k)}</li>`).join("")}</ol>`;
+  const note = (/** @type {string} */ k) => `<p class="muted">${t(k)}</p>`;
+  const body = /Win/.test(platform) ? list(["wiff2.how.win.1", "wiff2.how.win.2", "wiff2.how.win.3"]) + note("wiff2.how.win.note")
+    : /Mac/.test(platform) ? list(["wiff2.how.mac.1", "wiff2.how.mac.2"]) + docker("--platform linux/amd64 ") + note("wiff2.how.mac.note")
+    : /Linux x86|Linux amd64/.test(platform) ? list(["wiff2.how.linux.1"]) + docker("") + note("wiff2.how.linux.note")
+    : `<p>${t("wiff2.how.other")}</p>`;
+  return `<div class="wiff2how"><p><b>${t("wiff2.how.title")}</b></p><p>${t("wiff2.how.pair")}</p>${body}</div>`;
+}
+
+/** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify, wiff2How };

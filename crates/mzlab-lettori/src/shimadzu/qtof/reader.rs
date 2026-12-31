@@ -31,15 +31,12 @@ impl QtofReader {
     /// The points of a scan and whether they are a profile. A profile starts and ends at the scan range with no ions, as msconvert writes it.
     fn points(&self, r: &Row) -> Option<(Vec<f64>, Vec<u64>, bool)> {
         let cal = self.calibration[usize::from(r.event.negative)]?;
-        let (mut mz, mut y) = (Vec::new(), Vec::new());
-        let mut add = |m: f64, i: u64| {
-            mz.push(m);
-            y.push(i);
-        };
         if self.profile.is_empty() {
+            let (mut mz, mut y) = (Vec::new(), Vec::new());
             let (h, b) = points::record(&self.centroid, r.centroid)?;
             for (t, i) in points::centroids(&h, b)? {
-                add(cal.mz(t as f64), r.event.scale(i));
+                mz.push(cal.mz(t as f64));
+                y.push(r.event.scale(i));
             }
             return Some((mz, y, false));
         }
@@ -48,11 +45,10 @@ impl QtofReader {
         if sum != r.sum {
             return None;
         }
-        add(r.event.window.0, 0);
-        for (bin, i) in points {
-            add(cal.bin(bin), r.event.scale(i));
-        }
-        add(r.event.window.1, 0);
+        let points = points
+            .into_iter()
+            .map(|(b, i)| (cal.bin(b), r.event.scale(i)));
+        let (mz, y) = points::ranged(points.collect(), r.event.window);
         Some((mz, y, true))
     }
 

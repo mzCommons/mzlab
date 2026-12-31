@@ -151,6 +151,9 @@ impl AgilentReader {
 
     /// The ions of the SIM groups of the method, one per 0.01 m/z, ascending.
     fn sim_ions(&self) -> Vec<i64> {
+        if self.d.quad_sim() {
+            return Vec::new(); // their traces come with the SRM ones
+        }
         let mut keys: Vec<i64> = self
             .d
             .method

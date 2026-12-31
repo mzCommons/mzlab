@@ -44,7 +44,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
                    as `flow auto --out DIR` writes them. --set does not change it. A file of the group that the plan does not read is left out
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
-  --tp-max N       formulas kept per generation (default 100)
+  --tp-max N       formulas kept per generation (default 200)
   --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination)
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --tp-n N         the molecule is a polymer with chains of this length (5 or 3-8), as in `flow auto`

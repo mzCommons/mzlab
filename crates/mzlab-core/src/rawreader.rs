@@ -23,6 +23,7 @@ use stream::Stream;
 use stream::{SKIP_WINDOW, WINDOW};
 
 mod chroms;
+mod cut;
 mod damage;
 mod early;
 mod extra;
@@ -112,7 +113,19 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         m.dim,
     );
     let sha1 = m.sha1.take().map(Some);
-    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::open_error(&e, &mut src))?;
+    let raw = match RawFileReader::open(&mut src) {
+        Ok(raw) => raw,
+        Err(e) => {
+            let refused = crate::raw::open_error(&e, &mut src);
+            // a run that lost its end (cut, or never closed) still holds its scan packets; a damaged or unknown one stays refused
+            let ended = matches!(
+                e,
+                opentfraw::Error::Truncated { .. } | opentfraw::Error::NoRun { .. }
+            );
+            return (ended.then(|| cut::open(src, &name, sha1, limits)).flatten())
+                .unwrap_or(Err(refused));
+        }
+    };
     limits.ok_entries(u64::from(raw.num_scans))?;
     let mut notes = crate::raw::ScanNotes::default();
     let index: Vec<ScanEntry> = (0..raw.num_scans)

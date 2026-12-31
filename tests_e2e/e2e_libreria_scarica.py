@@ -109,7 +109,7 @@ try:
             assert any(u.endswith("catalogo.json") for u in reqs) and not any(u.endswith(".bin") for u in reqs), reqs
             # the list has only the names: the description of a package or a web link is in its tooltip, and spectra and disk space are not under the name
             seen = pg.inner_text("#lib-avail-list")
-            assert "one-line description" not in seen and "Curated and checked" not in seen and "spectra" not in seen and "on disk" not in seen and "·" not in seen, seen
+            assert "one-line description" not in seen and "Records curated" not in seen and "spectra" not in seen and "on disk" not in seen and "·" not in seen, seen
             row = pg.locator("#lib-avail-list tr", has_text="Prova ESI+ MS2"); t1 = row.locator(".lib-tip")
             row.locator("td").first.hover(); t1.wait_for(state="visible", timeout=5000)
             assert "Test package with its own one-line description." in t1.inner_text(), t1.inner_text()
@@ -118,7 +118,7 @@ try:
             # keyboard: the focus of the link shows its tooltip, Esc closes only the tooltip
             row.locator("[data-one]").focus(); pg.keyboard.press("Tab")
             t2 = pg.locator("#lib-tip-massbank"); t2.wait_for(state="visible", timeout=5000)
-            assert "Curated and checked record by record" in t2.inner_text() and "MassBank_NIST.msp" in t2.inner_text(), t2.inner_text()
+            assert "Records curated one by one" in t2.inner_text() and "MassBank_NIST.msp" in t2.inner_text(), t2.inner_text()
             assert pg.evaluate("document.activeElement.getAttribute('aria-describedby')") == "lib-tip-massbank"
             pg.keyboard.press("Escape"); t2.wait_for(state="hidden", timeout=5000); assert pg.evaluate("document.getElementById('libdlg').open")
             for w, h in ((1440, 900), (820, 1180)):
