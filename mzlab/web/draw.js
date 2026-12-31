@@ -431,7 +431,7 @@ async function showInfo1() {
   if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
   const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => atomsOf(st, p.ids)), arrows: [] });
   // the user can erase or replace the drawing while the engine answers: then the run starts again on what is there now
-  const same = () => { if (run === infoRun && !infoAgain && (K.editor.struct() !== st || ps.some(p => p.ids.some(i => !st.atoms.has(i))))) infoAgain = true; return run === infoRun && !infoAgain; };
+  const same = () => { if (run === infoRun && !infoAgain && (!K || !K.editor || K.editor.struct() !== st || ps.some(p => p.ids.some(i => !st.atoms.has(i))))) infoAgain = true; return run === infoRun && !infoAgain; };
   if (!same()) return; const vsub = new Set(variablesOf(K).map(m => m.sub));                      // a piece with a variable bond: the position is unknown, so are these properties
   const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null, vb: p.ids.some((/** @type {number} */ x) => vsub.has(x)) }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
