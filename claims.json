@@ -33,5 +33,31 @@
       "docs/agenti/shimadzu.md"
     ],
     "seen": 1798683310
+  },
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-e2p4cp",
+    "created": 1798684538,
+    "expires": 1798691738,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/mzlab-origin-wasm/Cargo.toml",
+      "crates/mzlab-origin-wasm/README.md",
+      "crates/mzlab-origin-wasm/src/lib.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/wasm-caps-log.d/WASM-CAPS-REMAINING.md",
+      "mzlab/web/rust-raw.js",
+      "mzlab/web/rust-worker.js",
+      "tests/rotte_wasm_node.js",
+      "tests/test_moduli_dati.py",
+      "tests/test_parita_rotte_app.py",
+      "tools/ci_prebuilt.py",
+      "tools/moduli/motore.toml",
+      "tools/moduli/origin.toml",
+      "tools/wasm_lanes.py"
+    ],
+    "seen": 1798684538
   }
 }
