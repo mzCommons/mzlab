@@ -2,13 +2,22 @@
 m/z of `tp_parent_mz` (the hr .wasm), finds the groups of scans that hold the ions of the scan of another precursor, with the chance control at 0; the card «Parent ions in MS2» under the node
 lists them at 1600, 1024 and 820 px without a horizontal scroll of the page, and a plan with a `reference` run is left to the app. Needs the site and the .wasm of mzFinder (tools/prepara_sito.py,
 tools/build_feat_wasm.sh). Run from the repo root: python3 tests_e2e/e2e_flow_fragscan.py"""
-import json, sys
+import json, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
 from lib_flow import template
 from lib_hr import synth, load
 
 step = steps = Steps()
+
+if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
+    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm"); sys.exit(0)
+# the site with the .wasm of mzFinder (the engine of this step is in them): a copy of its own, as the other tests of the Flow page that need them
+tmp = Path(tempfile.mkdtemp(prefix="flow_fragscan_")); site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from lib_sito import add_wasm; add_wasm(site)
+build_feat(site / "static", env)
 
 D = synth("flowfragscan")
 NAME = "HR_DDA-Exploris-t30.mzML"
@@ -24,7 +33,7 @@ RUN = """async () => {
   const S = document.querySelector('.flx-list').__flow, ev = [];
   try { const r = await FLOW.runners.web.run(S, { onEvent: e => ev.push([e.passo, e.stato]) }); return { ev, files: r.files.map(f => [f.name, f.text]) }; } catch (e) { return { ev, err: e.key || String(e) }; }
 }"""
-r = Run(port=8992, wd="/tmp/wd_flowfragscan")
+r = Run(port=8992, wd="/tmp/wd_flowfragscan", site=site)
 try:
     with sync_playwright() as p:
         pg = r.page(p); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -73,5 +82,6 @@ except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
     try: r.close()
     except Exception: pass
+shutil.rmtree(tmp, ignore_errors=True)
 for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
 sys.exit(1 if any(s != "ok" for _, s in steps) else 0)
