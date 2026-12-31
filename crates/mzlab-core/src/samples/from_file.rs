@@ -189,42 +189,73 @@ pub fn apply(
     out
 }
 
+/// The one row of `t` the entry speaks of: by SHA-256 when both know it, else by name. A key that fits several rows is not guessed.
 fn find(t: &Table, e: &Value) -> Option<usize> {
     let sha = text(e, &["sha256"]);
     let name = text(e, &["name"]);
-    t.samples.iter().position(|c| match (&sha, &name) {
-        (Some(s), _) if !c.sha256.is_empty() => c.sha256 == *s,
+    let fits = |c: &Sample| match (&sha, &name) {
+        (Some(s), _) if !c.sha256.is_empty() => c.sha256.eq_ignore_ascii_case(s),
         (_, Some(n)) => c.file == *n,
         _ => false,
-    })
+    };
+    let mut rows = (0..t.samples.len()).filter(|&i| fits(&t.samples[i]));
+    rows.next().filter(|_| rows.next().is_none())
 }
 
-/// The binding: `{"samples": <samples/1 or /2>, "file":[{"name"?,"sha256"?,"polarity":[..],"rt_min","rt_max","mz_min","mz_max","scans","acquired"?,
-/// "instrument"?,"method"?,"method_json"?}]}` → `{"samples":<samples/1>,"mismatches":[{"index","field","before","after"}],"unmatched":[index of the entries]}`.
-pub fn from_file(input: &str) -> Result<String> {
+/// What `read_files` did: the table, the values it replaced and the entries of `file` it could not give to one row.
+pub(super) struct Read {
+    pub table: Table,
+    replaced: Vec<Mismatch>,
+    unmatched: Vec<usize>,
+}
+
+impl Read {
+    /// No value was replaced and every entry found its row.
+    pub(super) fn clean(&self) -> bool {
+        self.replaced.is_empty() && self.unmatched.is_empty()
+    }
+
+    /// `"mismatches":[{"index","field","before","after"}],"unmatched":[index of the entries]`.
+    pub(super) fn members(&self, j: &mut Out) {
+        j.raw("\"mismatches\":[");
+        for (k, d) in self.replaced.iter().enumerate() {
+            j.raw(if k > 0 { ",{\"field\":" } else { "{\"field\":" })
+                .str(d.field);
+            j.raw(",\"after\":")
+                .str(&d.after)
+                .raw(",\"index\":")
+                .int(d.index as i64);
+            j.raw(",\"before\":").str(&d.before).raw("}");
+        }
+        j.raw("],\"unmatched\":[");
+        for (k, n) in self.unmatched.iter().enumerate() {
+            j.raw(if k > 0 { "," } else { "" }).int(*n as i64);
+        }
+        j.raw("]");
+    }
+}
+
+/// Lays the entries of `file` over the rows of `samples`. A row takes one entry: a second one for it (a copy of the file) stays unmatched.
+pub(super) fn read_files(input: &str) -> Result<Read> {
     let v = parse(input.as_bytes())?;
-    let mut t = table_from_value(
+    let mut table = table_from_value(
         v.get("samples")
             .ok_or_else(|| Error::new("error.badSamples"))?,
     )?;
-    let mut disc: Vec<Mismatch> = Vec::new();
-    let mut missing = Vec::new();
-    for (n, e) in v
-        .get("file")
-        .map(|a| a.arr())
-        .unwrap_or_default()
-        .iter()
-        .enumerate()
-    {
-        let Some(i) = find(&t, e) else {
-            missing.push(n);
+    let (mut replaced, mut unmatched) = (Vec::new(), Vec::new());
+    let entries = v.get("file").map(|a| a.arr()).unwrap_or_default();
+    // every key is resolved against the table as it was given, before anything is written
+    let rows: Vec<Option<usize>> = entries.iter().map(|e| find(&table, e)).collect();
+    for (n, e) in entries.iter().enumerate() {
+        let Some(i) = rows[n].filter(|_| !rows[..n].contains(&rows[n])) else {
+            unmatched.push(n);
             continue;
         };
-        if t.samples[i].sha256.is_empty() {
-            t.samples[i].sha256 = text(e, &["sha256"]).unwrap_or_default();
+        if table.samples[i].sha256.is_empty() {
+            table.samples[i].sha256 = text(e, &["sha256"]).unwrap_or_default();
         }
-        for (index, field, before, after) in apply(&mut t.samples[i], i, &summary(e)) {
-            disc.push(Mismatch {
+        for (index, field, before, after) in apply(&mut table.samples[i], i, &summary(e)) {
+            replaced.push(Mismatch {
                 index,
                 field,
                 before,
@@ -232,23 +263,22 @@ pub fn from_file(input: &str) -> Result<String> {
             });
         }
     }
+    Ok(Read {
+        table,
+        replaced,
+        unmatched,
+    })
+}
+
+/// The binding: `{"samples": <samples/1 or /2>, "file":[{"name"?,"sha256"?,"polarity":[..],"rt_min","rt_max","mz_min","mz_max","scans","acquired"?,
+/// "instrument"?,"method"?,"method_json"?}]}` → `{"samples":<samples/1>,"mismatches":[{"index","field","before","after"}],"unmatched":[index of the entries]}`.
+pub fn from_file(input: &str) -> Result<String> {
+    let r = read_files(input)?;
     let mut j = Out::default();
     j.raw("{\"samples\":")
-        .raw(&table_to_json(&t))
-        .raw(",\"mismatches\":[");
-    for (k, d) in disc.iter().enumerate() {
-        j.raw(if k > 0 { ",{\"field\":" } else { "{\"field\":" })
-            .str(d.field);
-        j.raw(",\"after\":")
-            .str(&d.after)
-            .raw(",\"index\":")
-            .int(d.index as i64);
-        j.raw(",\"before\":").str(&d.before).raw("}");
-    }
-    j.raw("],\"unmatched\":[");
-    for (k, n) in missing.iter().enumerate() {
-        j.raw(if k > 0 { "," } else { "" }).int(*n as i64);
-    }
-    j.raw("]}");
+        .raw(&table_to_json(&r.table))
+        .raw(",");
+    r.members(&mut j);
+    j.raw("}");
     Ok(j.0)
 }

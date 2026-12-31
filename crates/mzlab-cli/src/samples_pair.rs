@@ -7,6 +7,9 @@ use mzlab_core::error::Error;
 
 use crate::Outcome;
 
+#[path = "sample_check.rs"]
+pub(crate) mod check;
+
 pub const HELP: &str = "mzlab-cli sample pair: how a samples/1 pairs with the files of a series, as the transformation-product steps (tp.dig_lr, tp.link, tp.network) pair it (sample-pair/1).
 
 usage: mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]
@@ -38,12 +41,12 @@ fn series(files: &[String], table: Option<&str>) -> Result<Vec<String>, Outcome>
         .map_err(|e| Outcome::fail_error(&e))
 }
 
-/// `sample import` and `sample pair`: the two routes that lay a table or a pairing over the samples (one arm of the dispatch of `samples_cmd`).
+/// `sample import`, `sample pair` and `sample check`: the routes that lay a table, a pairing or what the files say over the samples (one arm of the dispatch of `samples_cmd`).
 pub(crate) fn route(sub: &str, args: Vec<String>) -> Outcome {
-    if sub == "import" {
-        crate::samples_import::run(args)
-    } else {
-        run(args)
+    match sub {
+        "import" => crate::samples_import::run(args),
+        "check" => check::run(args),
+        _ => run(args),
     }
 }
 
