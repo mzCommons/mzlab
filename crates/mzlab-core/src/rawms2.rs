@@ -153,7 +153,9 @@ impl Ask {
         if op == Op::Where && mz.is_none() {
             return Err(bad("mz", ""));
         }
-        if !matches!(op, Op::List | Op::Find | Op::Where | Op::Parent | Op::Seen) && precursor.is_none() {
+        if !matches!(op, Op::List | Op::Find | Op::Where | Op::Parent | Op::Seen)
+            && precursor.is_none()
+        {
             return Err(bad("precursor", ""));
         }
         let bin = match q.some("bin") {
