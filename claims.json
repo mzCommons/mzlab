@@ -36,6 +36,7 @@
   },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
+    "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
     "created": 1798684538,
     "expires": 1798691738,
     "lease": 7200,
