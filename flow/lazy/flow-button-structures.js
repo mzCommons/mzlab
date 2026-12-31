@@ -332,11 +332,8 @@
     /** @type {any} */ let shown = null;      // the drawing
     /** @type {Map<string, any>} */ let rows = new Map();
     /** @type {{ peaks: Set<string>, atoms: number[], atom: number } | null} */ let pinned = null;
-    /** @type {any} */ let figure = null;
-    let turn = 0;
-
+    /** @type {any} */ let figure = null; let turn = 0;
     const { link, linked } = ionLink(found, d, () => sides);
-
     /** Marks what is lit, in the three places. @param {{ peaks: Set<string>, atoms: number[], atom: number } | null} what */
     const show = what => {
       for (const g of figure?.svg.querySelectorAll(".tp-peak") || []) { const on = what?.peaks.has(g.dataset.side + ":" + g.dataset.k); g.classList.toggle("on", !!on); g.classList.toggle("off", !!what && !on); }
