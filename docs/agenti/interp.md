@@ -43,4 +43,5 @@
   The page sends the pump program of the method of the open files as `lc_method` (the `lc` of `file_method/1`; `flow/lazy/flow-button-tp.js`, `methodOf`); the engine turns it into `lc_gradient` (`gradient_text` in `mzlab-core flow/auto_input.rs`, the CLI reads the method of a file the same way) unless `lc_gradient` is given.
   A gradient that does not fit the phase gives a note, never an error.
   A row with no rule side and a `change.logp_pred` is read by its change of logP against `parent_logp` (`expected_from: logp`).
+  `parent_logp` is the typed value, else the Crippen logP of the parent structure that every row of `interp/1` stores as `parent.logp_pred` (`chem::logp_pred`, written by `interp/json.rs`); the report lists it in `choices` when it came from the structure. A parent with a formula only has none. Rows made by rules have no structure of their own, so they have no `change.logp_pred` yet (#10273).
   The same phase gates `rt.predict` (`rt_dir`) and the search window of `target::window`. Engine `crates/mzlab-feat/src/lcenv.rs`.
