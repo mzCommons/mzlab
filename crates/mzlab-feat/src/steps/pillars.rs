@@ -22,7 +22,7 @@ pub(super) fn pillars() -> Step {
             .tip("The column as the method names it, e.g. BEH C18."),
         Param::text("lc_gradient", "Gradient").doc("The %B profile of the organic channel as t:%B pairs separated by semicolons (minutes, ascending), e.g. 0:5;10:95; used to check the phase, never to change a result")
             .tip("The %B profile as minute:%B pairs, e.g. 0:5;10:95."),
-        Param::number("parent_logp", "Parent logP").doc("Crippen logP of the parent (as Drawing gives it): a row whose rules give no side, and whose structure has a predicted logP, is then read by the change of logP")
+        Param::number("parent_logp", "Parent logP").doc("Crippen logP of the parent (as Drawing gives it); empty takes the logP of the parent structure, none without one. A row whose rules give no side, and whose structure has a predicted logP, is read by the change of logP")
             .tip("Crippen logP of the parent, to read a row that no rule explains."),
         Param::text("condition", "Condition").doc("The series of the samples file read by the kinetic pillar; empty takes the first one injected"),
         Param::number("factor", "Factor").min(0.0).default_num(d.factor).advanced().doc("Ratio a row must reach against T0, the blank and the dark control (table.kinetic_class)"),

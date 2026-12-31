@@ -369,6 +369,8 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
 
 #[path = "flow_batch_page.rs"]
 pub mod page;
+#[path = "flow_queue.rs"]
+pub(crate) mod queue;
 #[path = "flow_sweep.rs"]
 pub(crate) mod sweep;
 

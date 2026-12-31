@@ -36,6 +36,7 @@ def test_the_table_and_the_findings_do_not_depend_on_the_order(files, tmp_path, 
     entries = table["samples"]
     assert case.facts(entries, files) == case.CASE["samples"]
     assert case.replicate_sets(case.facts(entries, files)) == case.replicate_sets(case.CASE["samples"])
+    case.check_numbers(entries, files)
     assert all(sorted(e) == case.CASE["keys"] for e in entries)
     # a name proposes a time, the user confirms it: after that the findings are those of the site
     assert all(not e["time_confirmed"] for e in entries)

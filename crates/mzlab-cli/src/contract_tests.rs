@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["flow", "queue", "/nonexistent/x.json", "--dry-run"],
     &["sirius", "send", "/nonexistent/x.ms"],
     &["study", "sheet", "/no/a.csv"],
     &["study", "join", "/no/a.csv", "--samples", "/no/s.csv"],

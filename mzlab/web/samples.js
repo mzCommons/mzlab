@@ -309,6 +309,7 @@ const SAMPLES = (() => {
       if ("cunit" in e) f.cunit = e.cunit;
       if (e.phaseInfo || (e.phaseInfo === null && f.cx?.phaseInfo)) f.cx = { ...f.cx, phaseInfo: e.phaseInfo || undefined };      // null = no phase (undo of a first assignment)
       if (e.sed || (e.series && !f.cx?.series)) f.cx = { ...f.cx, series: e.series || "" };      // a series already saved stays, unless the student writes another
+      if (e.matrix || e.nrep) f.cx = { ...f.cx, matrix: e.matrix || f.cx?.matrix, nrep: e.nrep };      // read from the name
       if ("rep" in e) f.rep = e.rep || undefined;
       n++; srv.push(f, ...partsFollow(f, files()));
     });

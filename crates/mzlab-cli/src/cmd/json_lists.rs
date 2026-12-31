@@ -12,6 +12,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
     "flow auto",
     "flow batch",
     "flow sweep",
+    "flow queue",
     "flow check",
     "flow verify",
     "flow bp4nta",

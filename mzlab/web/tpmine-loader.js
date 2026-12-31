@@ -378,7 +378,7 @@
       phase = state; guide.cancel = guide.more = null; look();
       host.textContent = I18N.t("flow.page.wait");
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-map.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-ticks.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-lists.js", "flow-button-traits.js", "flow-button-course.js", "flow-button-conditions.js", "flow-button-order.js", "flow-button-tolerance.js", "flow-button-picks.js", "flow-button-setup-css.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-degradation.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-map.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-ticks.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-lists.js", "flow-button-traits.js", "flow-button-course.js", "flow-button-conditions.js", "flow-button-order.js", "flow-button-tolerance.js", "flow-button-picks.js", "flow-button-setup-css.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-degradation.js", "flow-button-dialog.js", "flow-button-result.js", "flow-button-queue.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();
@@ -414,11 +414,11 @@
       if (window.MZLAB_DESKTOP) {      // the folder of the engine of the app
         const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
         const has = async (/** @type {string} */ run) => (await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", run, path: "batch.json" }) })).ok;
-        return await has("") || await has("compare-1");
+        return await has("") || await has("compare-1") || await has("queue-2");
       }
       const root = await navigator.storage.getDirectory();
       const has = async (/** @type {string[]} */ ...path) => { let dir = root; for (const n of ["mzlab", "flow", ...path]) dir = await dir.getDirectoryHandle(n); await dir.getFileHandle("batch.json"); return true; };
-      return await has("batch").catch(() => has("runs", "compare-1", "out"));
+      return await has("batch").catch(() => has("runs", "compare-1", "out")).catch(() => has("runs", "queue-2", "out"));
     } catch (_) { return false; }
   }
   function turnOn() {

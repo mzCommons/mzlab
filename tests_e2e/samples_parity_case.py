@@ -34,17 +34,26 @@ def role(e):
 
 
 def facts(entries, files):
-    """{path: [series, role, minutes]}, what a sort, a shuffle, a save or an undo must not change."""
-    return {k: [e["series"], role(e), e["time_min"]] for k, e in by_path(entries, files).items()}
+    """{path: [series, role, minutes, matrix]}, what a sort, a shuffle, a save or an undo must not change."""
+    return {k: [e["series"], role(e), e["time_min"], e["matrix"]] for k, e in by_path(entries, files).items()}
 
 
 def replicate_sets(table):
     """The files that are replicates of each other: same experiment, role and time."""
     sets = {}
-    for path, (series, kind, time) in table.items():
+    for path, (series, kind, time, _) in table.items():
         if time is not None:
             sets.setdefault((series, kind, time), set()).add(path)
     return sets
+
+
+def check_numbers(entries, files):
+    """A number written in a name stays, and no two files of a replicate set share one."""
+    got = by_path(entries, files)
+    for path, number in CASE["written"].items():
+        assert got[path]["replicate"] == number, (path, got[path]["replicate"])
+    for members in replicate_sets(facts(entries, files)).values():
+        assert len({got[m]["replicate"] for m in members}) == len(members), {m: got[m]["replicate"] for m in members}
 
 
 def findings(warnings, entries, files):

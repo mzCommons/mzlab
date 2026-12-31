@@ -15,7 +15,7 @@ use super::letter_times::letter_times;
 use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{self, is_sep};
-use super::{minutes_per, number_replicates, Sample};
+use super::{minutes_per, number_replicates_keeping, Sample};
 use crate::project::{
     guess_conc, guess_sample as guess_stem, guess_type, has_standard_word, series_conc,
 };
@@ -496,11 +496,10 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     }
     assign_series(&mut out, &prefixes);
     assign_matrix(&mut out);
-    number_replicates(&mut out);
-    for (c, r) in out.iter_mut().zip(&reads) {
-        if let Some((_, _, n)) = r.replicate {
-            c.replicate = n;
-        }
-    }
+    let written: Vec<Option<u32>> = reads
+        .iter()
+        .map(|r| r.replicate.map(|(_, _, n)| n))
+        .collect();
+    number_replicates_keeping(&mut out, &written);
     (out, reads, uses)
 }

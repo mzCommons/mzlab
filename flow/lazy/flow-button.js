@@ -90,12 +90,22 @@
     return made;
   }
 
-  /** The comparison of before leaves its place to a new one or to a plain run. What cannot be deleted stays: it never holds back a result. @param {any} F */
+  /** The comparison and the queue of before leave their place to new results. What cannot be deleted stays: it never holds back a result. @param {any} F */
   T.guided.clearCompared = async F => {
     try {
-      for (const { run } of await F.batch.runs()) if (/^compare-\d+$/.test(run)) await F.batch.forget(run);
+      for (const { run } of await F.batch.runs()) if (/^(compare|queue)-\d+$/.test(run)) await F.batch.forget(run);
     } catch (_) { /* the results are there all the same */ }
   };
+
+  /** Whether the last results are a queue of studies: then its list is on the page. @param {HTMLElement} title @param {HTMLElement} body @param {any} F */
+  async function queued(title, body, F) {
+    const jobs = await T.guided.queue.last(F);
+    if (!jobs) return false;
+    title.textContent = I18N.t("flow.start.flow.results");
+    body.replaceChildren();
+    await T.guided.queue.results(body, jobs, F);
+    return true;
+  }
 
   /** Whether the last results are the comparison of several runs: then it is on the page. @param {HTMLElement} title @param {HTMLElement} body @param {any} F */
   async function compared(title, body, F) {
@@ -133,7 +143,7 @@
         body.before(again);
         source = made;
       }
-      if (source !== "last" || !await compared(title, body, F)) {
+      if (source !== "last" || !(await queued(title, body, F) || await compared(title, body, F))) {
         const { result, plans, note, away } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
         if (!d.open) return;
         if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
@@ -193,7 +203,7 @@
       await closed; // Drain this close event before reusing the dialog for a cached result.
       body.oninput = null;
       for (;;) {
-        const stopped = await run(guide, d, title, body, again, F, choice);
+        const stopped = await run(guide, d, title, body, again, F, lists, choice);
         let retry = false;
         const omitted = body.querySelectorAll(".flow-omitted");
         if (omitted.length || stopped) {
@@ -220,26 +230,31 @@
     if (d.open) await new Promise(resolve => d.onclose = resolve);
   };
 
-  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
-  async function run(guide, d, title, body, again, F, choice) {
+  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} lists @param {any} choice */
+  async function run(guide, d, title, body, again, F, lists, choice) {
     guide.phase("run");
     if (choice.sweep) return runs(guide, d, title, body, again, F, choice);
-    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
+    const queue = T.guided.queue(guide, F, choice, { d, title, body, lists });
     let done = "flow.page.failed.run";
     try {
-      const result = await F.batch.start(choice.request, { onEvent: wait.event, onStage: wait.stage });
-      await T.guided.clearCompared(F);      // the last results are these now
+      const { jobs, stopped } = await queue.run();
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);
       d.open = true;
       guide.phase("results");
-      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => !l.kind) }, F, choice.plans);
-      const stopped = result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
       done = stopped ? "flow.wait.cancelled" : "flow.page.done";
-      return stopped;
+      if (jobs.length > 1) {
+        await T.guided.queue.results(body, jobs, F);
+        return false;
+      }
+      const { result } = jobs[0];
+      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => !l.kind) }, F, choice.plans);
+      const cut = result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
+      if (cut) done = "flow.wait.cancelled";
+      return cut;
     } finally {
-      wait.end(title, I18N.t(done));
+      queue.end(title, I18N.t(done));
     }
   }
 

@@ -64,6 +64,8 @@ REWORDED = {
     "tp.link.mass_unc": "Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: the quality check of the run measures it when the parent choice depends on it and enough reference ions are found, else a 5 ppm window with no ranking by mass; a value you write always wins",
     # the wider search from the fragments adds formulas the MS1 list lacks (FORMULA-BOTTOM-UP)
     "formula.ms2.by_feature": "Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments",
+    # an empty parent logP takes the Crippen logP of the parent structure (FLOW-TP-PARENT-LOGP)
+    "tp.pillars.parent_logp": "Crippen logP of the parent (as Drawing gives it); empty takes the logP of the parent structure, none without one. A row whose rules give no side, and whose structure has a predicted logP, is read by the change of logP",
     # a blank control is read as the mean of the blanks, not as their largest (BLANK-REFERENCE)
     "table.conditions.factor": "A condition passes with a mean area at least this many times the blank or the largest other control",
     # only the bond-wise fragmenter has this limit (INSILICO-TREE)
