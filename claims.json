@@ -119,6 +119,7 @@
   },
   "SHIMADZU-9959": {
     "branch": "claude/project-thread-i3hdpv",
+    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
     "created": 1798679775,
     "expires": 1798686975,
     "lease": 7200,
