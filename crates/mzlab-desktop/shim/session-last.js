@@ -50,9 +50,11 @@ function row(icon, text, n, run) {
     b.setAttribute("aria-label", `${text}, ${n === 1 ? t("session.files.one") : t("session.files", { n })}`);
   }
   b.onclick = async () => {
+    const focused = document.activeElement === b;
     b.disabled = true;
     try { if (await run()) return; } catch (_) { if (typeof site.toast === "function") site.toast(t("session.failed")); }
     b.disabled = false;
+    if (focused && document.activeElement === document.body) b.focus();
   };
   return b;
 }
