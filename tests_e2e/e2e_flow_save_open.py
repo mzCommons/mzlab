@@ -142,7 +142,9 @@ try:
             assert after[0] == before[0]  # The stored parent drawing is unchanged.
             # Without traces a drawing that needs them becomes a dash; the difference column keeps the changes.
             endings = [next(c for c in row[1:] if c.startswith(("+", "−"))).split(" ", 1)[-1].split("|")[0] for row in before[1:]]
-            assert endings == ["−0.0001", "−H2 +O2", "+O", "+O2", "−H2"], (endings, before)
+            assert endings == ["ΔFormula = 0", "−H2 +O2", "+O", "+O2", "−H2"], (endings, before)
+            # the product with the composition of the parent says the measured difference and that the formula is unchanged (#9071)
+            assert any(c.split("|")[0] == "−0.0001 ΔFormula = 0" for c in before[1][1:]), before[1]
             for original, reopened in zip(before[1:], after[1:], strict=True):
                 assert reopened[3] in (original[3], "—|Open raw files"), (original, reopened)
                 assert reopened[:3] + reopened[4:] == original[:3] + original[4:], (original, reopened)

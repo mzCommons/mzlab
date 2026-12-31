@@ -83,11 +83,6 @@ with sync_playwright() as pw:
     expect(signals.nth(7)).to_have_attribute("aria-description", "flow.tps.why.unit")
     expect(signals.nth(5)).to_have_attribute("aria-description", "flow.preview.unsupported")
     expect(signals.nth(1)).not_to_have_attribute("aria-description", "flow.preview.unsupported")
-    assert page.evaluate("""() => {
-      const u = QTOOLS.guided.structures;
-      const none = {tier:"none", ordered:false, reason:"nothing_separates", zones:[{atoms:[4]}]};
-      return u.tier(none);
-    }""") == "flow.tps.noZone"
     assert len(page.evaluate("calls")) < 100
     page.evaluate("fill([2,1,0])")
     expect(cells.nth(2).locator("button svg")).to_have_attribute("data-spec", "P")

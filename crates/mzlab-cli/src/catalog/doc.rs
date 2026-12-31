@@ -1,5 +1,5 @@
 //! The `commands/2` document: one object per command from the usage line. The whole listing is compact (what is shared or derivable is said once
-//! at the top, stdout and the exit codes are strings); `commands PATH...` gives every command in full, so the 32,000 B budget holds.
+//! at the top, stdout and the exit codes are strings); `commands PATH...` gives every command in full, so the 34,000 B budget holds.
 
 use std::collections::BTreeMap;
 

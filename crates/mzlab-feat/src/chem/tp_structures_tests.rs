@@ -460,3 +460,24 @@ fn the_groups_of_a_formula_alone_are_the_key_of_the_product_answer() {
     assert!(whole.ends_with(&format!(",\"loss_groups\":{alone}}}")));
     assert!(loss_groups_json("{\"ms2\":[]}").is_err());
 }
+
+/// The sidecar made from the input the link tells: one assessed row with the rules of its formula after the assessment, a row without a spectrum left out.
+#[test]
+fn the_sidecar_assesses_rows_with_a_spectrum_and_keeps_the_rules_apart() {
+    let input = r#"{"schema":"tp-hypotheses-input/1","smiles":"CCOc1ccccc1","positive":true,"unit":false,"adduct":"[M+H]+","parent":[[95.0491,100],[123.0804,40]],"rows":[
+{"id":7,"formula":"C8H10O2","adduct":"[M+H]+","rules":["hydroxylation"],"peaks":[[111.0441,100],[95.0491,20]]},
+{"id":9,"formula":"C8H10O2","adduct":"[M+H]+","rules":["hydroxylation"],"peaks":[]}]}"#;
+    let made = sidecar(input).unwrap().unwrap();
+    let doc = json::parse(made.as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap();
+    let row = rows.get("7").expect("assessed");
+    assert!(row.get("tier").is_some());
+    assert_eq!(
+        row.get("rules").unwrap().arr()[0].str(),
+        Some("hydroxylation")
+    );
+    assert!(rows.get("9").is_none(), "no spectrum, not assessed");
+    assert!(sidecar(&input.replace("CCOc1ccccc1", "not a molecule"))
+        .unwrap()
+        .is_none());
+}

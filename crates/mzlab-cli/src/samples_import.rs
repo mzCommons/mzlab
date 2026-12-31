@@ -17,7 +17,8 @@ usage: mzlab-cli sample import META.csv (FILE|DIR)... [--samples SAMPLES.json] [
 
   META.csv       CSV, TSV or semicolons (detected); columns `file` (the key; also `name`, `file_name`), `sample` (`sample_name`: the sample name), `role` (dark, blank, std, wash, QC, ...)
                  and `group`, plus typed columns declared in --samples; for photocatalysis also `phase` (initial, adsorption, adsorbed, light, parallel_dark, blank;
-                 writing it confirms it), `reactor`, `adsorption_time` and `irradiation_time` with `..._unit` (s, min, h, d), or `adsorption_min` and `irradiation_min`. Unquoted empty cells preserve existing values. Other columns are ignored and logged
+                 writing it confirms it), `reactor`, `adsorption_time` and `irradiation_time` with `..._unit` (s, min, h, d), or `adsorption_min` and `irradiation_min`; also the columns of the web export of the table:
+                 `sample_type` (as `role`), `time` with `time_unit` (min when none) or `time_min`, `concentration` with `concentration_unit`, `replicate`, `time_confirmed` (yes, no; a written time is confirmed). Unquoted empty cells preserve existing values. Other columns are ignored and logged
   FILE|DIR       the real files, named by their file name and hashed (SHA-256); a DIR gives the mzML, mzXML, .wiff, .raw, .d and similar files in it, sorted. The roles and times
                  the names propose (`sample table`) are the start and the rows overwrite them
   --samples S    start from this samples/1 instead of FILE|DIR (its files are the ones the rows are matched to)

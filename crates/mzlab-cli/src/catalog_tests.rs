@@ -439,7 +439,9 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
     }
     assert!(commands.iter().any(|c| c.get("exit_codes").is_some()));
     let n = listing.len();
-    const TARGET: usize = 32_200;
+    // Raised from 32,000 on 30 Dec 2026: the growth is new commands and options, and what is left to shorten without losing
+    // information is a few hundred bytes (the help texts and top notes are already cut to words).
+    const TARGET: usize = 34_000;
     const LIMIT: usize = TARGET + TARGET * 5 / 100;
     assert!(n <= LIMIT, "compact catalog: {n} bytes, limit {LIMIT}");
     if n >= TARGET {
