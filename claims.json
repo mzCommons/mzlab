@@ -1,6 +1,7 @@
 {
   "FLOW-TP-CHANGE-COVERAGE": {
     "branch": "claude/project-thread-3amd2x",
+    "checkout": "283806cd1c84461dacf58e17bd553ab0",
     "created": 1798694020,
     "expires": 1798708420,
     "lease": 14400,
