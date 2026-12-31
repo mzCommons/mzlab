@@ -58,7 +58,7 @@ try:
         step("the card lists the groups with the chance level beside them", card)
         def widths():
             for w, h in [(1600, 1000), (1024, 900), (820, 1000)]:
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(400)
+                pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"window.innerWidth === {w}")
                 m = pg.evaluate("""() => { const b = document.querySelector('.fl-fragscan-box'), r = b.getBoundingClientRect(); return { doc: document.documentElement.scrollWidth, inner: innerWidth, right: r.right, left: r.left }; }""")
                 assert m["doc"] <= m["inner"] and m["left"] >= 0 and m["right"] <= m["inner"], (w, m)
         step("the card stays inside the window at 1600, 1024 and 820 px", widths)
