@@ -9,6 +9,11 @@ use mzlab_feat::tp::ST_TP;
 /// The other candidates the products are worked out for; a further one is named with its time only.
 const RUN_OTHERS: usize = 2;
 
+/// A mass error in ppm to three decimals, so the same value is written on every platform.
+fn round3(x: f64) -> f64 {
+    (x * 1000.0).round() / 1000.0 + 0.0
+}
+
 /// The rows of a table with `tp/2` that are products (their positions), sorted.
 pub(super) fn products(table: &[u8]) -> Result<Vec<u32>> {
     let (t, _) = read_table_from(&mut Slice(table), table.len() as u64)?;
@@ -20,6 +25,8 @@ pub(super) fn products(table: &[u8]) -> Result<Vec<u32>> {
 /// The `parent_choice` member of the pairing document: `{"rt", "by", "products", "differs", "alternatives": [{"rt", "products", "differs"}]}`, or None when
 /// the parent was the only candidate. `by` is `given` when the time came from the card (the nearest candidate), else `area` (the largest at time zero).
 /// `raw` with `raw_rt`: the time of the card fits no row once the runs are aligned and fits the peak of this one as recorded, so `rt` is its aligned time.
+/// With a mass calibration uncertainty in the plan (`Chosen::mass`) the record adds `"unc_ppm"` and `"ppm"` (the mass error of the chosen row) after `by`, and
+/// `"ppm"` to each alternative: the user sees if the choice rests on a mass that fits the calibration.
 /// `main` is the products of the chosen time; `run` gives the products worked out for another time: the first `RUN_OTHERS` alternatives are counted and
 /// compared with the chosen ones (`differs`: not the same rows); the others are listed with their time only (`products` and `differs` null).
 pub(super) fn of(
@@ -48,6 +55,10 @@ pub(super) fn of(
         (None, false) => "area",
     };
     o.raw(",\"by\":").str(by);
+    if let Some(m) = &chosen.mass {
+        o.raw(",\"unc_ppm\":").num(m.unc);
+        o.raw(",\"ppm\":").num(round3(m.ppm));
+    }
     if let Some(rt) = chosen.raw {
         o.raw(",\"raw_rt\":").num(rt);
     }
@@ -60,6 +71,9 @@ pub(super) fn of(
             o.raw(",");
         }
         o.raw("{\"rt\":").num(*rt);
+        if let Some(ppm) = chosen.mass.as_ref().and_then(|m| m.others.get(i)) {
+            o.raw(",\"ppm\":").num(round3(*ppm));
+        }
         match r {
             Some((n, d)) => o
                 .raw(",\"products\":")
@@ -99,6 +113,7 @@ mod tests {
             others: others.to_vec(),
             given,
             raw: None,
+            mass: None,
         }
     }
 
@@ -109,6 +124,24 @@ mod tests {
             .is_none());
         let doc = "{\"schema\":\"tp-pairing/1\",\"pairing\":[]}".to_string();
         assert_eq!(attach(doc.clone(), None), doc);
+    }
+
+    #[test]
+    fn a_calibration_uncertainty_adds_the_mass_errors_to_the_record() {
+        use super::super::parent_check::Mass;
+        let c = Chosen {
+            mass: Some(Mass {
+                unc: 1.5,
+                ppm: -0.0004,
+                others: vec![4.0004, -2.5],
+            }),
+            ..chosen(&[9.2, 11.0], false)
+        };
+        let doc = of(&c, &[1], |_| Ok(vec![1])).unwrap().unwrap();
+        assert_eq!(
+            doc,
+            "{\"rt\":5,\"by\":\"area\",\"unc_ppm\":1.5,\"ppm\":0,\"products\":1,\"differs\":false,\"alternatives\":[{\"rt\":9.2,\"ppm\":4,\"products\":1,\"differs\":false},{\"rt\":11,\"ppm\":-2.5,\"products\":1,\"differs\":false}]}"
+        );
     }
 
     #[test]

@@ -67,6 +67,11 @@ pub(super) fn link() -> Step {
                 .unit("min")
                 .doc("Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area")
                 .tip("Time of the parent row; empty uses the parent file, else the largest area."),
+            Param::number("mass_unc", "Mass calibration uncertainty")
+                .min(0.0)
+                .unit("ppm")
+                .doc("Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: a 5 ppm window, no ranking by mass")
+                .tip("Mass calibration uncertainty; empty keeps the 5 ppm window."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),
