@@ -107,5 +107,18 @@
       "docs/schemi/tptab-1.json"
     ],
     "seen": 1798678802
+  },
+  "MZPEAK-ARRAY-NAMES": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798680576,
+    "expires": 1798694976,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/mzpeak/fill.rs",
+      "crates/mzlab-lettori/src/mzpeak/signal.rs",
+      "crates/mzlab-lettori/tests/mzpeak_write_rules.rs"
+    ],
+    "seen": 1798680576
   }
 }
