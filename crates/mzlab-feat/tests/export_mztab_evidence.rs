@@ -4,6 +4,7 @@
 use mzlab_feat::export::Ctx;
 use mzlab_feat::export_mztab::{mztab, mztab_evidence_to};
 use mzlab_feat::export_mztab_evidence::Files;
+use mzlab_feat::flow_level::level_text;
 use mzlab_feat::samples::{propose, Sample};
 use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
@@ -163,4 +164,30 @@ fn shared_key_does_not_promote_a_lipid_to_resolved_positions() {
     let repeat = hits(&[candidate(label), candidate("PC 18:1_16:0")]);
     let text = write(Some(&annot), &[&repeat]).unwrap();
     assert_eq!(rows(&text, "SMF")[0][3], "2");
+}
+
+#[test]
+fn the_level_of_one_match_gives_the_table_the_chains_and_the_evidence_the_hit() {
+    let key = "AAAAAAAAAAAAAA-AAAAAAAAAA-N";
+    let ordered = "PC 16:0/18:1(9Z)";
+    let found = hits(
+        &[hit(1, 150.05, ordered, key, "a.mzML:scan=7", 0.0).replace(
+            r#""score":0.9"#,
+            r#""score":0.98,"shared":8,"library_peaks":30"#,
+        )],
+    );
+    let annot = level_text(&[found.as_bytes()], &[]).unwrap();
+    let text = write(Some(&annot), &[&found]).unwrap();
+    let summary = rows(&text, "SML");
+    assert_eq!(summary[0][7], "PC 16:0_18:1");
+    assert!(!summary[0].contains(&ordered) && !summary[0].contains(&key));
+    assert!(rows(&text, "SME")[0].contains(&ordered));
+    // read back, the row is still named by its chains and the hit is kept as an alternative
+    let back = mzlab_feat::import::read_mztab(&text, "x.mztab", 0).unwrap();
+    let names: Vec<_> = back.features[0]
+        .ann
+        .iter()
+        .map(|a| a.text("name"))
+        .collect();
+    assert_eq!(names, ["PC 16:0_18:1", ordered]);
 }

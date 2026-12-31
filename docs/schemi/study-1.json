@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "study/1",
   "title": "study/1: several analyses of one study joined by sample",
-  "description": "The answer of `mzlab-cli study join --json` and `study links --json`, of `study.join` and `study.links` of the `flowtab` .wasm and of the app route `flow/import` (same bytes; the CLI adds `citation`). `links` adds `associations`. Code: crates/mzlab-feat/src/study/. Docs: docs/agenti/study.md.",
+  "description": "The answer of `mzlab-cli study join --json`, of `study.join` of the `flowtab` .wasm and of the app route `flow/import` (same bytes; the CLI adds `citation`). Code: crates/mzlab-feat/src/study/. Docs: docs/agenti/study.md.",
   "type": "object",
   "required": [
     "schema",
@@ -157,107 +157,6 @@
       "type": "array",
       "items": {
         "type": "string"
-      }
-    },
-    "associations": {
-      "type": "object",
-      "properties": {
-        "external_validation": {
-          "type": "object",
-          "description": "Result of the preregistered check on an external public study.",
-          "properties": {
-            "status": {
-              "const": "not_passed"
-            },
-            "note": {
-              "type": "string"
-            }
-          }
-        },
-        "method": {
-          "const": "spearman"
-        },
-        "adjusted_for": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "batch",
-              "group",
-              "subject"
-            ]
-          }
-        },
-        "alpha": {
-          "type": "number"
-        },
-        "min_samples": {
-          "type": "integer"
-        },
-        "seed": {
-          "type": "integer"
-        },
-        "tests": {
-          "type": "integer"
-        },
-        "not_tested": {
-          "type": "integer"
-        },
-        "found": {
-          "type": "integer"
-        },
-        "shuffled_found": {
-          "type": "array",
-          "items": {
-            "type": "integer"
-          }
-        },
-        "samples_a_shuffle_can_move": {
-          "type": "integer"
-        },
-        "listed": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "table_a": {
-                "type": "string"
-              },
-              "feature_a": {
-                "type": "string"
-              },
-              "name_a": {
-                "type": "string"
-              },
-              "confidence_a": {
-                "type": "string"
-              },
-              "table_b": {
-                "type": "string"
-              },
-              "feature_b": {
-                "type": "string"
-              },
-              "name_b": {
-                "type": "string"
-              },
-              "confidence_b": {
-                "type": "string"
-              },
-              "n": {
-                "type": "integer"
-              },
-              "r": {
-                "type": "number"
-              },
-              "p": {
-                "type": "number"
-              },
-              "q": {
-                "type": "number"
-              }
-            }
-          }
-        }
       }
     },
     "citation": {

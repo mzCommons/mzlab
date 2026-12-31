@@ -228,7 +228,7 @@ impl Run {
     pub(super) fn ratio(&self, k: usize) -> Option<f64> {
         let lock = self.lock.as_ref().filter(|_| !self.uncorrected)?;
         let f = &self.channels.functions[self.scans[k].function];
-        (!f.is_lock()).then(|| lock.ratio(self.index[k].rt))
+        (!f.is_lock()).then(|| lock.ratios.at(self.index[k].rt))
     }
 
     /// Whether scan `k` has a correction that was left out.
