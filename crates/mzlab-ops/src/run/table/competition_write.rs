@@ -87,18 +87,8 @@ fn difference(set: &Set, found: &Chain) -> Value {
     o.done()
 }
 
-pub(super) fn document(set: &Set, table: &Table, found: &Chain) -> (String, Vec<String>) {
-    let shared = set.maximum == Maximum::Shared;
-    let params = Obj::new()
-        .put("maximum", text(if shared { "shared" } else { "separate" }))
-        .put("conc_unit", text(set.conc_unit))
-        .put("time_unit", text(set.time_unit))
-        .n("probe_k", set.probe_k)
-        .put("probe_source", text(&set.probe_source))
-        .put("ion", text(&set.ion))
-        .put("seed", int(i64::from(set.seed)))
-        .done();
-    let runs: Vec<Value> = found
+fn runs(table: &Table, found: &Chain) -> Vec<Value> {
+    found
         .runs
         .iter()
         .map(|r| {
@@ -117,7 +107,40 @@ pub(super) fn document(set: &Set, table: &Table, found: &Chain) -> (String, Vec<
                 .put("interval", pair(r.interval))
                 .done()
         })
-        .collect();
+        .collect()
+}
+
+/// The `warn.*` keys of a result; `present` are the matrices of the table.
+fn warnings(table: &Table, found: &Chain, present: &[usize]) -> Vec<String> {
+    let unfitted = present
+        .iter()
+        .any(|&m| !matches!(found.fits[m], Some(Fit::Saturation { .. })));
+    [
+        ("warn.flow.competition.missing", table.missing > 0),
+        ("warn.flow.competition.skipped", !found.skipped.is_empty()),
+        ("warn.flow.competition.noK", unfitted),
+        (
+            "warn.flow.competition.noDifference",
+            present.len() == 2 && found.contrast.is_none(),
+        ),
+    ]
+    .iter()
+    .filter(|w| w.1)
+    .map(|w| w.0.to_string())
+    .collect()
+}
+
+pub(super) fn document(set: &Set, table: &Table, found: &Chain) -> (String, Vec<String>) {
+    let shared = set.maximum == Maximum::Shared;
+    let params = Obj::new()
+        .put("maximum", text(if shared { "shared" } else { "separate" }))
+        .put("conc_unit", text(set.conc_unit))
+        .put("time_unit", text(set.time_unit))
+        .n("probe_k", set.probe_k)
+        .put("probe_source", text(&set.probe_source))
+        .put("ion", text(&set.ion))
+        .put("seed", int(i64::from(set.seed)))
+        .done();
     let present: Vec<usize> = (0..MATRICES.len())
         .filter(|&m| table.series.iter().any(|s| s.matrix == m))
         .collect();
@@ -125,24 +148,7 @@ pub(super) fn document(set: &Set, table: &Table, found: &Chain) -> (String, Vec<
         let n = found.runs.iter().filter(|r| r.matrix == m).count();
         matrix(set, MATRICES[m], n, &found.fits[m])
     });
-    let mut warnings = Vec::new();
-    let mut warn = |key: &str, on: bool| {
-        if on {
-            warnings.push(key.to_string());
-        }
-    };
-    warn("warn.flow.competition.missing", table.missing > 0);
-    warn("warn.flow.competition.skipped", !found.skipped.is_empty());
-    warn(
-        "warn.flow.competition.noK",
-        present
-            .iter()
-            .any(|&m| !matches!(found.fits[m], Some(Fit::Saturation { .. }))),
-    );
-    warn(
-        "warn.flow.competition.noDifference",
-        present.len() == 2 && found.contrast.is_none(),
-    );
+    let warnings = warnings(table, found, &present);
     let mut choices = vec![
         "rate of a run: k of the decay fit times the prepared concentration",
         "scatter of the areas, relative to the largest of each run, pooled over all runs",
@@ -160,7 +166,7 @@ pub(super) fn document(set: &Set, table: &Table, found: &Chain) -> (String, Vec<
         .put("params", params)
         .put("units", units(set))
         .put("equations", equations())
-        .put("runs", Value::Arr(runs))
+        .put("runs", Value::Arr(runs(table, found)))
         .put(
             "skipped",
             Value::Arr(found.skipped.iter().map(|s| text(s)).collect()),
