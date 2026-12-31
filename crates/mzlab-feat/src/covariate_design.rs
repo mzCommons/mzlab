@@ -110,6 +110,9 @@ struct Seen {
     y: f64,
 }
 
+/// The samples of a unit by observation, each with its value of the variable and its response.
+type ByObservation = BTreeMap<(bool, u64), Vec<(usize, f64, f64)>>;
+
 fn key(samples: &[Sample], i: usize, x: f64) -> (bool, u64) {
     match samples[i].time_min {
         Some(t) => (false, t.to_bits()),
@@ -119,7 +122,7 @@ fn key(samples: &[Sample], i: usize, x: f64) -> (bool, u64) {
 
 /// The observations of a unit for one response, in time order.
 fn path(samples: &[Sample], u: &Unit, values: &[Option<f64>]) -> Vec<Seen> {
-    let mut at: BTreeMap<(bool, u64), Vec<(usize, f64, f64)>> = BTreeMap::new();
+    let mut at = ByObservation::new();
     for &(i, x) in &u.rows {
         if let Some(y) = values.get(i).copied().flatten().filter(|v| v.is_finite()) {
             at.entry(key(samples, i, x)).or_default().push((i, x, y));
