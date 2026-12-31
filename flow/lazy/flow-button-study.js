@@ -97,7 +97,15 @@
       template.disabled = !read.length;
       run.disabled = !read.length || !sheet.input.files?.length;
     };
-    tables.input.onchange = async () => { read = await Promise.all([...tables.input.files || []].map(bytes)); ready(); };
+    // A new choice drops the old tables at once; only the read started last fills them, and a failed one leaves none.
+    let choice = 0;
+    tables.input.onchange = async () => {
+      const mine = ++choice;
+      read = [];
+      ready();
+      try { const got = await Promise.all([...tables.input.files || []].map(bytes)); if (mine === choice) { read = got; ready(); } }
+      catch (error) { if (mine === choice) said.textContent = U.reason(error); }
+    };
     sheet.input.onchange = ready;
     ready();
     const actions = node("div");

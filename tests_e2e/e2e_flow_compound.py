@@ -121,6 +121,8 @@ try:
             # a peak to its piece, from the table and from the spectrum
             row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
             assert row.locator("button").get_attribute("aria-pressed") == "true"
+            # the line under the table for the ion pointed at: the parent ion it keeps or moves and the groups its loss points to, or nothing when no evidence names it
+            link = part.locator(".tp-ion-link"); expect(link).to_have_attribute("role", "status"); expect(link).to_have_text(re.compile(r"^$|precursor ion|If the formula"))
             pg.keyboard.press("Enter"); one.get_by_role("heading", level=2).hover(); assert lit()["atoms"] == 0
             dot = part.locator(".tp-peak.for[data-side='0'] circle").first; dot.scroll_into_view_if_needed(); place = dot.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
             # an atom to its peaks, with the pointer and with the keys

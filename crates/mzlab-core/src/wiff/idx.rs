@@ -137,6 +137,15 @@ fn sound(entries: &[Entry]) -> Vec<bool> {
     keep
 }
 
+/// A row left out that loses nothing: a current, but no bytes and no points, and the next row starts where it does. Healthy files hold such rows;
+/// a row whose length was damaged leaves the bytes of its block before the next row. The last row has no next one to tell by, so it stays counted.
+fn takes_nothing(entries: &[Entry], k: usize) -> bool {
+    let next = entries.iter().skip(k + 1).find(|e| !e.zeroed());
+    entries.get(k).zip(next).is_some_and(|(e, n)| {
+        e.size == 0 && e.points == 0.0 && n.offset == e.offset && e.time_ms <= n.time_ms
+    })
+}
+
 /// The blocks the rows of a sample place in a section that starts at `section`: each runs to the start of the next placed row, the last to `scan_len`.
 /// A zeroed or damaged row (`sound`) places none, and no row of a sample without a section does; they are counted (`unplaced`, `warn.wiff.damaged`), except a zeroed first
 /// row before a placed one (an empty first scan at time 0 holds nothing to lose).
@@ -154,7 +163,7 @@ pub(super) fn place(
     let (mut records, mut left_out) = (Vec::<super::Record>::new(), 0);
     for ((k, e), keep) in entries.iter().enumerate().zip(sound(entries)) {
         if !keep {
-            left_out += 1;
+            left_out += usize::from(!takes_nothing(entries, k));
             continue;
         }
         if let Some(last) = records.last_mut() {

@@ -74,12 +74,13 @@ export const addFiles = files => mounted(files);
 
 /** Wires the three routes on the editor document.
  * @param {Document} doc @param {any} k Ketcher
- * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, told?: (job: Promise<void>) => Promise<void>, isName?: (text: string) => boolean | Promise<boolean> }} ui `done` runs after a structure was drawn; `told` says that a slow one is loading; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms */
+ * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, told?: (job: Promise<void>) => Promise<void>, isName?: (text: string) => boolean | Promise<boolean>, column?: (text: string) => Promise<string> }} ui `done` runs after a structure was drawn; `told` says that a slow one is loading; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms; `column` makes one drawing of a column of SMILES */
 export function mountImport(doc, k, ui) {
   const w = /** @type {any} */ (doc.defaultView), { t } = ui, said = /** @type {string[]} */ ([]),   // the notices of the files of one drop: the next file does not wipe them
     note = (/** @type {string} */ text) => { if (text) said.push(text); ui.note(said.join(" ")); }, told = ui.told || ((/** @type {Promise<void>} */ job) => job);
   /** Adds the text; a canvas that did not change means Indigo could not read it. */
   const add = async (/** @type {string} */ text, /** @type {string} */ name, /** @type {string} */ extra) => {
+    if (ui.column) text = await ui.column(text);
     if (ui.isName && await ui.isName(text)) { note(name ? t("draw.import.unreadable", { name }) : t("draw.quick.notFound")); return; }
     try {
       const before = await k.getKet();

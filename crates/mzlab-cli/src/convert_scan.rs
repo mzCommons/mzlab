@@ -80,7 +80,14 @@ pub(crate) fn gather(
             return Err(format!("{}: no such file or folder", p.display()));
         }
         if p.is_dir() && !is_set_folder(p) {
-            scan(p, skip, &known, (&mut out, &mut left))?;
+            let mut found = Vec::new();
+            scan(p, skip, &known, (&mut found, &mut left))?;
+            // a plain mzML has no reader to read it again, even to re-pick its peaks
+            let (plain, rest): (Vec<_>, Vec<_>) = found
+                .into_iter()
+                .partition(|p| lower(p).ends_with(".mzml") && !has_reader(p));
+            left.extend(plain);
+            out.extend(rest);
         } else {
             out.push(p.clone());
         }
@@ -105,6 +112,16 @@ pub(crate) fn gather(
     left.sort();
     left.dedup();
     Ok((out, left))
+}
+
+/// Whether a reader takes the file `p` (of the mzML, only a numpress or zstd one, or one of SRM scans alone).
+fn has_reader(p: &Path) -> bool {
+    crate::flow_set::file_set(p).map_or(true, |mut fs| {
+        let takes = |e: &&mzlab_core::readers::ReaderEntry| {
+            (e.riconosci)(&mut fs) != mzlab_core::readers::Fiducia::No
+        };
+        mzlab_lettori::registry().iter().any(takes)
+    })
 }
 
 /// The first `.zip` in the folder `dir`, a few folders deep.

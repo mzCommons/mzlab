@@ -60,7 +60,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
   const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg #lib-list td:first-child,#libdlg #lib-st{white-space:normal;overflow-wrap:anywhere}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont{min-width:0}#libdlg #lib-cont .liste-panel{padding:0;height:auto;overflow:visible}#libdlg #lst-table-wrap{max-height:max(14rem,calc(80vh - 24rem))}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
-    #libres tr.row{display:table-row;cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+    #libres tr.row{display:table-row;cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
     #libdlg [hidden]{display:none!important}
     #libdlg #lib-avail-run{position:sticky;z-index:1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel);margin-bottom:-14px;padding-bottom:14px;bottom:-14px}      /* the download in progress: always in view, whatever row it was started from */
@@ -105,7 +105,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
 }
 </style>`;
   const ensureCss = () => { if (!document.getElementById("libcss")) { const s = document.createElement("div"); s.id = "libcss"; s.innerHTML = dlgCss; document.head.appendChild(/** @type {Node} */ (s.firstChild)); } };
-
   // ------------------------------------------------------------ the folder of the libraries (libreria-cartella.js in the worker)
   // desktop: the native folder (the app keeps the path); Chrome / Edge: a folder chosen once (the handle lives in IndexedDB, the permission is asked at the first click of the visit);
   // anywhere else, and by default: the private file system of the browser (OPFS, `librerie/`), where the files are imported once.
@@ -147,7 +146,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     await dirPut(h); LS.set(NOMI.KEY("lib.folder"), "fs"); waiting = null; folderInfo.needsGrant = false; folderInfo.mode = "fs"; folderInfo.name = h.name; folderMsg = { mode: "fs", handle: h }; await pushFolder();
   }
   async function useBrowserFolder() { await dirPut(null); LS.set(NOMI.KEY("lib.folder"), null); waiting = null; folderInfo.needsGrant = false; folderInfo.mode = "opfs"; folderInfo.name = ""; folderMsg = { mode: "opfs" }; await pushFolder(); }
-
   // ------------------------------------------------------------ the «Librerie» window
   const STATES = /** @type {Record<string, string>} */ ({ pronta: "ok", da_indicizzare: "warn", aggiornamento: "warn", danneggiata: "bad" });
   const stLabel = (/** @type {string} */ st) => ({ pronta: I18N.t("lib.st.pronta"), da_indicizzare: I18N.t("lib.st.da_indicizzare"), aggiornamento: I18N.t("lib.st.aggiornamento"), danneggiata: I18N.t("lib.st.danneggiata") })[st] || st;
@@ -277,7 +275,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     await refresh();
   }
   async function indexAll() { for (const n of [...toIndex]) await indexOne(n); }
-
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
   let /** @type {any} */ avail = null, busy = false, queuedDone = false;
@@ -440,7 +437,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     }
     return { ok, bad };
   }
-
   // ------------------------------------------------------------ the query: the MS2 spectrum shown in a panel
   // MS2 scans of the same precursor (10 ppm) and the same peak (RT gaps up to 0.2 min), as «Identify all» groups them; 1 where the file is not DDA
   async function scansOf(/** @type {Bag} */ p) {
@@ -481,8 +477,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (!R.libs) { body.innerHTML = `<p>${I18N.t("lib.loadFirst")}</p><p><button id="lr-open">${I18N.t("lib.openLibs")}</button></p>`; body.querySelector("#lr-open").onclick = () => open(); return; }
       if (!R.results.length) { body.innerHTML = `<p>${I18N.t("lib.noPrec", { tol: st.v + " " + st.unit })}</p>`; return; }
       const dp = (/** @type {Bag} */ r) => st.unit === "ppm" ? r.dprec.toFixed(1).replace(/^-0\.0$/, "0.0") + " ppm" : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4) + " Da";
-      body.innerHTML = `<div class="tbl"><table><tr><th class="num">#</th><th>${I18N.t("lib.col.name")}</th><th class="num">${I18N.t("lib.col.entropy")}</th><th class="num">${I18N.t("lib.col.cosine")}</th><th class="num">${I18N.t("lib.col.shared")}</th><th class="num">${I18N.t("lib.col.dprecHtml")}</th><th>CE</th><th>${I18N.t("lib.col.instrument")}</th><th>${I18N.t("lib.col.adduct")}</th><th>${I18N.t("lib.col.library")}</th></tr>${R.results.map((/** @type {Bag} */ r, /** @type {number} */ i) => `<tr class="row${i === st.sel ? " sel" : ""}" data-i="${i}"><td class="num">${i + 1}</td><td>${EHt(r.name)}</td><td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td>${EHt(r.ce)}</td><td>${EHt(r.inst)}</td><td>${EHt(r.type)}</td><td>${EHt(r.lib)}</td></tr>`).join("")}</table></div><canvas id="lr-cv"></canvas>`;
-      body.querySelectorAll("tr.row").forEach((/** @type {HTMLElement} */ tr) => tr.onclick = () => { st.sel = Number(tr.dataset.i); body.querySelectorAll("tr.row").forEach((/** @type {Bag} */ x) => x.classList.toggle("sel", x === tr)); draw(); });
+      body.innerHTML = `<div class="tbl"><table><tr><th class="num">#</th><th>${I18N.t("lib.col.name")}</th><th class="num">${I18N.t("lib.col.entropy")}</th><th class="num">${I18N.t("lib.col.cosine")}</th><th class="num">${I18N.t("lib.col.shared")}</th><th class="num">${I18N.t("lib.col.dprecHtml")}</th><th>CE</th><th>${I18N.t("lib.col.instrument")}</th><th>${I18N.t("lib.col.adduct")}</th><th>${I18N.t("lib.col.library")}</th></tr>${R.results.map((/** @type {Bag} */ r, /** @type {number} */ i) => `<tr class="row${i === st.sel ? " sel" : ""}" tabindex="0"${i === st.sel ? ' aria-current="true"' : ""} data-i="${i}"><td class="num">${i + 1}</td><td>${EHt(r.name)}</td><td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td>${EHt(r.ce)}</td><td>${EHt(r.inst)}</td><td>${EHt(r.type)}</td><td>${EHt(r.lib)}</td></tr>`).join("")}</table></div><canvas id="lr-cv"></canvas>`;
+      const trs = /** @type {HTMLElement[]} */ ([...body.querySelectorAll("tr.row")]), pick = (/** @type {HTMLElement} */ tr) => { st.sel = Number(tr.dataset.i); trs.forEach(x => { x.classList.toggle("sel", x === tr); if (x === tr) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); }); draw(); };
+      trs.forEach((tr, i) => { tr.onclick = () => pick(tr); tr.onkeydown = e => { const n = e.key === "ArrowDown" ? trs[i + 1] : e.key === "ArrowUp" ? trs[i - 1] : tr; if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); if (n) { n.focus(); pick(n); } } }; });      // Enter or Space chooses; the arrows move and choose
       draw();
     };
     const draw = () => { const R = st.res; if (!R || !R.results.length) return; const cv = body.querySelector("#lr-cv"), r = R.results[st.sel]; mirror(cv, { mz: R.query.mz, it: R.query.it, hr: st.hr }, r); };
@@ -509,7 +506,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       try { await clipboardCopy({ "text/plain": tsv, "text/html": html }); msg(I18N.t("lib.copied", { n: rs.length })); } catch (e) { msg(I18N.t("lib.noCopy")); }
     };
     d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20, 18, 18] }], { p, table: "library" }); };
-    d.showModal(); window.addEventListener("resize", draw, { once: true });
+    d._mirrorResize?.abort();
+    const resize = d._mirrorResize = new AbortController();
+    window.addEventListener("resize", () => { if (d.open) draw(); }, { signal: resize.signal });
+    d.addEventListener("close", () => { if (!d.open) resize.abort(); }, { signal: resize.signal });
+    d.showModal();
     if (st.prec) run(); else msg(I18N.t("lib.typePrec"));
   }
   // the notice for a file whose polarity has no package yet (libreria-pick.js)

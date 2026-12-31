@@ -1,0 +1,12 @@
+{
+  "flow.where.changes": "Line in the detail of a product: atoms of the parent where the change may sit, from the ions the product holds moved by the change; {atoms} = list such as «Atoms 3, 4».",
+  "flow.where.stays": "Line in the detail of a product: atoms of the parent held by the ions the product keeps unchanged; {atoms} = list of atoms.",
+  "flow.where.lost": "Line in the detail of a product: the formula a negative change took away; {formula} = formula.",
+  "flow.where.none": "Line in the detail of a product when the engine placed no atoms.",
+  "flow.where.skipped": "Line in the detail of a product when nothing can be placed; {why} = the reason below.",
+  "flow.where.why.unit_resolution": "Reason in parentheses: the placing is measured only at high resolution.",
+  "flow.where.why.no_parent_ms2": "Reason in parentheses: the parent has no MS2 to compare with.",
+  "flow.where.why.no_product_ms2": "Reason in parentheses: the product has no MS2.",
+  "flow.where.why.no_pieces": "Reason in parentheses: no fragment tree could be made for this parent.",
+  "flow.where.why.no_ion": "Reason in parentheses: no ion of the parent could be placed on a fragment."
+}

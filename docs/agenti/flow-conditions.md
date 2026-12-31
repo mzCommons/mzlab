@@ -19,3 +19,9 @@ One line goes to every group of a batch: each group keeps the names it has and a
 
 ## Tests
 `crates/mzlab-feat/tests/conditions.rs`, `auto_conditions_tests.rs`, `batch_own_tests.rs`, `flow_conditions_tests.rs`, `flow_auto_rows_tests.rs`, `tests/test_conditions_wasm.py` (site and command, same bytes), `tests_e2e/e2e_flow_conditions.py`.
+
+## Comparing with a variable
+
+- **`table.covariate@1` (every feature against one variable)**: a Flow step (CLI: `mzlab-cli flow run PLAN`, `--set INSTANCE.variable=pH`). `samples` is required: `unit` (default `reactor_id`) names the independent sample, `variable` is `concentration` or a number column. Ports `report` = `covariate/1` (`docs/schemi/covariate-1.json`) and `sheet` (the points as CSV).
+  One point per unit (mean over times of the mean over injections), strata = condition and phase; controls, unconfirmed phases and units without the variable are listed in `excluded`. Spearman rho, permutation p, Fisher z interval, Benjamini-Hochberg over every estimate; descriptive only below 5 units, with a constant side or with units sampled at different times.
+  Engine `mzlab_feat::covariate`, text `flow_covariate`, executor `flow_tablecmp.rs`, `.wasm` `flowtab` (`run_covariate.rs`), browser `flow-web-stat.js`; parity `tests/test_covariate_wasm.py`.

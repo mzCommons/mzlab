@@ -59,9 +59,15 @@ pub fn waters_data(name: &str) -> bool {
     number.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// A name that makes its folder a MassLynx one: the data of a function, or the list of functions of a folder whose data were not copied (the reader
+/// refuses it saying so, instead of the text of `_HEADER.TXT` being read as a spectrum).
+pub fn waters_run(name: &str) -> bool {
+    waters_data(name) || name.eq_ignore_ascii_case("_functns.inf")
+}
+
 /// The main file of a run, by its name in any case.
 pub fn main_file(name: &str) -> bool {
-    RUN_FILES.iter().any(|f| name.eq_ignore_ascii_case(f)) || waters_data(name)
+    RUN_FILES.iter().any(|f| name.eq_ignore_ascii_case(f)) || waters_run(name)
 }
 
 /// The `.baf` of a run whose data file has another name than `analysis.baf`, among the files `names`: the only one beside `analysis.baf_idx` when no `analysis.baf` is there.

@@ -105,7 +105,13 @@
   }
 
   /** the results of the last batch, from the files it left @param {any} F */
-  async function last(F) {
+  function last(F) {
+    // A second tab can replace the whole folder, reusing group names. Keep the manifest and its files together.
+    return F.liveJobs.guard(() => readLast(F));
+  }
+
+  /** @param {any} F */
+  async function readLast(F) {
     const text = async (/** @type {string} */ path) => { const b = await output(F, path); return b ? dec.decode(b) : null; };
     const json = await text("batch.json");
     if (!json) throw Error(I18N.t("flow.package.no.last"));

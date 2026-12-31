@@ -147,3 +147,37 @@ fn a_wiff_with_several_samples_gives_a_row_for_each() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Exporting the table and importing it unchanged changes no sample: no time gets confirmed, no role, series or replicate moves.
+#[test]
+fn the_text_table_imports_back_with_no_change() {
+    let dir = std::env::temp_dir().join(format!("mzlab-table-back-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let names = dir.join("names.txt");
+    std::fs::write(
+        &names,
+        "Run_T00\nRun_T30\nRun_dark_T30\nQC_1\nStd_1ppm\nWash_1\n",
+    )
+    .unwrap();
+    let n = names.to_str().unwrap();
+    let (samples, table, back) = (dir.join("s.json"), dir.join("t.tsv"), dir.join("back.json"));
+    let (s, t, b) = (
+        samples.to_str().unwrap(),
+        table.to_str().unwrap(),
+        back.to_str().unwrap(),
+    );
+    assert_eq!(run(&["sample", "table", "--names", n, "--out", s]).0, 0);
+    assert_eq!(
+        run(&["sample", "table", "--names", n, "--text", "--out", t]).0,
+        0
+    );
+    let (code, _, err) = run(&["sample", "import", t, "--samples", s, "--out", b]);
+    assert_eq!(code, 0, "{err}");
+    let read = |p: &std::path::Path| mzlab_core::json::parse(&std::fs::read(p).unwrap()).unwrap();
+    assert_eq!(
+        read(&samples).get("samples"),
+        read(&back).get("samples"),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

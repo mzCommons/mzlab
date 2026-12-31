@@ -131,7 +131,8 @@ const OPENNOW = /** @type {any} */ ((() => {
   /** proposals that landed after the files opened: quietly, for the cells the student did not touch */
   function sync() {
     const op = openNames(), fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && op.has(f.name));
-    if (fs.length) SAMPLES.apply(fs.map(entry), true);
+    const series = ST.files.filter((/** @type {any} */ f) => f.use && f.ser && op.has(f.name)).map((/** @type {any} */ f) => ({ file: f.name, series: f.ser }));
+    if (fs.length || series.length) SAMPLES.apply([...fs.map(entry), ...series], true);
   }
   // the rare paths (the switch of world, the question of a large folder) load on first use: open-now-raro.js
   const rare = async () => { await loadScript("m:open-now-raro.js"); return /** @type {any} */ (window).OPENRARO; };

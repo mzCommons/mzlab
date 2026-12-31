@@ -58,6 +58,24 @@ const hasFormat = (/** @type {string} */ t) => !t || /[\r\n]/.test(t) || /^(?:\{
  * @param {string} line */
 export const isNameLine = async line => { const t = line.trim(); return !hasFormat(t) && await structureIn(t) === null; };
 
+/** The rows of a text with one structure a line, as from a column of a table or a .smi file; null when it is not such a column.
+ * @param {string} text */
+const column = text => {
+  const t = text.trim(), rows = t.split(/\s*[\r\n]+\s*/);
+  return rows.length > 1 && rows.length <= 50 && !/^(?:\{|VmpDRD|<)/.test(t) && rows.every(r => /^\S+$/.test(r)) ? rows : null;
+};
+
+/** A column as one text for Ketcher's reader (`a.b.c` when every row is a SMILES, else as it came); null when the reader takes a row for no structure.
+ * @param {string[]} rows @param {string} text */
+const joined = async (rows, text) => {
+  const read = await Promise.all(rows.map(r => structureIn(r)));
+  return read.includes(null) ? null : read.every(r => r?.kind === "smiles" && !r.reaction) ? rows.join(".") : text;
+};
+
+/** The text of a dropped file or a dropped text as Ketcher reads it: a column of SMILES becomes one drawing, as when it is pasted; anything else is unchanged, so Ketcher still refuses what is malformed.
+ * @param {string} text */
+export const columnText = async text => { const rows = column(text); return rows && await joined(rows, text) || text; };
+
 /** Gives a held paste back to the editor. Where the browser has the asynchronous clipboard Ketcher reads it again during the event: it gets the text already in hand, as that reading may need a new permission or a new gesture by now.
  * @param {Document} doc @param {EventTarget} to @param {ClipboardEvent} ev */
 function handBack(doc, to, ev) {
@@ -77,10 +95,10 @@ export function guardPaste(doc, note) {
     if (passed.has(e) || !data) return;
     if (el && el.matches && !el.matches(".cliparea,[data-cliparea]") && (["INPUT", "TEXTAREA", "SELECT"].includes(el.nodeName) || el.isContentEditable)) return;
     let t = data.getData("text/plain").trim();
-    const rows = t.split(/\s*[\r\n]+\s*/), list = rows.length > 1 && rows.length <= 50 && !/^(?:\{|VmpDRD|<)/.test(t) && rows.every(r => /^\S+$/.test(r));   // one structure a line, as from a column of a table
+    const list = column(t);
     if (hasFormat(t) && !list || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
     e.preventDefault(); e.stopImmediatePropagation();
-    if (list) { const read = await Promise.all(rows.map(r => structureIn(r))); if (read.includes(null)) { note(); return; } if (read.every(r => r?.kind === "smiles" && !r.reaction)) t = rows.join("."); }
+    if (list) { const one = await joined(list, t); if (one === null) { note(); return; } t = one; }
     else if (await isNameLine(t)) { note(); return; }
     const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
     dt.setData("text/plain", t);   // Ketcher does not read a structure with a space in front

@@ -30,7 +30,7 @@
   function hint(/** @type {HTMLElement} */ t) {
     if (typeof AZIONI === "undefined" || typeof E === "undefined" || t.matches(":disabled,[aria-disabled=true]") || document.querySelector("dialog[open]")) return;
     const bar = t.dataset.a ? barKeys.get(t.dataset.a) : undefined;
-    const ids = bar ? bar : [(t.dataset.cmd && cmdKeys.get(t.dataset.cmd)) || (t.matches('#nav [data-v="data"]') ? "app.dati" : t.matches('#nav [data-v="draw"]') ? "app.disegno" : buttons.get(t.id))];
+    const ids = bar ? bar : [(t.dataset.cmd && cmdKeys.get(t.dataset.cmd)) || (t.matches('#nav [data-v="data"]') ? "app.dati" : t.matches('#nav [data-v="flow"]') ? "app.flow" : t.matches('#nav [data-v="draw"]') ? "app.disegno" : buttons.get(t.id))];
     for (const id of ids) {
       const a = id && AZIONI.get(id);
       if (!a || !a.shortcut) continue;
