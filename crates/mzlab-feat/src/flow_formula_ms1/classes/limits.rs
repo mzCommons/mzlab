@@ -56,8 +56,9 @@ impl Limits {
         for (symbol, n) in parse_formula(&d.formula)? {
             *counts.entry(base(&symbol)).or_insert(0i64) += n as i64;
         }
-        let listed: BTreeMap<String, (i64, i64)> =
-            ranges.iter().map(|(s, r)| (base(s), *r)).collect();
+        // one by one, not `collect`: a `collect` into a map carries its own copy of the std sort (about 4 KB of `.wasm`)
+        let mut listed: BTreeMap<String, (i64, i64)> = BTreeMap::new();
+        listed.extend(ranges.iter().map(|(s, r)| (base(s), *r)));
         Ok(listed.iter().all(|(s, (lo, hi))| {
             let n = counts.get(s).copied().unwrap_or(0);
             n >= *lo && n <= *hi
