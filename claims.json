@@ -71,6 +71,7 @@
   },
   "SAMPLES-REPLICATE-NUMBER": {
     "branch": "claude/project-thread-290bmd",
+    "checkout": "fa9fcd9e83a14cb6bb2399299b5d51a8",
     "created": 1798743483,
     "expires": 1798772283,
     "lease": 28800,
