@@ -50,6 +50,16 @@ export function sideSlide(view, hidden, auto, k, bars, fit) {
     } catch (_) { /* the editor refits by itself */ }
   };
   if (auto || view.hidden || !T || was === !hidden) { run(); return; }
+  // Below the side-by-side breakpoint the editor takes swipes itself. Reveal the stacked cards without moving focus.
+  if (innerWidth < 720) {
+    run();
+    if (hidden) window.scrollTo(0, 0);
+    else {
+      const field = aside?.querySelector("#ex-smi");
+      if (field && field.getBoundingClientRect().bottom > innerHeight) field.scrollIntoView({ block: "center" });
+    }
+    return;
+  }
   const d = k && /** @type {HTMLIFrameElement} */ (document.getElementById("kframe")).contentDocument;
   const parts = d ? [...d.querySelectorAll('[class*="App-module_top"]>*,[class*="LeftToolbar-module_root"],[class*="RightToolbar-module_root"],[class*="BottomToolbar-module_root"]')].filter(e => e.getClientRects().length) : [];
   if (d) parts.push(k.editor.render.paper.canvas);

@@ -12,7 +12,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
-    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1", crate::method_cmd::run)
+    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]   precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence", crate::sequence_cmd::run)
@@ -29,6 +29,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("file convert", "mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]   files to mzML", crate::convert::run).schema("convert/1").exits(&[0, 1, 2, 3, 4, 5]),
     Entry::new("file mzpeak", "mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]   files to mzPeak", mzpeak).schema("mzpeak-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
+    Entry::new("file mgf", "mzlab-cli file mgf INPUT... --out DIR [--force] [...]   MS/MS spectra to MGF", mgf).schema("mgf-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
     Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
@@ -126,10 +127,14 @@ fn validate(_: Vec<String>) -> Outcome {
 #[path = "../mzpeak_cmd.rs"]
 mod mzpeak_cmd;
 #[cfg(not(target_family = "wasm"))]
-use mzpeak_cmd::run as mzpeak;
+use mzpeak_cmd::{run as mzpeak, run_mgf as mgf};
 #[cfg(target_family = "wasm")]
 fn mzpeak(_: Vec<String>) -> Outcome {
     Outcome::fail("unknown command file mzpeak")
+}
+#[cfg(target_family = "wasm")]
+fn mgf(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file mgf")
 }
 
 #[cfg(not(target_family = "wasm"))]

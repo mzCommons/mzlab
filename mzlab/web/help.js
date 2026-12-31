@@ -46,6 +46,11 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     if (restore) (cur?.isConnected ? cur : previous)?.focus({ preventScroll: true });
     cur = previous = asked = null;
   };
+  // Let Tab reach the page without covering its destination. Keep the opener toggle and nested confirmations working.
+  document.addEventListener("focusin", e => {
+    const target = e.target;
+    if (!pop.hidden && target instanceof Element && target !== cur && !pop.contains(target) && !target.closest("dialog:modal")) close();
+  });
   document.addEventListener("click", e => {
     const docs = /** @type {Element} */ (e.target).closest("a[data-docs]");
     if (docs instanceof HTMLAnchorElement && SITO_PUBBLICO.docs && !window.MZLAB_DESKTOP &&

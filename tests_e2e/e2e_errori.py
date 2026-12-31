@@ -66,6 +66,20 @@ try:
         assert pg.locator("#errbox").count() == 0
         steps.append(("close", "ok"))
 
+        # Keyboard dismissal after a nested preview should return to the page control.
+        pg.focus("#tb-search")
+        pg.evaluate("() => ERRORI.segnala(new Error('keyboard'))")
+        pg.press("#errbox .errsend", "Enter")
+        pg.wait_for_selector("#errrep[open]")
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector("#errrep", state="detached")
+        pg.keyboard.press("Tab")
+        pg.keyboard.press("Tab")
+        assert pg.locator("#errbox .errx").evaluate("b => b === document.activeElement")
+        pg.keyboard.press("Enter")
+        assert pg.locator("#tb-search").evaluate("b => b === document.activeElement")
+        steps.append(("keyboard focus after error dismissal", "ok"))
+
         # a tool whose script does not arrive: its own sentence, no report to send, again after the box was closed; it opens once the connection is back
         gone = lambda route: route.abort()
         pg.context.route("**/static/paletta.js*", gone)

@@ -37,7 +37,7 @@ pub(super) fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
         let index = l.survey() + l.sim_ions().len() + l.srm()?.len() + k;
         return l.d.module_trace(k, index).ok_or_else(bad);
     }
-    if id.starts_with("SRM SIC ") {
+    if id.starts_with("SRM SIC ") || id.starts_with("SIM SIC ") {
         return l
             .srm()?
             .iter()

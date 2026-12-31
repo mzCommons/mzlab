@@ -60,7 +60,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
   const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg #lib-list td:first-child,#libdlg #lib-st{white-space:normal;overflow-wrap:anywhere}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont{min-width:0}#libdlg #lib-cont .liste-panel{padding:0;height:auto;overflow:visible}#libdlg #lst-table-wrap{max-height:max(14rem,calc(80vh - 24rem))}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
-    #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+    #libres tr.row{display:table-row;cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
     #libdlg [hidden]{display:none!important}
     #libdlg #lib-avail-run{position:sticky;z-index:1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel);margin-bottom:-14px;padding-bottom:14px;bottom:-14px}      /* the download in progress: always in view, whatever row it was started from */
@@ -77,7 +77,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
     #libdlg .lib-ff{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--line)}#libdlg .lib-ff .go{margin-inline-start:auto;min-height:36px}
     @media(pointer:coarse){#libdlg .lib-ff .go{min-height:44px}}
-    #libdlg .lib-i{display:none;width:44px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;color:var(--muted);vertical-align:middle;cursor:pointer}
+    #libdlg .lib-i{display:none;width:44px;min-height:44px;margin:-6px 0;padding:0;border:0;background:none;color:var(--muted);vertical-align:middle;cursor:pointer}
     #libdlg .lib-i:focus-visible{outline:2px solid var(--accent);outline-offset:-6px}
     @media(pointer:coarse),(hover:none){#libdlg .lib-i{display:inline-flex;align-items:center;justify-content:center}}
     #libdlg .lib-tip{position:fixed;z-index:3;box-sizing:border-box;width:max-content;max-width:min(360px,calc(100vw - 8px));padding:7px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(40,30,10,.18);font-size:calc(12.5px*var(--tz,1));line-height:1.4;font-weight:400;white-space:normal;text-align:left}
@@ -269,9 +269,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => { const note = doneNotes(i); return `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}${note ? " " + EHt(note) : ""}</div>`; };
   async function indexOne(/** @type {string} */ name) {
     const st = document.querySelector("#libdlg #lib-st");
-    st.innerHTML = h`<div class="sm">${name}: ${raw(I18N.t("lib.reading"))}</div><progress max="1" value="0"></progress>`;
+    st.innerHTML = h`<div class="sm"><label for="lib-reading">${name}: ${raw(I18N.t("lib.reading"))}</label></div><progress id="lib-reading" max="1" value="0"></progress>`;
     try {
-      const r = await call("index", { name }, (/** @type {Bag} */ m) => { st.innerHTML = `<div class="sm">${EHt(name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`; });
+      const r = await call("index", { name }, (/** @type {Bag} */ m) => { st.innerHTML = `<div class="sm"><label for="lib-reading">${EHt(name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</label></div><progress id="lib-reading" max="${m.total}" value="${m.read}"></progress>`; });
       st.innerHTML = doneLine(name, r.info);
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); st.innerHTML = h`<div class="err">${name}: ${e.message}</div>`; }
     await refresh();
@@ -427,9 +427,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     };
     /** @type {string[]} */ const ok = [], bad = [];
     for (const f of files) {
-      show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`);
+      show(`<div class="sm"><label for="lib-reading">${EHt(f.name)}: ${I18N.t("lib.reading")}</label></div><progress id="lib-reading" max="1" value="0"></progress>`);
       try {
-        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`); });
+        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { show(`<div class="sm"><label for="lib-reading">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</label></div><progress id="lib-reading" max="${m.total}" value="${m.read}"></progress>`); });
         show(doneLine(f.name, r.info), true);
         ok.push(f.name);
       } catch (e_) {
@@ -470,34 +470,33 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <div class="sm muted" id="lr-q" style="margin-top:4px">${EHt(q.title)}</div>
       <div class="qbar"><label>${I18N.t("lib.search.prec")} <input id="lr-prec" data-num=">0" value="${st.prec ?? ""}"></label><label>${I18N.t("lib.search.tol")} <input id="lr-tol" data-num=">0" value="${st.v}"> <select id="lr-unit"><option value="ppm">ppm</option><option value="Da">Da</option></select></label>
         <label>${I18N.t("lib.search.peaksWithin")} <input id="lr-frag" data-num=">0" value="${st.frag}"> Da</label><button id="lr-go">${I18N.t("lib.search.go")}</button><button id="lr-copy" title="${I18N.t("lib.copy.title")}">${I18N.t("lib.copy")}</button><button id="lr-xlsx">Excel</button><button id="lr-libs">${I18N.t("lib.libs")}</button><span class="sm muted" id="lr-msg"></span></div>
-
-      <div id="lr-body"></div><canvas id="lr-cv" hidden></canvas>`;
+      <div id="lr-body"></div>`;
     d.querySelector("#lr-unit").value = st.unit;
     d.querySelector("#lr-x").onclick = () => d.close(); d.querySelector("#lr-libs").onclick = () => { open(); };
     const msg = (/** @type {string | undefined} */ t) => { d.querySelector("#lr-msg").textContent = t || ""; };
-    const colHead = ["#", I18N.t("lib.col.name"), I18N.t("lib.col.entropy"), I18N.t("lib.col.cosine"), I18N.t("lib.col.shared"), I18N.t("lib.col.dprec"), "CE", I18N.t("lib.col.instrument"), I18N.t("lib.col.adduct"), I18N.t("lib.col.library")];
-    const rowsOf = (/** @type {Bag[]} */ rs) => rs.map((/** @type {Bag} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.shared, r.dprec, r.ce, r.inst, r.type, r.lib]);
-    const show = () => {
-      const R = st.res, body = d.querySelector("#lr-body"), cv = d.querySelector("#lr-cv");
-      if (!R) { body.innerHTML = ""; cv.hidden = true; return; }
-      if (!R.libs) { body.innerHTML = `<p>${I18N.t("lib.loadFirst")}</p><p><button id="lr-open">${I18N.t("lib.openLibs")}</button></p>`; body.querySelector("#lr-open").onclick = () => open(); cv.hidden = true; return; }
-      if (!R.results.length) { body.innerHTML = `<p>${I18N.t("lib.noPrec", { tol: st.v + " " + st.unit })}</p>`; cv.hidden = true; return; }
+    const colHead = ["#", I18N.t("lib.col.name"), I18N.t("lib.col.entropy"), I18N.t("lib.col.cosine"), I18N.t("lib.col.shared"), I18N.t("lib.col.dprec"), "CE", I18N.t("lib.col.instrument"), I18N.t("lib.col.adduct"), I18N.t("lib.col.library"), I18N.t("lib.col.supports"), I18N.t("lib.col.stereo")];
+    const rowsOf = (/** @type {Bag[]} */ rs) => rs.map((/** @type {Bag} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.shared, r.dprec, r.ce, r.inst, r.type, r.lib, r.scope?.supported_resolution || "", r.scope?.stereochemistry || ""]);
+    const body = d.querySelector("#lr-body");
+    const show = (/** @type {Bag} */ R) => {
+      if (!R.libs) { body.innerHTML = `<p>${I18N.t("lib.loadFirst")}</p><p><button id="lr-open">${I18N.t("lib.openLibs")}</button></p>`; body.querySelector("#lr-open").onclick = () => open(); return; }
+      if (!R.results.length) { body.innerHTML = `<p>${I18N.t("lib.noPrec", { tol: st.v + " " + st.unit })}</p>`; return; }
       const dp = (/** @type {Bag} */ r) => st.unit === "ppm" ? r.dprec.toFixed(1).replace(/^-0\.0$/, "0.0") + " ppm" : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4) + " Da";
-      body.innerHTML = `<div class="tbl"><table><tr><th class="num">#</th><th>${I18N.t("lib.col.name")}</th><th class="num">${I18N.t("lib.col.entropy")}</th><th class="num">${I18N.t("lib.col.cosine")}</th><th class="num">${I18N.t("lib.col.shared")}</th><th class="num">${I18N.t("lib.col.dprecHtml")}</th><th>CE</th><th>${I18N.t("lib.col.instrument")}</th><th>${I18N.t("lib.col.adduct")}</th><th>${I18N.t("lib.col.library")}</th></tr>${R.results.map((/** @type {Bag} */ r, /** @type {number} */ i) => `<tr class="row${i === st.sel ? " sel" : ""}" data-i="${i}"><td class="num">${i + 1}</td><td>${EHt(r.name)}</td><td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td>${EHt(r.ce)}</td><td>${EHt(r.inst)}</td><td>${EHt(r.type)}</td><td>${EHt(r.lib)}</td></tr>`).join("")}</table></div>`;
+      body.innerHTML = `<div class="tbl"><table><tr><th class="num">#</th><th>${I18N.t("lib.col.name")}</th><th class="num">${I18N.t("lib.col.entropy")}</th><th class="num">${I18N.t("lib.col.cosine")}</th><th class="num">${I18N.t("lib.col.shared")}</th><th class="num">${I18N.t("lib.col.dprecHtml")}</th><th>CE</th><th>${I18N.t("lib.col.instrument")}</th><th>${I18N.t("lib.col.adduct")}</th><th>${I18N.t("lib.col.library")}</th></tr>${R.results.map((/** @type {Bag} */ r, /** @type {number} */ i) => `<tr class="row${i === st.sel ? " sel" : ""}" data-i="${i}"><td class="num">${i + 1}</td><td>${EHt(r.name)}</td><td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td>${EHt(r.ce)}</td><td>${EHt(r.inst)}</td><td>${EHt(r.type)}</td><td>${EHt(r.lib)}</td></tr>`).join("")}</table></div><canvas id="lr-cv"></canvas>`;
       body.querySelectorAll("tr.row").forEach((/** @type {HTMLElement} */ tr) => tr.onclick = () => { st.sel = Number(tr.dataset.i); body.querySelectorAll("tr.row").forEach((/** @type {Bag} */ x) => x.classList.toggle("sel", x === tr)); draw(); });
-      cv.hidden = false; draw();
+      draw();
     };
-    const draw = () => { const R = st.res; if (!R || !R.results.length) return; const cv = d.querySelector("#lr-cv"), r = R.results[st.sel]; mirror(cv, { mz: R.query.mz, it: R.query.it, hr: st.hr }, r); };
+    const draw = () => { const R = st.res; if (!R || !R.results.length) return; const cv = body.querySelector("#lr-cv"), r = R.results[st.sel]; mirror(cv, { mz: R.query.mz, it: R.query.it, hr: st.hr }, r); };
     const run = async () => {
       const num = (/** @type {string} */ id) => numIt(String(d.querySelector(id).value));
       st.prec = num("#lr-prec"); st.v = num("#lr-tol"); st.unit = d.querySelector("#lr-unit").value; st.frag = num("#lr-frag");
+      st.res = null; body.replaceChildren();
       if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(I18N.t("lib.checkTol"));
       msg(I18N.t("lib.searching")); const t0 = performance.now();
       try {
         st.res = await call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: st.unit }, frag: st.frag }); st.sel = 0;
         msg(st.res.libs ? I18N.t("lib.results", { n: st.res.results.length, ms: Math.round(performance.now() - t0) }) : "");
       } catch (e_) { const e = /** @type {Lanciato} */ (e_); st.res = null; msg(I18N.t("lib.error", { message: e.message })); }
-      show();
+      if (st.res) show(st.res);
     };
     d.querySelector("#lr-go").onclick = run;
     d.querySelectorAll(".qbar input").forEach((/** @type {HTMLInputElement} */ i) => i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { i.blur(); i.focus(); if (i.getAttribute("aria-invalid") !== "true") run(); } });   // the blur lets the gate refuse first
@@ -509,7 +508,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const html = `<table><tr>${h.map(x => `<th>${EHt(x)}</th>`).join("")}</tr>${rs.map((/** @type {Bag} */ r) => `<tr>${r.map((/** @type {Bag} */ v, /** @type {number} */ k) => `<td>${EHt(f(v, k))}</td>`).join("")}</tr>`).join("")}</table>`;
       try { await clipboardCopy({ "text/plain": tsv, "text/html": html }); msg(I18N.t("lib.copied", { n: rs.length })); } catch (e) { msg(I18N.t("lib.noCopy")); }
     };
-    d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20] }], { p, table: "library" }); };
+    d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20, 18, 18] }], { p, table: "library" }); };
     d.showModal(); window.addEventListener("resize", draw, { once: true });
     if (st.prec) run(); else msg(I18N.t("lib.typePrec"));
   }

@@ -36,7 +36,7 @@
     "annot.level.candidates": [...HITS, "screen.suspects"], "rt.predict.candidates": [...HITS, "screen.suspects"], "rt.predict.standards": [], "spectra.insilico.suspects": ["screen.suspects"], "structure.moiety.candidates": [],
     "annot.regulatory.annot": ["annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"], "tp.chains.union": ["features.union"], "tp.chains.areas": ["quant.targets"],
     "msn.library_export.graph": ["spectra.msn_graph"], "msn.table_export.graph": ["spectra.msn_graph"], "msn.figure.graph": ["spectra.msn_graph"], "report.methods.run": [],
-    "quant.calibrate.curves": [], "quant.curve.responses": [], "quant.curve.standards": [], "quant.semi_estimate.standards": [], "quant.kinetics.areas": ["quant.targets"], "quant.targets.targets": ["features.union"],
+    "quant.calibrate.curves": [], "quant.curve.responses": [], "quant.curve.standards": [], "quant.semi_estimate.standards": [], "quant.kinetics.areas": ["quant.targets"], "quant.competition.runs": [], "quant.competition.areas": ["quant.targets"], "quant.targets.targets": ["features.union"],
   });
   // outputs made beside the main one: chosen by hand, never guessed
   const ASIDE = ["table.kinetic_class.features", "qc.mass_accuracy.table", "quant.targets.log"];

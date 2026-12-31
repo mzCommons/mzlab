@@ -57,6 +57,8 @@ pub struct Offsets {
     pub spectra: Vec<u64>,
     pub profiles: BTreeMap<u32, u64>,
     pub lines: BTreeMap<u32, u64>,
+    /// The summary table, met on the chain: for a file that lost the pointer to it.
+    pub summary: u64,
 }
 
 impl Offsets {
@@ -82,6 +84,7 @@ impl Offsets {
             rec::SPECTRUM => self.spectra.push(at),
             rec::PROFILE => drop(self.profiles.insert(id, at)),
             rec::LINES => drop(self.lines.insert(id, at)),
+            rec::SUMMARY => self.summary = at,
             _ => {}
         }
     }

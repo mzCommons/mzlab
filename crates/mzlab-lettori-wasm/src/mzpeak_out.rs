@@ -1,4 +1,5 @@
-//! The mzPeak writer in the module `valida`, which has the PSI-MS table it takes the names of the terms from: `write_mzpeak` gives the bytes of `mzlab-cli file mzpeak`.
+//! The mzPeak and MGF writers in the module `valida`, which has the PSI-MS table mzPeak takes the names of the terms from: `write_mzpeak` gives the bytes of
+//! `mzlab-cli file mzpeak`, `write_mgf` those of `file mgf`.
 use js_sys::Function;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
@@ -30,6 +31,32 @@ impl std::io::Write for JsSink {
     }
 }
 
+/// Calls `tell` once for each new percent.
+fn percents(tell: &Function) -> impl FnMut(f64) + '_ {
+    let mut told = 0;
+    move |part: f64| {
+        let pc = (part * 100.0) as u32;
+        if pc > told {
+            told = pc;
+            let _ = tell.call1(&JsValue::NULL, &pc.into());
+        }
+    }
+}
+
+fn sink_of(sink: Function) -> JsSink {
+    JsSink {
+        sink,
+        held: Vec::with_capacity(BLOCK + (64 << 10)),
+    }
+}
+
+fn counts(bytes: u64, spectra: u64) -> String {
+    let mut o = Out::default();
+    o.raw("{\"bytes\":").int(bytes as i64);
+    o.raw(",\"spectra\":").int(spectra as i64).raw("}");
+    o.0
+}
+
 fn archive(
     name: &str,
     size: u64,
@@ -39,25 +66,22 @@ fn archive(
 ) -> Result<String> {
     use std::io::Write;
     let mut src = crate::jsmember::member(read, 0, size);
-    let mut out = JsSink {
-        sink,
-        held: Vec::with_capacity(BLOCK + (64 << 10)),
-    };
-    let mut told = 0;
-    let mut step = |part: f64| {
-        let pc = (part * 100.0) as u32;
-        if pc > told {
-            told = pc;
-            let _ = tell.call1(&JsValue::NULL, &pc.into());
-        }
-    };
-    let s = mzlab_lettori::mzpeak_write::write(&mut src, size, name, &mut out, &mut step)?;
+    let mut out = sink_of(sink);
+    let s =
+        mzlab_lettori::mzpeak_write::write(&mut src, size, name, &mut out, &mut percents(tell))?;
     let wrote = out.flush();
     wrote.map_err(|e| mzlab_core::Error::io("err.file.mzpeakWrite", e))?;
-    let mut o = Out::default();
-    o.raw("{\"bytes\":").int(s.bytes as i64);
-    o.raw(",\"spectra\":").int(s.spectra as i64).raw("}");
-    Ok(o.0)
+    Ok(counts(s.bytes, s.spectra))
+}
+
+fn mgf(size: u64, read: &Function, sink: Function, tell: &Function) -> Result<String> {
+    use std::io::Write;
+    let mut src = crate::jsmember::member(read, 0, size);
+    let mut out = sink_of(sink);
+    let s = mzlab_lettori::mgf_write::write(&mut src, size, &mut out, &mut percents(tell))?;
+    let wrote = out.flush();
+    wrote.map_err(|e| mzlab_core::Error::io("err.file.mgfWrite", e))?;
+    Ok(counts(s.bytes, s.spectra))
 }
 
 /// The mzML `name` of `size` bytes (`read(0, offset, length) -> Uint8Array`) as an mzPeak archive, sent to `sink(Uint8Array)` in blocks; `tell` hears each percent.
@@ -71,4 +95,15 @@ pub fn write_mzpeak(
     tell: Function,
 ) -> std::result::Result<String, JsValue> {
     archive(name, size as u64, &read, sink, &tell).map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
+/// The MS/MS spectra of the mzML of `size` bytes as MGF, with the arguments of `write_mzpeak` but the name. Gives `{bytes, spectra}`.
+#[wasm_bindgen]
+pub fn write_mgf(
+    size: f64,
+    read: Function,
+    sink: Function,
+    tell: Function,
+) -> std::result::Result<String, JsValue> {
+    mgf(size as u64, &read, sink, &tell).map_err(|e| JsValue::from_str(&e.to_json()))
 }

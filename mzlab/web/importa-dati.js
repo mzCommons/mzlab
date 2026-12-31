@@ -80,9 +80,20 @@ export async function apply(pl) {
   /** @type {[string, string | null][]} */ const before = [];
   try {
     await Promise.race([Promise.allSettled([typeof nbQueue === "undefined" ? null : nbQueue, typeof nbFlight === "undefined" ? null : nbFlight]), new Promise(r => setTimeout(r, 5000))]);
-    const put = (/** @type {string} */ k, /** @type {string | null} */ v) => { before.push([k, localStorage.getItem(k)]); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); };
-    if (pl.notebook) put(PENDING, null);      // the last flush of the present work is newer than the restored notebook: the next start would put it back
-    for (const [k, v] of pl.ls) put(k, v);
+    // A browser can allow removal but reject every write, including rollback.
+    // Keep the pending notebook intact until all settings have been accepted.
+    for (const [k, v] of pl.ls) {
+      const old = localStorage.getItem(k);
+      localStorage.setItem(k, v);
+      before.push([k, old]);
+    }
+    if (pl.notebook) {
+      const pending = localStorage.getItem(PENDING);
+      if (pending !== null) {
+        localStorage.removeItem(PENDING);      // an older session must not replace the restored notebook on reload
+        before.push([PENDING, pending]);
+      }
+    }
     await writeRecords(pl.idb);
   } catch (e) {
     for (const [k, v] of before.reverse()) try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* it held this value a moment ago */ }

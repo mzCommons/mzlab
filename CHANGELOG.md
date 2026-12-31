@@ -7,6 +7,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **A whole run as MGF**: the MS/MS spectra of any file mzLab opens can be saved as one MGF, from the download menu, from the menu of an mzML file and with `file mgf` (#9894).
+- Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
+- `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).
+- Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep (#8726).
+- `.raw` files of ULVAC-PHI TRIFT instruments (TOF-SIMS, WinCadence raw format 3.0) open on the site, in the app and in the CLI, with one spectrum for each pass over the surface (#8877).
+- A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
 - **JEOL `.jsp`**: the spectra that MassCenter of JEOL saves as `.jsp` open like its `.jpf`, on the site, in the app and in the CLI (#9513).
 - **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
@@ -37,6 +43,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
+
+- **Products of transformation, more known products explained**: the search for products no longer drops formulas in the alphabetical order of the reaction names. One generation keeps 200 formulas (before: 100), the best prediction level first, then the fewest steps. On eight development parents 56 of 61 reachable known products are now listed instead of 38; the rows shown on the development series do not change (#10032).
 - **One guided tour**: "Follow the story" is no longer in the example files. The example files and the guided tour are still there.
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 - **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
@@ -45,6 +53,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- Two samples of one file that has only traces no longer show the traces of each other.
 - **MGF of other programs**: the precursor, time, MS level and polarity written as matchms, MS-DIAL, SIRIUS or older GNPS files write them are no longer lost, `300,5` is no longer read as 300, a cut number is never written, and a file with zero bytes opens with a warning (#9893).
 - **Very large SCIEX profile runs (SWATH, DIA)**: a `.wiff` whose index would be above 4 GB is read as centroids, so its index is several times smaller and no longer fills the disk. The row of the file says it, and an mzML made from the run keeps the profile. If the index still has no room, mzLab says how much it needs before it starts (#9661).
 - **Desktop app, loading many files**: the mzML copies made in the background now start when all the files are loaded and open. Before, they read the disk while the last files were opening, which could add several seconds.

@@ -91,6 +91,7 @@ pub(crate) fn build_after(
         passes,
         bytes,
         missing: table.declared.saturating_sub(n_scans),
+        short: 0,
         damaged: 0,
         damaged_traces: 0,
         rewidth: 0,

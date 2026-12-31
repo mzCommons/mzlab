@@ -46,5 +46,21 @@ with sync_playwright() as pw:
                 mass + " +O", mass + " ΔFormula = 0", mass, mass, mass
             ]
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    # unit resolution: the difference has the decimals of the shown m/z (here one), and a row without a formula says which losses or gains of the molecule fit the nominal mass
+    cells = page.evaluate("""() => {
+      const rows = [
+        {dm: -43.9898, proposal: {net: '', formula: '', changes: {kind: 'loss', total: 1, formulas: ['CO2']}}},
+        {dm: -193.0938, proposal: {net: '', formula: '', changes: {kind: 'loss', total: 3, formulas: ['C6H5F', 'C5H3F2', 'C4HF3']}}},
+        {dm: 15.9949, proposal: {net: '', formula: '', changes: {kind: 'gain', total: 1, formulas: ['O']}}},
+        {dm: 14.0266, proposal: {net: '+CH2', formula: 'C4H8'}},
+        {dm: -1.9229, proposal: {net: '', formula: ''}},
+      ];
+      const c = QTOOLS.guided.grid.base({rows, mass: () => '216.1 → 100.0', pair: () => null, delta: r => r.dm}).find(x => x.key === 'change');
+      return rows.map(r => { const td = c.cell(r); return [td.textContent, td.title]; });
+    }""")
+    assert cells == [
+        ["\u221244.0 \u2212CO2", ""], ["\u2212193.1 flow.grid.possible", "\u2212C6H5F, \u2212C5H3F2, \u2212C4HF3"],
+        ["+16.0 +O", ""], ["+14.0 +CH2", ""], ["\u22121.9", ""],
+    ], cells
     assert not errors
     browser.close()

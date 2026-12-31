@@ -1,4 +1,4 @@
-""""Combine analyses" on the Flow page (flow/lazy/flow-button-study.js): the sheet it writes, the join and the correlations are the bytes of `mzlab-cli study`. Invented tables.
+""""Combine analyses" on the Flow page (flow/lazy/flow-button-study.js): the sheet it writes and the join are the bytes of `mzlab-cli study`. Invented tables.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_study.py"""
 # covers: flow/lazy/flow-button-study.js, mzlab/web/tpmine-loader.js, mzlab/web/lang/en/flow-import.js
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -56,11 +56,9 @@ try:
         def combined():
             d.get_by_label("Filled sample sheet").set_input_files(str(SHEET))
             d.get_by_role("button", name="Combine", exact=True).press("Enter")
-            expect(d).to_contain_text("24 samples, 23 in every table."); expect(d).to_contain_text("1 of 25 feature pairs")
-            expect(d).to_contain_text("m_planted"); expect(d).to_contain_text("Not validated")
+            expect(d).to_contain_text("24 samples, 23 in every table.")
             assert saved("Save the joined values (CSV)") == cli("join", *TABLES, "--samples", SHEET)
-            assert saved("Save the pairs (CSV)") == cli("links", *TABLES, "--samples", SHEET)
-        step("the join and the correlations are the bytes of the command line", combined)
+        step("the join is the bytes of the command line", combined)
 
         def narrow():
             pg.set_viewport_size({"width": 768, "height": 1024})

@@ -178,8 +178,8 @@ fn unknown_names_are_selector_errors_and_sizes_stay_small() {
     let n = out(&["commands", "--json"]).len();
     assert!(n < 40_000, "commands --json is {n} bytes");
     let n = out(&["flow", "steps", "--compact"]).len();
-    // 20_600 since the parameter `min_score` of `tp.link@2`; 20_900 since the step `tp.chains`, 21_100 since `formula.classes`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
-    assert!(n < 21_100, "flow steps --compact is {n} bytes");
+    // 20_600 since the parameter `min_score` of `tp.link@2`; 20_900 since the step `tp.chains`, 21_100 since `formula.classes`, 21_400 since `quant.competition`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
+    assert!(n < 21_400, "flow steps --compact is {n} bytes");
     let steps = json(&out(&["flow", "steps", "--compact"]));
     assert_eq!(steps["schema"], "steps-compact/1");
     assert_eq!(
@@ -439,7 +439,9 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
     }
     assert!(commands.iter().any(|c| c.get("exit_codes").is_some()));
     let n = listing.len();
-    const TARGET: usize = 32_000;
+    // Raised from 32,000 on 30 Dec 2026: the growth is new commands and options, and what is left to shorten without losing
+    // information is a few hundred bytes (the help texts and top notes are already cut to words).
+    const TARGET: usize = 34_000;
     const LIMIT: usize = TARGET + TARGET * 5 / 100;
     assert!(n <= LIMIT, "compact catalog: {n} bytes, limit {LIMIT}");
     if n >= TARGET {

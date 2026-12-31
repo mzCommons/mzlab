@@ -51,3 +51,8 @@ def test_the_spectra_and_the_calibration_travel_on_the_index_of_a_fastflight_run
 def test_the_counts_and_the_calibration_travel_on_the_run_of_an_axima():
     assert parts("p/a.raw", "p/A.run", "p/a.CAL", "q/a.raw") == [[["p/A.run", ["p/a.raw", "p/a.CAL"]], ["q/a.raw", []]], []]
     assert parts("b.run", "c.raw") == [[["b.run", []], ["c.raw", []]], []]
+
+
+def test_the_files_of_a_massoft_run_travel_on_its_dat():
+    assert parts("p/a.env", "p/a.SCN", "p/A.dat", "p/a.exp", "q/a.scn") == [[["p/A.dat", ["p/a.env", "p/a.SCN", "p/a.exp"]], ["q/a.scn", []]], []]
+    assert parts("a.dat", "b.exp") == [[["a.dat", []], ["b.exp", []]], []]

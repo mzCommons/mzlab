@@ -379,8 +379,8 @@ pub fn build_mzidx_native(
     // the scans the file declares beyond the ones read (`Reader::losses`), asked once the index is built so its pass keeps the phases of the row
     let lost = l.losses(c).map_err(|e| error_json(&e))?;
     Ok(format!(
-        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\"}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.shown_cause()
+        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\",\"short\":{}}}",
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.shown_cause(), lost.short(st.scans)
     ))
 }
 
@@ -437,8 +437,8 @@ fn index_both(
     fine.map_err(|e| error_json(&e))?;
     let lost = lc.losses(c).map_err(|e| error_json(&e))?;
     Ok(format!(
-        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\",\"cen\":{{\"peaks\":{},\"bytes\":{}}}}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.shown_cause(), sc.peaks, sc.bytes
+        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\",\"short\":{},\"cen\":{{\"peaks\":{},\"bytes\":{}}}}}",
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.shown_cause(), lost.short(st.scans), sc.peaks, sc.bytes
     ))
 }
 

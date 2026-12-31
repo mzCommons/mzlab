@@ -437,10 +437,11 @@ VENDOR_RE = re.compile(r"Thermo|Agilent|Bruker|Waters|Shimadzu|SCIEX", re.I)
 TOOL_RE = re.compile(r"MSConvert|ProteoWizard|PubChem|BioTransformer|Ketcher|OpenChemLib|MassBank|GNPS", re.I)
 NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "help.convert.body", "err.file.agilent", "err.file.agilentCalibration", "err.file.agilentNoEngine", "err.file.brukerCalibration", "err.file.brukerDamaged", "err.file.brukerFlex", "err.file.brukerFtms",
              "err.file.brukerNoBin", "err.file.raw", "err.file.rawDamaged", "err.file.rawTruncated", "err.file.rawUnfinished", "err.file.rawVersion", "err.file.shimadzu", "err.file.wiff",
-             "help.filegrandi.body", "help.start.body", "method.m.title", "predef.folders", "predef.g.bruker", "predef.g.sciex", "predef.g.shimadzu", "predef.g.thermo", "uv.none"}
+             "help.filegrandi.body", "help.start.body", "method.m.title", "predef.folders", "predef.g.bruker", "predef.g.sciex", "predef.g.shimadzu", "predef.g.thermo", "uv.none",
+             "wiff2.how.win.1", "wiff2.how.win.2", "wiff2.how.win.note", "wiff2.how.mac.1", "wiff2.how.other"}
 NAME_TOOL_OK = {"pal.go.bio", "pal.go.pubchem", "pal.act.pubchem", "error.biot.columns", "flow.card.biot.inputTip", "flow.card.biot.label", "flow.card.biot.pick", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
            "cmd.pubchem.tip", "help.convert.body", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
-           "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.tooBig",
+           "err.file.notAccepted", "wiff2.how.win.note", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.tooBig",
            "fair.mb.note", "fair.mb.title", "flow.programs.add", "flow.programs.areas", "flow.programs.card", "flow.programs.how", "flow.programs.title", "help.filegrandi.body", "help.prop.body", "help.start.body", "lib.avail.intro", "lib.intro", "load.hrnote", "draw.link.pubchem", "draw.link.pubchem.title", "bn.idn.pubchem", "bn.idn.pubchemL", "draw.link.other.title", "draw.link.pubchem-exact", "draw.link.pubchem-similar", "draw.link.pubchem-sub", "draw.link.biotransformer", "draw.link.copied.pubchem-exact", "draw.link.copied.pubchem-similar", "draw.link.copied.pubchem-sub"}
 
 

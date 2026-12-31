@@ -42,9 +42,9 @@ function withSpectra(files, keyOf) {
   return files.filter(f => !taken.has(f));
 }
 
-/** runs of several files of one name: the leading file and the parts that leave the list and travel on it (`mzlabParts`): an Axima spectrum (`.raw` the counts, `.cal` the calibration) and a JEOL AccuTOF run
- * (`.fft` the spectra, `.mzcal` the calibration) @type {[RegExp, RegExp][]} */
-const RUNS = [[/\.run$/i, /\.(raw|cal)$/i], [/\.ffc$/i, /\.(fft|mzcal)$/i]];
+/** runs of several files of one name: the leading file and the parts that leave the list and travel on it (`mzlabParts`): an Axima spectrum (`.raw` the counts, `.cal` the calibration), a JEOL AccuTOF run
+ * (`.fft` the spectra, `.mzcal` the calibration) and a Hiden MASsoft run (`.scn`, `.exp`, `.env` on the `.dat`) @type {[RegExp, RegExp][]} */
+const RUNS = [[/\.run$/i, /\.(raw|cal)$/i], [/\.ffc$/i, /\.(fft|mzcal)$/i], [/\.dat$/i, /\.(scn|exp|env)$/i]];
 
 /** `files` without the parts of the runs in it; a run that lacks a file goes on, and its reader says so
  * @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf */
@@ -52,9 +52,8 @@ function runParts(files, keyOf) { return RUNS.reduce((list, [lead, part]) => par
 
 /** @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf @param {RegExp} RUN @param {RegExp} PART */
 function partsOf(files, keyOf, RUN, PART) {
-  /** @type {Map<string, FileCarica>} */
   const runs = new Map(), parts = new Set();
-  for (const f of files) if (RUN.test(f.name)) runs.set(keyOf(f, f.name.replace(RUN, "")), f);
+  for (const f of files) if (RUN.test(f.name) && !f.mzlabNat && !f.mzlabModulo) runs.set(keyOf(f, f.name.replace(RUN, "")), f);
   /** @type {Map<FileCarica, FileCarica[]>} */
   const of = new Map();
   for (const f of files) {

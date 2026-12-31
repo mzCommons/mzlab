@@ -66,7 +66,7 @@ pub struct BafHeader {
 
 /// Which calibration gives the m/z.
 fn calibration(masses: &Masses) -> Vec<Field> {
-    let states = !masses.states.is_empty();
+    let states = !masses.states.is_empty() || !masses.ft_states.is_empty();
     let used = match (masses.recalibrated(), masses.each.is_empty()) {
         _ if states => "calibration.sqlite, one for each spectrum",
         (true, false) => "Calibrator.ami, one for each spectrum",
