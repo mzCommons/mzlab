@@ -15,4 +15,12 @@
 - The document counts and never says which value is right.
 - Tests: `flow_sweep_tests.rs` of the three crates.
 
-Still to do (#10256): the page of the site and of the app.
+## On the Flow page (site and app)
+
+"Compare values" under the settings (`flow/lazy/flow-button-sweep.js`): a parameter of the plan and its values, more lines for more parameters.
+- `sweep_trials` and `sweep_work` of the `flowplan` .wasm give the trials and the count; every plan is compiled before Start. Not with a plan of the canvas, as `--plan` in the command.
+- Trial `k` is the kept run `compare-<k>` (`F.batch.start(..., { run })`, `flow-batch.md`). The shared steps come from the store of the runs.
+- After each trial the `results` op of the package route with `{"format":"points"}` gives the rows the comparison reads. At the end the op `sweep` (`flow_sweep_page.rs`) writes `sweep.json`, `sweep.csv` and `compare/*.csv`, the bytes of the command.
+- They stay in `comparison.json` in the folder of `compare-1`: "Last results" shows it again. The next comparison or plain run takes its place.
+- Cancel: the trials not reached are `stopped`, the code is 9, the others are compared.
+- Test: `tests_e2e/e2e_flow_sweep.py`.

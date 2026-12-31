@@ -276,6 +276,16 @@ mod written;
 use written::Csv;
 pub use written::{compare_file, Written};
 
+#[path = "flow_sweep_page.rs"]
+mod page;
+pub use page::{from_page, points_json};
+
+/// The code of the sweep from the exit codes of its trials: a stop (9) first, then a file that cannot be written (6), a refused plan (3), a failure (1).
+pub fn code_of(codes: &[u8]) -> u8 {
+    let worst = [9, 6, 3, 1].into_iter().find(|c| codes.contains(c));
+    worst.unwrap_or_else(|| codes.iter().copied().max().unwrap_or(0))
+}
+
 #[cfg(test)]
 #[path = "flow_sweep_tests.rs"]
 mod tests;

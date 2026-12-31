@@ -520,5 +520,5 @@
     function found() { U.steps.found(view, result.doc, tables, outputs); }
   }
   U.results = results;
-  U.times = times;
+  Object.assign(U, { times, tableOf });
 })();

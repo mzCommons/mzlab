@@ -11,6 +11,7 @@ use mzlab_feat::flow_results::Request;
 use mzlab_feat::flow_sweep::{Done, Group, Near, Point, Sweep};
 
 use super::args::{args_of, Args};
+use super::own::unfinished;
 use super::{answer, facts_of, planned, run_groups, settle, warn_roles, Ctx, Known};
 use crate::cmd::flow::flow_results_cmd::of_run;
 use crate::{exit, Outcome};
@@ -180,7 +181,7 @@ fn run_with(own: Own, mut base: Args, known: Known) -> Outcome {
     }
     let groups = groups_of(&ready, &list, &root, base.dry || refused);
     let sweep = Sweep {
-        code: code_of(&codes),
+        code: mzlab_feat::flow_sweep::code_of(&codes),
         one_at_a_time: own.one_at_a_time,
         vary: &own.vary,
         trials: &list,
@@ -189,7 +190,7 @@ fn run_with(own: Own, mut base: Args, known: Known) -> Outcome {
         work: steps,
         near: own.near,
     };
-    write(&sweep, &base, &root, base.dry || refused, &ready[0].batch)
+    write(&sweep, &base, &root, base.dry || refused, &ready)
 }
 
 /// The plans of trial `t`.
@@ -221,13 +222,6 @@ fn one_trial(ctx: &Ctx, batch: &mut Batch, line: &str) -> u8 {
     }
     run_groups(ctx, batch);
     answer(ctx, batch).code
-}
-
-/// The code of the sweep: a stop first, then the worst of its trials.
-fn code_of(codes: &[u8]) -> u8 {
-    let first = [exit::TIMEOUT, exit::OUTPUT, exit::INTEGRITY, 1];
-    let worst = first.into_iter().find(|c| codes.contains(c));
-    worst.unwrap_or_else(|| codes.iter().copied().max().unwrap_or(0))
 }
 
 /// The groups with the state and the rows each trial left.
@@ -266,7 +260,7 @@ fn groups_of(ready: &[Ready], list: &[Trial], root: &Path, planned: bool) -> Vec
 }
 
 /// Writes the document and the tables (not in a dry run) and answers the command.
-fn write(s: &Sweep, a: &Args, root: &Path, dry: bool, first: &Batch) -> Outcome {
+fn write(s: &Sweep, a: &Args, root: &Path, dry: bool, ready: &[Ready]) -> Outcome {
     let made = s.finish();
     let mut files = made.files;
     files.push(("sweep.json".into(), made.json.clone()));
@@ -286,8 +280,16 @@ fn write(s: &Sweep, a: &Args, root: &Path, dry: bool, first: &Batch) -> Outcome 
     };
     o.stdout = if a.json { made.json } else { made.text }.into_bytes();
     o.code = s.code;
+    let first = &ready[0].batch;
     if first.auto.groups.is_empty() {
         o.stderr = super::super::flow_auto::none_planned(&first.auto);
+    } else if o.code != 0 && o.stderr.is_empty() {
+        let lines = s.trials.iter().zip(ready);
+        o.stderr = lines
+            .map(|(t, r)| unfinished(&r.batch, &format!("{}/", t.id)))
+            .collect();
+        let groups = ready.iter().flat_map(|r| &r.batch.auto.groups);
+        o = crate::flow_json::refused(o, groups, first.registry());
     }
     o
 }

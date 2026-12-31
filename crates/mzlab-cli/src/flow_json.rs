@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
-use mzlab_core::flow::{canonical, plan_order, Job, Plan, Problem, Run};
+use mzlab_core::flow::auto::Group;
+use mzlab_core::flow::{canonical, plan_order, Job, Plan, Platform, Problem, Run};
 use mzlab_core::json::{Out, Value};
 use mzlab_core::step::Step;
 
@@ -192,6 +193,27 @@ pub(crate) fn invalid(problems: &[Problem]) -> Outcome {
     problem_list(&mut j, problems);
     if let Some(f) = o.error.as_mut() {
         f.problems = Some(j.0);
+    }
+    o
+}
+
+/// `o` with the reason its groups cannot run: what the check says of each plan with a problem, the same line once (two trials of `flow sweep` can share it).
+pub(crate) fn refused<'a>(
+    mut o: Outcome,
+    groups: impl Iterator<Item = &'a Group>,
+    reg: &[Step],
+) -> Outcome {
+    let mut all: Vec<Problem> = Vec::new();
+    for g in groups.filter(|g| !g.problems.is_empty()) {
+        for p in mzlab_core::flow::check(&g.plan, reg, Platform::Native) {
+            if !all.contains(&p) {
+                all.push(p);
+            }
+        }
+    }
+    if !all.is_empty() {
+        let why = invalid(&all);
+        (o.code, o.stderr, o.error) = (why.code, why.stderr, why.error);
     }
     o
 }
