@@ -167,7 +167,8 @@ pub fn from_rules(
     from_rules_log(rules, parent, groups, p).0
 }
 
-/// The formulas of one generation after the cap (`cap` 0 = none): the best prediction level first, then the label; the number left out.
+/// The formulas of one generation after the cap (`cap` 0 = none): the best prediction level first, then the fewest steps, then the net change of formula
+/// itself (element by element), only so that the order is fixed. The names of the rules never count: renaming a rule does not change what is kept. The number left out.
 fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts, Path>, u32) {
     if cap == 0 || fresh.len() <= cap {
         return (fresh, 0);
@@ -176,7 +177,8 @@ fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts
     crate::sortc::any_by(&mut all, |a, b| {
         a.1.level
             .cmp(&b.1.level)
-            .then_with(|| a.1.label.cmp(&b.1.label))
+            .then(a.1.steps.cmp(&b.1.steps))
+            .then_with(|| a.0.cmp(&b.0))
     });
     let cut = (all.len() - cap) as u32;
     all.truncate(cap);
@@ -184,7 +186,7 @@ fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts
 }
 
 /// `from_rules` and the log of its generations. A generation over `max_per_generation` (0 = no cap) keeps the formulas of the best prediction level, then
-/// the first label, and counts the rest as cut; a formula that was cut is not taken as new by a later generation.
+/// the fewest steps, then a fixed order of the net change (never the label), and counts the rest as cut; a formula that was cut is not taken as new by a later generation.
 pub fn from_rules_log(
     rules: &Rules,
     parent: &Counts,

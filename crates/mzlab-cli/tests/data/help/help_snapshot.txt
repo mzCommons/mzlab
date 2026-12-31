@@ -45,7 +45,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
-       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
@@ -154,7 +153,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
@@ -281,7 +280,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
-       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
@@ -390,7 +388,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
@@ -517,7 +515,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
-       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
@@ -626,7 +623,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
@@ -1375,7 +1372,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               the file; fill_ms never changes the ions of an ems or epi scan, and when the fill time of these scans changes the area counts each scan with its own and the other cells are those of the scan of the apex. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {"columns": [NAME], "rows": [{NAME: TEXT}]} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
               answer is JSON already and --json changes nothing
-  --out PATH  write there instead of the standard output
+  --out PATH  write there instead of the standard output; a name ending in .xlsx writes a workbook (same columns, numbers as numbers), only with --windows
+              without --auto or --shifts; stdout is then empty, or with --json {"format": "xlsx", "rows": N, "bytes": N}
 
 Columns, in this order: channel,sample,time_min,label,apex_rt_min,area,start_min,end_min,height,snr,baseline,overlap,pv,origin,sample_id,file,shift_min.
 sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's "file"), file = the file or

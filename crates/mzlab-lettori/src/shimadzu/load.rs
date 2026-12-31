@@ -238,7 +238,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
     Ok(d)
 }
 
-/// The records of `TLM Raw Data`: the points of the MRM ones into `srm`, the product-ion scans into `d` (index and place); returns the m/z range of each scan, with no hash (none is SIM).
+/// The records of `TLM Raw Data`: the points of the MRM ones into `srm`, the scans into `d` (index and place); returns the m/z range of each scan, with no hash (none is SIM).
 fn tlm(
     d: &mut Data,
     (raw, idx, rt, tic): (&[u8], &[u8], &[u8], &[u8]),
@@ -291,17 +291,17 @@ fn tlm(
     Ok(ranges)
 }
 
-/// The index entry of the product-ion scan of record `i`.
+/// The index entry of the scan of record `i`.
 fn product_entry(p: &Product, i: usize, rt: f64, tic: f64) -> ScanEntry {
     ScanEntry {
         id: format!("scan={}", i + 1),
         rt,
-        livello: 2,
+        livello: p.level(),
         polarita: p.polarity,
         tic,
         base_peak: None,
         filtro: p.filter(),
-        precursore: Some(p.precursor()),
+        precursore: p.precursor(),
         position: None,
     }
 }

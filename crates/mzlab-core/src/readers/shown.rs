@@ -95,6 +95,14 @@ impl Losses {
             self.cause
         }
     }
+    /// Of the `listed` spectra, those that are not whole. They are among the ones `lost` counts, so the page takes them off the list before it adds the two
+    /// up into the declared total. Zero for a count in another unit (MRM cycles).
+    pub fn short(&self, listed: usize) -> usize {
+        match self.unit.is_empty() && self.lost() > 0 {
+            true => listed.saturating_sub(self.read),
+            false => 0,
+        }
+    }
     /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when
     /// only they are.
     pub fn shown(&self) -> usize {

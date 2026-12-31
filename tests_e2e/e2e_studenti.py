@@ -30,7 +30,8 @@ try:
             assert pg.evaluate("document.activeElement?.dataset?.k") == "conc", "focus kept after the table is sorted again"
             pg.fill(q, "0.6"); pg.press(q, "Enter"); wait_for_js(pg, conc_cells + "[0].value === '0.6'")
         step("B-4 marked cells go back to normal when edited; focus stays in the field", guess)
-        def table():      # an edited value ends the order of arrival: the table takes the order of the rule (ordine.js)
+        def table():      # an edited value ends the order of arrival: once the focus leaves the table, its rows take the order of the rule (ordine.js)
+            pg.evaluate("document.activeElement.blur()"); frames(pg, 3)
             rows = pg.evaluate(r"[...document.querySelectorAll('#flist tr')].slice(1).map(tr=>tr.children[1].textContent.replace(/\s*[+−±?]$/, '').trim())")
             assert rows == [f"B_FullMass-t{t}" for t in ("0", "5", "10", "15", "30 (2)", "45", "60")] + ["B_MS2-t15"] + [f"B_MRM-{t}" for t in ("STD_0_6ppm", "STD_7_2ppm", "STD_18ppm", "t0", "t15", "t60")], rows
         step("B-3 sample table: experiment types together, standards by concentration, samples by time", table)

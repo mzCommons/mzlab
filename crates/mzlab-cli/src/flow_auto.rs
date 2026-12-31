@@ -29,9 +29,9 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --lists F      the regulatory lists (normative.mzsus, then the lists you imported) to look up the compounds --lib names, by InChIKey (repeatable)
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and the estimates
   --tp MOLECULE  also search the transformation products of one molecule (name, synonym, formula or SMILES; the local catalog only, no network): HR groups get tp.generate,
-                 tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
+                 tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 200 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
-  --tp-max N     formulas kept per generation (default 100)
+  --tp-max N     formulas kept per generation (default 200)
   --tp-profile P  the set of reactions of the rule file: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination); written in parent.json
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --tp-n N       the molecule is a polymer: the chain lengths (5 or 3-8). MOLECULE is its repeat unit as SMILES with two open ends (*CC(Cl)*), or a name with --tp-unit; high resolution only
