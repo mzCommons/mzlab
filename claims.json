@@ -20,20 +20,6 @@
     ],
     "seen": 1798713451
   },
-  "FLOW-TP-ONE-MOLECULE": {
-    "branch": "claude/project-thread-3amd2x",
-    "checkout": "283806cd1c84461dacf58e17bd553ab0",
-    "created": 1798713057,
-    "expires": 1798727457,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_tp_args.rs",
-      "crates/mzlab-cli/src/flow_tp_args_once_tests.rs",
-      "docs/agenti/cli-flow.md"
-    ],
-    "seen": 1798713057
-  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
