@@ -1,4 +1,20 @@
 {
+  "AGILENT-DX-CRC": {
+    "branch": "claude/project-thread-b1mbhr",
+    "created": 1798676893,
+    "expires": 1798691293,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader/dx.rs",
+      "crates/mzlab-core/src/zipread/archive.rs",
+      "crates/mzlab-core/src/zipread/tests.rs",
+      "crates/mzlab-lettori/src/iarc/reader.rs",
+      "crates/mzlab-lettori/src/traces/unicorn/zip.rs",
+      "crates/mzlab-lettori/tests/traces_only.rs"
+    ],
+    "seen": 1798676893
+  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
