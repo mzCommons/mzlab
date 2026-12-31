@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowsweep/1",
+  "title": "flowsweep/1: the answer of `mzlab-cli flow sweep FILE... --vary I.N=V1,V2 --out DIR --json`",
+  "description": "The Flow button run once for each combination of parameter values. Every trial is the folder of a `flow batch` (DIR/<trial>/batch.json); a step two trials share is computed once. The rows of the trials are matched by m/z and retention time and counted; the document never says which value is right. DIR/sweep.csv has one line per trial, DIR/compare/<group>.csv one line per feature. No times: the same files give the same bytes. Code: crates/mzlab-cli/src/flow_sweep.rs, crates/mzlab-feat/src/flow_sweep.rs, crates/mzlab-core/src/flow/sweep.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "code",
+    "mode",
+    "vary",
+    "steps",
+    "match",
+    "groups",
+    "trials"
+  ],
+  "properties": {
+    "schema": {
+      "const": "flowsweep/1"
+    },
+    "code": {
+      "type": "integer",
+      "description": "the exit code: 0 every trial complete, 1 a file or a group failed in a trial, 3 a value the plan refuses (nothing was run), 5 the molecule of --tp is not usable, 9 stopped"
+    },
+    "mode": {
+      "enum": [
+        "grid",
+        "one_at_a_time"
+      ]
+    },
+    "vary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "param",
+          "values"
+        ],
+        "properties": {
+          "param": {
+            "type": "string",
+            "description": "INSTANCE.NAME, as in --set"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "auto: as the plan has it"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "object",
+      "required": [
+        "total",
+        "different"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "steps of all the trials"
+        },
+        "different": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "steps to compute, each one once"
+        }
+      }
+    },
+    "match": {
+      "type": "object",
+      "description": "how near two rows of two trials are to be one feature: ppm at high resolution, da at unit resolution",
+      "required": [
+        "ppm",
+        "da",
+        "rt_min"
+      ],
+      "properties": {
+        "ppm": {
+          "type": "number"
+        },
+        "da": {
+          "type": "number"
+        },
+        "rt_min": {
+          "type": "number"
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "files",
+          "tables",
+          "features",
+          "products",
+          "compare"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tables": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "trials that have a table of this group"
+          },
+          "features": {
+            "type": "object",
+            "description": "the features of the group over all the trials",
+            "required": [
+              "total",
+              "in_all",
+              "in_one"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "in_all": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "in every trial that has a table"
+              },
+              "in_one": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "in one trial only"
+              }
+            }
+          },
+          "products": {
+            "type": "object",
+            "description": "the transformation products of the group over all the trials",
+            "required": [
+              "total",
+              "in_all",
+              "in_one"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "in_all": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "in every trial that has a table"
+              },
+              "in_one": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "in one trial only"
+              }
+            }
+          },
+          "compare": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the table of the comparison, relative to --out"
+          }
+        }
+      }
+    },
+    "trials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "trial",
+          "code",
+          "values",
+          "groups"
+        ],
+        "properties": {
+          "trial": {
+            "type": "string",
+            "description": "the folder of the trial, relative to --out"
+          },
+          "code": {
+            "type": "integer",
+            "description": "the exit code of its flow batch"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "group",
+                "state",
+                "run"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "planned",
+                    "complete",
+                    "partial",
+                    "failed",
+                    "stopped",
+                    "invalid"
+                  ]
+                },
+                "error_key": {
+                  "type": "string"
+                },
+                "run": {
+                  "type": "string",
+                  "description": "the run folder, relative to --out"
+                },
+                "features": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "products": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "named": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "rows with a name"
+                },
+                "ms2": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "rows with an MS2 spectrum"
+                },
+                "only_here": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "features no other trial has"
+                },
+                "products_only_here": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "same_as": {
+                  "type": "string",
+                  "description": "the first trial before this one with the same rows: the values changed nothing"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

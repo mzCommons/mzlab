@@ -236,6 +236,14 @@ impl FileRunner {
         self
     }
 
+    /// The runner that also takes the results of the run folders `from`.
+    pub(crate) fn borrowing(mut self, from: &[PathBuf]) -> FileRunner {
+        if let Some(c) = &mut self.cache {
+            c.borrow_from(from);
+        }
+        self
+    }
+
     /// The working memory of one job in bytes, for the steps that check their own estimate (`mzml_estimate`).
     pub(crate) fn cap(&self) -> usize {
         mzlab_core::budget::MemBudget::mb(self.budget.job_mb()).cap()

@@ -64,6 +64,7 @@ pub mod flow_export_annot;
 pub mod flow_fbmn;
 pub mod flow_semi;
 pub mod flow_results;
+pub mod flow_sweep;
 mod flow_results_docs;
 #[cfg(feature = "untargeted")]
 pub mod flow_formula_ms1;

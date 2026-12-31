@@ -47,6 +47,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--mz-offset", "Da|auto:MZ[@RT]"),
     ("--check", "exit 1 if changed"),
     ("--set", "NAME=VALUE"),
+    ("--vary", "values to try"),
     ("--items", "commands JSON"),
     ("--recent", "recent"),
     ("--lib", ".mzlib or folder"),

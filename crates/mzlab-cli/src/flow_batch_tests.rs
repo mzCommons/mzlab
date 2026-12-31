@@ -8,10 +8,11 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::flow::auto::Facts;
 use mzlab_core::json::{self, Value};
 
-use super::{args_of, run_with, Args};
+use super::args::{args_of, Args};
+use super::run_with;
 use crate::tests::mzml;
 
-fn facts(name: &str, bytes: &[u8]) -> Facts {
+pub(super) fn facts(name: &str, bytes: &[u8]) -> Facts {
     Facts {
         name: name.into(),
         sha256: sha256_hex(bytes),
@@ -52,7 +53,7 @@ mod suspects;
 #[path = "flow_batch_tp_tests.rs"]
 mod tp;
 
-fn dir(tag: &str) -> PathBuf {
+pub(super) fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_cli_batch_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("data")).unwrap();
@@ -74,7 +75,7 @@ fn args(out: &Path, extra: &[&str]) -> Args {
 }
 
 /// Writes the files under `root/data`, runs the batch into `root/<out>` and returns the code and `batch.json`.
-fn batch(root: &Path, files: &[(&str, Vec<u8>)], out: &str, extra: &[&str]) -> (u8, Value) {
+pub(super) fn batch(root: &Path, files: &[(&str, Vec<u8>)], out: &str, extra: &[&str]) -> (u8, Value) {
     batch_of(root, files, "full", out, extra)
 }
 
@@ -117,7 +118,7 @@ fn state_of<'a>(g: &'a Value, file: &str) -> &'a str {
     f.get("state").and_then(Value::str).unwrap()
 }
 
-fn series() -> Vec<(&'static str, Vec<u8>)> {
+pub(super) fn series() -> Vec<(&'static str, Vec<u8>)> {
     vec![
         ("blank_1.mzML", good(0.0)),
         ("s_t10.mzML", good(10.0)),
