@@ -4484,6 +4484,7 @@
                   "match_ppm",
                   "min_score",
                   "parent_rt",
+                  "mass_unc",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4525,6 +4526,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Uncertainty of the mass calibration of the files, for instance the residual of a calibration check. A wider window than 5 ppm follows it, and of the rows of the parent mass those whose error fits it come first; the error of each is in the record of the choice. Empty: a 5 ppm window, no ranking by mass"
                   },
                   {
                     "type":"number",

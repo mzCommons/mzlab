@@ -22,6 +22,29 @@ pub(super) struct Chosen {
     pub given: bool,
     /// The time of the user, when it fits no row on the aligned axis and fits the peak as recorded in a file: `rt` is then the aligned time of that row.
     pub raw: Option<f64>,
+    /// With a calibration uncertainty given: the mass errors of the candidates against it.
+    pub mass: Option<Mass>,
+}
+
+/// What the mass calibration uncertainty (ppm) says of the candidates: the error of the chosen one and of each other, in ppm and in the order of `Chosen::others`.
+#[derive(Debug, PartialEq)]
+pub(super) struct Mass {
+    pub unc: f64,
+    pub ppm: f64,
+    pub others: Vec<f64>,
+}
+
+/// The ppm window of the parent when nothing is known of the calibration of the files.
+const WINDOW_PPM: f64 = 5.0;
+
+/// The uncertainty that counts: finite and not negative (an empty or wrong value is no uncertainty), and only for a table of ions at high resolution.
+fn usable(unc: Option<f64>) -> Option<f64> {
+    unc.filter(|u| u.is_finite() && *u >= 0.0)
+}
+
+/// The mass error of a candidate against the ion asked for, in ppm.
+fn error_ppm(t: &Aligned, p: &Place, ion: f64) -> f64 {
+    (p.member_mz.unwrap_or(t.mz[p.row]) - ion) / ion * 1e6
 }
 
 /// The candidates whose peak, on the time axis of a file before the alignment, is within the window of `at`, the nearest first. Only the files of time zero
@@ -47,26 +70,35 @@ fn as_recorded(t: &Aligned, found: Vec<Place>, t0: &[usize], at: f64) -> Vec<Pla
     near.into_iter().map(|x| x.1).collect()
 }
 
-/// The comparable candidates in the order of the choice: the one nearest the time the user gave, else the one with the largest area at time zero,
-/// then the earlier. The same order whatever the order of the rows, so a run chooses the same candidate every time.
-fn ranked(t: &Aligned, mut found: Vec<Place>, t0: &[usize], at: Option<f64>) -> Vec<Place> {
+/// The comparable candidates in the order of the choice: the one nearest the time the user gave, else those whose mass error is within the calibration
+/// uncertainty (when it is given), then the one with the largest area at time zero, then the earlier. The same order whatever the order of the rows, so a
+/// run chooses the same candidate every time.
+fn ranked(
+    t: &Aligned,
+    mut found: Vec<Place>,
+    t0: &[usize],
+    at: Option<f64>,
+    fit: Option<(f64, f64)>,
+) -> Vec<Place> {
     mzlab_core::sortc::slice_by(&mut found, |a, b| {
         let near = |p: &Place| at.map_or(0.0, |rt| (p.rt - rt).abs());
+        let beyond = |p: &Place| fit.is_some_and(|(ion, u)| error_ppm(t, p, ion).abs() > u);
         near(a)
             .total_cmp(&near(b))
+            .then(beyond(a).cmp(&beyond(b)))
             .then(start(t, b.row, t0).total_cmp(&start(t, a.row, t0)))
             .then(a.rt.total_cmp(&b.rt))
     });
     found
 }
 
-/// The times of the candidates after the first, each once, at most `NAMED`.
-fn others(found: &[Place]) -> Vec<f64> {
-    let mut out: Vec<f64> = Vec::new();
+/// The places of the candidates after the first, each time once, at most `NAMED`.
+fn others(found: &[Place]) -> Vec<Place> {
+    let mut out: Vec<Place> = Vec::new();
     for p in found.iter().skip(1) {
         let first = found[0].rt;
-        if (p.rt - first).abs() > 0.005 && out.iter().all(|&o| (o - p.rt).abs() > 0.005) {
-            out.push(p.rt);
+        if (p.rt - first).abs() > 0.005 && out.iter().all(|o| (o.rt - p.rt).abs() > 0.005) {
+            out.push(*p);
         }
     }
     out.truncate(NAMED);
@@ -85,20 +117,33 @@ fn strongest(t: &Aligned, mz: f64, tol: f64, t0: &[usize]) -> Result<f64> {
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
-pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) -> Result<Chosen> {
+/// The parent of a link in the aligned table `table`. `unc` is the mass calibration uncertainty of the files in ppm, when the plan says it: a window wider than
+/// 5 ppm follows it, and among comparable rows those within it come first (a table at unit resolution has no ppm window, so it does not read it).
+pub(super) fn resolve(
+    table: &[u8],
+    ion: f64,
+    rt: Option<f64>,
+    roles: &TpRoles,
+    unc: Option<f64>,
+) -> Result<Chosen> {
     let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
     let unit = meta
         .get("recipe")
         .and_then(Value::str)
         .is_some_and(mzlab_feat::recipe::is_unit_text);
-    let tol = if unit { OFFSET_MAX } else { ion * 5e-6 };
+    let unc = usable(unc).filter(|_| !unit);
+    let tol = if unit {
+        OFFSET_MAX
+    } else {
+        ion * 1e-6 * unc.map_or(WINDOW_PPM, |u| u.max(WINDOW_PPM))
+    };
     // A baseline-only lookup estimates retention from the strongest row.
     // In a treatment series, intensity resolves competing parents only when the others are traces of one (`places`).
     let rt = match rt {
         None if roles.treated.is_empty() => Some(strongest(&t, ion, tol, &roles.t0)?),
         other => other,
     };
-    pick(&t, ion, tol, rt, roles, unit)
+    pick(&t, ion, tol, rt, roles, (unit, unc))
 }
 
 /// The time of the parent alone (the tests that only look at it).
@@ -111,7 +156,7 @@ fn check(
     roles: &TpRoles,
     unit: bool,
 ) -> Result<f64> {
-    pick(t, ion, tol, rt, roles, unit).map(|c| c.rt)
+    pick(t, ion, tol, rt, roles, (unit, None)).map(|c| c.rt)
 }
 
 fn pick(
@@ -120,7 +165,7 @@ fn pick(
     tol: f64,
     rt: Option<f64>,
     roles: &TpRoles,
-    unit: bool,
+    (unit, unc): (bool, Option<f64>),
 ) -> Result<Chosen> {
     let mut evidence_tol = tol;
     let mut found = places(t, ion, tol, rt, &roles.t0);
@@ -143,11 +188,13 @@ fn pick(
         evidence_tol = nearest;
     }
     // Comparable candidates: the run goes on with the first of them and says so; the user picks another by giving its time.
+    let fit = unc.map(|u| (ion, u));
     let found = match raw {
         Some(_) => found,
-        None => ranked(t, found, &roles.t0, rt),
+        None => ranked(t, found, &roles.t0, rt, fit),
     };
-    let others = others(&found);
+    let named = others(&found);
+    let others: Vec<f64> = named.iter().map(|p| p.rt).collect();
     let candidate = match found.first() {
         None if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
             return Err(Error::new("err.flow.link.parentRetention"))
@@ -169,11 +216,17 @@ fn pick(
             _ => {}
         }
     }
+    let mass = unc.map(|unc| Mass {
+        unc,
+        ppm: error_ppm(t, candidate, ion),
+        others: named.iter().map(|p| error_ppm(t, p, ion)).collect(),
+    });
     Ok(Chosen {
         rt: at,
         others,
         given: rt.is_some(),
         raw,
+        mass,
     })
 }
 

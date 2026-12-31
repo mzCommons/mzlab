@@ -161,6 +161,7 @@ pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
             structure: &p.structure,
             rt: None,
             profile: &p.profile,
+            mass_unc: None,
         },
         &p.adduct,
         &names,

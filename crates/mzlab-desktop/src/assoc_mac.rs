@@ -75,9 +75,10 @@ impl Drop for Cf {
 pub fn uti_of(ext: &str) -> Option<String> {
     let class = Cf::new("public.filename-extension")?;
     let tag = Cf::new(ext)?;
-    // SAFETY: both strings are live; a null `conforming` means any
-    Cf::owned(unsafe { UTTypeCreatePreferredIdentifierForTag(class.0, tag.0, std::ptr::null()) })?
-        .text()
+    // the type of a file, as the Finder sees it: without this the made-up type (`dyn.…`) is another one, which no program can be given
+    let file = Cf::new("public.data")?;
+    // SAFETY: the three strings are live for the call
+    Cf::owned(unsafe { UTTypeCreatePreferredIdentifierForTag(class.0, tag.0, file.0) })?.text()
 }
 
 /// The bundle identifier of the program that opens the type now.

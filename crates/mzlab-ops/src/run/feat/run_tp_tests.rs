@@ -11,7 +11,7 @@ fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
         t0: t0.to_vec(),
         ..TpRoles::default()
     };
-    parent_check::resolve(table, mz, None, &roles).map(|c| c.rt)
+    parent_check::resolve(table, mz, None, &roles, None).map(|c| c.rt)
 }
 const PARENT: &str = "C12H17ClN2O3S";
 
@@ -22,6 +22,7 @@ fn parent() -> LinkParent<'static> {
         structure: "",
         rt: None,
         profile: "",
+        mass_unc: None,
     }
 }
 

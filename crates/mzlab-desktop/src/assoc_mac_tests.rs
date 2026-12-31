@@ -76,6 +76,14 @@ fn a_type_that_nobody_declares_goes_to_a_program_and_to_another() {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
     assert_eq!(name_of(ONE).as_deref(), Some(ONE));
+    // every switch of the window: the system takes the request for the type of each kind
+    let refused: Vec<_> = KINDS
+        .iter()
+        .filter(|k| offered("mac", k))
+        .map(|k| (k.label, uti_of(&k.ext())))
+        .filter(|(_, u)| !u.as_ref().is_some_and(|u| set_handler(u, ONE)))
+        .collect();
+    assert!(refused.is_empty(), "{refused:?}");
     // straight to the log: which kinds another program of a new Mac opens
     let others: Vec<_> = seen(ONE)
         .into_iter()
