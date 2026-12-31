@@ -46,6 +46,27 @@
     ],
     "seen": 1798700717
   },
+  "KIN-COMPETITION-VIEW": {
+    "branch": "claude/project-thread-q7z95u",
+    "created": 1798701813,
+    "expires": 1798712613,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/kinetics-competition.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-report.js",
+      "flow/lazy/flow-views-competition.js",
+      "mzlab/web/lang/contesto/flow-comp.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-comp.js",
+      "tests/data/competition/saturation.json",
+      "tests/data/competition/straight.json",
+      "tests_e2e/e2e_flow_competition_view.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798701813
+  },
   "SCIEX-CUT-LIST-10214": {
     "branch": "claude/project-thread-nyswtk",
     "checkout": "91e0dad832f84c80b77bc88459524cdd",
