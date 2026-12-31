@@ -175,6 +175,9 @@ fn plain(polarity: i8) -> &'static str {
     }
 }
 
+/// The table with one row per ion and its rows sorted by m/z, when there is one.
+type PerIon<'a> = (Option<&'a Aligned>, Option<&'a [(f64, u32)]>);
+
 impl TpBlock {
     /// The adduct row `r` was read as (`Ranked::adduct`), the plain ion when it was not read as another one.
     fn adduct_of(&self, r: usize, polarity: i8) -> String {
@@ -249,7 +252,7 @@ impl TpBlock {
         aligned: &Aligned,
         r: usize,
         parent: bool,
-        (per_ion, sorted): (Option<&Aligned>, Option<&[(f64, u32)]>),
+        (per_ion, sorted): PerIon,
         match_by: (f64, f64),
     ) -> Vec<GroupedIon> {
         let members = aligned.members(r);
