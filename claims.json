@@ -61,5 +61,21 @@
       "tests_e2e/e2e_flow_save_open.py"
     ],
     "seen": 1798691944
+  },
+  "UI-LIB-MATCH-KEYBOARD": {
+    "branch": "claude/project-thread-52qnsl",
+    "created": 1798692155,
+    "expires": 1798706555,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/settings.js",
+      "mzlab/web/tooltip.js",
+      "mzlab/web/tour-dopo.js",
+      "tests_e2e/e2e_keyboard_menus.py"
+    ],
+    "seen": 1798692155
   }
 }
