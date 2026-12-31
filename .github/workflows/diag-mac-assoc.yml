@@ -1,0 +1,101 @@
+# Temporary diagnosis, never merged: does updating the Mac app take a file type away from the program a person chose? Runs on push of one branch.
+name: diag-mac-assoc
+on:
+  push:
+    branches: [claude/project-thread-32dx0m]
+    paths: [.github/workflows/diag-mac-assoc.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe (${{ matrix.variant }})
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [built, alternate, undeclared]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - name: Get the released app, the app of main and a second viewer
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download v1.4.3 -R "$GITHUB_REPOSITORY" -p 'mzLab-1.4.3-Mac.dmg'
+          gh release download app-prebuilt -R "$GITHUB_REPOSITORY" -p 'mzLab-latest-Mac.dmg'
+          for n in old:mzLab-1.4.3-Mac.dmg new:mzLab-latest-Mac.dmg; do
+            hdiutil attach -quiet -nobrowse -mountpoint "$PWD/mnt" "${n#*:}"
+            mkdir "${n%:*}"; cp -R mnt/*.app "${n%:*}/mzLab.app"; hdiutil detach -quiet mnt
+          done
+          python3 - <<'PY'
+          import os, plistlib, subprocess
+          app = "new/mzLab.app"
+          p = app + "/Contents/Info.plist"
+          d = plistlib.load(open(p, "rb"))
+          declared = {x for t in d.get("UTImportedTypeDeclarations", []) for x in t["UTTypeTagSpecification"]["public.filename-extension"]}
+          print("declared types:", len(declared))
+          if os.environ["VARIANT"] == "alternate":
+              for t in d["CFBundleDocumentTypes"]:
+                  if any(e.lower() in declared for e in t.get("CFBundleTypeExtensions", [])):
+                      t["LSHandlerRank"] = "Alternate"
+          if os.environ["VARIANT"] == "undeclared":
+              del d["UTImportedTypeDeclarations"]
+          plistlib.dump(d, open(p, "wb"))
+          if os.environ["VARIANT"] != "built":
+              subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=True)
+          os.makedirs("fake/FakeViewer.app/Contents/MacOS")
+          open("fake/FakeViewer.app/Contents/MacOS/run", "w").write("#!/bin/sh\n")
+          os.chmod("fake/FakeViewer.app/Contents/MacOS/run", 0o755)
+          plistlib.dump({"CFBundleIdentifier": "test.fakeviewer", "CFBundleName": "FakeViewer", "CFBundleExecutable": "run", "CFBundlePackageType": "APPL",
+                         "CFBundleDocumentTypes": [{"CFBundleTypeName": "mzML", "CFBundleTypeExtensions": ["mzML", "mzXML"], "CFBundleTypeRole": "Viewer"}]},
+                        open("fake/FakeViewer.app/Contents/Info.plist", "wb"))
+          PY
+          codesign --force --sign - fake/FakeViewer.app
+          cat > probe.swift <<'SWIFT'
+          import AppKit
+          let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+          try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+          for ext in ["mzML", "mzXML", "mzdata", "wiff"] {
+            let u = dir.appendingPathComponent("probe.\(ext)")
+            FileManager.default.createFile(atPath: u.path, contents: Data("x".utf8))
+            let t = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.identifier ?? "?"
+            print("  .\(ext) opens=\(NSWorkspace.shared.urlForApplication(toOpen: u)?.lastPathComponent ?? "-") type=\(t.hasPrefix("dyn.") ? "dyn" : t)")
+          }
+          SWIFT
+          swiftc -o probe probe.swift
+          sw_vers -productVersion
+      - name: Update the app under each kind of choice
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          LS=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+          DOM=com.apple.LaunchServices/com.apple.launchservices.secure
+          settle() { killall lsd 2>/dev/null || true; sleep 8; }
+          ./probe > dyn.txt
+          DYN=$(/usr/bin/swift -e 'import UniformTypeIdentifiers; print(UTType(filenameExtension: "mzml")!.identifier)')
+          echo "type of .mzML before any app: $DYN"
+          for choice in none tag dyn textedit; do
+            echo "=== variant=$VARIANT choice=$choice"
+            for a in /Applications/mzLab.app /Applications/FakeViewer.app; do [ -d "$a" ] && { "$LS" -u "$a" || true; rm -rf "$a"; }; done
+            defaults delete "$DOM" LSHandlers 2>/dev/null || true
+            settle
+            cp -R fake/FakeViewer.app /Applications/; "$LS" -f /Applications/FakeViewer.app
+            cp -R old/mzLab.app /Applications/; "$LS" -f /Applications/mzLab.app
+            entry() { defaults write "$DOM" LSHandlers -array-add "<dict>$1<key>LSHandlerRoleAll</key><string>$2</string></dict>"; }
+            case $choice in
+              tag) for e in mzml mzxml; do entry "<key>LSHandlerContentTag</key><string>$e</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" test.fakeviewer; done ;;
+              dyn) entry "<key>LSHandlerContentType</key><string>$DYN</string>" test.fakeviewer ;;
+              textedit) entry "<key>LSHandlerContentTag</key><string>mzml</string><key>LSHandlerContentTagClass</key><string>public.filename-extension</string>" com.apple.textedit ;;
+            esac
+            settle
+            echo "with 1.4.3:"; ./probe
+            "$LS" -u /Applications/mzLab.app || true; rm -rf /Applications/mzLab.app
+            cp -R new/mzLab.app /Applications/; "$LS" -f /Applications/mzLab.app
+            settle
+            echo "after the update:"; ./probe
+            "$LS" -u /Applications/FakeViewer.app || true; rm -rf /Applications/FakeViewer.app
+            settle
+            echo "no other viewer left:"; ./probe
+          done
