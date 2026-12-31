@@ -25,26 +25,26 @@ fn the_oldest_entries_go_first_and_other_files_stay() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(entry('f', "0.0.1"))).unwrap();
     let day = 86_400;
-    let old = put(&dir, &entry('a', "1.4.2"), 10, 3 * day);
-    let old_sum = put(&dir, &format!("{}.sum", entry('a', "1.4.2")), 3, 3 * day);
+    let old = put(&dir, &entry('a', "0.0.1"), 10, 3 * day);
+    let old_sum = put(&dir, &format!("{}.sum", entry('a', "0.0.1")), 3, 3 * day);
     let old_side = put(
         &dir,
-        &format!("{}.partial", entry('a', "1.4.2")),
+        &format!("{}.partial", entry('a', "0.0.1")),
         9,
         3 * day,
     );
-    let mid = put(&dir, &entry('b', "1.4.3"), 10, 2 * day);
-    let new = put(&dir, &entry('c', "1.4.3"), 10, day);
-    let newest = put(&dir, &entry('d', "1.4.3"), 10, 0);
+    let mid = put(&dir, &entry('b', "0.0.2"), 10, 2 * day);
+    let new = put(&dir, &entry('c', "0.0.2"), 10, day);
+    let newest = put(&dir, &entry('d', "0.0.2"), 10, 0);
     // left behind by an entry that is gone: an old one goes, a young one may be being written
-    let orphan = put(&dir, &format!("{}.sum", entry('e', "1.4.3")), 3, day);
-    let writing = put(&dir, &format!("{}.sum", entry('9', "1.4.3")), 3, 0);
+    let orphan = put(&dir, &format!("{}.sum", entry('e', "0.0.2")), 3, day);
+    let writing = put(&dir, &format!("{}.sum", entry('9', "0.0.2")), 3, 0);
     // not ours, however old: the app's index, a note, a name that only looks alike
     let kept = [
         put(&dir, "sample.mzidx", 100, 9 * day),
         put(&dir, "sample.keep", 100, 9 * day),
         put(&dir, "notes.sum", 100, 9 * day),
-        put(&dir, &format!("x{}", entry('a', "1.4.2")), 100, 9 * day),
+        put(&dir, &format!("x{}", entry('a', "0.0.1")), 100, 9 * day),
     ];
     assert_eq!(trim(&dir, 25, &newest), (2, 20));
     for p in [&old, &old_sum, &old_side, &mid, &orphan] {
