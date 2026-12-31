@@ -1,15 +1,1 @@
-{
-  "NIGHT-STABLE": {
-    "branch": "claude/folder-removed-kept",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798703498,
-    "expires": 1798707098,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/cartella-puntata.js",
-      "tests_e2e/e2e_cartella_puntata.py"
-    ],
-    "seen": 1798703498
-  }
-}
+{}
