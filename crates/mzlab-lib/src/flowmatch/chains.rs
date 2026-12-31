@@ -39,8 +39,11 @@ impl Ions<'_> {
     }
 }
 
+/// A chain of a name: sphingoid oxygens (0 for an acyl), carbons, double bonds.
+type Chain = (u32, u32, u32);
+
 /// The chains of a shorthand name: class, (sphingoid oxygens or 0, carbons, double bonds) of each acyl or base, and the number of chain slots in use.
-fn slots(name: &str) -> Option<(&str, Vec<(u32, u32, u32)>, usize)> {
+fn slots(name: &str) -> Option<(&str, Vec<Chain>, usize)> {
     let at = name.find([' ', '('])?;
     let (class, body) = name.split_at(at);
     let body = body.trim();
