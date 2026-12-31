@@ -302,3 +302,31 @@ fn malformed_pkl_charge_cannot_merge_two_spectra() {
         assert!(!report.contains("file ends"), "{report}");
     }
 }
+
+#[test]
+fn an_mgf_saved_as_utf16_reads_like_the_utf8_one() {
+    let mut plain = open("list.mgf", MGF).unwrap();
+    for big in [false, true] {
+        let mut bytes = Vec::new();
+        for u in std::iter::once(0xFEFF_u16).chain(MGF.encode_utf16()) {
+            bytes.extend(if big {
+                u.to_be_bytes()
+            } else {
+                u.to_le_bytes()
+            });
+        }
+        let fs = FileSet {
+            members: vec![Member {
+                name: "list.mgf".into(),
+                dim: bytes.len() as u64,
+                data: Box::new(bytes),
+                sha1: None,
+            }],
+        };
+        let mut wide = mzlab_lettori::open(fs, &Limits::sito()).unwrap();
+        assert_eq!(lines(&mut *wide), lines(&mut *plain), "{big}");
+        for k in 0..3 {
+            assert_eq!(points(&mut *wide, k), points(&mut *plain, k), "{big} {k}");
+        }
+    }
+}
