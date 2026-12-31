@@ -20,6 +20,7 @@
   },
   "TP-RESULTS-DETAIL-8984": {
     "branch": "claude/project-thread-2jy2l0",
+    "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
     "created": 1798702216,
     "expires": 1798716616,
     "lease": 14400,
