@@ -159,6 +159,19 @@
     ],
     "seen": 1798693394
   },
+  "SCIEX-EMPTY-ROW-10186": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798693445,
+    "expires": 1798700645,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/idx.rs",
+      "crates/mzlab-core/src/wiff/idx_tests.rs",
+      "docs/agenti/wiff.md"
+    ],
+    "seen": 1798693445
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
     "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
