@@ -1,17 +1,4 @@
 {
-  "ANNOT-EXPORT": {
-    "branch": "claude/library-scope-columns-8939",
-    "checkout": "2d2cb4972f464b5c9cb5201257c1bc2f",
-    "created": 1798675910,
-    "expires": 1798690310,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_libreria.py"
-    ],
-    "seen": 1798675910
-  },
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
