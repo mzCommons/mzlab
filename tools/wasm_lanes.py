@@ -26,7 +26,7 @@ LANES = {
         "hr interp",
         "attributio-all finder-lr",
         "molkit",
-        "pack",
+        "pack origin",
     ),
     "lettori": (
         "lettori-shimadzu lettori-waters lettori-zstd lettori-misc lettori-traces",

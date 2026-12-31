@@ -2566,6 +2566,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-origin-wasm"
+version = "1.4.3"
+dependencies = [
+ "js-sys",
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-pack-wasm"
 version = "1.4.3"
 dependencies = [
