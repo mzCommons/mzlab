@@ -120,30 +120,6 @@
     ],
     "seen": 1798680576
   },
-  "WASM-CAPS-REMAINING": {
-    "branch": "claude/project-thread-e2p4cp",
-    "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
-    "created": 1798680831,
-    "expires": 1798688031,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "Cargo.toml",
-      "crates/mzlab-origin-wasm/Cargo.toml",
-      "crates/mzlab-origin-wasm/README.md",
-      "crates/mzlab-origin-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "docs/agenti/wasm-caps-log.d/WASM-CAPS-REMAINING.md",
-      "mzlab/web/rust-raw.js",
-      "mzlab/web/rust-worker.js",
-      "tests/test_moduli_dati.py",
-      "tools/moduli/motore.toml",
-      "tools/moduli/origin.toml",
-      "tools/wasm_lanes.py"
-    ],
-    "seen": 1798680831
-  },
   "WATERS-SIR": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
