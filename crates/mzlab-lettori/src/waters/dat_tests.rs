@@ -75,3 +75,18 @@ fn a_count_of_a_six_byte_record_has_a_power_of_four() {
     let scan = [rec(20_000, 1), rec(5, 0), rec(0, 0)].concat();
     assert_eq!(sum_a(&scan), 80_005.0);
 }
+
+#[test]
+fn a_profile_keeps_the_records_without_counts_beside_its_peaks() {
+    // m/z 200.5 = 0.783203125 * 2^8, with and without counts
+    let rec = |n: u16| {
+        let m = ((0.783_203_125 * f64::from(1u32 << 24)) as u32).to_le_bytes();
+        let n = n.to_le_bytes();
+        [n[0], n[1], 8 << 4, m[0], m[1], m[2]]
+    };
+    let scan = [rec(0), rec(7), rec(0)].concat();
+    let read = |zeros| decode(Encoding::A, &scan, &Calibration::default(), zeros).unwrap();
+    assert_eq!(read(true).1, [0.0, 7.0, 0.0]);
+    assert_eq!(read(true).0, [200.5; 3]);
+    assert_eq!(read(false).1, [7.0]);
+}

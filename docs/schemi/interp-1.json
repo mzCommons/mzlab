@@ -95,6 +95,27 @@
     "formula_shifted": {"type": "array", "items": {"type": "number"}}
    }
   },
+  "qc": {
+   "type": "object",
+   "description": "what the files with the role `qc` or `pool` say of the row; written only when the run had such a file. They are columns of the table but no part of the series: they are never treated, blank or replicate, never in the kinetics and never in `ms2`, `vs_parent` or the position. Indications, not a score",
+   "required": ["files", "consensus", "vs_parent"],
+   "properties": {
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["file", "peak", "scans"],
+      "properties": {
+       "file": {"type": "integer", "description": "position of the file in the table"},
+       "peak": {"type": "boolean", "description": "the table has a peak of the row in this file"},
+       "scans": {"type": "integer", "description": "MS2 scans of the row inside its window in this file"}
+      }
+     }
+    },
+    "consensus": {"$ref": "#/$defs/spectrum"},
+    "vs_parent": {"type": ["object", "null"], "description": "the consensus of these scans against the parent, as `vs_parent` of the row"}
+   }
+  },
   "tree": {
    "type": ["object", "null"],
    "description": "the nodes of the MSn tree of the parent (infusion) seen in the product: same, shifted by the change, absent, or not checkable (outside the scan range of the MS2)",

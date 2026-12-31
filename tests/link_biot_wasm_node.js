@@ -25,7 +25,7 @@ const write = (off, bytes) => {
   if (end > tp.length) { const b = Buffer.alloc(end); tp.copy(b); tp = b; }
   Buffer.from(bytes).copy(tp, off);
 };
-const products = ip.tp_link_interp(ev.table(), ev.parent(), ev.registry(), ev.polarity(), "{}", indexRead, sizes, ev.infusion(), write);
+const products = ip.tp_link_interp(ev.table(), ev.parent(), ev.registry(), ev.polarity(), "{}", indexRead, sizes, ev.infusion(), ev.qc(), write);
 fs.writeFileSync(path.join(out, "gen.json"), registry);
 fs.writeFileSync(path.join(out, "lnk.mzfeat"), tp);
 fs.writeFileSync(path.join(out, "lnk.pairing.json"), ev.pairing());

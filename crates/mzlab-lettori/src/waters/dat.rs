@@ -199,8 +199,23 @@ pub(super) fn whole(c: Encoding, b: &[u8]) -> bool {
     b.len().is_multiple_of(w) && b.chunks_exact(w).all(|r| sound(c, r))
 }
 
-/// The points of one scan: calibrated m/z and intensity. Records without intensity are left out.
-pub(super) fn decode(c: Encoding, b: &[u8], t: &Calibration) -> Result<(Vec<f64>, Vec<f32>)> {
+/// The m/z of a record without intensity, when it holds one.
+fn zero(c: Encoding, r: &[u8]) -> Option<(f64, f32)> {
+    let x = match c {
+        Encoding::A => mz_a(r),
+        Encoding::D | Encoding::E => mz_d(u32_at(r, 4)),
+    };
+    x.ok().map(|x| (x, 0.0))
+}
+
+/// The points of one scan: calibrated m/z and intensity. Records without intensity are left out, unless `zeros` (a profile: the acquisition
+/// writes them beside each group of points, and without them a drawing joins distant peaks).
+pub(super) fn decode(
+    c: Encoding,
+    b: &[u8],
+    t: &Calibration,
+    zeros: bool,
+) -> Result<(Vec<f64>, Vec<f32>)> {
     let w = c.width();
     if !b.len().is_multiple_of(w) {
         return Err(damage("scan size is no multiple of the record"));
@@ -210,7 +225,8 @@ pub(super) fn decode(c: Encoding, b: &[u8], t: &Calibration) -> Result<(Vec<f64>
         Vec::with_capacity(b.len() / w),
     );
     for r in b.chunks_exact(w) {
-        if let Some((x, i)) = point(c, r)? {
+        let read = point(c, r)?.or_else(|| zeros.then(|| zero(c, r)).flatten());
+        if let Some((x, i)) = read {
             mz.push(t.apply(x));
             it.push(i);
         }

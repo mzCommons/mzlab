@@ -113,11 +113,12 @@ impl Reader for WatersReader {
         let filter = v.filtro.clone();
         let ratio = self.ratio(rt).filter(|_| row.measured_profile());
         let b = self.c.read_from(dat, off, len)?;
-        let (mut mz, mut intensity) = decode(cod, &b, &tar)?;
+        let drift = self.funs[self.map[k].0].drift.as_ref();
+        // the mobility frames match the points that have counts
+        let (mut mz, mut intensity) = decode(cod, &b, &tar, profile && drift.is_none())?;
         if let Some(x) = ratio {
             mz.iter_mut().for_each(|m| *m *= x);
         }
-        let drift = self.funs[self.map[k].0].drift.as_ref();
         let frame = drift.and_then(|d| d.frame(&mut self.c, r, &mz, &mut intensity));
         self.last = Some((k, frame));
         Ok(Spectrum {

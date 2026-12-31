@@ -58,6 +58,7 @@ pub fn row_json(r: &RowInterp, parent: &Parent) -> String {
     ms1(&mut o, r);
     ms2(&mut o, r);
     vs_parent(&mut o, r);
+    qc(&mut o, r);
     tree(&mut o, r);
     super::site_json::write(&mut o, r);
     o.raw(",\"hidden\":");
@@ -198,7 +199,35 @@ fn ms2(o: &mut Out, r: &RowInterp) {
 
 fn vs_parent(o: &mut Out, r: &RowInterp) {
     o.raw(",\"vs_parent\":");
-    let Some(v) = &r.vs_parent else {
+    vs_parent_of(o, &r.vs_parent);
+}
+
+/// What the `qc` and `pool` files say of the row, written only when the run had such a file: where it has a peak, its MS2 scans and their spectrum
+/// against the parent. Indications, not a score, and never part of the kinetics.
+fn qc(o: &mut Out, r: &RowInterp) {
+    let Some(q) = &r.qc else {
+        return;
+    };
+    o.raw(",\"qc\":{\"files\":[");
+    for (i, f) in q.files.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"file\":")
+            .int(f.file as i64)
+            .raw(",\"peak\":")
+            .raw(if f.peak { "true" } else { "false" })
+            .raw(",\"scans\":")
+            .int(f.scans as i64)
+            .raw("}");
+    }
+    o.raw("],\"consensus\":");
+    spectrum(o, &q.consensus);
+    o.raw(",\"vs_parent\":");
+    vs_parent_of(o, &q.vs_parent);
+    o.raw("}");
+}
+
+fn vs_parent_of(o: &mut Out, v: &Option<super::comparison::VsParent>) {
+    let Some(v) = v else {
         o.raw("null");
         return;
     };

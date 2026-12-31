@@ -15,6 +15,7 @@ pub mod fukui_sites;
 pub mod json;
 pub mod ms2link;
 pub mod parent_msn;
+pub mod qc_evidence;
 pub mod querychk;
 pub mod querychk_route;
 pub mod redraw;
@@ -28,6 +29,7 @@ pub mod store;
 pub mod tree;
 
 pub use build::{build, Inputs, Output, RowInterp};
+pub use qc_evidence::{Apart, QcEvidence};
 
 pub const SCHEMA: &str = "interp/1";
 /// Version of the block in the meta of the `.mzfeat`.
