@@ -38,9 +38,9 @@ fn jobs(root: &Path, trial: &str) -> (usize, usize) {
 }
 
 fn number(v: &Value, path: &[&str]) -> f64 {
-    let end = path.iter().fold(Some(v), |v, k| match k.parse() {
-        Ok(i) => v?.at(i),
-        Err(_) => v?.get(k),
+    let end = path.iter().try_fold(v, |v, k| match k.parse() {
+        Ok(i) => v.at(i),
+        Err(_) => v.get(k),
     });
     end.and_then(Value::f64).unwrap()
 }
