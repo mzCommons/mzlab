@@ -1,17 +1,4 @@
 {
-  "FLOW-STUDY-PARENT": {
-    "branch": "claude/project-thread-419rjh",
-    "checkout": "26250c66ec1043c7b2c1c762a5e8e01c",
-    "created": 1798711284,
-    "expires": 1798714884,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798711284
-  },
   "FRAGSCAN-FLOW": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
