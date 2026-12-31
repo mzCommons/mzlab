@@ -14,3 +14,10 @@
 - **What they give.** `qc_evidence::attach` reads each of them once and writes the key `qc` in `interp/1` of the row (schema `interp-1.json`), only when the run has such a file: for each file whether the table has a peak of the row there, the MS2 scans in the window of the row (the peak, else the edges of the row around its own time), and the spectrum of all these scans against the parent (`vs_parent`, same comparison as the row's). No weight in any score and no use in the kinetics.
 - **Positions.** Site: `RunTp.qc()` (`Int32Array`) and the argument `qc` of `interp_build` and `tp_link_interp` after `infusion`. App: `qc` array in `feat/interp/build`. CLI: `flow run` takes them from the same roles. The page shows the figures in the table of one row (`F.readInterp`).
 - Tests: `crates/mzlab-feat/tests/interp_qc.rs` (a second column as `qc`: same scans, same `vs_parent` and `change` as the series alone; declared as no `qc` it doubles the scans), `tests/flow_viste_tabui.js`.
+
+## Files of another LC method or instrument (issue #10312)
+- `flow::auto::compile` groups files by LC method, polarity, resolution and acquisition.
+  An infusion of the parent, or a pooled/QC file, made with another method than the series used to be a group of its own with no treated file, and Start stopped on «No treated file».
+  `fold_apart` (`flow/auto_apart.rs`) now moves an infusion into the one group of the same polarity that holds the series, with a note on the group («used only for the MSn spectra of the parent»).
+  A pooled or QC file is left out with the reason `other_method`, so none of its areas is compared with the series.
+  With no such group, or with several, nothing changes. Tests: `flow_auto_apart_tests.rs`.
