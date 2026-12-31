@@ -12,5 +12,19 @@
       "docs/release/NOTES-v1.5.0.md"
     ],
     "seen": 1798716201
+  },
+  "WATERS-SONAR-QUAD": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798718796,
+    "expires": 1798733196,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/tests/waters_drift.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798718796
   }
 }
