@@ -182,13 +182,14 @@ impl Results {
     }
 }
 
-/// The answer to `format`: `csv`, `xlsx` or `ids` (the JSON of the rows kept).
+/// The answer to `format`: `csv`, `xlsx`, `ids` (the JSON of the rows kept) or `points` (the rows as `flow sweep` compares them).
 pub fn build(input: &Inputs, request_json: &str, format: &str) -> Result<Vec<u8>> {
     let made = rows(input, &Request::from_json(request_json)?)?;
     Ok(match format {
         "csv" => made.to_csv().into_bytes(),
         "xlsx" => made.to_xlsx(),
         "ids" => made.to_json().into_bytes(),
+        "points" => crate::flow_sweep::points_json(&made.points()).into_bytes(),
         _ => return Err(Error::new("error.badView")),
     })
 }

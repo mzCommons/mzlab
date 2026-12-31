@@ -97,15 +97,15 @@
   /** @param {any} q */
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks }) {
+  function keep(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks, compare }) {
     U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, settings: settings.value, sets: [...sets],
-      suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(),
+      suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(), compare: compare.keep(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, sign, picks }) {
+  function recall(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, sign, picks, compare }) {
     if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
@@ -116,6 +116,7 @@
     installed.restore(last.installed);
     molecule.restore(last.molecule);
     picks.restore(last.picks);
+    compare.restore(last.compare);
     choices.set(dialog, new Set(last.reports));
   }
   /** The bar of the main buttons, above the settings. @param {HTMLElement} body @param {HTMLElement[]} buttons */
@@ -125,6 +126,29 @@
     box.append(...buttons);
     body.before(box);
     return box;
+  }
+  /** The values to compare (flow-button-sweep.js), whose block loads when it is opened. @param {any} F @param {any[]} known @param {() => void} changed */
+  function comparing(F, known, changed) {
+    const box = node("details");
+    /** @type {any} */ let part = null;
+    box.id = "flow-compare";
+    const name = node("summary", I18N.t("flow.sweep.title"));
+    name.title = I18N.t("flow.sweep.help");
+    box.append(name);
+    const load = async () => {
+      if (part) return;
+      await /** @type {any} */ (window).TPLAZY.load("flow-button-sweep.js");
+      if (!part) { part = U.sweep(F, known, changed); box.append(part.box); changed(); }
+    };
+    box.ontoggle = () => { if (box.open) void load(); };
+    return {
+      box,
+      keep: () => part?.on() ? part.keep() : null,
+      /** @param {any} was */
+      restore(was) { if (was) void load().then(() => { box.open = true; part.restore(was); changed(); }); },
+      reset() { part?.reset(); },
+      check: async (/** @type {any[]} */ ...of) => part ? part.check(...of) : null,
+    };
   }
   /** The plan of each group. @param {any} F @param {any} request */
   async function planned(F, request) {
@@ -236,7 +260,7 @@
         resetReports?.();
         for (const part of [link, sets]) part.clear();
         settings.value = sign.choice.value = "";
-        for (const part of [suspects, regulatory, installed, molecule, picks, list]) part.reset();
+        for (const part of [suspects, regulatory, installed, molecule, picks, list, compare]) part.reset();
         preset.value = "auto";
         update();
       });
@@ -255,11 +279,10 @@
       split(view, { files: [list.box, sign.box, status], identify: [...view.panel("identify").children] }, molecule.box);
       const need = U.need(), { host: early, show: look } = glance();
       view.panel("files").before(need.box, notice);
-      view.box.append(early);
-      const known = F.registry(lists).steps, steps = JSON.stringify(known);
+      const known = F.registry(lists).steps, steps = JSON.stringify(known), compare = comparing(F, known, () => update()); view.box.append(compare.box, early);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
-      const form = { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks };
+      const form = { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks, compare };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
@@ -287,8 +310,10 @@
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           picks.show(plans.filter(p => !mine.has(p.id)));
           void chart.show(preview.doc, sets); look({ files, request, doc: preview.doc, plans });
+          const sweep = plans.length ? await compare.check(request, plans, !!link.plans()?.length) : null;
+          if (turn !== revision || !dialog.open) return;
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
+          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans, sweep }); });
           checked(true);
         } catch (error) {
           if (turn === revision) { checked(false); status.textContent = U.reason(error); }

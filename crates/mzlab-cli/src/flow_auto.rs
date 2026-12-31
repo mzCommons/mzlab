@@ -258,7 +258,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
-        o.code = crate::exit::INTEGRITY;
+        o = crate::flow_json::refused(o, auto.groups.iter(), &crate::flow::steps());
     }
     o
 }

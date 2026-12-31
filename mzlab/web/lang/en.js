@@ -68,6 +68,7 @@
     "flow-rows",
     "flow-setup",
     "flow-suspects",
+    "flow-sweep",
     "flow-tps-why",
     "flow-traces",
     "flow-traits",

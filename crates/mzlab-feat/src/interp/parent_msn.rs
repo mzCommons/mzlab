@@ -2,7 +2,7 @@
 //! formulas the tree gave to the peaks it kept. Several infusion files make one list: the scans of the same path are one spectrum, an energy of its own
 //! is a spectrum of its own. It is shown, never used as a score. Written in the meta of the block `interp` (`parent.msn`).
 
-use mzlab_core::json::{round, Out};
+use mzlab_core::json::{round, write_value, Out, Value};
 use mzlab_core::msntree_build::{consensus, tree_of, Grouping};
 
 use crate::finder_base::msn::{MsnScan, MsnTree};
@@ -109,6 +109,29 @@ pub fn list_json(o: &mut Out, v: &[MsnSpectrum]) {
         o.raw("]}");
     }
     o.raw("]");
+}
+
+/// The document `mzlab-cli table parent-msn` prints, from the meta of a `.mzfeat`: `{"schema":"parentmsn/1","infusions":N,"spectra":[...]}`, the spectra as
+/// the block wrote them (`level` keeps one MS level). A table without the block `interp`, or without an infusion file, gives `infusions` 0 and no spectrum.
+pub fn doc_of(meta: &Value, level: Option<i64>) -> String {
+    let parent = meta.get("interp").and_then(|i| i.get("parent"));
+    let n = parent.and_then(|p| p.get("infusions")).and_then(Value::f64);
+    let list = parent
+        .and_then(|p| p.get("msn"))
+        .map_or(&[][..], Value::arr);
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"parentmsn/1\",\"infusions\":")
+        .int(n.unwrap_or(0.0) as i64)
+        .raw(",\"spectra\":[");
+    let keep = list
+        .iter()
+        .filter(|s| level.is_none_or(|l| s.get("level").and_then(Value::f64) == Some(l as f64)));
+    for (i, s) in keep.enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        write_value(&mut o, s);
+    }
+    o.raw("]}");
+    o.0
 }
 
 #[cfg(test)]

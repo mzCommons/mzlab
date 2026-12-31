@@ -67,6 +67,15 @@
     });
   };
 
+  /** the columns of the plan's sample lists a `table.covariate` setting may name, as a list under its field; null when there is nothing to offer
+   * @param {string} name the parameter @param {string} id */
+  const columnList = (name, id) => {
+    const cols = (F.sampleLists ? F.sampleLists() : []).flatMap((/** @type {any} */ d) => (d && d.columns) || []);
+    const own = name === "variable" ? cols.filter((/** @type {any} */ c) => c.kind === "number") : cols;
+    const names = [...new Set([...(name === "variable" ? ["concentration"] : ["reactor_id", "sample_id"]), ...own.map((/** @type {any} */ c) => c.name)])];
+    return F.el("datalist", { id }, ...names.map((/** @type {string} */ value) => F.el("option", { value })));
+  };
+
   /** the fields of a list of [name, schema] @param {any} inst @param {any} step @param {[string, any][]} entries @param {() => void} done @param {string} prefix @param {{ edited: (name: string) => boolean, reset: (name: string) => void, first?: string[] }} [own] */
   const fields = (inst, step, entries, done, prefix, own) => {
     const { el } = F, defaults = F.defaults(inst, step), rows = [];
@@ -84,10 +93,12 @@
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
       const reset = (own ? own.edited(name) : explicit) ? F.btn("reset", `Back to default: ${shown}`, () => (own ? own.reset(name) : set(null))) : el("span");
       const ctl = control(p, name, cur, set, id);
+      const list = step.id === "table.covariate" && (name === "variable" || name === "unit") ? columnList(name, `${id}-columns`) : null;
+      if (list) ctl.setAttribute("list", list.id);
       const tipText = [p["x-tip"] || p.description, measured && "If you leave it empty, it is measured in your files when the plan runs."].filter(Boolean).join(" ");
       const tip = tipText ? F.tip(ctl, shown, tipText, `${id}-tip`) : null;
       const est = measured && !own?.first && defaults[name] !== undefined ? el("span", { class: "flx-est" }, F.btn("ok", `Use fixed value for ${shown}`, () => set(defaults[name]), `Use fixed ${defaults[name]}`)) : null;
-      rows.push(label, el("span", { class: "fl-meta" }, ctl, tip && tip.btn, est, reset));
+      rows.push(label, el("span", { class: "fl-meta" }, ctl, list, tip && tip.btn, est, reset));
       if (tip) rows.push(tip.note);
     }
     return rows;

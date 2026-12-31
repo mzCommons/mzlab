@@ -1,0 +1,10 @@
+{
+  "flow.sweep.count": "Under the values to compare: {n} runs will start, {all} steps in all of them, {different} different ones, which are computed once each.",
+  "flow.sweep.count.one": "The same with one value: one run of {all} steps.",
+  "flow.sweep.now": "On the bar of the run: run {k} of {n} of the comparison, with its values ({values}, for example «Minimum height (counts) 1000»).",
+  "flow.sweep.features": "Above the table of the comparison: {total} different features over all the runs, {all} found in every run, {one} found in a single run.",
+  "flow.sweep.products": "The same for the transformation products: {total}, {all} in every run, {one} in a single run.",
+  "flow.sweep.same": "Note of a run whose table has the same rows as an earlier one; {values} are the values of that run.",
+  "flow.sweep.open.one": "Name for screen readers of the button that opens the results of one run; {values} are its values.",
+  "flow.sweep.save": "Button that saves a file of the comparison; {name} is the file name."
+}

@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Compare values** on the Flow page (site and app): choose a parameter, for example the noise floor, and write its values. mzLab runs Flow once for each value and one table says what changed: features, products, names and MS2. Open the results of any run from the table, or save the comparison as CSV. Steps the runs share are computed once (#10256).
 - **Try many values of a Flow parameter at once** (`flow sweep`, and the same tool for AI agents): give a list or a range of values, for example the lowest height of a peak, and mzLab runs Flow once for each one and compares the results. A table says how many features and products each value gives, which ones are always there and which ones appear with one value only. The steps the runs have in common are computed once (#10256).
 - **Short names of compounds**: `DEGDMA`, `HEMA`, `SMX`, `ATZ` and about 470 more find their compound in the search boxes, in Flow and with `mol find`. The catalog has 120 new compounds, most of them monomers and plastic additives. When a short name belongs to several compounds (`CBZ` is carbamazepine and carbendazim), Draw and `mol draw` show them all and draw none until you choose (#10219).
 - **Repair an mzML**: an mzML can be saved again with a new index and checksum, correct counts and ids and current term names, from the menu of the file and with `file mzml`. Every other piece of information stays, and a damaged file keeps all its whole spectra (#10265).
@@ -57,6 +58,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - **Flow with two experiments at the same times** draws one curve for each experiment, in the table, in the card and on the page of a compound, and never one mean of both. Point at a time to see each replicate. In the sample table of Data the "Size" column is no longer cut at 1280 px, and tablets show more of the table (#9063).
+- `flow auto`, `flow batch` and `flow sweep` say which parameter and value stopped them, on stderr and in `message` (#10319).
 - **An adduct the parent file writes and mzLab does not know now stops the step** and is named. Before, it was read as `[M+H]+`, so the m/z of the parent was wrong without a warning. The same goes for `--tp-adduct`, and `tp.fragscan` refuses a parent with two charges instead of weighing it as a singly charged ion (#10318).
 - **MGF beside a feature table and in the review**: the MGF is read by the same rules as an MGF opened as a run, so the precursor, time, level and polarity written by other programs, decimal commas, UTF-16 and cut files give the same spectra everywhere. The import says how many spectra were not read whole, and a table in UTF-16 or in the "CSV" of a spreadsheet on Windows keeps its characters (#10248).
 - A charge written with a decimal (`CHARGE=2.0+`, ProteinLynx Global Server MGF) is read, instead of being lost without a warning (#10236).

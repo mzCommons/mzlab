@@ -201,7 +201,7 @@
       }
       if (!now) return;      // between two steps the last one stays
       const [name, , reason] = F.nameOf(now.step), group = U.words.side(now.group, choice.plans);
-      say(group ? group + ": " + name : name, counted(now), reason);
+      say([choice.label, group, name].filter(Boolean).join(": "), counted(now), reason);
     }
     // One bar: on the page under the cards, over the other pages while the user works there.
     const place = () => { if (guide.visible()) cards.host.after(bar); else document.body.append(bar); };
@@ -209,9 +209,12 @@
     guide.host.append(box);
     place();
     document.addEventListener("tpview", place);
-    if (guide.visible()) stop.focus();
+    if (guide.visible() && !choice.quiet) stop.focus();      // `quiet`: a later run of a comparison leaves the focus where the user put it
     let closed = false;
+    const close = () => { document.removeEventListener("tpview", place); closed = true; sample.clear(); clock.end(); drawing?.end(); box.remove(); };
     return {
+      /** Another run follows, with a bar of its own: whether Cancel had the focus. */
+      next() { const had = stop === document.activeElement; close(); bar.remove(); return had; },
       /** @param {any} item */
       stage(item) { if (!closed && !stop.disabled) void (drawing ? drawing.stage(item) : sample.stage(item)); },
       /** @param {any} ev */
@@ -219,11 +222,7 @@
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
        * @param {HTMLElement} title @param {string} text */
       end(title, text) {
-        document.removeEventListener("tpview", place);
-        closed = true; sample.clear();
-        clock.end();
-        drawing?.end();
-        box.remove();
+        close();
         if (guide.visible()) { bar.remove(); title.focus(); return; }
         const said = node("span", text);
         said.setAttribute("role", "status");

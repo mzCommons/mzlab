@@ -39,6 +39,24 @@ fn unread(path: &Path, e: &std::io::Error) -> Outcome {
     Outcome::fail_error(&err)
 }
 
+/// One line for each group that did not finish and each file that cannot be read; `run` is the trial of `flow sweep`.
+pub(super) fn unfinished(batch: &Batch, run: &str) -> String {
+    let mut t = String::new();
+    for (k, g) in batch.auto.groups.iter().enumerate() {
+        let (state, key) = batch.state(k);
+        if !matches!(state, "complete" | "planned") {
+            t += format!("error: {run}{}: {state} {key}", g.id).trim_end();
+            t += "\n";
+        }
+    }
+    for s in &batch.auto.skipped {
+        if s.reason == "unreadable" {
+            t += &format!("error: {run}{}: unreadable\n", s.file);
+        }
+    }
+    t
+}
+
 /// Gives each group of `picks` its plan; the error is the answer of the command.
 pub(super) fn apply(batch: &mut Batch, picks: &[Pick]) -> Result<(), Outcome> {
     for (id, file) in picks {

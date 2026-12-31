@@ -92,7 +92,7 @@ impl FlowBatch {
         self.b.auto.groups.len()
     }
 
-    /// Group `k` as it has to run now: `{"id","preset","files":[],"samples":"<samples/1>","parent":"<parent.json>"?,"plan":<mzflow/2>}`; `parent` is there only with the
+    /// Group `k` as it has to run now: `{"id","preset","unit","files":[],"samples":"<samples/1>","parent":"<parent.json>"?,"plan":<mzflow/2>}`; `parent` is there only with the
     /// TP option: the page writes it next to `samples.json`, as the plan reads it as an input.
     pub fn group(&self, k: usize) -> String {
         let mut o = Out::default();
@@ -100,7 +100,13 @@ impl FlowBatch {
             return "null".into();
         };
         o.raw("{\"id\":").str(&g.id);
-        o.raw(",\"preset\":").str(&g.preset).raw(",\"files\":[");
+        o.raw(",\"preset\":").str(&g.preset);
+        o.raw(",\"unit\":").raw(if g.resolution == "lr" {
+            "true"
+        } else {
+            "false"
+        });
+        o.raw(",\"files\":[");
         for (i, f) in g.files.iter().enumerate() {
             o.raw(if i > 0 { "," } else { "" }).str(f);
         }

@@ -413,12 +413,12 @@
     try {
       if (window.MZLAB_DESKTOP) {      // the folder of the engine of the app
         const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
-        return (await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", path: "batch.json" }) })).ok;
+        const has = async (/** @type {string} */ run) => (await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", run, path: "batch.json" }) })).ok;
+        return await has("") || await has("compare-1");
       }
-      let dir = await navigator.storage.getDirectory();
-      for (const n of ["mzlab", "flow", "batch"]) dir = await dir.getDirectoryHandle(n);
-      await dir.getFileHandle("batch.json");
-      return true;
+      const root = await navigator.storage.getDirectory();
+      const has = async (/** @type {string[]} */ ...path) => { let dir = root; for (const n of ["mzlab", "flow", ...path]) dir = await dir.getDirectoryHandle(n); await dir.getFileHandle("batch.json"); return true; };
+      return await has("batch").catch(() => has("runs", "compare-1", "out"));
     } catch (_) { return false; }
   }
   function turnOn() {

@@ -77,6 +77,7 @@ pub mod flow_kinetic_class;
 pub mod flow_conditions;
 pub mod flow_trend;
 mod flow_kinetic_class_cells;
+mod flow_phase_cols;
 pub mod flow_kinetic_cols;
 pub mod flow_level;
 pub mod flow_ms2;
