@@ -47,6 +47,12 @@
     try { return hr.tp_parent_mz(pf.smiles || "", formula, pf.adduct || "[M+H]+"); } catch (e) { throw asError(e); }
   };
 
+  /** the SMILES of the parent of `inst` and whether its ion is positive, for the drawing; an empty text when the parent is a formula @param {any} S @param {any} inst @returns {Promise<{ smiles: string, positive: boolean }>} */
+  const parentDrawn = async (S, inst) => {
+    const { hr, text } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
+    return { smiles: pf.smiles || "", positive: !/-$/.test(String(pf.adduct || "[M+H]+")) };
+  };
+
   /** the indexes of the series of the live session `x`, in the order of its items (the centroids of a profile file when the plan centroids) @param {any} x @returns {string[]} */
   const indexPaths = x => x.items.map((/** @type {any} */ it) => x.source(it)).filter(Boolean).map((/** @type {any} */ s) => s.path);
 
@@ -188,5 +194,5 @@
     ? [{ port: "chains", name: inst.id + ".json", text: bundle.chains }]
     : [{ port: "figure", name: inst.id + ".svg", text: bundle.figure }, { port: "evidence", name: inst.id + ".json", text: bundle.evidence }];
 
-  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post, parentIon };
+  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post, parentIon, parentDrawn };
 })();

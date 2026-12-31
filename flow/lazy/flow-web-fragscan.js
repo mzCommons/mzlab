@@ -7,6 +7,8 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
   const STEPS = ["tp.fragscan"];
+  // the groups drawn under the table: the best ones, which are listed first
+  const MAX_DRAWN = 6;
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
   const RULE = "\nroute-per-open-file,reference-seen";
@@ -102,6 +104,25 @@
     if (table) table.style.fontVariantNumeric = "tabular-nums";
   };
 
+  /** The parent drawn once for each of the first groups, with what its ions place: a light area for the atoms that stay and a thin outline where the change can be (the rule of the Structure column, `tp-structures/1` with `ions`).
+   * No group gives a mark when its ions place nothing. @param {any} doc @param {HTMLElement} host @param {{ smiles: string, positive: boolean }} parent @param {string} now the key of the text drawn when this was asked: another run drawn since leaves this out */
+  const drawParts = async (doc, host, parent, now) => {
+    const G = /** @type {any} */ (globalThis), rows = /** @type {any[]} */ (doc.rows || []).filter(r => Array.isArray(r.ions) && r.ions.length).slice(0, MAX_DRAWN);
+    if (!rows.length || !parent.smiles) return;
+    await G.TPLAZY.load("flow-button-structures.js", "flow-button-previews.js");
+    const U = G.QTOOLS.guided, { el } = F, list = el("div", { class: "fl-fragscan-parts" });
+    for (const r of rows) {
+      const said = JSON.parse(await U.structures.ask(JSON.stringify({ smiles: parent.smiles, positive: parent.positive, ions: r.ions.map((/** @type {any} */ i) => ({ ion: i.ion, kind: i.kind })) }))).where;
+      if (!said || !(said.stays?.length || said.changes?.length)) continue;
+      const drawing = await U.structures.marked(parent.smiles, said), caption = `${fmt(r.rt, 2)} min, ${fmt(r.precursor_mz, 4)} (${fmt(r.delta, 4)})`;
+      drawing.svg.setAttribute("role", "img"); drawing.svg.setAttribute("aria-label", "Parent with the marks of the ions of the group at " + caption);
+      list.append(el("figure", { class: "fl-fragscan-part" }, drawing.svg, el("figcaption", { text: caption })));
+    }
+    if (!list.childNodes.length || host.dataset.key !== now) return;
+    const key = U.productPreviews.heading().querySelector(".tp-key");
+    host.append(el("div", { class: "fl-fragscan-where" }, el("h5", { text: "Where it changed" }), ...(key ? [key] : []), list));
+  };
+
   /** @type {WeakMap<HTMLElement, () => void>} */ const kept = new WeakMap();
   let heard = false;
   /** the block «Parent ions in MS2» of a node whose step is tp.fragscan: what the last run of this browser found @param {any} S @param {any} node @returns {HTMLElement | null} */
@@ -115,7 +136,12 @@
       box.hidden = !f;
       if (!f || host.dataset.key === f.name + f.text.length) return;
       host.dataset.key = f.name + f.text.length;
-      try { draw(JSON.parse(f.text), host); } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
+      try {
+        const doc = JSON.parse(f.text);
+        draw(doc, host);
+        // the drawing waits for the engine and never holds the table back; the parent as a formula has none
+        F.webTp.parentDrawn(S, F.instanceOf(S.plan, ids[0])).then((/** @type {any} */ parent) => drawParts(doc, host, parent, String(host.dataset.key))).catch(() => {});
+      } catch (_) { host.replaceChildren(el("p", { class: "fl-note", role: "alert", text: "The result could not be read." })); }
     };
     kept.set(host, paint); paint();
     if (!heard) { heard = true; document.addEventListener("flow:live-view", () => { for (const n of document.querySelectorAll(".fl-fragscan")) kept.get(/** @type {HTMLElement} */ (n))?.(); }); }
@@ -123,5 +149,5 @@
   };
   (F.extraResults = F.extraResults || []).push(card);
 
-  F.webFragscan = { run, STEPS, documentOf, card, draw };
+  F.webFragscan = { run, STEPS, documentOf, card, draw, parts: drawParts };
 })();

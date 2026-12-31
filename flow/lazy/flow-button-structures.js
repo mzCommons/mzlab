@@ -403,5 +403,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary, parentDrawing, bracket, marked };
+  U.structures = { answer, part, contrary, parentDrawing, bracket, marked, ask };
 })();
