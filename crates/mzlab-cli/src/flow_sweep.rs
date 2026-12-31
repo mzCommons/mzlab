@@ -44,16 +44,16 @@ exit codes: 0 every trial complete, 1 a file or a group failed in a trial, 2 usa
 usable, 6 cannot write, 9 time limit or Ctrl-C";
 
 /// What `flow sweep` adds to the arguments of `flow batch`.
-struct Own {
-    vary: Vec<Vary>,
-    one_at_a_time: bool,
-    max: usize,
+pub(super) struct Own {
+    pub(super) vary: Vec<Vary>,
+    pub(super) one_at_a_time: bool,
+    pub(super) max: usize,
     near: Near,
     /// The arguments of `flow batch`.
-    rest: Vec<String>,
+    pub(super) rest: Vec<String>,
 }
 
-fn own_of(args: Vec<String>) -> Result<Own, String> {
+pub(super) fn own_of(args: Vec<String>) -> Result<Own, String> {
     let mut o = Own {
         vary: Vec::new(),
         one_at_a_time: false,
@@ -118,7 +118,7 @@ struct Ready {
 }
 
 /// The sweep for files whose facts are known.
-fn run_with(own: Own, mut base: Args, known: Known) -> Outcome {
+pub(super) fn run_with(own: Own, mut base: Args, known: Known) -> Outcome {
     let list = match trials(&own.vary, own.one_at_a_time, own.max) {
         Ok(t) => t,
         Err(m) => return usage(&m),
@@ -158,7 +158,9 @@ fn run_with(own: Own, mut base: Args, known: Known) -> Outcome {
         } else {
             // with --fresh only what this command computed counts as done
             let others = (0..list.len()).filter(|&i| i != k && (i < k || !base.fresh));
-            let lent = others.map(|i| root.join(&list[i].id)).collect();
+            let lent = others.map(|i| root.join(&list[i].id));
+            // and what the jobs of a queue before this one computed
+            let lent = lent.chain(base.lent.iter().cloned()).collect();
             Some((
                 lent,
                 format!("trial {}/{}: {}", k + 1, list.len(), list[k].id),
@@ -204,6 +206,8 @@ fn prepare(
     let mut a = args_of(own.rest.clone()).map_err(|m| usage(&m))?;
     // one clock for the whole sweep, and the libraries and the molecule already read
     (a.clock, a.start) = (base.clock.clone(), base.start);
+    a.max_runtime = base.max_runtime;
+    a.plans = base.plans.clone();
     a.opts = base.opts.clone();
     a.opts.sets.extend(t.sets(&own.vary));
     a.out = Some(root.join(&t.id));

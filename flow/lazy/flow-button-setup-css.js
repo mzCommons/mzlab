@@ -168,6 +168,16 @@
 #flow-review .flow-sweep-lines :is(select,input){width:100%}
 .flow-sweep [aria-invalid=true]{border-color:var(--bad,currentColor)}
 @container (max-width:44rem){.flow-sweep-lines>div{grid-template-columns:auto minmax(0,1fr)}.flow-sweep-lines>div>button{grid-column:2;justify-self:start}}
+/* the studies of a queue: added ones while a run goes on, and their results */
+.flow-queue{margin:0 0 .75rem}
+.flow-queue:has(table){padding:.6rem 1rem;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.flow-queue-table table{width:auto}
+.flow-queue>button{margin:0;min-height:34px}
+.flow-queue>p:not(.sr-only){margin:.4rem 0 0}
+.flow-queue-table :is(th,td){padding:.2rem .7rem;text-align:start}
+.flow-queue-table tbody th{font-weight:400;overflow-wrap:anywhere}
+.flow-queue-table td small{display:block}
+.flow-queue-table button{margin:0}
 `;
   document.head.append(s);
 })();
