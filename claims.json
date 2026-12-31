@@ -1,37 +1,4 @@
 {
-  "FLOW-STUDY-SAMPLES": {
-    "branch": "claude/project-thread-290bmd",
-    "checkout": "fa9fcd9e83a14cb6bb2399299b5d51a8",
-    "created": 1798737414,
-    "expires": 1798766214,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/tests/parity_samples_table.rs",
-      "flow/lazy/flow-button-card.js",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-course.js",
-      "flow/lazy/flow-button-figures.js",
-      "flow/lazy/flow-button-result.js",
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/conversione.js",
-      "mzlab/web/lang/contesto/flow-goal.json",
-      "mzlab/web/lang/en/flow-goal.js",
-      "tests/data/samples_parity/case.json",
-      "tests/test_carico_colonne.py",
-      "tests/test_ci_inputs.py",
-      "tests/test_samples_parity.py",
-      "tests_e2e/e2e_flow_card_hypothesis.py",
-      "tests_e2e/e2e_flow_trend_point.py",
-      "tests_e2e/e2e_samples_parity.py",
-      "tests_e2e/e2e_samples_table.py",
-      "tests_e2e/samples_parity_case.py"
-    ],
-    "seen": 1798737414
-  },
   "FRAGSCAN-WEB": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
