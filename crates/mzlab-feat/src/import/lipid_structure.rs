@@ -318,10 +318,13 @@ fn parse<'a>(name: &'a str, level: &str) -> Option<Description<'a>> {
 }
 
 /// Common shorthand of candidate labels, never evidence for a particular position.
-/// Keep the alternatives intact and use at most unordered chains for a tie.
-pub(crate) fn common_label(names: &[&str]) -> Option<String> {
+/// Keep the alternatives intact and use at most unordered chains for a tie; without `chains` (no fragment shows them) at most the sum composition.
+pub(crate) fn common_label(names: &[&str], chains: bool) -> Option<String> {
     let (first, others) = names.split_first()?;
-    for cap in ["molecular", "species", "class"] {
+    for cap in ["molecular", "species", "class"]
+        .into_iter()
+        .skip(usize::from(!chains))
+    {
         let Some(label) = parse(first, cap)?.shorthand else {
             continue;
         };

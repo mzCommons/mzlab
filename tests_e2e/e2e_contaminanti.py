@@ -194,6 +194,14 @@ try:
             assert pg.evaluate("BARRA.curTab") == "lists" and not pg.is_visible("#bigdlg"), "My lab is a section of the Contaminants window, no dialog of its own"
         step("«My lab» section of the Contaminants window", win_lab)
 
+        def lab_keys():      # the table is drawn again: the keyboard stays in it
+            at = "(() => { const a = document.activeElement; return [a.id, a.dataset.c || (a.dataset.del !== undefined ? 'del' : ''), a.dataset.i ?? a.dataset.del ?? '']; })()"
+            pg.focus("#lab-add"); pg.keyboard.press("Enter"); assert pg.evaluate(at) == ["", "mz", "1"], pg.evaluate(at)
+            pg.focus("#lst-lab-box [data-del='0']"); pg.keyboard.press("Enter"); assert pg.evaluate(at) == ["", "del", "0"], pg.evaluate(at)
+            pg.focus("#lab-add"); pg.keyboard.press("Enter"); pg.focus("#lst-lab-box [data-del='1']"); pg.keyboard.press("Enter"); assert pg.evaluate(at) == ["", "del", "0"], pg.evaluate(at)
+            pg.keyboard.press("Enter"); assert pg.evaluate(at)[0] == "lab-add", pg.evaluate(at)
+        step("«My lab» rows added and removed from the keyboard keep the focus", lab_keys)
+
         def header_btn():
             pg.evaluate("BARRA.close(false)")                      # an earlier step may have left the panel docked: the button would hide it
             click_lists(pg); pg.wait_for_selector("#sb-panel-lists", timeout=5000)

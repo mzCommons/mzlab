@@ -35,6 +35,8 @@ pub struct Cand {
     pub explained: Option<f64>,
     /// The entropy similarity without the weak unmatched peaks of the query (`entropy_denoised` of a `candidates/1` hit); none when the hit does not say.
     pub ent_denoised: Option<f64>,
+    /// The spectrum holds the chains the name declares (`chains_proven` of a `candidates/1` hit).
+    pub chains: bool,
 }
 
 /// A modified-cosine hit with another precursor mass: a structural analogue.
@@ -369,6 +371,7 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
                 nlib: get("library_peaks"),
                 explained: get("explained_share"),
                 ent_denoised: get("entropy_denoised"),
+                chains: h.get("chains_proven").and_then(Value::bool) == Some(true),
             });
             // the best hit of another compound that the cut of the search left out: it only counts for the lead
             if let Some(r) = h.get("rival") {
