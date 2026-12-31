@@ -116,5 +116,21 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798706065
+  },
+  "TP-GROUPED-ADDUCT-ROWS-10249": {
+    "branch": "claude/project-thread-gnc2mc",
+    "created": 1798706302,
+    "expires": 1798720702,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/grouped_ions.rs",
+      "crates/mzlab-feat/src/grouped_ions_tests.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_adducts.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "docs/agenti/tp-grouped-ions.md"
+    ],
+    "seen": 1798706302
   }
 }
