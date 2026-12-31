@@ -10,19 +10,29 @@
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
 //   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
 //   F.batch.running()
+// Runs kept side by side (a start without `run` replaces the last batch, these stay until they are forgotten):
+//   F.batch.start(request, { run, label, ... })   the results go to the run `run` (small letters, digits, - and _); `label` is the text of the user for it
+//   F.batch.runs()               the kept runs, the oldest first: [{ run, label, made, done }]; `made` is an ISO time, `done` false when the run did not end
+//   F.batch.use(run)             `read`, `keep` and `libraryRows` work on this run, "" is the last batch; a batch that runs is not touched
+//   F.batch.forget(run)          deletes it (the steps other runs share stay)
 // request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text, kind? }] (`kind`: `suspects` or `lists`), sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
 // `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const OUT = "mzlab/flow/batch/", STORED = "mzlab/flow/batch.detections.json";
+  const ROOT = "mzlab/flow/", RUNS = ROOT + "runs/";
+  /** where a run is: the folder of `flow batch`, and beside it where its detections are. "" is the last batch @param {string} run */
+  const at = run => run ? { out: RUNS + run + "/out/", stored: RUNS + run + "/detections.json" } : { out: ROOT + "batch/", stored: ROOT + "batch.detections.json" };
   const kit = () => F.runners.web.kit;
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   /** the request of the last start, the session of the group that runs and whether Cancel was asked */
   /** @type {any} */ let last = null;
-  /** @type {{ S: any, group?: string, cancelled: boolean, stored: Record<string, string> } | null} */ let now = null;
+  /** @type {{ S: any, group?: string, cancelled: boolean, stored: Record<string, string>, run: string, at: { out: string, stored: string } } | null} */ let now = null;
+  /** the run that is read */ let open = "";
+  /** @param {string} run */
+  const named = run => { if (run && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(run)) throw oops("err.file.notAccepted", { name: run }); return run; };
 
   /** @type {Promise<any> | null} */ let regP = null;
   /** the registry of the steps the Flow page uses */
@@ -163,9 +173,9 @@
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
-  /** empties the folder `at` of OPFS (under the one of the batches, which "" is): what an earlier run left there is not of this one @param {string} at */
-  const empty = async at => {
-    const parts = (OUT + at).split("/").filter(Boolean), name = String(parts.pop());
+  /** takes the folder `path` of OPFS away: what an earlier run left there is not of this one @param {string} path */
+  const empty = async path => {
+    const parts = path.split("/").filter(Boolean), name = String(parts.pop());
     try {
       let d = await navigator.storage.getDirectory();
       for (const s of parts) d = await d.getDirectoryHandle(s);
@@ -176,7 +186,7 @@
   /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch. `kept`: the names the record has written already
    * @param {any} x @param {string} id @param {Set<string>} kept */
   const save = async (x, id, kept) => {
-    const p = await kit().getPool(), dir = id + "/run/", out = [];
+    const p = await kit().getPool(), OUT = /** @type {any} */ (now).at.out, dir = id + "/run/", out = [];
     const files = [...x.files.values()].filter(f => typeof f.text === "string" || f.text instanceof Uint8Array);
     for (const inst of x.plan.steps) {
       const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
@@ -190,19 +200,19 @@
       out.push(dir + f.name);
     }
     // the detections stay in the store of the live session, one copy for every run that uses them: beside the folder, where each one is under the name `flow run` gives it (`read`)
-    const det = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.detect"), stored = now ? now.stored : {};
+    const det = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.detect"), stored = /** @type {any} */ (now).stored;
     for (const { input } of det ? x.items : []) {
       const key = x.keys.get(x.jk({ instance: det.id, item: input }));
       if (key) stored[`${dir}det-${String(input).replace(/\.[^.]+$/, "")}.mzfeatf`] = key;
     }
-    await p.fs.write(STORED, enc(JSON.stringify(stored)));
+    await p.fs.write(/** @type {any} */ (now).at.stored, enc(JSON.stringify(stored)));
     return { paths: out, files };
   };
 
   /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. A stopped run, or one
    * with a step the record does not cover, has no record @param {string} id @param {any} g @param {any} record */
   const saveRecord = async (id, g, record) => {
-    const { fs } = await kit().getPool(), run = OUT + id + "/run/";
+    const { fs } = await kit().getPool(), OUT = /** @type {any} */ (now).at.out, run = OUT + id + "/run/";
     const put = async (/** @type {string} */ path, /** @type {string | null} */ text) => { if (text) await fs.write(path, enc(text)); };
     await put(OUT + id + "/samples.json", g.samples);
     await put(OUT + id + "/parent.json", g.parent || null);
@@ -246,7 +256,7 @@
 
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
-    const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
+    const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now), OUT = me.at.out;
     if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
@@ -264,7 +274,7 @@
       };
       const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
       me.S = S; me.group = g.id;
-      await empty(g.id);      // also of the pass before this one, which had the files that failed
+      await empty(OUT + g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       const preview = stages(S, g.id, o.onStage);
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { preview(ev); if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
@@ -281,7 +291,7 @@
 
   /** the tables of both polarities joined, where the batch has them (`pairs` of flowbatch/1); the paths written. A pairing that fails leaves the groups as they are @param {any} b @param {any} p the pool @param {any} me */
   const pair = async (b, p, me) => {
-    const out = [];
+    const out = [], OUT = me.at.out;
     for (const t of JSON.parse(b.twins())) {
       if (me.cancelled) { b.twins_failed(t.csv, "err.flow.cancelled"); continue; }
       try {
@@ -299,18 +309,21 @@
     return out;
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, askMore?: (i: any) => Promise<boolean> }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, askMore?: (i: any) => Promise<boolean>, run?: string, label?: string }} [o] */
   const start = async (q, o = {}) => {
-    if (now) throw oops("err.cli.run.busy", { path: OUT });
-    const me = now = { S: null, cancelled: false, stored: {} }, L = G.LAVORI, off = L ? L.hold("flow") : () => {};
-    last = q;
+    const run = named(o.run || ""), where = at(run), OUT = where.out;
+    if (now) throw oops("err.cli.run.busy", { path: now.at.out });
+    const me = now = { S: null, cancelled: false, stored: {}, run, at: where }, L = G.LAVORI, off = L ? L.hold("flow") : () => {};
+    last = { q, run, label: o.label };
+    if (!run) open = "";
     /** @type {any} */ let b = null;
     try {
       if (!F.live) await F.whenLate;
       return await F.liveJobs.guard(async () => {
         b = await make(q);
-        await empty("");      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
+        await empty(OUT);      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
         const written = [], groups = [], p = await kit().getPool();
+        if (run) await p.fs.write(RUNS + run + "/run.json", enc(JSON.stringify({ label: o.label || "", made: new Date().toISOString() })));
         for (let k = 0; k < b.groups(); k++) {
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
@@ -326,7 +339,7 @@
   };
 
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
-  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
+  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last.q, { ...o, run: last.run, label: last.label }); };
 
   /** the strongest signals (`signals/1`, `most` at most) of files of the group that runs, null for a file not read yet @param {string} group @param {string[]} files @param {number} most */
   const signals = async (group, files, most) => {
@@ -339,14 +352,39 @@
     }));
   };
 
-  /** the bytes of an output of the last batch, a detection from the store of the live session @param {string} path under its folder */
+  /** the bytes of an output of the run that is read, a detection from the store of the live session @param {string} path under its folder */
   const read = async path => {
-    const { fs } = await kit().getPool();
-    const key = /\/det-[^/]+\.mzfeatf$/.test(path) && JSON.parse(new TextDecoder().decode(await fs.read(STORED)))[path];
-    return fs.read(key ? F.liveJobs.DIR + key + ".mzfeatf" : OUT + path);
+    const { fs } = await kit().getPool(), { out, stored } = at(open);
+    const key = /\/det-[^/]+\.mzfeatf$/.test(path) && JSON.parse(new TextDecoder().decode(await fs.read(stored)))[path];
+    return fs.read(key ? F.liveJobs.DIR + key + ".mzfeatf" : out + path);
   };
-  /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
-  const keep = async (path, text) => { const { fs } = await kit().getPool(); await (text ? fs.write(OUT + path, enc(text)) : fs.remove(OUT + path)); };
+  /** what the page keeps beside a table of the run that is read, null takes it away @param {string} path @param {string | null} text */
+  const keep = async (path, text) => { const { fs } = await kit().getPool(), { out } = at(open); await (text ? fs.write(out + path, enc(text)) : fs.remove(out + path)); };
+  const use = (/** @type {string} */ run) => { open = named(run); };
+
+  /** the oldest first; two of the same time by their name @param {{ run: string, made: string }[]} list */
+  const inOrder = list => list.sort((a, b) => a.made < b.made ? -1 : a.made > b.made ? 1 : a.run < b.run ? -1 : 1);
+  const runs = async () => {
+    const list = /** @type {{ run: string, label: string, made: string, done: boolean }[]} */ ([]);
+    /** @type {any} */ let d = await navigator.storage.getDirectory();
+    try { for (const s of RUNS.split("/").filter(Boolean)) d = await d.getDirectoryHandle(s); } catch (_) { return list; }      // none was kept yet
+    for await (const [run, h] of d.entries()) {
+      if (h.kind !== "directory") continue;
+      // a card that is damaged hides no result
+      const card = await h.getFileHandle("run.json").then((/** @type {any} */ f) => f.getFile()).then((/** @type {any} */ f) => f.text()).then(JSON.parse).catch(() => ({}));
+      const done = await h.getDirectoryHandle("out").then((/** @type {any} */ o) => o.getFileHandle("batch.json")).then(() => true, () => false);
+      list.push({ run, label: String(card?.label || ""), made: String(card?.made || ""), done });
+    }
+    return inOrder(list);
+  };
+  /** @param {string} run */
+  const forget = async run => {
+    if (!named(run)) throw oops("err.file.notAccepted", { name: run });
+    if (now && now.run === run) throw oops("err.cli.run.busy", { path: now.at.out });
+    await empty(RUNS + run);
+    if (open === run) open = "";
+  };
+
   /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
   const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
 
@@ -365,5 +403,5 @@
     return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
   };
 
-  F.batch = { signals, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { signals, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, runs, use, forget, named, inOrder, DIR: at("").out };
 })();

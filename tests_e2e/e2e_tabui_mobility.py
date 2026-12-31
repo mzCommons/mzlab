@@ -1,6 +1,7 @@
 """Tabui, ion mobility and CCS of the rows of the Feature table (TP_Mine/js/37_feature_mobility.js `PIPEMOB`, TP_Mine/js/37_feature_table.js): the table is mounted with a stub session and a stub
 `api/mobility` (the engine is proved by `crates/mzlab-feat/tests/row_mobility.rs`, `tests/test_feat_slots_wasm.py` and the CLI tests): the button is grey with its reason until a file with mobility is open in
 Data, then it asks in parts, sends the charge typed, shows the columns, says what is missing and puts the document in the spec. Run from the repo root: python3 tests_e2e/e2e_tabui_mobility.py"""
+# covers: TP_Mine/js/37_feature_mobility.js
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -89,7 +89,7 @@ def sha(b: bytes) -> str:
 
 
 # the open formats are one module of the page, the Bruker runs, UIMF and T2D another
-MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "hiden": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "hiden": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms", "bruker_mini"), "bruker")}
 
 
 def da_wasm(tools, fam, ds: Path, zstd: bool = False, **more) -> bytes:
@@ -164,7 +164,7 @@ def create(fam: str, d: Path) -> Path:
     raise AssertionError(fam)
 
 
-SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_mobility": "bruker_mobility/ramp.d", "andi": "andi/synt.cdf"}
+SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_mobility": "bruker_mobility/ramp.d", "bruker_mini": "bruker_mini/synt.d", "andi": "andi/synt.cdf"}
 
 
 def synthetic(base: Path):
@@ -174,7 +174,7 @@ def synthetic(base: Path):
         assert r.returncode == 0, r.stderr[-2000:]
 
 
-@pytest.mark.parametrize("fam", ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
+@pytest.mark.parametrize("fam", ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "bruker_mini", "andi"])
 def test_module_mzml_equals_the_cli_one(tools, fam):
     ds = create(fam, tools["tmp"] / f"in_{fam}")
     cli = da_cli(tools, fam, ds)

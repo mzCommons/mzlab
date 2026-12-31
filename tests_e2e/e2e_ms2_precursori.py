@@ -4,6 +4,7 @@ MS2 chromatogram and product-ion spectrum draw a precursor of THAT file, not the
 (a precursor the file does not have left both panels blank), whether the MS2 pair already exists (from MS2 file to MS2 file) or is made again (after a
 Full Scan file).
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_ms2_precursori.py"""
+# covers: mzlab/web/esperimenti.js
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

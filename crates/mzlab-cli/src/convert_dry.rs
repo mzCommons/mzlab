@@ -17,7 +17,7 @@ pub(crate) fn refuse_mzml(inputs: &[PathBuf]) -> Option<Outcome> {
         .find_map(|p| crate::sample_select::refuse_mzml(p).err())?;
     Some(
         Outcome::fail_error(&e)
-            .with_hint("an mzML is read as it is; `mzlab-cli file validate` checks it"),
+            .with_hint("an mzML is read as it is; `mzlab-cli file validate` checks it, `mzlab-cli file mzml` writes it again with a new index"),
     )
 }
 

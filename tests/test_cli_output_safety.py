@@ -115,6 +115,7 @@ FOLDERS = {
     "file pack": "msn.mzML",
     "file mzpeak": "msn.mzML",
     "file mgf": "msn.mzML",
+    "file mzml": "msn.mzML",
     "file unpack": "RUN/../pack/p.pack.json",
     "file unzip": "msn.zip",
 }

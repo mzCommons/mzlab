@@ -23,6 +23,7 @@ I18N.add("en", {
   "err.flow.unknownStep": "The step “{step}” is not known to this version of mzLab.",
   "warn.flow.link.noTimes": "The treated files have no time: the products are the signals that grow over the controls, and no kinetics was used to judge them.",
   "warn.flow.link.parentChosen": "Several signals can be the parent. The one with the largest area before treatment was used; the other times are in the result. To use another, give its retention time in the parent card.",
+  "warn.flow.link.parentRaw": "The time given for the parent matches its peak in a file at time zero before the alignment. Its aligned time was used.",
   "warn.flow.link.parentChosenDiffers": "Several signals can be the parent, and the products change with the one used. The one with the largest area before treatment was taken; the products of the others are in the result. To use another, give its retention time in the parent card.",
   "warn.flow.link.noT0": "The treated files have no t0 to compare with: the formation of each product was judged against blanks and dark controls only.",
   "warn.feat.rtwarp.noAnchors": "The RT correction is off: too few anchors were found (peaks that most of the files share). Widen the coarse RT gap or check that the files hold the same compounds.",

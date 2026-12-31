@@ -1,5 +1,6 @@
 """Flow, the Terminal panel (flow/lazy/flow-terminal.js, route api/flow/line): the line is copied when the panel opens («Copied ✓»), a --set typed in the line changes the plan that «Run here» runs,
 a wrong --set shows the text of the CLI, and everything works from the keyboard. Run from the repo root: python3 tests_e2e/e2e_flow_terminal.py"""
+# covers: flow/lazy/flow-terminal.js
 import subprocess, sys, socket
 from pathlib import Path
 from playwright.sync_api import sync_playwright

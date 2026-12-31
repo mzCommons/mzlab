@@ -50,9 +50,9 @@ async function run(m) {
       const s = sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
       // a full disk is told as such, not as a writer that failed
       const put = (/** @type {Uint8Array} */ p) => s.write(p), tell = (/** @type {number} */ pc) => post({ progress: { pc } });
-      try { if (m.fmt === "mgf") w.write_mgf(sizes[0], from, put, tell); else w.write_mzpeak(names[0], sizes[0], from, put, tell); } catch (e) { throw s.error() || e; }
+      let said = ""; try { said = m.fmt === "mzml" ? w.write_mzml(sizes[0], from, put, tell) : m.fmt === "mgf" ? w.write_mgf(sizes[0], from, put, tell) : w.write_mzpeak(names[0], sizes[0], from, put, tell); } catch (e) { throw s.error() || e; }
       const r = await s.finish(); sink = null;
-      return post(r);
+      return post({ ...r, lost: JSON.parse(said).lost || 0 });
     }
     if (m.op === "probe") return post({ info: JSON.parse(w.probe(names, sizes, from)) });
     sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);

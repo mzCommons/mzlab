@@ -2,6 +2,7 @@
 explained), one SVG time course per product with its data table right below, the provenance, one file with no script or external URL, English, no bare «formula», and axe-core without serious
 violations. The session is a fake with a `tptab/1` of the shape the engine writes (the numbers of the report are checked against it, 3 rows). MZLAB_PIPE_SITE reuses a built site.
 Run from the repo root: python3 tests_e2e/e2e_tabui_rapporto.py"""
+# covers: TP_Mine/js/38_feature_export.js, TP_Mine/js/39_tp_report.js
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

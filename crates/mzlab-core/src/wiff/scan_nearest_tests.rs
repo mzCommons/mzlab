@@ -51,3 +51,35 @@ fn a_block_of_an_unverified_version_with_implausible_ranges_or_beyond_the_limit_
     let n = b.len() as u64;
     assert!(read_scan(&mut b, n, 44, n).is_err());
 }
+
+/// A version 4 block of two points (masses 50 and 50.1) whose ranges start where `starts` say, each with a scale of its own (1, 2, 3, 4).
+fn scaled(starts: [f64; 4]) -> Vec<u8> {
+    let mut b = block(4, true);
+    for (k, (s, scale)) in starts.into_iter().zip([1.0f64, 2.0, 3.0, 4.0]).enumerate() {
+        let at = 52 + 32 * k;
+        for (j, x) in [(0, s), (3, scale)] {
+            b[at + 8 * j..at + 8 * j + 8].copy_from_slice(&x.to_le_bytes());
+        }
+    }
+    b
+}
+
+#[test]
+fn windows_may_start_at_the_same_mass_but_never_below_the_one_before() {
+    let mut b = scaled([50.0, 700.0, 700.0, 800.0]);
+    let n = b.len() as u64;
+    let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
+    assert_eq!(p.intensity, [1.0, 1.0]);
+    let mut b = scaled([50.0, 700.0, 699.0, 800.0]);
+    let n = b.len() as u64;
+    assert!(read_scan(&mut b, n, 44, n).is_err());
+}
+
+#[test]
+fn a_point_takes_at_most_one_range_further_than_the_point_before() {
+    // the second point is past two starts that the first one is not past: it takes the first of them
+    let mut b = scaled([50.0, 50.05, 50.06, 800.0]);
+    let n = b.len() as u64;
+    let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
+    assert_eq!(p.intensity, [1.0, 2.0]);
+}

@@ -1,3 +1,4 @@
+# covers: mzlab/web/banco-file.js, mzlab/web/banco-scans.js
 # e2e_no_scan_times: an mzML whose scans state no retention time shows no number in its place (chart, map, spectrum header, scan list, file tab) and says so in one
 # sentence; a file where only some scans lack it opens with those scans counted as damaged (#7480); an mzXML without `retentionTime`, read by the module, says the same (#8545). Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data.
 import base64, json, os, re, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

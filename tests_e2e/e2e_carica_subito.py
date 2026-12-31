@@ -1,5 +1,6 @@
 """The opening is never held back by the times: the five example Full Scan files go in with the times 0/5/10/15/30 read from the names,
 the files open at once with no message under the table; the t0 is the sample at time 0 (no role of its own) and the dark has a negative time that stays out of the gradient."""
+# covers: mzlab/web/upload-rows.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False

@@ -60,7 +60,7 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = ["mzlab-core/uv-out", "mzlab-core/mobility"]
 shimadzu = ["mzlab-core/uv-out"]
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"]
+bruker = ["zstd", "dep:mzlab-parquet", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"]
 # the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
 brukerbaf = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:libm"]
 # `fid` + `acqus`, or `.mcf` containers, the MALDI-TOFs of the flex series; the containers have the packed counts of `brukerbaf` and SQLite indexes
@@ -111,6 +111,8 @@ libc = "0.2"
 [dev-dependencies]
 # the synthetic Thermo `.raw` files of the tests and of the bench example `thermo_synthetic`
 mzlab-rawsynth = { path = "../mzlab-rawsynth" }
+# the tables of the miniTDF tests (`tests/bruker_minitdf.rs`); without the default zstd, which would change what `aperti` builds without its decoder
+mzlab-parquet = { path = "../mzlab-parquet", default-features = false, features = ["write"] }
 # the zstd encoder of the tests of the zstd arrays
 ruzstd = { version = "0.9", default-features = true }
 # the engine side of tests/sciex_dad_method.rs: the mzML of the module read back as the engine reads it (`Mzml::dad`, `/api/uvspec`)

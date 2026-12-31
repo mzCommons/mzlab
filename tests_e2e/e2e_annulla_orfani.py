@@ -1,3 +1,4 @@
+# covers: mzlab/web/archivio.js
 # e2e_annulla_orfani: «Cancel» of a loading while builders are indexing leaves in OPFS only the files of the table: the copy of a cancelled file and its `.part`
 # index go even though the stopped builder's worker still holds them for a moment (archivio.js removeHeld). Synthetic files (tools/mzml_msconvert_synthetic.py),
 # no laboratory data. Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_annulla_orfani.py

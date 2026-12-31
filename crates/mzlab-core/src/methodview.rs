@@ -234,6 +234,14 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
     num_or_null(o, oven);
     o.raw(",\"oven_shown\":");
     shown_or_null(o, oven);
+    // the column text as the file writes it, only when the file has one: the operator typed it, so nothing is made of it here
+    let column = lc
+        .get("column")
+        .and_then(Value::str)
+        .filter(|c| !c.is_empty());
+    if let Some(c) = column {
+        o.raw(",\"column\":").str(c);
+    }
     let a_read = rows.iter().any(|p| p.get("A_pct").is_some());
     write_eluents_and_sources(o, lc, more, a_read);
 }
@@ -266,6 +274,14 @@ fn write_eluents_and_sources(o: &mut Out, lc: &Value, more: bool, a_read: bool) 
     write_named(o, named(Some(lc), "flow"));
     o.raw(",\"oven\":");
     write_named(o, named(Some(lc), "oven"));
+    if lc
+        .get("column")
+        .and_then(Value::str)
+        .is_some_and(|c| !c.is_empty())
+    {
+        o.raw(",\"column\":");
+        write_named(o, named(Some(lc), "column"));
+    }
     o.raw(",\"a_pct\":");
     match named(Some(lc), "gradient").filter(|_| a_read) {
         Some((k, at)) => src(o, &k, &at),

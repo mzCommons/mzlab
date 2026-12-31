@@ -1,6 +1,7 @@
 """Flow «This browser» run folder (flow/lazy/flow-live-jobs.js `guard`): one writer at a time in mzlab/flow/, as `flow run` holds cache/run.lock. Two tabs of one browser profile:
 while the first holds the folder (a Run in progress), Run in the second is refused with err.cli.run.busy and writes nothing; once the first lets go, the second runs. Builds the site only.
 Run from the repo root: python3 tests_e2e/e2e_flow_run_lock.py"""
+# covers: flow/lazy/flow-live-jobs.js
 import shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

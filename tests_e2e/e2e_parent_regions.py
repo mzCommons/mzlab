@@ -1,4 +1,5 @@
 """Synthetic SVG contract shared by the overview and inspector. No report schema."""
+# covers: flow/lazy/parent-regions.js
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright

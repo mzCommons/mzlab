@@ -1,5 +1,6 @@
 """Flow undo from the keyboard: Ctrl+Z / Ctrl+Y reach the plan while the focus is on a select of the form (the key is not swallowed as a text-field undo).
 Run from the repo root: python3 tests_e2e/e2e_flow_annulla.py"""
+# covers: flow/lazy/flow-form.js, flow/lazy/flow-page.js
 import socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

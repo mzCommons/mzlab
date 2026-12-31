@@ -1,3 +1,4 @@
+# covers: mzlab/web/tipo-file.js, mzlab/web/spettro-perdita.js
 # e2e_special_scans: a triple-quad run of precursor-ion and neutral-loss scans (synthetic, tools/synthetic_data_msn.special_scans). Every row of the list
 # answers with the scans of its own experiment, never those of the whole run; the fixed product of a precursor-ion scan is called a product, not a
 # precursor; a click on a neutral-loss row draws its trace and its spectrum.

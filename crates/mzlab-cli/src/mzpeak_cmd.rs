@@ -1,5 +1,6 @@
 //! `mzlab-cli file mzpeak` and `file mgf INPUT... --out FOLDER`: mzML and vendor files as mzPeak archives (HUPO-PSI, draft 0.9) or as MGF. An mzML is written as
 //! it is (`mzlab_lettori::mzpeak_write` and `mgf_write`, the writers of the site and of the app); any other file becomes an mzML first, by `file convert`.
+//! `file mzml` (`mzml_cmd.rs`) takes the same way for an mzML written again.
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -10,67 +11,15 @@ use mzlab_lettori::mgf_write;
 use mzlab_lettori::mzpeak_write::{self, VERSION};
 
 use crate::Outcome;
+use mzml_cmd::unzipped;
 
+#[path = "mzpeak_help.rs"]
+mod help;
+#[path = "mzml_cmd.rs"]
+mod mzml_cmd;
 #[cfg(test)]
 #[path = "mzpeak_cmd_tests.rs"]
 mod tests;
-
-pub(crate) const HELP: &str = "mzlab-cli file mzpeak: mzML and vendor files to mzPeak, the archive format of HUPO-PSI (draft 0.9).
-
-usage: mzlab-cli file mzpeak INPUT... --out FOLDER [--sample LIST] [--name file|sample] [--peaks WHICH] [--spectrum TYPE] [--dad-delay D] [--workers N] [--keep-origin] [--force] [--json] [--dry-run]
-
-  INPUT...       mzML files (also .mzML.gz), vendor files, makers' folders, or folders of them
-  --out FOLDER   where NAME.mzpeak is written, one for each mzML or sample
-  --force        replaces the .mzpeak files that are in FOLDER already; without it the run stops before it writes anything (exit 6)
-  --json         the mzpeak-write/1 document on stdout: {schema, dry_run, version, out, items}; one item for each archive: input, output, sha256, bytes,
-                 spectra, wavelength_spectra, chromatograms, points; or input, error, cause
-  --dry-run      says which archives would be written, without writing anything
-  --help         this text
-
-For the inputs that are not mzML yet, the options of `file convert`: they become mzML first, in a work folder of --out that is removed at the end
-  --sample LIST  which samples: 1,3,5 or 2-4
-  --name WHICH   the archive is called after the file (default) or after the sample
-  --peaks WHICH  the peaks written: file (default), profile or mzlab (centroids of mzLab)
-  --spectrum TYPE
-                 the type of the spectra: auto (default), profile or centroid
-  --dad-delay D  moves the UV traces onto the MS clock: auto or signed minutes
-  --workers N    files converted at once
-  --keep-origin  keeps the folder, computer and user names of the file
-
-The format is a draft: an archive says its version (0.9.0), and a reader of a later version may refuse it. Keep the original file. Every m/z, time and
-intensity is kept with its number type. `mzlab-cli file convert` turns an .mzpeak back into mzML.
-
-progress goes to stderr (one line per file), stdout lists the archives; exit codes: 0 done, 1 a file failed (the others are written), 2 usage, 3 written, but a vendor file was read in part
-(a warning names it), 4 an input is missing or holds nothing to convert, 5 a --sample id the dataset does not have, 6 an archive exists (no --force) or cannot be written";
-
-pub(crate) const MGF_HELP: &str = "mzlab-cli file mgf: the MS/MS spectra of mzML and vendor files as MGF, as msconvert --mgf writes them.
-
-usage: mzlab-cli file mgf INPUT... --out FOLDER [--sample LIST] [--name file|sample] [--peaks WHICH] [--spectrum TYPE] [--dad-delay D] [--workers N] [--keep-origin] [--force] [--json] [--dry-run]
-
-  INPUT...       mzML files (also .mzML.gz), vendor files, makers' folders, or folders of them
-  --out FOLDER   where NAME.mgf is written, one for each mzML or sample
-  --force        replaces the .mgf files that are in FOLDER already; without it the run stops before it writes anything (exit 6)
-  --json         the mgf-write/1 document on stdout: {schema, dry_run, out, items}; one item for each file: input, output, sha256, bytes, spectra,
-                 skipped, points; or input, error, cause
-  --dry-run      says which files would be written, without writing anything
-  --help         this text
-
-For the inputs that are not mzML yet, the options of `file convert`: they become mzML first, in a work folder of --out that is removed at the end
-  --sample LIST  which samples: 1,3,5 or 2-4
-  --name WHICH   the MGF is called after the file (default) or after the sample
-  --peaks WHICH  the peaks written: file (default), profile or mzlab (centroids of mzLab)
-  --spectrum TYPE
-                 the type of the spectra: auto (default), profile or centroid
-  --dad-delay D  moves the UV traces onto the MS clock: auto or signed minutes (MGF holds no UV)
-  --workers N    files converted at once
-  --keep-origin  keeps the folder, computer and user names of the file
-
-One block BEGIN IONS ... END IONS for every spectrum of MS level 2 or more with a precursor: TITLE (the title or the id), SCANS, RTINSECONDS, PEPMASS
-(m/z and intensity), CHARGE, IONMODE, then the peaks as the mzML has them (profile stays profile: --peaks mzlab picks them). `skipped` counts the MS/MS
-spectra with no precursor. A file with no MS/MS spectrum fails.
-
-progress goes to stderr (one line per file), stdout lists the files; exit codes: 0 done, 1 a file failed (the others are written), 2 usage, 3 written, but a vendor file was read in part
-(a warning names it), 4 an input is missing or holds nothing to convert, 5 a --sample id the dataset does not have, 6 a file exists (no --force) or cannot be written";
 
 /// What the command writes.
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -78,6 +27,7 @@ enum Format {
     #[default]
     Mzpeak,
     Mgf,
+    Mzml,
 }
 
 impl Format {
@@ -85,24 +35,39 @@ impl Format {
         match self {
             Format::Mzpeak => "mzpeak",
             Format::Mgf => "mgf",
+            Format::Mzml => "mzML",
         }
     }
     fn label(self) -> &'static str {
         match self {
             Format::Mzpeak => "mzPeak",
             Format::Mgf => "MGF",
+            Format::Mzml => "mzML",
         }
     }
     fn help(self) -> &'static str {
         match self {
-            Format::Mzpeak => HELP,
-            Format::Mgf => MGF_HELP,
+            Format::Mzpeak => help::MZPEAK,
+            Format::Mgf => help::MGF,
+            Format::Mzml => help::MZML,
         }
+    }
+    /// The word of the command, of its document and of its work folder.
+    fn word(self) -> String {
+        self.ext().to_ascii_lowercase()
     }
 }
 
-/// The counts of a written file, by their keys in the document.
-type Counts = Vec<(&'static str, u64)>;
+/// The counts of a written file as JSON, by their keys in the document.
+type Counts = Vec<(&'static str, String)>;
+
+/// A file that was written.
+struct Made {
+    counts: Counts,
+    sha: String,
+    /// What of the input is not in it.
+    partial: Option<String>,
+}
 
 /// The options handed to `file convert` with their value, and the one that has none.
 const PASSED: [&str; 6] = [
@@ -137,8 +102,8 @@ fn parse_args(format: Format, args: Vec<String>) -> std::result::Result<Option<A
             "--force" => a.force = true,
             "--json" => a.json = true,
             "--dry-run" => a.dry = true,
-            "--keep-origin" => a.passed.push(x),
-            o if o == "--out" || PASSED.contains(&o) => {
+            "--keep-origin" if format != Format::Mzml => a.passed.push(x),
+            o if o == "--out" || (format != Format::Mzml && PASSED.contains(&o)) => {
                 let v = it.next().ok_or(format!("{x} needs a value"))?;
                 if o == "--out" {
                     a.out = v.into();
@@ -154,7 +119,7 @@ fn parse_args(format: Format, args: Vec<String>) -> std::result::Result<Option<A
         return Err("no input: pass a file, a maker's folder or a folder that holds them".into());
     }
     if a.out.as_os_str().is_empty() {
-        return Err(format!("file {} needs --out FOLDER", format.ext()));
+        return Err(format!("file {} needs --out FOLDER", format.word()));
     }
     Ok(Some(a))
 }
@@ -238,6 +203,10 @@ fn converted(
 
 /// Every archive to write, by what the inputs are (`dry`: nothing is converted).
 fn jobs(a: &Args, work: &Path, dry: bool) -> std::result::Result<(Vec<Job>, u8, String), Outcome> {
+    if a.format == Format::Mzml {
+        let (list, said) = mzml_cmd::jobs(a)?;
+        return Ok((list, 0, said));
+    }
     let (mut list, mut others) = (Vec::new(), Vec::new());
     for p in &a.inputs {
         match mzml_stem(p) {
@@ -279,7 +248,7 @@ fn refused(a: &Args, list: &[Job]) -> Option<Outcome> {
 }
 
 /// The mzML `from` as the file `to`, made in `work` so that a failed run leaves nothing half written.
-fn archive(format: Format, from: &Path, to: &Path, work: &Path) -> Result<(Counts, String)> {
+fn archive(format: Format, from: &Path, to: &Path, work: &Path) -> Result<Made> {
     let read = |e| Error::io("err.cli.file", e).with("path", from.display());
     let wrote = |e| crate::emit::output_error(to, e);
     let name = from.file_name().unwrap_or_default().to_string_lossy();
@@ -293,58 +262,56 @@ fn archive(format: Format, from: &Path, to: &Path, work: &Path) -> Result<(Count
     let part = work.join("archive.part");
     let _held = mzlab_core::partial::track(&part);
     let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(wrote)?);
+    let n = |v: u64| v.to_string();
+    let mut partial = None;
     let counts = match format {
         Format::Mzpeak => {
             let s = mzpeak_write::write(&mut src, size, &name, &mut out, &mut |_| {})?;
             vec![
-                ("bytes", s.bytes),
-                ("spectra", s.spectra),
-                ("wavelength_spectra", s.wavelength_spectra),
-                ("chromatograms", s.chromatograms),
-                ("points", s.points),
+                ("bytes", n(s.bytes)),
+                ("spectra", n(s.spectra)),
+                ("wavelength_spectra", n(s.wavelength_spectra)),
+                ("chromatograms", n(s.chromatograms)),
+                ("points", n(s.points)),
             ]
         }
         Format::Mgf => {
             let s = mgf_write::write(&mut src, size, &mut out, &mut |_| {})?;
             vec![
-                ("bytes", s.bytes),
-                ("spectra", s.spectra),
-                ("skipped", s.skipped),
-                ("points", s.points),
+                ("bytes", n(s.bytes)),
+                ("spectra", n(s.spectra)),
+                ("skipped", n(s.skipped)),
+                ("points", n(s.points)),
             ]
+        }
+        Format::Mzml => {
+            let s = mzlab_lettori::mzml_rewrite::write(&mut src, size, &mut out, &mut |_| {})?;
+            partial = mzml_cmd::partial(&s);
+            mzml_cmd::counts(&s)
         }
     };
     out.flush().map_err(wrote)?;
     drop(out);
     let (_, sha) = crate::flow_set::digest_known(&part, None)?;
     std::fs::rename(&part, to).map_err(wrote)?;
-    Ok((counts, sha))
-}
-
-/// The gzip `src` unpacked in the file `to`, every member, as the readers do.
-fn unzipped(src: File, to: &Path) -> Result<File> {
-    let bad = |e| Error::io("err.file.zlib", e);
-    let most = mzlab_core::gunzip::most(src.metadata().map_err(bad)?.len());
-    let members = mzlab_core::gunzip::Members::new(std::io::BufReader::new(src));
-    let mut out = File::create(to).map_err(|e| crate::emit::output_error(to, e))?;
-    let n = std::io::copy(&mut std::io::Read::take(members, most + 1), &mut out).map_err(bad)?;
-    if n > most {
-        return Err(Error::new("err.file.gzHuge").with("gb", most / 1_000_000_000));
-    }
-    File::open(to).map_err(bad)
+    Ok(Made {
+        counts,
+        sha,
+        partial,
+    })
 }
 
 /// What became of a job: planned, written, or the cause of its failure.
 enum Done {
     Planned,
-    Written(Counts, String),
+    Written(Made),
     Failed(String),
 }
 
 fn document(a: &Args, items: &[(Job, Done)]) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"")
-        .raw(a.format.ext())
+        .raw(&a.format.word())
         .raw("-write/1\",\"dry_run\":")
         .raw(if a.dry { "true" } else { "false" });
     if a.format == Format::Mzpeak {
@@ -366,10 +333,10 @@ fn document(a: &Args, items: &[(Job, Done)]) -> String {
         } else {
             o.raw(",\"output\":").str(&j.to.display().to_string());
         }
-        if let Done::Written(counts, sha) = d {
-            o.raw(",\"sha256\":").str(sha);
-            for (k, n) in counts {
-                o.raw(",").str(k).raw(":").int(*n as i64);
+        if let Done::Written(m) = d {
+            o.raw(",\"sha256\":").str(&m.sha);
+            for (k, n) in &m.counts {
+                o.raw(",").str(k).raw(":").raw(n);
             }
         }
         o.raw("}");
@@ -398,7 +365,7 @@ fn unwritten(d: &Done) -> Option<&str> {
 }
 
 /// The answer: the archives on stdout, the failures on stderr, the exit code.
-fn answer(a: &Args, items: &[(Job, Done)], code: u8, mut said: String) -> Outcome {
+fn answer(a: &Args, items: &[(Job, Done)], mut code: u8, mut said: String) -> Outcome {
     let mut lines = String::new();
     let mut failed = 0;
     for (j, d) in items {
@@ -408,6 +375,14 @@ fn answer(a: &Args, items: &[(Job, Done)], code: u8, mut said: String) -> Outcom
                 said += &format!("error: {}: {}\n", j.input, crate::error_text::human(cause));
             }
             _ => lines += &format!("{}\n", j.to.display()),
+        }
+        if let Done::Written(Made {
+            partial: Some(what),
+            ..
+        }) = d
+        {
+            code = crate::exit::INTEGRITY;
+            said += &format!("warning: {}: {what}\n", j.input);
         }
     }
     let total = items.len();
@@ -448,18 +423,22 @@ pub(crate) fn run_mgf(args: Vec<String>) -> Outcome {
     write_all(Format::Mgf, args)
 }
 
+pub(crate) fn run_mzml(args: Vec<String>) -> Outcome {
+    write_all(Format::Mzml, args)
+}
+
 fn write_all(format: Format, args: Vec<String>) -> Outcome {
     let a = match parse_args(format, args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{}\n", format.help()).into_bytes()),
         Err(e) => {
-            let help = format!("mzlab-cli file {} --help", format.ext());
+            let help = format!("mzlab-cli file {} --help", format.word());
             return Outcome::fail(&e).with_hint(&help);
         }
     };
     let work = a
         .out
-        .join(format!(".{}-{}", format.ext(), std::process::id()));
+        .join(format!(".{}-{}", format.word(), std::process::id()));
     // the names first, so that nothing is converted for an archive that cannot be written
     let (plan, _, said) = match jobs(&a, &work, true) {
         Ok(p) => p,
@@ -497,7 +476,7 @@ fn write_all(format: Format, args: Vec<String>) -> Outcome {
         });
         let how = made.as_ref().map_or("failed", |_| "written");
         crate::said::say(&format!("[{}/{total}] {} ... {how}", k + 1, j.input));
-        let done = made.map_or_else(Done::Failed, |(s, sha)| Done::Written(s, sha));
+        let done = made.map_or_else(Done::Failed, Done::Written);
         items.push((j, done));
     }
     answer(&a, &items, code, said)

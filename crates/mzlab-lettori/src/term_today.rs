@@ -119,6 +119,13 @@ pub(crate) fn current_name<'a>(acc: &str, name: &'a str) -> &'a str {
         .unwrap_or(name)
 }
 
+/// Whether the term `acc` has another name in older files.
+#[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
+pub(crate) fn is_renamed(acc: &str) -> bool {
+    let digits = acc.strip_prefix("MS:").filter(|d| d.len() == 7);
+    digits.is_some_and(|d| RENAMED.lines().any(|l| l.starts_with(d)))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]

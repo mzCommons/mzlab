@@ -9,38 +9,70 @@ function choices() {
   ];
 }
 
+/** A labelled field of one row. @param {string} label @param {string} value @param {boolean} [number] */
+function field(label, value, number) {
+  const box = document.createElement("label"), input = document.createElement("input");
+  if (number) {
+    input.type = "number";
+    input.min = "0";
+    input.step = "any";
+  }
+  input.value = value;
+  input.style.minHeight = "2.75rem";
+  input.style.width = "100%";
+  box.append(label, input);
+  return { box, input };
+}
+
 /** @param {any} f @param {number} index */
 function phaseRow(f, index) {
-  const info = f.cx.phaseInfo, row = document.createElement("div");
+  const had = !!f.cx?.phaseInfo, info = f.cx?.phaseInfo || {}, row = document.createElement("div");
   const name = document.createElement("strong"), select = document.createElement("select");
   name.textContent = f.file;
   select.setAttribute("aria-label", f.file);
+  if (!had) select.add(new Option(t("load.phases.none"), "", true, true));
   for (const [key, label] of choices()) select.add(new Option(label, key));
-  select.value = info.phase;
-  if (!select.value) {
+  select.value = info.phase || "";
+  if (had && !select.value) {
     select.add(new Option(t("load.phases.choose"), "", true, true), 0);
     select.required = true;
   }
-  const details = document.createElement("small");
-  const clocks = [[t("load.phases.before"), info.adsorption_time, info.adsorption_time_unit],
-    [t("load.phases.after"), info.irradiation_time, info.irradiation_time_unit]];
-  details.textContent = [info.reactor_id, info.injection_id, ...clocks.filter(([, n]) => n != null).map(([label, n, unit]) =>
-    [label, n, unit].filter(x => x != null).join(" "))].filter(Boolean).join(" · ");
-  const status = document.createElement("small");
-  details.id = "phase-detail-" + index;
+  const ids = document.createElement("small"), status = document.createElement("small");
+  ids.textContent = info.injection_id || "";
   status.id = "phase-status-" + index;
-  select.setAttribute("aria-describedby", details.id + " " + status.id);
+  select.setAttribute("aria-describedby", status.id);
   const update = () => {
-    status.textContent = info.phase_confirmed && select.value === info.phase ? t("load.phases.confirmed") : t("load.phases.pending");
+    status.textContent = !select.value ? ""
+      : info.phase_confirmed && select.value === info.phase ? t("load.phases.confirmed") : t("load.phases.pending");
   };
   select.onchange = update;
   update();
-  row.append(name, select, details, status);
-  return { row, file: f.file, phaseInfo: () => ({ ...info, phase: select.value, phase_confirmed: true }) };
+  const clock = (/** @type {string} */ label, /** @type {string} */ key) => {
+    const unit = info[key + "_unit"] || "min";
+    return { key, unit, ...field(`${label} (${unit})`, info[key] ?? "", true) };
+  };
+  const reactor = field(t("load.phases.reactor"), info.reactor_id || "");
+  const clocks = [clock(t("load.phases.before"), "adsorption_time"), clock(t("load.phases.after"), "irradiation_time")];
+  row.append(name, select, reactor.box, ...clocks.map(c => c.box), ids, status);
+  /** the phase chosen for this file, null when none was */
+  const phaseInfo = () => {
+    if (!select.value) return null;
+    const next = { ...info, phase: select.value, phase_confirmed: true };
+    // only a typed change is written, so a saved empty clock keeps its own unit
+    if (reactor.input.value.trim() !== (info.reactor_id || "")) next.reactor_id = reactor.input.value.trim() || undefined;
+    for (const c of clocks) {
+      if (c.input.value === String(info[c.key] ?? "")) continue;
+      const filled = c.input.value !== "";
+      next[c.key] = filled ? Number(c.input.value) : undefined;
+      next[c.key + "_unit"] = filled ? c.unit : undefined;
+    }
+    return next;
+  };
+  return { row, file: f.file, phaseInfo };
 }
 
 /** @type {any} */ (window).reviewSamplePhases = () => {
-  const files = SAMPLES.files().filter((/** @type {any} */ f) => f.cx?.phaseInfo);
+  const files = SAMPLES.files();
   if (!files.length || document.getElementById("sample-phase-dialog")) return;
   const dialog = document.createElement("dialog"), form = document.createElement("form");
   dialog.id = "sample-phase-dialog";
@@ -64,12 +96,12 @@ function phaseRow(f, index) {
   document.body.append(dialog);
   dialog.onclose = () => {
     dialog.remove();
-    document.getElementById("sample-phases")?.focus();
+    (document.getElementById("sample-phases") || document.getElementById("colsbtn"))?.focus();
   };
   form.onsubmit = e => {
     e.preventDefault();
-    const edits = rows.map(({ file, phaseInfo }) => ({ file, phaseInfo: phaseInfo() }));
-    if (samplesEdit(edits)) dialog.close();
+    const edits = rows.map(({ file, phaseInfo }) => ({ file, phaseInfo: phaseInfo() })).filter(e => e.phaseInfo);
+    if (!edits.length || samplesEdit(edits)) dialog.close();
   };
   dialog.showModal();
 };

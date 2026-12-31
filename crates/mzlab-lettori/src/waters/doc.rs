@@ -247,9 +247,17 @@ fn lc(l: &WatersReader) -> Option<V> {
         ),
         ("oven_C", num(i.oven_c)),
         ("duration_min", num(i.duration_min)),
+        ("column", i.column.as_ref().and_then(|c| text(&c.0))),
         (
             "sources",
             obj(vec![
+                (
+                    "column",
+                    i.column.as_ref().and_then(|c| {
+                        let at = format!("_INLET.INF ({})", c.1);
+                        read(true, &at)
+                    }),
+                ),
                 (
                     "gradient",
                     read(first.is_some(), "_INLET.INF (Gradient Table)"),

@@ -18,6 +18,13 @@ mzlab-cli file convert run.raw --out converted
 
 `--report` writes what was converted and what was skipped; `--dry-run` checks the input without writing anything (it still needs `--out`). See [mzlab-cli](../cli/index.md).
 
+## Repair an mzML
+
+mzLab can write an mzML again: a new index and checksum, correct counts, no repeated ids, and the term names of today's vocabulary. Spectra, chromatograms and all other information stay the same. From a damaged or cut file, every whole spectrum is kept and mzLab says how many are missing. Your file does not change: the result is a new one.
+
+- In the site and the app: "Save as mzML (reindexed)" in the menu of an mzML file in Data (right click).
+- From the command line: `mzlab-cli file mzml run.mzML --out folder`.
+
 ## Save as mzPeak
 
 mzPeak is the new open format of HUPO-PSI, made for large files that a program reads in parts. It is still a draft: mzLab writes version 0.9, and a later version may not open the same way. Keep the original file.

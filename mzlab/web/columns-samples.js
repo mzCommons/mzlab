@@ -182,7 +182,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     document.getElementById("colsdlg")?.remove();
     const dlg = /** @type {HTMLDialogElement} */ (document.createElement("dialog"));
     dlg.id = "colsdlg"; dlg.className = "colsdlg"; dlg.setAttribute("aria-labelledby", "colshead"); dlg.dataset.track = "";      // a typed column not yet added asks before Esc, X or a click outside (dialog-comune.js)
-    const shell = `<h2 id="colshead">${EH(t("load.cols.head"))}</h2><div class="colsbody"></div><div class="colsfoot"><button type="button" id="colsclose">${EH(t("load.cols.close"))}</button></div>`;
+    const shell = `<h2 id="colshead">${EH(t("load.cols.head"))}</h2><div class="colsbody"></div><div class="colsfoot">${window.SAMPLES?.files().length ? `<button type="button" class="sec" id="colsphases" aria-haspopup="dialog">${EH(t("load.phases.assign"))}</button>` : ""}<button type="button" id="colsclose">${EH(t("load.cols.close"))}</button></div>`;
     dlg.innerHTML = h`${raw(shell)}`;
     document.body.append(dlg); drawDialog(dlg);
     dlg.addEventListener("close", () => { dlg.remove(); (document.getElementById("colsplus") || document.getElementById("colsbtn"))?.focus(); });
@@ -193,6 +193,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       if (!b) return;
       const s = st();
       if (b.id === "colsclose") { dlg.close(); return; }
+      if (b.id === "colsphases") { dlg.close(); loadScript("m:samples-phase.js").then(() => /** @type {any} */ (window).reviewSamplePhases()); return; }
       if (b.id === "colsadd") {
         const name = /** @type {HTMLInputElement} */ (dlg.querySelector("#colsnew")).value.trim();
         if (!name) { dlg.querySelector("#colsnew")?.setAttribute("aria-invalid", "true"); /** @type {HTMLElement} */ (dlg.querySelector("#colsnew")).focus(); return; }

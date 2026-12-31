@@ -62,7 +62,7 @@
 #flow-review .flow-setup .flow-lc>legend{float:inline-start;padding:0;white-space:nowrap}
 #flow-review .flow-setup .flow-lc>label{display:flex;align-items:center;gap:.4rem;white-space:nowrap}
 #flow-review .flow-setup .flow-lc input{min-width:9rem}
-#flow-review .flow-setup .flow-lc .flow-lc-read{color:var(--muted);font-size:.85em}
+#flow-review .flow-setup .flow-lc .flow-lc-read,#flow-review .flow-setup .flow-lc .flow-lc-column{color:var(--muted);font-size:.85em}#flow-review .flow-setup .flow-lc .flow-lc-column{overflow-wrap:anywhere}
 #flow-review .flow-setup .flow-molecule select{width:100%}
 #flow-review .flow-setup .flow-molecule>.flow-polymer:not([hidden]){grid-area:1/1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;align-content:start;padding:0}
 .flow-setup .flow-polymer>div:nth-of-type(3){grid-column:1/-1}

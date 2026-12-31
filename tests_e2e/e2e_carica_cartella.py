@@ -1,5 +1,6 @@
 """Loading screen: each file row loads that file and «Load all» in the folder header loads the remaining files; the same file
 (name and size) chosen again, by click on the folder row, by the file picker or by drop, is not loaded twice: a short notice and its row lights up."""
+# covers: mzlab/web/cartella-carica.js, mzlab/web/upload-helpers.js
 import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *

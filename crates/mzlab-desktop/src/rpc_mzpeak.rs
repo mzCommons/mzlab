@@ -1,4 +1,4 @@
-//! «mzPeak» and «MGF» of the download menus and of the menu of a file (`mzpeak {name, title, mzml?, fmt?, pid}`): the file of `mzlab-cli file mzpeak` or `file mgf`, written to the temporary folder and
+//! «mzPeak» and «MGF» of the download menus and of the menu of a file, «Save as mzML» of that menu (`mzpeak {name, title, mzml?, fmt?, pid}`): the file of `mzlab-cli file mzpeak`, `file mgf` or `file mzml`, written to the temporary folder and
 //! registered like a picked file, as the mzML of `rpc_nat.rs` is; the page saves it with `save_mzml`.
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use crate::rpc::{io_error, text, Answer};
 
 impl State {
     /// `mzml` is the number of an mzML already written for the sample (`nat2mzml`); without it the mzML is the registered file `name`. The archive calls it `title`.
-    /// Answers `{"id", "size"}`; `rawprogress` of `pid` counts the percent as scans of 100.
+    /// Answers `{"id", "size", "lost"}` (`lost`: the broken spectra and chromatograms an mzML written again has no more); `rawprogress` of `pid` counts the percent as scans of 100.
     pub(crate) fn write_mzpeak(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
         let title = p["title"].as_str().unwrap_or(name);
@@ -35,8 +35,11 @@ impl State {
         self.lock_inner().progress.insert(pid, progress.clone());
         let mut src = std::fs::File::open(path.ok_or_else(gone)?).map_err(|e| io_error(&e))?;
         let size = src.metadata().map_err(|e| io_error(&e))?.len();
-        let mgf = p["fmt"].as_str() == Some("mgf");
-        let ext = if mgf { "mgf" } else { "mzpeak" };
+        let ext = match p["fmt"].as_str() {
+            Some("mgf") => "mgf",
+            Some("mzml") => "mzML",
+            _ => "mzpeak",
+        };
         let tmp = std::env::temp_dir().join(format!("mzlab-{}-p{}.{ext}", std::process::id(), pid));
         let mut out = std::io::BufWriter::with_capacity(
             1 << 20,
@@ -48,10 +51,18 @@ impl State {
                 .scans
                 .store((part * 100.0) as u64, Ordering::Relaxed)
         };
-        let bytes = if mgf {
-            mzlab_lettori::mgf_write::write(&mut src, size, &mut out, &mut step)?.bytes
-        } else {
-            mzlab_lettori::mzpeak_write::write(&mut src, size, title, &mut out, &mut step)?.bytes
+        let mut lost = 0;
+        let bytes = match ext {
+            "mgf" => mzlab_lettori::mgf_write::write(&mut src, size, &mut out, &mut step)?.bytes,
+            "mzML" => {
+                let s = mzlab_lettori::mzml_rewrite::write(&mut src, size, &mut out, &mut step)?;
+                lost = s.lost;
+                s.bytes
+            }
+            _ => {
+                let write = mzlab_lettori::mzpeak_write::write;
+                write(&mut src, size, title, &mut out, &mut step)?.bytes
+            }
         };
         std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
         let mut g = self.lock_inner();
@@ -67,6 +78,6 @@ impl State {
         );
         g.temps.push(tmp);
         guard.keep();
-        text(json!({ "id": id, "size": size }).to_string())
+        text(json!({ "id": id, "size": size, "lost": lost }).to_string())
     }
 }

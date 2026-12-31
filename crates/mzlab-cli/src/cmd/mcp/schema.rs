@@ -49,10 +49,12 @@ fn described(o: Obj, note: &str) -> Value {
 }
 
 /// The flags that mean the same in most tools, with their whole note: `rpc::INSTRUCTIONS` says it once for all. The same flag with another note keeps it.
-pub(crate) const SAID_ONCE: [(&str, &str); 3] = [
+pub(crate) const SAID_ONCE: [(&str, &str); 5] = [
     ("out", "output [path]"),
     ("json", "JSON on stdout"),
     ("dry-run", "check only"),
+    ("sample", "ids: 1,3 or 2-4"),
+    ("set", "NAME=VALUE"),
 ];
 
 /// `flags`: an object with one typed property per flag of the command, named without the dashes.
@@ -153,4 +155,48 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
         }
     }
     super::tools::object(props, &required)
+}
+
+/// The usage line of a tool without the optional flags that its schema already explains: those of `SAID_ONCE`, a switch, a number, an enum with
+/// all its values, a flag with a note. What only the line says stays: required flags, alternatives, a value that the schema has as a bare string.
+pub(crate) fn short_usage(line: &str, input: &Value) -> String {
+    let flags = input
+        .get("properties")
+        .and_then(|p| p.get("flags"))
+        .and_then(|f| f.get("properties"));
+    let kept: Vec<String> = crate::catalog::tokens(line)
+        .into_iter()
+        .filter(|t| !flags.is_some_and(|f| explained(t, f)))
+        .collect();
+    kept.join(" ")
+}
+
+/// Whether `token` is `[--flag]` or `[--flag VALUE]` and `flags` says as much.
+fn explained(token: &str, flags: &Value) -> bool {
+    let Some(inner) = token.strip_prefix("[--").and_then(|t| t.strip_suffix(']')) else {
+        return false;
+    };
+    let (name, value) = inner.split_once(' ').unwrap_or((inner, ""));
+    let value = value.trim_end_matches("...");
+    let Some(f) = flags.get(name) else {
+        return false;
+    };
+    if value.contains(' ') {
+        return false; // a group: `[--traces --index DIR]`, `[--a X | --b Y]`
+    }
+    let one = f.get("items").unwrap_or(f);
+    let kind = one.get("type").and_then(Value::str);
+    if let Some(all) = one.get("enum") {
+        let all: Vec<&str> = all.arr().iter().filter_map(Value::str).collect();
+        return value.split('|').eq(all);
+    }
+    match name {
+        "id" => false, // its shared note is too general: the letter in the line says whose id
+        "set" => value == "N=V",
+        _ if SAID_ONCE.iter().any(|(n, _)| *n == name) => true,
+        _ if value.contains('|') => false,
+        _ => {
+            f.get("description").is_some() || matches!(kind, Some("boolean" | "number" | "integer"))
+        }
+    }
 }
