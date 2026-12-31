@@ -106,6 +106,7 @@ I18N.add("en", {
   "load.table.file": "File",
   "load.table.size": "Size",
   "load.table.experiment": "Experiment",
+  "load.table.series": "Series",
   "load.table.type": "Role",
   "load.table.time": "Time (min)",
   "load.table.time.col": "Time",
