@@ -72,6 +72,7 @@
   },
   "RELEASE-150-NOTES": {
     "branch": "claude/project-thread-32dx0m",
+    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
     "created": 1798714196,
     "expires": 1798721396,
     "lease": 7200,
