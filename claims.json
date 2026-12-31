@@ -44,6 +44,24 @@
     ],
     "seen": 1798688002
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-stable-31dec",
+    "created": 1798688742,
+    "expires": 1798692342,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/cli/ref-file.md",
+      "flow/js/flow-tool.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/bug-report.js",
+      "mzlab/web/lang/en/settings.js",
+      "tests_e2e/e2e_flow_load_order.py",
+      "tools/ci_night_plan.py",
+      "tools/pytest_night.txt"
+    ],
+    "seen": 1798688742
+  },
   "SHIMADZU-9956": {
     "branch": "claude/project-thread-i3hdpv",
     "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
