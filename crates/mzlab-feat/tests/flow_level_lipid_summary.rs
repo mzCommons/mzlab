@@ -3,9 +3,14 @@ use mzlab_core::json::{parse, Value};
 use mzlab_feat::flow_level::level_text;
 
 fn row(names: &[&str], last: (f64, u32)) -> Value {
+    spectrum_row(names, last, true)
+}
+
+/// `chains`: the spectrum holds the chain fragments of every hit.
+fn spectrum_row(names: &[&str], last: (f64, u32), chains: bool) -> Value {
     let hits = names.iter().enumerate().map(|(i, name)| {
         let (score, shared) = if i+1 == names.len() { last } else { (0.98, 8) };
-        format!(r#"{{"query":"1","name":"{name}","inchikey":"AAAAAAAAAAAAAA-XXXXXXXXXX-N","algorithm":"spectral_entropy","score":{score},"shared":{shared},"mass_ppm":2,"library_peaks":30}}"#)
+        format!(r#"{{"query":"1","name":"{name}","inchikey":"AAAAAAAAAAAAAA-XXXXXXXXXX-N","algorithm":"spectral_entropy","score":{score},"shared":{shared},"mass_ppm":2,"library_peaks":30,"chains_proven":{chains}}}"#)
     }).collect::<Vec<_>>().join(",");
     let json = format!(r#"{{"format":"candidates/1","hits":[{hits}]}}"#);
     let result = level_text(&[json.as_bytes()], &[]).unwrap();
@@ -78,4 +83,17 @@ fn one_match_alone_does_not_give_positions_or_geometry() {
             "{says_no_more}"
         );
     }
+}
+
+#[test]
+fn a_head_group_only_spectrum_gives_the_sum_composition() {
+    for names in [&["PC 16:0/18:1(9Z)"][..], &["PC 16:0_18:1"], &[A, B]] {
+        let r = spectrum_row(names, (0.98, 8), false);
+        for (key, want) in [("common_label", "PC 34:1"), ("name", names[0])] {
+            assert_eq!(r.get(key).and_then(Value::str), Some(want), "{key}");
+        }
+    }
+    assert!(spectrum_row(&["PC 34:1"], (0.98, 8), false)
+        .get("common_label")
+        .is_none());
 }

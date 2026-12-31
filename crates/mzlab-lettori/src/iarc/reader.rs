@@ -121,7 +121,7 @@ impl Iarc {
             if !["Task", "ProcessingList", "Method"].contains(&kind) {
                 continue;
             }
-            let (bytes, _) = self.archive.read(&e)?;
+            let (bytes, _) = self.archive.read_sound(&e)?;
             let Some(root) = document(&bytes) else {
                 self.lost.push(name.to_string());
                 continue;
@@ -164,7 +164,10 @@ impl Iarc {
         let found = self.archive.entries.iter().find(|e| short(&e.name) == file);
         let e = found.cloned().ok_or("not in the file")?;
         let why = |e: Error| e.key.to_string();
-        let (bytes, _) = self.archive.read(&e).map_err(why)?;
+        let (bytes, whole) = self.archive.read_sound(&e).map_err(why)?;
+        if bytes.is_empty() && !whole {
+            return Err("err.zip.crc".into());
+        }
         points::read(bytes, &self.limits).map_err(why)
     }
 

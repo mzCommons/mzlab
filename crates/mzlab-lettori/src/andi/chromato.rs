@@ -10,7 +10,12 @@ use super::ms::counts::is_fill;
 use super::netcdf::{broken, scale, Cdf, Var};
 
 /// A text the file keeps as a global attribute or as a `char` variable.
-fn text(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option<String> {
+pub(super) fn text(
+    cdf: &Cdf,
+    data: &mut dyn ReadAt,
+    limits: &Limits,
+    name: &str,
+) -> Option<String> {
     cdf.text(name).map(str::to_string).or_else(|| {
         let v = cdf.find(name)?;
         cdf.strings(data, limits, v)
@@ -114,6 +119,20 @@ fn units(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> String {
         .unwrap_or_default()
 }
 
+/// The seconds or minutes that make one minute: `retention_unit` names the unit of every retention value of the file ("Minutes", "time in
+/// minutes"); the standard says seconds when it is missing.
+pub(super) fn per_minute(cdf: &Cdf) -> f64 {
+    let minutes = ["retention_unit", "retention_units"]
+        .iter()
+        .find_map(|a| cdf.text(a))
+        .is_some_and(|u| u.to_ascii_lowercase().contains("min"));
+    if minutes {
+        1.0
+    } else {
+        60.0
+    }
+}
+
 /// The one chromatogram of the file.
 pub(super) fn entries(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> Vec<ChromatogramEntry> {
     vec![ChromatogramEntry {
@@ -148,12 +167,7 @@ pub(super) fn trace(
         y.iter_mut().for_each(|y| *y = *y * factor + offset);
     }
     let base = times(cdf, data, limits, n, held)?;
-    // `retention_unit` names the unit of every retention value of the file ("Minutes", "time in minutes"); the standard says seconds when it is missing
-    let minutes = ["retention_unit", "retention_units"]
-        .iter()
-        .find_map(|a| cdf.text(a))
-        .is_some_and(|u| u.to_ascii_lowercase().contains("min"));
-    let per_minute = if minutes { 1.0 } else { 60.0 };
+    let per_minute = per_minute(cdf);
     let (time, intensity): (Vec<f64>, Vec<f64>) = y
         .into_iter()
         .enumerate()

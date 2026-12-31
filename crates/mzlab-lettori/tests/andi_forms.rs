@@ -158,3 +158,68 @@ fn a_cut_delay_is_damage_and_never_a_delay_of_zero() {
         assert_eq!(e.err().unwrap().key, "err.file.cdfDamaged", "{name}");
     }
 }
+
+/// A chromatogram with the peak table of the program that wrote it: two peaks, the second without a name and without an amount.
+fn with_peaks(area_dim: usize) -> Vec<u8> {
+    let mut y = var("ordinate_values", &[0], 5, vec![1.0; 10]);
+    y.att = vec![("units".into(), t("mAU"))];
+    let vars = vec![
+        var("actual_sampling_interval", &[], 5, vec![60.0]),
+        y,
+        var("peak_retention_time", &[1], 5, vec![120.0, 300.0]),
+        var("peak_amount", &[1], 5, vec![2.5, -9999.0]),
+        car("peak_name", &[1, 2], "alpha", 16),
+        var(
+            "peak_area",
+            &[area_dim],
+            5,
+            vec![10.0, 20.0, 30.0][..if area_dim == 1 { 2 } else { 3 }].to_vec(),
+        ),
+    ];
+    let dims = [
+        ("point_number", 10),
+        ("peak_number", 2),
+        ("other", 3),
+        ("name_length", 8),
+    ];
+    let vars: Vec<Vb> = vars
+        .into_iter()
+        .map(|mut v| {
+            if v.name == "peak_name" {
+                v.dims = vec![1, 3];
+            }
+            v
+        })
+        .collect();
+    let g = vec![("peak_amount_unit".to_string(), t("ppm"))];
+    cdf(false, &dims, &g, &vars, 0)
+}
+
+fn method_of(bytes: Vec<u8>) -> String {
+    open("a.cdf", bytes).method(0).unwrap()
+}
+
+#[test]
+fn the_peak_table_of_the_file_is_in_its_method_document() {
+    let doc = method_of(with_peaks(1));
+    let table = "\"vendor_peaks\":{\"rows\":[{\"rt_min\":2,\"amount\":2.5,\"area\":10,\"name\":\"alpha\"},{\"rt_min\":5,\"area\":20}],\
+                 \"rows_total\":2,\"amount_unit\":\"ppm\"}";
+    assert!(doc.contains(table), "{doc}");
+    assert!(!doc.contains("\"warnings\""), "{doc}");
+}
+
+#[test]
+fn a_column_that_does_not_fit_or_was_cut_is_said_and_gives_no_other_values() {
+    let doc = method_of(with_peaks(2));
+    assert!(doc.contains("vendor_peaks.peak_area"), "{doc}");
+    assert!(!doc.contains("\"area\""), "{doc}");
+    let mut cut = with_peaks(1);
+    cut.truncate(cut.len() - 4);
+    let doc = method_of(cut);
+    assert!(
+        doc.contains("{\"key\":\"meta.truncated\",\"place\":\"vendor_peaks\"}"),
+        "{doc}"
+    );
+    assert!(doc.contains("\"area\":10"), "{doc}");
+    assert!(!doc.contains("\"area\":20"), "{doc}");
+}

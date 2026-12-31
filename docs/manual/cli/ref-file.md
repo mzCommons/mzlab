@@ -144,7 +144,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 Precursor, CE, DP, Q1.
 
 ```
-mzlab-cli file method FILE [--sample LIST] [--out PATH]
+mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -154,6 +154,7 @@ mzlab-cli file method FILE [--sample LIST] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | list | ids: 1,3 or 2-4 |
+| `--peaks` | bool | vendor |
 | `--out` | path | output |
 | `--sequence` | path | add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded |
 
@@ -400,6 +401,38 @@ Output: Text, schema `mzpeak-write/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`file info`](#file-info).
+
+## `file mgf`
+
+MS/MS spectra to MGF.
+
+```
+mzlab-cli file mgf INPUT... --out DIR [--force] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
+| `--force` | bool | force |
+| `--sample` | list | ids: 1,3 or 2-4 |
+| `--name` | file\|sample | name or sample |
+| `--peaks` | string | vendor |
+| `--spectrum` | string | peaks file |
+| `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes (MGF holds no UV) |
+| `--workers` | string | files at once |
+| `--keep-origin` | bool | keeps the folder, computer and user names of the file |
+| `--dry-run` | bool | check only |
+
+Output: Text, schema `mgf-write/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file convert`](#file-convert), `spectrum export`, `spectra.ms2`.
 
 ## `file figure`
 

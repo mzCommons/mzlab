@@ -113,6 +113,18 @@ impl Array {
         self.acc == acc
     }
 
+    /// Its values as numbers (`mgf_write`).
+    pub fn values(&self, src: &mut dyn ReadAt, dec: &mut Decoder, id: &str) -> Result<Vec<f64>> {
+        if self.len == 0 {
+            return Ok(Vec::new());
+        }
+        let raw = dec.read(src, &self.place, Num::F64, self.len, id)?;
+        let eight = raw.chunks_exact(8);
+        Ok(eight
+            .map(|b| f64::from_le_bytes(b.try_into().unwrap_or_default()))
+            .collect())
+    }
+
     /// The array as an item of `auxiliary_arrays`: its plain bytes with their description.
     fn aux(&self, src: &mut dyn ReadAt, dec: &mut Decoder, id: &str) -> Result<Val> {
         let raw = match self.len {

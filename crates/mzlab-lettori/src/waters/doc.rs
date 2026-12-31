@@ -69,7 +69,9 @@ fn instrument_of(l: &WatersReader) -> (Option<String>, Option<String>) {
 }
 
 fn kind(f: &Fun) -> &'static str {
-    if f.f.mirato() {
+    if f.f.sir() {
+        "SIR"
+    } else if f.f.mirato() {
         "MRM"
     } else if f.f.optical() {
         "DAD"
@@ -115,7 +117,7 @@ fn experiment(f: &Fun) -> Option<V> {
             .filter_map(|(j, &(q1, q3, dw))| {
                 obj(vec![
                     ("q1", num(Some(f64::from(q1)))),
-                    ("q3", num(Some(f64::from(q3)))),
+                    ("q3", num((!f.f.sir()).then(|| f64::from(q3)))),
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
                     ("ce_eV", num(f.ee.as_ref().and_then(|t| t.energy(j)))),
                     ("name", f.names.get(j).and_then(|n| text(n))),

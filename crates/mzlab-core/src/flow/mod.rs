@@ -12,6 +12,7 @@ mod auto_roles;
 mod auto_rows;
 pub mod auto_tp;
 mod auto_tp_judge;
+mod auto_tp_rep;
 mod auto_tp_text;
 pub mod batch;
 mod batch_json;

@@ -48,9 +48,9 @@ try:
             first = table.locator("tbody tr").first.locator("td[data-col=formula]"); expect(first).to_contain_text(PARENT)      # the formula the user gave stays
             tps = [(r.locator("td").first.inner_text(), r.locator("td[data-col=change]").inner_text()) for r in table.locator("tbody tr").all()[1:]]
             assert len(tps) >= 3, tps
-            for said, change in tps:   # the label alone, and the distance with no formula of the change
-                assert re.fullmatch(r"[+\u2212]\d+\.\d{4}", change.strip()) and not re.search(r"C\d+H\d+", said), (said, change)
-        step("a product shows its label and its distance in Da, no formula", rows)
+            for said, change in tps:   # the label alone; the distance has the one decimal of the m/z, then at most the change that fits the nominal mass (one formula, or how many)
+                assert re.fullmatch(r"[+\u2212]\d+\.\d(?:\s[+\u2212][A-Z][A-Za-z0-9]*|\s\d+ possible)?", change.strip()) and not re.search(r"C\d+H\d+", said), (said, change)
+        step("a product shows its label and its distance in Da with the decimal of the m/z", rows)
         def details():
             table.get_by_role("button", name=re.compile("^TP 362")).first.press("Enter"); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             facts = one.locator(".flow-facts").first

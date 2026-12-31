@@ -12,6 +12,7 @@ mod offsets;
 pub mod reader;
 mod records;
 mod row;
+mod salvage;
 
 #[cfg(feature = "tutte")]
 pub(crate) use records::POINTERS;

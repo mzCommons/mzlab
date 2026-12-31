@@ -120,3 +120,24 @@ fn a_cut_utf16_list_hides_no_channel() {
     let method = open("a.lcd", ole(&s)).method(0).unwrap();
     assert!(method.contains("lists of channels"), "{method}");
 }
+
+/// Older files write `<DII>` with no attribute and names in the code page of the computer only.
+#[test]
+fn channels_of_older_lists_are_read() {
+    let mut s = signals();
+    let mut list = String::from_utf8(s[0].1.clone()).unwrap();
+    for n in 0..20 {
+        list = list.replace(&format!("<DII ID=\"{n}\">"), "<DII>");
+    }
+    let mut bytes = list.into_bytes();
+    let at = bytes
+        .windows(16)
+        .position(|w| w == b"Oven Temperature")
+        .unwrap();
+    bytes[at..at + 16].copy_from_slice(&[0x83; 16]);
+    s[0].1 = bytes;
+    let mut r = open("a.lcd", ole(&s));
+    let ids: Vec<String> = traces(&mut *r).into_iter().map(|t| t.id).collect();
+    assert!(ids.iter().any(|i| i == "channel 2"), "{ids:?}");
+    assert!(ids.iter().all(|i| !i.contains('\u{fffd}')), "{ids:?}");
+}
