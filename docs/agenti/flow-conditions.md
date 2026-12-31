@@ -28,6 +28,8 @@ One line goes to every group of a batch: each group keeps the names it has and a
 
 ## Removal by phase
 
+On the site `removal/1` opens as a table (`flow/lazy/flow-views-removal.js`, shared `flow-sortable.js`, test `e2e_flow_removal_view.py`).
+
 - **`table.removal@1` (removal of every feature in each reactor)**: a Flow step (CLI: `mzlab-cli flow run PLAN`). `samples` is required: `reactor_id`, a confirmed `phase` and the two clocks (`sample import`). Ports `report` = `removal/1` (`docs/schemi/removal-1.json`) and `sheet` (CSV).
   The ratios are those of `samples::photocatalysis` on the areas of the table (`relative_signal`): apparent adsorption against the initial file of the reactor, light removal against the adsorbed one, total against the initial. No ratio from a missing, zero or gap-filled area, or from two files that could both be a baseline.
   Engine `mzlab_feat::flow_removal`, executor `flow_tablecmp.rs`, `.wasm` `flowtab` (`run_removal.rs`), browser `flow-web-stat.js`; tests `crates/mzlab-feat/tests/removal.rs`, `tests/test_removal_wasm.py` (site and command, same bytes).
