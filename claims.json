@@ -1,26 +1,4 @@
 {
-  "10220": {
-    "branch": "claude/project-thread-6d6w99",
-    "checkout": "d126b940bf2147e48d18f0e08b18720c",
-    "created": 1798707774,
-    "expires": 1798722174,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
-      "crates/mzlab-cli/src/flow_tp_args.rs",
-      "crates/mzlab-core/src/flow/auto_input.rs",
-      "docs/agenti/interp.md",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/contesto/flow-goal.json",
-      "mzlab/web/lang/en/flow-goal.js",
-      "tests/flow_tp_method.js",
-      "tests/test_flow_tp_method.py"
-    ],
-    "seen": 1798707774
-  },
   "FLOW-SWEEP": {
     "branch": "claude/project-thread-7btpia",
     "checkout": "cd7a51421c02438da139b2460f4b6b02",
