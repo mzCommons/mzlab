@@ -1,0 +1,1 @@
+- `origin` (new, `mzlab-origin-wasm`): cap 389,120 B, 353,848 B measured (local). `api/origin` out of the engine (#9767): `motore` 2,296,121 -> 2,197,400 B, cap unchanged. No lazy module had room: `finder-lr` +57,480 B and `raw` +147,036 B, both over.
