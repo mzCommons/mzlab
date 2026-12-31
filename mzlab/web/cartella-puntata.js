@@ -300,8 +300,10 @@ const CartPuntScan = (() => {
 const CartPunt = (() => {
   const { kindOf, collect, pairScans, visible, sameList, S, supported } = CartPP, { perm, rescan } = CartPuntScan, render = () => CartPuntVista.render();
   const KEY = "cartella.puntata", POLL = 20000;
-  async function db() { const { lab } = await import("./qqq-db.js"); return lab(() => window.dispatchEvent(new Event("mzlab:db-blocked")))(); }
-  const idb = (mode, f) => db().then(d => new Promise((ok, no) => { const r = f(d.transaction("kv", mode).objectStore("kv")); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  /** @type {Promise<() => Promise<IDBDatabase>> | null} */ let opener = null;
+  // one connection for the page; a write is committed at once: a reload right after a click must not lose it
+  const db = async () => (await (opener ||= import("./qqq-db.js").then(m => m.lab(() => window.dispatchEvent(new Event("mzlab:db-blocked"))), e => { opener = null; throw e; })))();
+  const idb = (mode, f) => db().then(d => new Promise((ok, no) => { const t = d.transaction("kv", mode), r = f(t.objectStore("kv")); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); if (mode === "readwrite") t.commit(); }));
   const saved = () => idb("readonly", s => s.get(KEY)).catch(() => null);
   const keep = h => idb("readwrite", s => (h ? s.put(h, KEY) : s.delete(KEY))).catch(() => null);
 

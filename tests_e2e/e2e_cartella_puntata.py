@@ -72,6 +72,8 @@ try:
         step("a scan of the folder keeps the keyboard focus on its row", kept)
         def removed():
             # one file, then a whole subfolder: gone from the list (also after a reload), never from the folder, and back on request
+            # each removal is written on the connection already open: one opened for the write is too slow for a reload right after the click
+            pg.evaluate("window.__opens = 0; const o = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { if (new Error().stack.includes('qqq-db')) __opens++; return o.apply(this, a); }; 0")
             pg.focus('.cprow:has-text("a.mzML")'); pg.keyboard.press("Delete")
             assert rows(pg) == ["c.mzML", "b.mzML"], rows(pg)
             assert pg.evaluate("document.activeElement.textContent.includes('c.mzML')"), "the focus stays on the list"
@@ -80,6 +82,7 @@ try:
             box = lambda: pg.evaluate("(r => r && [r.x, r.y, r.width, r.height])(document.querySelector('.cpgx')?.getBoundingClientRect())")
             pg.hover(".cpgx"); at = box(); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up()
             assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), (rows(pg), "the button at", at, "now at", box(), pg.evaluate("__on"))
+            assert pg.evaluate("__opens") == 0, "a removal opened the database again"
             pg.reload(); pg.wait_for_selector("#cartrestore", timeout=60000); assert rows(pg) == ["c.mzML"], rows(pg)
             assert "2 files removed" in pg.inner_text("#cartbody")
             assert pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.getFileHandle('a.mzML')).then(() => true)")
