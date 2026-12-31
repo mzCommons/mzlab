@@ -161,6 +161,14 @@ pub(super) fn from_db(kind: &'static str, q: &str, db: Option<&str>) -> Result<D
     let Some(&(top, score)) = hits.first() else {
         return Err(not_found(kind, q, &es, &w));
     };
+    // a short name of several compounds (`CBZ`): all of them are named and none is drawn
+    let same = hits.iter().filter(|h| h.1 == 0);
+    if kind == "name" && same.clone().any(|h| es[h.0].smiles != es[top].smiles) {
+        let names: Vec<&str> = same.map(|h| es[h.0].name.as_str()).collect();
+        return Err(Error::new("err.name.several")
+            .with("name", q)
+            .with("compounds", names.join(", ")));
+    }
     let m = &es[top];
     let mut d = from_smiles(&m.smiles)?;
     d.title = m.name.clone();

@@ -3,7 +3,8 @@
 Run by hand:  python3 tools/generate_molecules.py
 Reads mzlab/chem/pesticides.csv and mzlab/chem/env_compounds.csv (curated names, PubChem formula/SMILES/InChIKey filled by tools/download_pesticides.py and
 tools/download_env_compounds.py). A compound in both files, or twice under one InChIKey, is one record (the first name stays, the others become synonyms).
-Records are written sorted by name; every record is in the screening list (`catalog = hrms`). A charged species (diquat, chlormequat: `charge` column of env_compounds.csv) is listed as the ion: its formula without the charge sign, `charge` set, the mass of the ion
+The short names of mzlab/chem/acronyms.csv (`acronym;compound;papers`, checked by tools/check_acronyms.py) become synonyms; one that several compounds share is a
+synonym of each, so a search lists them all. Records are written sorted by name; every record is in the screening list (`catalog = hrms`). A charged species (diquat, chlormequat: `charge` column of env_compounds.csv) is listed as the ion: its formula without the charge sign, `charge` set, the mass of the ion
 and the single adduct `[M]+` (`[M]2+` for a dication, `[M]-` for an anion: fosetyl, whose descriptors are hand-given, `query` = `hand`). Every record with a SMILES also gets the `structure:` classes
 of tools/classes_structure.py. The file is written in the canonical form of the Rust writer
 (`molecules::to_csv`): the test `crates/mzlab-core/tests/molecules.rs` checks that reading it and writing it back gives the same bytes.
@@ -19,6 +20,7 @@ from classes_structure import classes as structure_classes  # noqa: E402  (struc
 
 PESTICIDES = ROOT / "mzlab" / "chem" / "pesticides.csv"
 ENV = ROOT / "mzlab" / "chem" / "env_compounds.csv"
+ACRONYMS = ROOT / "mzlab" / "chem" / "acronyms.csv"
 OUT = ROOT / "mzlab" / "web" / "molecules" / "catalogue.csv"
 COLUMNS = ["id", "name", "synonyms", "molecular_formula", "charge", "monoisotopic_mass", "smiles", "inchikey", "adducts", "collections", "classes", "cas",
            "pubchem_cid", "notes", "origin", "catalog"]
@@ -96,6 +98,12 @@ def main():
             old["classes"] = "|".join(sorted(set(old["classes"].split("|")) | set(cl)))
             continue
         by_key[key] = record(name, syn, formula, smiles, key, cid, cl, z)
+    by_name = {r["name"]: r for r in by_key.values()}
+    for r in csv.DictReader(ACRONYMS.open(encoding="utf-8", newline=""), delimiter=";"):
+        if r["compound"] not in by_name:
+            sys.exit(f"{ACRONYMS.name}: {r['acronym']}: no compound named {r['compound']!r} in the catalogue")
+        rec = by_name[r["compound"]]
+        rec["synonyms"] = "|".join(tidy(rec["synonyms"].split("|") + [r["acronym"]], rec["name"]))
     rows = sorted(by_key.values(), key=lambda r: (r["name"].lower(), r["name"]))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="") as fh:

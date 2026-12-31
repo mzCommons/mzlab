@@ -35,13 +35,21 @@ export async function laidOut(text) {
   try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? mf : null; } catch (_) { return null; }
 }
 
-/** What `#ex-load` draws for the typed text: a SMILES or InChI as typed, a name as the SMILES of its first suggestion (as a click on it would); `null` (with the note shown) when nothing is found or the compound has no structure.
+/** The molecules whose name, short name or formula is the text itself, with different structures counted once. @param {import("./molecules-archive.js").Found[]} found */
+const sameName = found => found.filter((m, i) => m.score === 0 && found.findIndex(o => o.smiles === m.smiles) === i);
+
+/** True for a structure that is also the short name of a compound («BPS» is a SMILES and bisphenol S): the list shows the compound, «Draw» still draws what is typed. @param {string} text */
+const alsoName = async text => /^[A-Za-z]{2,6}$/.test(text) && (await search(text, 8, 5).catch(() => [])).some(m => m.score === 0 && m.formula !== text);
+
+/** What `#ex-load` draws for the typed text: a SMILES or InChI as typed, a name as the SMILES of its first suggestion (as a click on it would); `null` (with the note shown) when nothing is found, the compound has no structure or
+ * several compounds have that very name («CBZ»): the list under the field then shows them and the person picks.
  * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator
  * @param {(name:string)=>void} [resolved] */
 export async function nameToSmiles(text, note, t, resolved) {
   if (await drawnAsTyped(text)) return text;
   const r = await search(withoutAccents(text.trim()), 8, 5).catch(() => []);
   if (!r.length) { note(t("draw.quick.notFound")); return null; }
+  if (sameName(r).length > 1) { note(t("draw.quick.several")); const box = document.getElementById("ex-smi"); box?.focus(); box?.dispatchEvent(new Event("input", { bubbles: true })); return null; }
   if (!r[0].smiles) { /** @type {HTMLInputElement} */ (document.getElementById("ex-smi")).value = ""; note(t("draw.quick.noStructure")); return null; }
   if (resolved) {
     const m = await getMolecule(r[0].id).catch(() => null);
@@ -123,7 +131,7 @@ export function initCerca(t, note) {
     manage: null,
     limit: 8,
     ppm: 5,
-    skip: drawnAsTyped,
+    skip: async q => await drawnAsTyped(q) && !(await alsoName(q)),
     prepare: async q => withoutAccents(q),
     onPick: m => {
       if (!m.smiles) { smi.value = ""; note(t("draw.quick.noStructure")); return; }

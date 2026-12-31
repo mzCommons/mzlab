@@ -220,10 +220,18 @@ pub(super) fn not_in_source(inp: &TpInputs, parent: usize, b: &mut TpBlock) {
 
 /// Gate 3: a rule, a cleavage or an imported hypothesis covers the ion, or its MS2 is related to the parent's. Notes the MS2 of low purity.
 pub(super) fn explained(inp: &TpInputs, b: &mut TpBlock) {
-    let matched = match_hypotheses_for(inp.hyps, inp.aligned, inp.params.ppm);
+    // a rule or a cleavage also confirms a row at another adduct the parent shows (#10103)
+    let more = super::score::adducts::under_other_adducts(
+        inp.hyps,
+        inp.aligned,
+        (b.parent_row as usize, inp.parent.0),
+        inp.params.isf_rt,
+    );
+    let all: Vec<_> = inp.hyps.iter().cloned().chain(more).collect();
+    let matched = match_hypotheses_for(&all, inp.aligned, inp.params.ppm);
     for (r, &opt_h) in matched.iter().enumerate() {
         if let Some(h) = opt_h {
-            let s = inp.hyps[h].sources;
+            let s = all[h].sources;
             b.via[r] |= [
                 (SRC_RULE, VIA_RULE),
                 (SRC_CLEAVAGE, VIA_CLEAVAGE),

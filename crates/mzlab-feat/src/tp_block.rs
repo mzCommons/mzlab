@@ -152,6 +152,22 @@ pub struct TpBlock {
     pub scale: Option<(bool, bool)>,
     /// The measures behind each row of `VIA_NO_PROMINENCE`, sorted by row.
     pub background: Vec<(u32, Background)>,
+    /// The ions grouped under the parent and under each product that has more than one (`tp::grouped_ions`), sorted by row; shown, never scored.
+    pub ions: Vec<(u32, Vec<GroupedIon>)>,
+}
+
+/// An ion that the table groups under a row: an isotopologue, an adduct, an in-source fragment. `main` marks the ion that stands for the row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroupedIon {
+    pub mz: f64,
+    pub rt: f32,
+    /// A `ROLE_*` of the table.
+    pub role: u8,
+    /// The adduct the m/z difference to the other ions names, when it does.
+    pub adduct: Option<String>,
+    /// The largest area of the ion over the files; None when the table does not hold the ion as a row of its own.
+    pub area: Option<f64>,
+    pub main: bool,
 }
 
 /// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.
@@ -258,6 +274,13 @@ impl TpBlock {
         self.parent_mz.unwrap_or(t.mz[self.parent_row as usize])
     }
 
+    /// The ions grouped under `row` (empty when it has one ion).
+    pub fn ions_of(&self, row: usize) -> &[GroupedIon] {
+        self.ions
+            .binary_search_by_key(&(row as u32), |x| x.0)
+            .map_or(&[][..], |i| &self.ions[i].1)
+    }
+
     /// Rows with `status`.
     pub fn count(&self, status: u8) -> usize {
         self.status.iter().filter(|&&s| s == status).count()
@@ -302,4 +325,7 @@ pub struct Ranked {
     /// `glucuronide` or `sulfate` when the MS2 of the row shows the neutral loss of that group from the precursor; `HNO3`, `NO2`, `HNO2` or
     /// `NO` for a formula with a new N-O2 group (`tp/nitrogen_loss.rs`). Evidence only: it has no weight in the score.
     pub loss: Option<String>,
+    /// The adduct the row was read as when it is not the plain ion of the polarity (`[M+Na]+`, `[M+NH4]+`...): the neutral formula comes from it. Evidence of
+    /// the row; None for the plain ion, and then the key is not written.
+    pub adduct: Option<String>,
 }

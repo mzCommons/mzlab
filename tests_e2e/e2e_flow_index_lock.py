@@ -15,7 +15,7 @@ export function tp_link_evidence(...args) {
   const [read, sizes, tell] = args.slice(-3);
   sizes.forEach((_, k) => read(k, 0, 1));
   tell(89, 100);
-  return {table: () => new Uint8Array(1), registry: () => "", parent: () => "", polarity: () => "", infusion: () => -1, pairing: () => "paired", free() {}};
+  return {table: () => new Uint8Array(1), registry: () => "", parent: () => "", polarity: () => "", infusion: () => [], pairing: () => "paired", free() {}};
 }
 export function flow_estimate(read) { return String(read(0, 0, 1)[0]); }
 export function detect_file_to(read, size, name, recipe, write) { write(0, read(0, 0, 1)); }

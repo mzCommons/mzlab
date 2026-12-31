@@ -272,3 +272,49 @@ fn the_fixture_of_the_view_is_the_output_of_the_engine() {
     }
     assert_eq!(got, std::fs::read_to_string(&path).unwrap());
 }
+
+#[test]
+fn a_node_lists_the_ions_the_table_groups_under_its_row_and_only_then() {
+    use mzlab_feat::tp::GroupedIon;
+    let ion = |mz: f64, role: u8, main: bool| GroupedIon {
+        mz,
+        rt: 4.5,
+        role,
+        adduct: None,
+        area: Some(1.5e6),
+        main,
+    };
+    let mut t = tp();
+    t.ions = vec![(
+        1,
+        vec![
+            ion(100.1, mzlab_feat::table::ROLE_M, true),
+            ion(122.1, mzlab_feat::table::ROLE_ADDUCT, false),
+        ],
+    )];
+    let rows = rows();
+    let parent = rows[0].clone();
+    let text = build(&t, &parent, &rows, &rules(), &NetworkParams::default()).to_json();
+    let doc = json::parse(text.as_bytes()).unwrap();
+    let nodes = doc.get("nodes").unwrap().arr();
+    let with: Vec<u32> = nodes
+        .iter()
+        .filter(|n| n.get("ions").is_some())
+        .map(|n| n.get("id").and_then(json::Value::f64).unwrap() as u32)
+        .collect();
+    assert_eq!(with, [2]);
+    let node = nodes
+        .iter()
+        .find(|n| n.get("id").and_then(json::Value::f64) == Some(2.0))
+        .unwrap();
+    let listed = node.get("ions").unwrap().arr();
+    assert_eq!(listed.len(), 2);
+    assert_eq!(
+        listed[1].get("role").and_then(json::Value::str),
+        Some("adduct")
+    );
+    assert_eq!(
+        listed[0].get("main").and_then(json::Value::bool),
+        Some(true)
+    );
+}

@@ -384,7 +384,7 @@ fn a_metal_compound_is_converted() {
     assert_eq!(val("r"), "291");
 }
 
-/// No name of the catalogue, typed with a capital, is taken for a formula of metals.
+/// No name of the catalogue, typed with a capital, is taken for a formula of metals; a short name spelled like one (`BaP`) is looked up before it is read as one.
 #[test]
 fn a_compound_name_is_not_read_as_a_metal_formula() {
     let csv = include_str!("../../../../mzlab/web/molecules/catalogue.csv");
@@ -397,6 +397,7 @@ fn a_compound_name_is_not_read_as_a_metal_formula() {
                 .collect();
             if convert::typed_formula(&typed).is_some()
                 && crate::elements::parse_formula(&typed).is_err()
+                && convert::sure_formula(&typed)
             {
                 wrong.push(typed);
             }
@@ -438,4 +439,22 @@ fn xic_with_a_window_is_one_row_with_its_half_width() {
     assert!(ask("xic 305.1234 5 ppm", scans)
         .get("mz")
         .is_none_or(|m| matches!(m, Value::Null)));
+}
+
+/// A short name spelled like a formula is the compound, and one that two compounds share gives a row for each.
+#[test]
+fn a_short_name_is_converted_as_its_compounds() {
+    let csv = "name;synonyms;molecular_formula;adducts\nexampyrene;BaP;C20H12;\nexamaine;COC|EXA;C17H21NO4;\nexamazole;EXA;C9H9N3O2;\n";
+    let what = |t: &str| -> Vec<String> {
+        let v = ask(t, &format!(r#","contam":[],"catalogue":{}"#, quote(csv)));
+        let of = |r: &Value| {
+            let x = r.get("values").and_then(|x| x.get("what"));
+            x.and_then(Value::str).unwrap_or("").to_string()
+        };
+        all_rows(&v).iter().map(|r| of(r)).collect()
+    };
+    assert_eq!(what("1 mM BaP in mg/L"), ["C20H12"]);
+    assert_eq!(what("1 mM COC in mg/L"), ["C17H21NO4"]);
+    assert_eq!(what("1 mM EXA in mg/L"), ["C17H21NO4", "C9H9N3O2"]);
+    assert_eq!(what("1 mM NaCl in mg/L"), ["NaCl"]);
 }

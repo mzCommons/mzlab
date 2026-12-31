@@ -209,3 +209,27 @@ fn an_inchikey_with_two_rows_warns_under_its_own_key() {
     assert!(text.contains("key_ambiguous"), "{text}");
     assert!(!text.contains("name_ambiguous"), "{text}");
 }
+
+#[test]
+fn a_short_name_of_two_compounds_names_both_and_draws_none() {
+    let db = "id;name;synonyms;smiles;inchikey\n1;examplin;EXA|EX1;CCO;\n2;exampline;exa;CCN;\n";
+    let ask = |spec: &str| {
+        let mut o = Out::default();
+        o.raw(",\"format\":\"scene\",\"db\":").str(db);
+        draw_json(&req(spec, &o.0))
+    };
+    let e = ask("name:EXA").err().unwrap();
+    assert_eq!(e.key, "err.name.several");
+    assert!(
+        e.params
+            .iter()
+            .any(|(k, v)| *k == "compounds" && v == "examplin, exampline"),
+        "{:?}",
+        e.params
+    );
+    // the short name of one compound, and the whole name, are drawn
+    assert!(ask("name:ex1").unwrap().contains("examplin (score 0)"));
+    assert!(ask("name:exampline")
+        .unwrap()
+        .contains("exampline (score 0)"));
+}

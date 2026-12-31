@@ -52,6 +52,10 @@ fn write_nodes(o: &mut Out, nodes: &[Node]) {
         if let Some(loss) = &n.loss {
             o.raw(",\"loss\":").str(loss);
         }
+        if !n.ions.is_empty() {
+            o.raw(",\"ions\":");
+            crate::grouped_ions::grouped_json(o, &n.ions);
+        }
         o.raw(",\"step\":")
             .int(i64::from(n.step))
             .raw(",\"pos\":")

@@ -77,6 +77,7 @@
   "draw.import.unreadable": "Notice below the SMILES field when a dropped structure file cannot be read; {name} = the file name.",
   "draw.props.failed": "Box of the predicted properties when the calculation fails; {message} = technical text.",
   "draw.quick.invalid": "Notice below \"Quick draw\" for a SMILES rejected by Ketcher; {message} = Ketcher text (English).",
+  "draw.quick.several": "Notice below \"Quick draw\" when the typed short name or formula is that of more than one compound (CBZ): the list under the field shows them and none is drawn.",
   "draw.quick.notFound": "Notice below \"Quick draw\" when the text is neither a SMILES nor an InChI and no compound in the database has that name (or when a name is pasted onto the drawing).",
   "draw.quick.count": "Status read by screen readers below the \"Quick draw\" field when the compound search has found results; {n} = how many suggestions.",
   "draw.export.filePrefix": "Prefix of the name of the downloaded files (drawing_YYYY-MM-DD_HHMM.png): only lowercase letters without accents.",

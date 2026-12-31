@@ -7,7 +7,7 @@ use crate::error::Result;
 use crate::json::{parse, Value};
 use crate::sortc;
 
-/// Most names of the lists offered for a word.
+/// Most names of the lists offered for a word; the compounds that have the whole word as a name or a short name (`MET`) are all offered.
 const MAX_NAMES: usize = 3;
 /// Most adducts of one name in its XIC row.
 const MAX_ADDUCTS: usize = 4;
@@ -94,14 +94,20 @@ fn name_rows(list: &[Value], holds: &dyn Fn(&str) -> bool) -> Vec<Name> {
 /// Adds the compounds of the catalogue whose name or synonym holds every word. A compound the lists already gave (same formula, same name with or
 /// without its bracket: `dibutyl phthalate (DBP)`) stays one entry.
 /// The few ions by themselves (`[M]+`) are left out: the XIC row can only extract the adducts of a neutral molecule.
-fn add_catalogue(csv: &str, holds: &dyn Fn(&str) -> bool, out: &mut Vec<Name>) {
+fn add_catalogue(csv: &str, q1: &str, holds: &dyn Fn(&str) -> bool, out: &mut Vec<Name>) {
     let bare = |n: &str| crate::molecules::fold(n.split(" (").next().unwrap_or(n));
     let listed = out.len();
     super::convert::catalogue_rows(csv, &mut |[name, synonyms, formula, adducts]| {
-        let key = std::iter::once(name)
+        // the name that is the text itself wins over one that only holds it (`MET` over `metformin`)
+        let mut key: Option<String> = None;
+        for k in std::iter::once(name)
             .chain(synonyms.split('|'))
             .map(crate::molecules::fold)
-            .find(|k| holds(k));
+        {
+            if k == q1 || (key.is_none() && holds(&k)) {
+                key = Some(k);
+            }
+        }
         if let Some(key) = key.filter(|_| !formula.is_empty() && !adducts.starts_with("[M]")) {
             let same = |r: &Name| r.formula == formula && bare(&r.name) == bare(name);
             if !out[..listed].iter().any(same) {
@@ -191,16 +197,23 @@ fn ion_rows(ions: &[Ion], out: &mut Answer) {
 }
 
 /// The names of the lists and of the catalogue that hold every word of the text (names that start with it first), at most `MAX_NAMES`.
-fn pick(list: &[Value], catalogue: &str, text: &str) -> Vec<Name> {
+/// `whole`: only the compounds that have the text itself as a name.
+fn pick(list: &[Value], catalogue: &str, text: &str, whole: bool) -> Vec<Name> {
     let w = crate::molecules::fold(text);
     let words: Vec<&str> = w.split_whitespace().collect();
     if words.is_empty() {
         return Vec::new();
     }
     let q1 = words.join(" ");
-    let holds = |key: &str| words.iter().all(|t| key.contains(t));
+    let holds = |key: &str| {
+        if whole {
+            key == q1
+        } else {
+            words.iter().all(|t| key.contains(t))
+        }
+    };
     let mut rows = name_rows(list, &holds);
-    add_catalogue(catalogue, &holds, &mut rows);
+    add_catalogue(catalogue, &q1, &holds, &mut rows);
     let rank = |r: &Name| {
         if r.key.starts_with(&q1) {
             0
@@ -216,7 +229,9 @@ fn pick(list: &[Value], catalogue: &str, text: &str) -> Vec<Name> {
         .map(|(i, r)| (rank(r), r.key.len(), i))
         .collect();
     sortc::by(&mut order, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-    let pos: Vec<usize> = order.iter().take(MAX_NAMES).map(|o| o.2).collect();
+    let exact = rows.iter().filter(|r| r.key == q1).count();
+    let most = MAX_NAMES.max(exact);
+    let pos: Vec<usize> = order.iter().take(most).map(|o| o.2).collect();
     pos.into_iter()
         .map(|i| std::mem::take(&mut rows[i]))
         .collect()
@@ -225,21 +240,23 @@ fn pick(list: &[Value], catalogue: &str, text: &str) -> Vec<Name> {
 /// A name of three letters or more, with or without an adduct before or after it (`caffeine M+Na`, `[M+H]+ caffeine`): the names of the lists and the catalogue
 /// that hold every word of it (names that start with it first), the ion of each (the adduct typed, else the preferred one), its XIC (the
 /// adduct typed, else the common ones of the polarity of the files) and its features in the table at that m/z. Two names that tie give two rows.
+/// A text of two letters, or one that also reads as a formula (`whole`: `COC`), names only the compounds with that very name.
 #[inline(never)]
-pub(super) fn for_word(q: &Req, out: &mut Answer) -> Result<()> {
+pub(super) fn for_word(q: &Req, whole: bool, out: &mut Answer) -> Result<()> {
     let (text, typed) = match super::read::split_adduct(&q.text) {
         Some((t, a)) => (t, Some(a)),
         None => (q.text.clone(), None),
     };
     let listed = q.scans || q.table.is_some_and(|t| !t.is_empty());
-    if text.trim().chars().count() < 3 || (typed.is_none() && !listed) {
+    let n = text.trim().chars().count();
+    if n < 2 || (typed.is_none() && !listed) {
         return Ok(());
     }
     let Some(list) = q.names else {
         out.needs.extend(["names", "catalogue"]);
         return Ok(());
     };
-    let names = pick(list, q.catalogue.unwrap_or(""), &text);
+    let names = pick(list, q.catalogue.unwrap_or(""), &text, whole || n < 3);
     if names.is_empty() {
         return Ok(());
     }

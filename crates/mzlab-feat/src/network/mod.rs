@@ -71,6 +71,8 @@ pub struct Node {
     pub loss: Option<String>,
     pub step: u32,
     pub pos: u32,
+    /// The ions the table groups under the row (`tp/2` key `ions`); empty when it has one.
+    pub ions: Vec<crate::tp_block::GroupedIon>,
 }
 
 /// An arc: `from` and `to` are row ids.
