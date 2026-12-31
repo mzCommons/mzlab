@@ -69,5 +69,17 @@
       "tests/data/llm/demo/body.sha256"
     ],
     "seen": 1798713664
+  },
+  "RELEASE-150-NOTES": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798714196,
+    "expires": 1798721396,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/release/CHECKLIST-v1.5.0.md",
+      "docs/release/NOTES-v1.5.0.md"
+    ],
+    "seen": 1798714196
   }
 }
