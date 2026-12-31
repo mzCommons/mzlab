@@ -25,6 +25,7 @@ const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 pub fn cli_steps() -> Vec<Step> {
     vec![
         crate::flow_ms2::ms2_step(),
+        crate::flow_fragscan::fragscan_step(),
         crate::flow_msngraph::msn_graph_step(),
         crate::flow_msnlib::library_step(),
         crate::flow_msnlib::table_step(),

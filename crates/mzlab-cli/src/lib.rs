@@ -113,6 +113,7 @@ mod flow_export_tests;
 mod flow_formula;
 #[cfg(test)]
 mod flow_formula_web_tests;
+mod flow_fragscan;
 mod flow_generate;
 mod flow_group;
 #[cfg(test)]
@@ -429,6 +430,8 @@ mod flow_command_tests;
 mod flow_compare_tests;
 #[cfg(test)]
 mod flow_estimate_tests;
+#[cfg(test)]
+mod flow_fragscan_tests;
 #[cfg(test)]
 mod flow_generate_tests;
 #[cfg(test)]
