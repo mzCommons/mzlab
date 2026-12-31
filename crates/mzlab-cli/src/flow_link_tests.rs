@@ -186,7 +186,6 @@ pub(crate) fn by_hand_with(
     )
     .unwrap();
     let mz = 434.210804;
-    // the run ranks the products: the same ranking as `run_tp::link_evidence`, with no structure and the threshold of the engine
     let ranking = run::Ranking {
         pieces: mzlab_feat::hypo::Structure::parse("").unwrap().pieces,
         min_score: mzlab_feat::tp::SCORE_MIN,
@@ -222,6 +221,7 @@ pub(crate) fn by_hand_with(
         &LinkParams::default(),
         &mut reopen,
         &mut Vec::<Index<std::fs::File>>::new(),
+        Default::default(),
         &mut out,
     )
     .unwrap();

@@ -66,6 +66,7 @@ fn interp(row: usize, neutral: &str, vs: Option<VsParent>) -> RowInterp {
         site: None,
         drawing: None,
         hidden: None,
+        qc: None,
     }
 }
 

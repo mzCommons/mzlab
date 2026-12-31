@@ -72,7 +72,7 @@
     /** @type {Map<number, any>} */ const rows = new Map();
     /** @type {Promise<{ pool: any, table: Uint8Array }> | null} */ let built = null;
     const registry = typeof o.registry === "string" ? o.registry : o.registry ? new TextDecoder().decode(o.registry) : "";
-    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: await indexPaths(a) }) }))));
+    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, qc: o.qc, paths: await indexPaths(a) }) }))));
     return {
       interp: async (/** @type {number} */ id) => {
         if (rows.has(id)) return rows.get(id);

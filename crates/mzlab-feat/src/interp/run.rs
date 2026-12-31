@@ -7,7 +7,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 
 use super::ms2link::LinkParams;
-use super::{build, json, store, Inputs};
+use super::{build, json, store, Apart, Inputs};
 use crate::finder_base::series;
 use crate::store_read::read_table_from;
 
@@ -31,6 +31,7 @@ pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
     polarity: i8,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
     infusions: &mut [Index<I>],
+    apart: Apart,
     sink: &mut W,
 ) -> Result<()> {
     let link = LinkParams::default();
@@ -41,6 +42,7 @@ pub fn run_to<R: ReadAt, I: ReadAt, W: WriteAt>(
         &link,
         open,
         infusions,
+        apart,
         sink,
     )
 }
@@ -53,6 +55,7 @@ pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
     link: &LinkParams,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
     infusions: &mut [Index<I>],
+    apart: Apart,
     sink: &mut W,
 ) -> Result<()> {
     run_observed(
@@ -62,6 +65,7 @@ pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
         link,
         open,
         infusions,
+        apart,
         sink,
         |_, _| Ok(()),
     )
@@ -76,6 +80,7 @@ pub fn run_observed<R: ReadAt, I: ReadAt, W: WriteAt>(
     link: &LinkParams,
     open: &mut dyn FnMut(usize) -> Result<Index<I>>,
     infusions: &mut [Index<I>],
+    apart: Apart,
     sink: &mut W,
     observe: impl FnOnce(&Inputs<'_>, &super::Output) -> Result<()>,
 ) -> Result<()> {
@@ -103,6 +108,7 @@ pub fn run_observed<R: ReadAt, I: ReadAt, W: WriteAt>(
             })
         },
         infusions,
+        apart,
     );
     let out = match out {
         Ok(o) => o,

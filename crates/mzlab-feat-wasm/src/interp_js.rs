@@ -7,6 +7,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::Index;
 use mzlab_core::json::Value;
 use mzlab_feat::interp::run::{run_observed, run_to};
+use mzlab_feat::interp::Apart;
 use wasm_bindgen::prelude::*;
 
 /// The `.mzfeat` of `table_read` (`size` bytes) with the block `interp`, written to `write(offset, bytes)`: `{"bytes", "sha256"}`. The `.mzidx` of the
@@ -23,6 +24,7 @@ pub fn interp_build(
     index_read: Function,
     index_sizes: Vec<f64>,
     infusion: Vec<i32>,
+    qc: Vec<i32>,
     write: Function,
 ) -> std::result::Result<String, JsValue> {
     let open = |k: usize| -> Result<Index<JsReader>> {
@@ -47,6 +49,7 @@ pub fn interp_build(
         .map(|&k| open(k as usize))
         .collect::<Result<Vec<_>>>()
         .map_err(js_err)?;
+    let (inf_at, qc_at) = (positions(&infusion), positions(&qc));
     to_sink(write, |sink| {
         run_to(
             &mut table,
@@ -56,9 +59,21 @@ pub fn interp_build(
             polarity.signum() as i8,
             &mut |k| open(k),
             &mut inf,
+            Apart {
+                infusion: &inf_at,
+                qc: &qc_at,
+            },
             sink,
         )
     })
+}
+
+/// The positions of a list of file numbers; a negative one is none.
+fn positions(list: &[i32]) -> Vec<usize> {
+    list.iter()
+        .filter(|&&k| k >= 0)
+        .map(|&k| k as usize)
+        .collect()
 }
 
 /// The `interp/1` of the row with `id` of the `.mzfeat` (`size` bytes); `null` when the row was not interpreted or the file has no block.
@@ -90,6 +105,7 @@ pub fn tp_link_interp(
     index_read: Function,
     index_sizes: Vec<f64>,
     infusion: Vec<i32>,
+    qc: Vec<i32>,
     write: Function,
 ) -> std::result::Result<String, JsValue> {
     let set = mzlab_core::json::parse(params.as_bytes()).map_err(js_err)?;
@@ -118,6 +134,7 @@ pub fn tp_link_interp(
     for k in 0..index_sizes.len() {
         names.push(open(k).map_err(js_err)?);
     }
+    let (inf_at, qc_at) = (positions(&infusion), positions(&qc));
     to_sink(write, |sink| {
         run_observed(
             &mut mzlab_feat::store::Slice(table),
@@ -126,6 +143,10 @@ pub fn tp_link_interp(
             &link,
             &mut |k| open(k),
             &mut inf,
+            Apart {
+                infusion: &inf_at,
+                qc: &qc_at,
+            },
             sink,
             |input, output| {
                 sidecar = mzlab_feat::row::hypotheses::request(input, output, &mut names)?
