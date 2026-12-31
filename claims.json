@@ -18,20 +18,6 @@
     ],
     "seen": 1798703444
   },
-  "RELEASE-AUTO-PATCH": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798703873,
-    "expires": 1798711073,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "tests/test_release_auto.py",
-      "tools/release_auto.py"
-    ],
-    "seen": 1798703873
-  },
   "TP-RESULTS-DETAIL-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "created": 1798702216,
