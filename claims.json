@@ -40,6 +40,7 @@
   },
   "FLOW-STUDY-IMPORT": {
     "branch": "claude/sample-column-types",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798706023,
     "expires": 1798709623,
     "lease": 3600,
