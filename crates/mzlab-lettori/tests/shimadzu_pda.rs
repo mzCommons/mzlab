@@ -89,6 +89,25 @@ fn a_change_that_no_maximum_shows_is_told_by_the_checksum() {
 }
 
 #[test]
+fn maxima_counted_from_the_first_spectrum_are_accepted() {
+    let tops: Vec<i64> = (0..3).map(|k| 7 * k).collect();
+    let mut s = pda(3);
+    *stream(&mut s, "Max Plot") = block(&tops);
+    let mut l = open(lcd2020_with(2, s));
+    holds(&mut *l, &[0, 1, 2]);
+    assert_eq!(l.losses(0).unwrap().cause, "");
+}
+
+#[test]
+fn a_detector_with_no_spectrum_read_is_told_as_lost() {
+    let mut s = pda(3);
+    *stream(&mut s, "Max Plot") = block(&[-1, -1, -1]);
+    let mut l = open(lcd2020_with(2, s));
+    assert!(l.dad_data(0).unwrap().is_none());
+    assert!(!l.losses(0).unwrap().cause.is_empty());
+}
+
+#[test]
 fn the_spectra_after_a_lost_head_are_lost() {
     let size = block(&counts(0)).len();
     let mut s = pda(4);
