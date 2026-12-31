@@ -25,19 +25,22 @@ pub const TEXT_COPY: &str = "warn.file.textCopy";
 /// Cause of an `analysis.yep` whose start is overwritten: the blocks found after it are read, what the lost ones said of the run is missing.
 pub const START_DAMAGED: &str = "warn.bruker.startDamaged";
 
+/// What a line says of a read whose every spectrum is there for `cause`, whose count of "damaged headers" is not of damaged ones.
+pub fn other_mz_words(cause: &str) -> Option<&'static str> {
+    match cause {
+        BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
+        AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
+        TRAILER_LOST => Some(", the scan trailer is lost"),
+        SETTINGS_CUT => Some(", a file with the settings or the list of the scans is cut short"),
+        START_DAMAGED => Some(", the start of the data file is damaged"),
+        _ => None,
+    }
+}
+
 impl Losses {
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
-        match self.cause {
-            BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
-            AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
-            TRAILER_LOST => Some(", the scan trailer is lost"),
-            SETTINGS_CUT => {
-                Some(", a file with the settings or the list of the scans is cut short")
-            }
-            START_DAMAGED => Some(", the start of the data file is damaged"),
-            _ => None,
-        }
+        other_mz_words(self.cause)
     }
     /// The same read of a data file whose start is damaged: partial even when every spectrum found is read.
     pub fn with_start_damaged(self, damaged: bool) -> Losses {

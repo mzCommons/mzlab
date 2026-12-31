@@ -218,15 +218,7 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                         Some(u) if u == "streams" => "streams of the container",
                         _ => "scans",
                     };
-                    let heads = if cause == mzlab_core::readers::TRAILER_LOST {
-                        ", without their scan trailer".to_string()
-                    } else if heads > 0 && cause.starts_with("warn.wiff.") {
-                        format!(", {heads} transitions without masses")
-                    } else if heads > 0 {
-                        format!(", {heads} with a damaged header")
-                    } else {
-                        String::new()
-                    };
+                    let heads = crate::partial_read::heads_said(&cause, heads);
                     let detectors = if detectors > 0 {
                         format!(", detectors not read: {detectors}")
                     } else {

@@ -215,6 +215,19 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
         .with_lost_recalibration(cause == mzlab_core::readers::BRUKER_RECALIBRATION)
 }
 
+/// What the warning line says of `heads` scans with a damaged header: of a calibration or a file that lost a part, what that is instead.
+pub(crate) fn heads_said(cause: &str, heads: u32) -> String {
+    match mzlab_core::readers::other_mz_words(cause) {
+        _ if cause == mzlab_core::readers::TRAILER_LOST => ", without their scan trailer".into(),
+        Some(said) => said.into(),
+        None if heads > 0 && cause.starts_with("warn.wiff.") => {
+            format!(", {heads} transitions without masses")
+        }
+        None if heads > 0 => format!(", {heads} with a damaged header"),
+        None => String::new(),
+    }
+}
+
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the
 /// readers (`cause_key`): a cause missing here would read back from a cached index as another cause than the first read named.
 pub(crate) fn static_cause(c: &str) -> &'static str {
