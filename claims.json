@@ -120,6 +120,17 @@
     ],
     "seen": 1798680576
   },
+  "WASM-CAPS-LOG-MERGE": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798681193,
+    "expires": 1798695593,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps.md"
+    ],
+    "seen": 1798681193
+  },
   "WATERS-SIR": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
