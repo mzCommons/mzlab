@@ -105,7 +105,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
 }
 </style>`;
   const ensureCss = () => { if (!document.getElementById("libcss")) { const s = document.createElement("div"); s.id = "libcss"; s.innerHTML = dlgCss; document.head.appendChild(/** @type {Node} */ (s.firstChild)); } };
-
   // ------------------------------------------------------------ the folder of the libraries (libreria-cartella.js in the worker)
   // desktop: the native folder (the app keeps the path); Chrome / Edge: a folder chosen once (the handle lives in IndexedDB, the permission is asked at the first click of the visit);
   // anywhere else, and by default: the private file system of the browser (OPFS, `librerie/`), where the files are imported once.
@@ -147,7 +146,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     await dirPut(h); LS.set(NOMI.KEY("lib.folder"), "fs"); waiting = null; folderInfo.needsGrant = false; folderInfo.mode = "fs"; folderInfo.name = h.name; folderMsg = { mode: "fs", handle: h }; await pushFolder();
   }
   async function useBrowserFolder() { await dirPut(null); LS.set(NOMI.KEY("lib.folder"), null); waiting = null; folderInfo.needsGrant = false; folderInfo.mode = "opfs"; folderInfo.name = ""; folderMsg = { mode: "opfs" }; await pushFolder(); }
-
   // ------------------------------------------------------------ the «Librerie» window
   const STATES = /** @type {Record<string, string>} */ ({ pronta: "ok", da_indicizzare: "warn", aggiornamento: "warn", danneggiata: "bad" });
   const stLabel = (/** @type {string} */ st) => ({ pronta: I18N.t("lib.st.pronta"), da_indicizzare: I18N.t("lib.st.da_indicizzare"), aggiornamento: I18N.t("lib.st.aggiornamento"), danneggiata: I18N.t("lib.st.danneggiata") })[st] || st;
@@ -277,7 +275,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     await refresh();
   }
   async function indexAll() { for (const n of [...toIndex]) await indexOne(n); }
-
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
   let /** @type {any} */ avail = null, busy = false, queuedDone = false;
@@ -440,7 +437,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     }
     return { ok, bad };
   }
-
   // ------------------------------------------------------------ the query: the MS2 spectrum shown in a panel
   // MS2 scans of the same precursor (10 ppm) and the same peak (RT gaps up to 0.2 min), as «Identify all» groups them; 1 where the file is not DDA
   async function scansOf(/** @type {Bag} */ p) {
@@ -509,7 +505,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       try { await clipboardCopy({ "text/plain": tsv, "text/html": html }); msg(I18N.t("lib.copied", { n: rs.length })); } catch (e) { msg(I18N.t("lib.noCopy")); }
     };
     d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20, 18, 18] }], { p, table: "library" }); };
-    d.showModal(); window.addEventListener("resize", draw, { once: true });
+    d._mirrorResize?.abort();
+    const resize = d._mirrorResize = new AbortController();
+    window.addEventListener("resize", () => { if (d.open) draw(); }, { signal: resize.signal });
+    d.addEventListener("close", () => { if (!d.open) resize.abort(); }, { signal: resize.signal });
+    d.showModal();
     if (st.prec) run(); else msg(I18N.t("lib.typePrec"));
   }
   // the notice for a file whose polarity has no package yet (libreria-pick.js)
