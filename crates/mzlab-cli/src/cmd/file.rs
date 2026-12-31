@@ -12,7 +12,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
-    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1", crate::method_cmd::run)
+    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]   precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence", crate::sequence_cmd::run)

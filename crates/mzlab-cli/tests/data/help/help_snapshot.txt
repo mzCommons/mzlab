@@ -73,7 +73,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1
+       mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]   precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence
        mzlab-cli file functions FILE [--sample ID] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels
@@ -308,7 +308,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1
+       mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]   precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence
        mzlab-cli file functions FILE [--sample ID] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels
@@ -543,7 +543,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view
-       mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1
+       mzlab-cli file method FILE [--sample LIST] [--peaks] [--out PATH]   precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence
        mzlab-cli file functions FILE [--sample ID] [--out PATH]   lock mass or MS2
        mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels
