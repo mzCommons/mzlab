@@ -81,19 +81,5 @@
       "tools/moduli/flowtab.toml"
     ],
     "seen": 1798724622
-  },
-  "SW-OFFLINE-10317": {
-    "branch": "claude/offline-open-first-10317",
-    "checkout": "d2f4b9f3aaf943e9a3567a936bbc6656",
-    "created": 1798724826,
-    "expires": 1798739226,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/service-worker.md",
-      "tests/test_site_packs.py",
-      "tools/site_packs.py"
-    ],
-    "seen": 1798724826
   }
 }
