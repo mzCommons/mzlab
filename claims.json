@@ -89,17 +89,6 @@
     ],
     "seen": 1798703444
   },
-  "TP-GROUPED-IONS-10226": {
-    "branch": "claude/project-thread-gnc2mc",
-    "created": 1798703463,
-    "expires": 1798710663,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_grouped_ions.py"
-    ],
-    "seen": 1798703463
-  },
   "TP-RESULTS-DETAIL-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "created": 1798702216,
