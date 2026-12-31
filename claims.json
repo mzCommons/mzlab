@@ -17,6 +17,7 @@
   },
   "CONVERT-PEAKS-PLAIN-MZML": {
     "branch": "claude/project-thread-vcomzf",
+    "checkout": "398df8bbc9704acab71945467e429c51",
     "created": 1798686032,
     "expires": 1798700432,
     "lease": 14400,
