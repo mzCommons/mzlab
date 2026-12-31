@@ -77,7 +77,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
     #libdlg .lib-ff{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--line)}#libdlg .lib-ff .go{margin-inline-start:auto;min-height:36px}
     @media(pointer:coarse){#libdlg .lib-ff .go{min-height:44px}}
-    #libdlg .lib-i{display:none;width:44px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;color:var(--muted);vertical-align:middle;cursor:pointer}
+    #libdlg .lib-i{display:none;width:44px;min-height:44px;margin:-6px 0;padding:0;border:0;background:none;color:var(--muted);vertical-align:middle;cursor:pointer}
     #libdlg .lib-i:focus-visible{outline:2px solid var(--accent);outline-offset:-6px}
     @media(pointer:coarse),(hover:none){#libdlg .lib-i{display:inline-flex;align-items:center;justify-content:center}}
     #libdlg .lib-tip{position:fixed;z-index:3;box-sizing:border-box;width:max-content;max-width:min(360px,calc(100vw - 8px));padding:7px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(40,30,10,.18);font-size:calc(12.5px*var(--tz,1));line-height:1.4;font-weight:400;white-space:normal;text-align:left}
