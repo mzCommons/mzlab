@@ -8,6 +8,7 @@ I18N.add("en", {
   "flow.preview.noParent": "No parent is linked to this signal.",
   "flow.preview.noFormula": "This signal has no assigned formula.",
   "flow.preview.same": "Same formula",
+  "flow.preview.others": "Other formulas that fit: {list}.",
   "flow.card.kc.rows": "{n, plural, one {# row} other {# rows}}",
   "flow.card.kc.bell": "bell",
   "flow.card.kc.rising": "rising",

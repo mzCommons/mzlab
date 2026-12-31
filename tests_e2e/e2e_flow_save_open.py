@@ -146,7 +146,7 @@ try:
             # the product with the composition of the parent says the measured difference and that the formula is unchanged (#9071)
             assert any(c.split("|")[0] == "−0.0001 ΔFormula = 0" for c in before[1][1:]), before[1]
             for original, reopened in zip(before[1:], after[1:], strict=True):
-                assert reopened[3] == original[3] or reopened[3].endswith("|Open raw files"), (original, reopened)  # no drawing: the net change, or a dash
+                assert reopened[3] == original[3] or "|Open raw files" in reopened[3], (original, reopened)  # no drawing: the net change, or a dash
                 assert reopened[:3] + reopened[4:] == original[:3] + original[4:], (original, reopened)
             assert save(other)[1] == data
             pg.context.close(); other.context.close()

@@ -102,7 +102,7 @@ with sync_playwright() as pw:
       };
       const rows = ['−H2','−H2 +O','−CH2 +O','—','+O','+O','−H2'].map((net,id) => ({
         id, tp:'tp', ms2:id!==0, proposal:{formula:['C3H4','C3H4O','C2H4O','C3H6','C3H6O','C3H6O','C3H4'][id],
-          net, tentative:id===4, possible:id===5}
+          net, tentative:id===4, possible:id===5, others: id===2 ? ['C2H4O (m/z 1)', 'C3H4O', 'C2H4O'] : []}
       }));
       window.redraw = () => {
         body.replaceChildren();
@@ -121,9 +121,11 @@ with sync_playwright() as pw:
     assert page.evaluate("reads") == 5
     signals = page.locator("tbody tr td:first-child button")
     for i, reason in enumerate(("noScan", "unassigned", "unassigned", "failed", "tentative", "possible", "missingFiles")):
-        expect(signals.nth(i)).to_have_attribute("aria-description", "flow.preview." + reason)
-        expect(signals.nth(i)).to_have_attribute("title", "flow.preview." + reason)
-        expect(cells.nth(i)).to_have_attribute("title", "flow.preview." + reason)
+        # the other formulas that fit come after the reason, once (the duplicate and the formula of the row are left out)
+        said = "flow.preview." + reason + (" flow.preview.others" if i == 2 else "")
+        expect(signals.nth(i)).to_have_attribute("aria-description", said)
+        expect(signals.nth(i)).to_have_attribute("title", said)
+        expect(cells.nth(i)).to_have_attribute("title", said)
     page.evaluate("redraw()")
     expect(cells.first).to_have_attribute("title", "flow.preview.missingFiles")
     assert page.evaluate("reads") == 5

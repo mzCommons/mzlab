@@ -87,6 +87,9 @@
         else if (net) td.append(U.chem(U.node("span", ""), net, { formulas: net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }));
         else td.textContent = "—";
         explain(show, why, r.adduct);
+        // the other formulas that fit the row, on hover and focus of the name: a net change says one, and the alternatives stay one step away
+        const others = net ? [...new Set((r.proposal.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f && f !== r.proposal.formula).slice(0, 3) : [];
+        if (others.length) { show.title += " " + I18N.t("flow.preview.others", { list: others.join(", ") }); show.setAttribute("aria-description", show.title); }
         td.title = show.title;
       };
       if (!parent && !d.parent) return none("flow.preview.noParent");
