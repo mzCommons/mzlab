@@ -82,5 +82,20 @@
       "tools/verifica_aree.py"
     ],
     "seen": 1798722005
+  },
+  "FLOW-STUDY-PHASES": {
+    "branch": "claude/phase-assign",
+    "created": 1798722609,
+    "expires": 1798733409,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/samples-phase.js",
+      "mzlab/web/samples.js",
+      "tests_e2e/e2e_samples_phase.py"
+    ],
+    "seen": 1798722609
   }
 }
