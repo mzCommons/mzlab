@@ -2,6 +2,7 @@
 //! carbon (hydroxylation, dehydrogenation, ring opening, substitution on a ring) has no place, and nothing is said for it.
 
 use super::graph::Mol;
+use crate::sortc::SortC;
 
 /// Sets of atoms of the parent that `label` (rule ids joined by `+`) can act on: each set is one candidate place. Empty when any step has no place, or
 /// when the steps leave more than one way to combine them.
@@ -23,7 +24,7 @@ pub(super) fn of_label(mol: &Mol, label: &str) -> Vec<Vec<usize>> {
         }
         union.extend(sites.into_iter().flatten());
     }
-    union.sort_unstable();
+    union.sortc();
     union.dedup();
     if union.is_empty() {
         Vec::new()
@@ -65,7 +66,7 @@ impl Mol {
                     .map(|i| {
                         let mut set = self.acid_oxygens(i);
                         set.push(i);
-                        set.sort_unstable();
+                        set.sortc();
                         set
                     })
                     .collect()
@@ -78,7 +79,7 @@ impl Mol {
                 .map(|i| {
                     let mut set = self.oxygens(i, 1);
                     set.push(i);
-                    set.sort_unstable();
+                    set.sortc();
                     set
                 })
                 .collect(),
@@ -140,7 +141,7 @@ impl Mol {
                     && set.len() == carbons
                     && (branches == 0 || first == branches)
                 {
-                    set.sort_unstable();
+                    set.sortc();
                     out.push(set);
                 }
             }
