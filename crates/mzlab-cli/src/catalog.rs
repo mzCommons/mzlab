@@ -15,8 +15,8 @@ pub(crate) use doc::catalog_json;
 pub(crate) use doc::exits_of;
 pub(crate) use doc::help_of;
 use doc::under;
-use usage::{read, tokens};
-pub(crate) use usage::{usage_of, Flag, Usage};
+use usage::read;
+pub(crate) use usage::{tokens, usage_of, Flag, Usage};
 
 use crate::{exit, Outcome};
 

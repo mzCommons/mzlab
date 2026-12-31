@@ -38,7 +38,7 @@ pub(crate) struct Usage {
 }
 
 /// The words of `s` split at spaces outside square brackets.
-pub(super) fn tokens(s: &str) -> Vec<String> {
+pub(crate) fn tokens(s: &str) -> Vec<String> {
     let (mut out, mut cur, mut depth) = (Vec::new(), String::new(), 0i32);
     for c in s.chars() {
         match c {
