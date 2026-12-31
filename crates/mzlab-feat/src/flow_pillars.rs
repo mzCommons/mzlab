@@ -166,7 +166,7 @@ fn choices_json(params: &[(String, Value)], lim: &Limits, o: &Opts, k: &Kin, lc:
         let why = match lc.source {
             Source::Column => "the column text names it",
             Source::Gradient => "no column text: the gradient rises (reversed) or falls (hilic) in organic",
-            _ => "nothing says; reversed phase as before. Set phase to unknown for a run on another mechanism or an unknown one",
+            _ => "nothing says (no column text, no gradient): the phase is unknown and the RT judges no product. Set reversed or hilic to let it judge",
         };
         choices.push(choice("phase", text(lc.phase.name()), why));
     }

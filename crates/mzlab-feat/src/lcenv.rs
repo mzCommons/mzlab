@@ -195,8 +195,8 @@ pub enum Source {
     Column,
     /// Only the gradient points to it.
     Gradient,
-    /// Nothing says; reversed phase is taken as before and the report says so.
-    Assumed,
+    /// Nothing says, so the phase is unknown and the RT judges no product; the report says so.
+    Unsaid,
 }
 
 /// The chromatography the retention times were measured on, with what was read to decide it and the notes that follow from a mismatch.
@@ -211,7 +211,7 @@ pub struct Lc {
 
 impl Lc {
     /// `phase` is `auto` or a name of `Phase`; `column` and `gradient` may be empty. With `auto` the column decides, then the gradient (rising = reversed,
-    /// falling = HILIC), else reversed phase is assumed. Notes (never errors): the column and the phase set disagree, the gradient does not fit the phase,
+    /// falling = HILIC), else the phase is unknown and the RT judges nothing. Notes (never errors): the column and the phase set disagree, the gradient does not fit the phase,
     /// the gradient could not be read.
     pub fn resolve(phase: &str, column: &str, gradient: &str) -> Lc {
         let column = column.trim().to_string();
@@ -233,7 +233,7 @@ impl Lc {
             match tr {
                 Some((_, Trend::Rising)) => (Phase::Reversed, Source::Gradient),
                 Some((_, Trend::Falling)) => (Phase::Hilic, Source::Gradient),
-                _ => (Phase::Reversed, Source::Assumed),
+                _ => (Phase::Unknown, Source::Unsaid),
             }
         };
         if let Some((start, t)) = tr {
@@ -262,7 +262,7 @@ impl Lc {
             Source::Set => "set",
             Source::Column => "column",
             Source::Gradient => "gradient",
-            Source::Assumed => "assumed",
+            Source::Unsaid => "unsaid",
         };
         let g = self.gradient.as_deref().map(|g| {
             let (start, t) = trend_of(g);
@@ -343,7 +343,7 @@ mod tests {
         let g = Lc::resolve("", "", up);
         assert_eq!((g.phase, g.source), (Phase::Reversed, Source::Gradient));
         let a = Lc::resolve("auto", "", "");
-        assert_eq!((a.phase, a.source), (Phase::Reversed, Source::Assumed));
+        assert_eq!((a.phase, a.source), (Phase::Unknown, Source::Unsaid));
         assert!(Lc::resolve("auto", "C18", down)
             .notes
             .contains(&"gradient_falls_for_reversed"));

@@ -248,7 +248,8 @@ pub(super) fn rt_predict() -> Step {
                 .doc("A change of RT within this margin gives no direction"),
             Param::choice("phase", "Phase", &["auto", "reversed", "hilic", "other", "unknown"])
                 .default_str("auto")
-                .doc("How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else reversed phase")
+                .doc("How the column separates, to read a later product as less polar (reversed) or more polar (hilic); other or unknown: no direction. auto: the column text, else the gradient, else unknown (no direction)")
+                .tip("Reversed: later is less polar; HILIC: later is more polar.")
                 .advanced(),
             Param::text("column", "Column")
                 .doc("The column as the method names it (e.g. ACQUITY BEH C18, ZIC-HILIC); with phase auto it decides the phase")

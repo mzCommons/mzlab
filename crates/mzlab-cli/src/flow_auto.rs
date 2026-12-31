@@ -33,9 +33,9 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 200)
   --tp-profile P  the set of reactions of the rule file: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination); written in parent.json
-  --tp-phase PH   how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else reversed), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
-  --tp-column TEXTthe column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
-  --tp-gradient G the %B of the organic channel as T:B pairs, minutes ascending (0:5;10:95): checks the phase, changes no result
+  --tp-phase PH   how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else unknown), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
+  --tp-column TEXT  the column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
+  --tp-gradient G  the %B of the organic channel as T:B pairs, minutes ascending (0:5;10:95): checks the phase, changes no result
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --tp-n N       the molecule is a polymer: the chain lengths (5 or 3-8). MOLECULE is its repeat unit as SMILES with two open ends (*CC(Cl)*), or a name with --tp-unit; high resolution only
   --tp-unit F    the repeat unit as a formula (C2H3Cl), when MOLECULE is a name

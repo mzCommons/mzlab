@@ -128,39 +128,6 @@ fn gradient_text(doc: &Value) -> Option<String> {
     (pts.len() >= 2).then(|| pts.join(";"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn doc(a: &str, b: &str) -> Value {
-        let e = format!(
-            "[{{\"channel\":\"A\",\"name\":\"{a}\"}},{{\"channel\":\"B\",\"name\":\"{b}\"}}]"
-        );
-        json::parse(format!("{{\"lc\":{{\"gradient\":[{{\"t_min\":0,\"B_pct\":80}},{{\"t_min\":15,\"B_pct\":0}}],\"eluents\":{e}}}}}").as_bytes()).unwrap()
-    }
-
-    /// A HILIC method as Agilent writes it: water with a buffer in A, acetonitrile in B, B falling.
-    #[test]
-    fn the_gradient_is_the_organic_channel_whichever_channel_it_is() {
-        assert_eq!(
-            gradient_text(&doc("H2O, 5mM AmOAc", "ACN")).as_deref(),
-            Some("0:80;15:0")
-        );
-        assert_eq!(
-            gradient_text(&doc("Acetonitrile", "Water + 0.1% FA")).as_deref(),
-            Some("0:20;15:100")
-        );
-        assert_eq!(
-            gradient_text(&doc("buffer", "eluent B")).as_deref(),
-            Some("0:80;15:0")
-        );
-        let none =
-            json::parse(b"{\"lc\":{\"gradient\":[{\"t_min\":0,\"B_pct\":null}],\"eluents\":[]}}")
-                .unwrap();
-        assert_eq!(gradient_text(&none), None);
-    }
-}
-
 /// The records of the local catalog that answer the typed text exactly (`mol find`, score 0); a formula typed finds no record, it stays a formula.
 fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
     let o = crate::plain::mol_find_cmd::run(vec![query.into(), "--set".into(), "limit=50".into()]);
@@ -228,4 +195,37 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     }
     t.candidates = candidates_of(&t.query)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn doc(a: &str, b: &str) -> Value {
+        let e = format!(
+            "[{{\"channel\":\"A\",\"name\":\"{a}\"}},{{\"channel\":\"B\",\"name\":\"{b}\"}}]"
+        );
+        json::parse(format!("{{\"lc\":{{\"gradient\":[{{\"t_min\":0,\"B_pct\":80}},{{\"t_min\":15,\"B_pct\":0}}],\"eluents\":{e}}}}}").as_bytes()).unwrap()
+    }
+
+    /// A HILIC method as Agilent writes it: water with a buffer in A, acetonitrile in B, B falling.
+    #[test]
+    fn the_gradient_is_the_organic_channel_whichever_channel_it_is() {
+        assert_eq!(
+            gradient_text(&doc("H2O, 5mM AmOAc", "ACN")).as_deref(),
+            Some("0:80;15:0")
+        );
+        assert_eq!(
+            gradient_text(&doc("Acetonitrile", "Water + 0.1% FA")).as_deref(),
+            Some("0:20;15:100")
+        );
+        assert_eq!(
+            gradient_text(&doc("buffer", "eluent B")).as_deref(),
+            Some("0:80;15:0")
+        );
+        let none =
+            json::parse(b"{\"lc\":{\"gradient\":[{\"t_min\":0,\"B_pct\":null}],\"eluents\":[]}}")
+                .unwrap();
+        assert_eq!(gradient_text(&none), None);
+    }
 }

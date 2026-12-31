@@ -226,7 +226,7 @@ fn flag(b: Option<bool>) -> &'static str {
     }
 }
 
-/// The direction of the RT change against the parent, read as a polarity by the phase of the column (`phase`, `column`, `lc_gradient`; reversed unless they say
+/// The direction of the RT change against the parent, read as a polarity by the phase of the column (`phase`, `column`, `lc_gradient`; unknown, so no direction, unless they say
 /// otherwise), and whether it agrees with the change of logP. A phase that does not order by polarity gives no direction.
 fn direction(o: &mut Out, job: Params, p: &Parent, delta: f64, rt: Option<f64>) {
     let Some((prt, rt)) = p.rt.zip(rt) else {

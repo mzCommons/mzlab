@@ -39,7 +39,7 @@
   Routes: `flow run` (`flow_tablecmp.rs`, port `tp` = the `.mzfeat` of `tp.link`, optional `samples`, `--set p.cos_min=0.7`), `.wasm` `flowtab` `flow_tp_pillars` (the page passes `regole_tp_3.json`), view `flow-views-pillars.js` (rows by 0-3 supporting pillars, one line per row). Tests: `crates/mzlab-feat/tests/pillars.rs`, `crates/mzlab-cli/src/flow_pillars_tests.rs`, `tests/test_tp_pillars_wasm.py`, `tests_e2e/e2e_flow_tp_post.py`.
   Phase (issue #10220): `phase` (`auto`, `reversed`, `hilic`, `other`, `unknown`), `column` and `lc_gradient` (`t:%B;...`, the organic channel) say how the RT shift is read.
   Reversed: later is less polar. HILIC: later is more polar. `other` and `unknown`: the RT pillar has no data for every row (`phase_not_polarity`, `phase_unknown`).
-  `auto` takes the column text (`lcenv::classify_column`), then the gradient (rising = reversed, falling = HILIC), else reversed phase as before; the choice is logged (`params.lc`, `choices`).
+  `auto` takes the column text (`lcenv::classify_column`), then the gradient (rising = reversed, falling = HILIC), else unknown: the RT pillar has no data; the choice is logged (`params.lc`, `choices`).
   A gradient that does not fit the phase gives a note, never an error.
   A row with no rule side and a `change.logp_pred` is read by its change of logP against `parent_logp` (`expected_from: logp`).
   The same phase gates `rt.predict` (`rt_dir`) and the search window of `target::window`. Engine `crates/mzlab-feat/src/lcenv.rs`.

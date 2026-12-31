@@ -138,7 +138,7 @@
         },
         "lc": {
           "type": "object",
-          "description": "The chromatography the RT pillar read the shifts through. phase: how the column separates (reversed: later = less polar; hilic: later = more polar; other or unknown: the RT judges no product). source: set by the user, column (the column text names it), gradient (only the gradient points to it) or assumed (nothing said: reversed phase as before). notes: gradient_unreadable, column_says_other_phase, gradient_falls_for_reversed, gradient_rises_for_hilic, hilic_starts_low_in_organic, reversed_starts_high_in_organic.",
+          "description": "The chromatography the RT pillar read the shifts through. phase: how the column separates (reversed: later = less polar; hilic: later = more polar; other or unknown: the RT judges no product). source: set by the user, column (the column text names it), gradient (only the gradient points to it) or unsaid (nothing said: phase unknown, the RT judges no product). notes: gradient_unreadable, column_says_other_phase, gradient_falls_for_reversed, gradient_rises_for_hilic, hilic_starts_low_in_organic, reversed_starts_high_in_organic.",
           "required": [
             "phase",
             "source",
@@ -161,7 +161,7 @@
                 "set",
                 "column",
                 "gradient",
-                "assumed"
+                "unsaid"
               ]
             },
             "column": {

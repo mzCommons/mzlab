@@ -46,8 +46,8 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 200)
   --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination)
-  --tp-phase PH    how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else reversed), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
-  --tp-column TEXT the column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
+  --tp-phase PH    how the column separates, to read the RT shift of a product as more or less polar: auto (default: the column text, else the gradient, else unknown), reversed (later = less polar), hilic (later = more polar), other or unknown (the RT judges no product)
+  --tp-column TEXT  the column as the method names it (BEH C18, ZIC-HILIC): with phase auto it names the phase
   --tp-gradient G  the %B of the organic channel as T:B pairs, minutes ascending (0:5;10:95): checks the phase, changes no result
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --tp-n N         the molecule is a polymer with chains of this length (5 or 3-8), as in `flow auto`

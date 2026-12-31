@@ -137,7 +137,7 @@ fn pair(a: &str, b: &str) -> (String, String) {
 
 #[test]
 fn each_pillar_says_supports_against_or_no_data_with_its_reason() {
-    let v = run(&[]);
+    let v = run(&[text_param("phase", "reversed")]);
     assert_eq!(v.get("schema").and_then(Value::str), Some("pillars/1"));
     assert_eq!(
         v.get("rows").unwrap().arr().len(),
@@ -213,7 +213,10 @@ fn the_defaults_are_printed_and_a_given_threshold_changes_the_sign() {
     let shared = run(&[("cos_min".into(), Value::Num(0.9))]);
     assert_eq!(signs(&shared, 2)[0], pair("supports", "shared_peaks"));
     // a margin wider than the shifts leaves the RT pillar without a side
-    let wide = run(&[("rt_margin".into(), Value::Num(2.0))]);
+    let wide = run(&[
+        text_param("phase", "reversed"),
+        ("rt_margin".into(), Value::Num(2.0)),
+    ]);
     assert_eq!(signs(&wide, 2)[1], pair("no_data", "within_margin"));
 }
 
@@ -273,8 +276,8 @@ fn text_param(k: &str, v: &str) -> (String, Value) {
 #[test]
 fn the_phase_of_the_column_decides_what_a_later_or_earlier_product_means() {
     let rt_of = |v: &Value, id| signs(v, id)[1].clone();
-    // reversed phase (the default): +O earlier = more polar = what the rule says; +2O later = less polar = against
-    let rp = run(&[]);
+    // reversed phase, set: +O earlier = more polar = what the rule says; +2O later = less polar = against
+    let rp = run(&[text_param("phase", "reversed")]);
     assert_eq!(rt_of(&rp, 2), pair("supports", "same_side"));
     assert_eq!(rt_of(&rp, 3), pair("against", "other_side"));
     // HILIC: the same RTs read the other way
@@ -313,8 +316,15 @@ fn the_phase_of_the_column_decides_what_a_later_or_earlier_product_means() {
     assert!(notes
         .iter()
         .any(|n| n.str() == Some("gradient_falls_for_reversed")));
-    // nothing said: reversed phase, and the choice is logged
-    let keys: Vec<&str> = rp
+    // nothing said: the phase is unknown, no row is judged by its RT, and the choice is logged
+    let said_nothing = run(&[]);
+    for id in [2, 3, 4] {
+        assert_eq!(rt_of(&said_nothing, id), pair("no_data", "phase_unknown"));
+    }
+    let lc = said_nothing.get("params").unwrap().get("lc").unwrap();
+    assert_eq!(lc.get("phase").and_then(Value::str), Some("unknown"));
+    assert_eq!(lc.get("source").and_then(Value::str), Some("unsaid"));
+    let keys: Vec<&str> = said_nothing
         .get("choices")
         .unwrap()
         .arr()
@@ -322,7 +332,7 @@ fn the_phase_of_the_column_decides_what_a_later_or_earlier_product_means() {
         .filter_map(|c| c.get("key").and_then(Value::str))
         .collect();
     assert!(keys.contains(&"phase"));
-    let set = run(&[text_param("phase", "reversed")]);
+    let set = rp;
     let keys: Vec<&str> = set
         .get("choices")
         .unwrap()
@@ -365,8 +375,9 @@ fn a_row_without_a_rule_is_read_by_the_change_of_its_calculated_logp() {
         v.get("rows").unwrap().arr()[0].get("rt").unwrap().clone()
     };
     let parent = ("parent_logp".to_string(), Value::Num(1.0));
+    let rev = text_param("phase", "reversed");
     // 1 min later in reversed phase and a higher logP: both say less polar
-    let p = rt(2.5, &[parent.clone()]);
+    let p = rt(2.5, &[parent.clone(), rev.clone()]);
     assert_eq!(p.get("sign").and_then(Value::str), Some("supports"));
     assert_eq!(p.get("expected_from").and_then(Value::str), Some("logp"));
     assert_eq!(p.get("delta_logp").and_then(Value::f64), Some(1.5));
@@ -375,11 +386,13 @@ fn a_row_without_a_rule_is_read_by_the_change_of_its_calculated_logp() {
     assert_eq!(h.get("sign").and_then(Value::str), Some("against"));
     // a change of logP within the margin gives no side; without a parent logP nothing is read
     assert_eq!(
-        rt(1.1, &[parent]).get("reason").and_then(Value::str),
+        rt(1.1, &[parent, rev.clone()])
+            .get("reason")
+            .and_then(Value::str),
         Some("no_rule")
     );
     assert_eq!(
-        rt(2.5, &[]).get("reason").and_then(Value::str),
+        rt(2.5, &[rev]).get("reason").and_then(Value::str),
         Some("no_rule")
     );
     let u = rt(
