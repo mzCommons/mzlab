@@ -193,6 +193,8 @@ fn push(out: &mut Vec<Warning>, code: &'static str, severity: &'static str, name
         file: None,
         series: name.to_string(),
         column: String::new(),
+        experiment: String::new(),
+        reactor: String::new(),
     };
     if !out.contains(&a) {
         out.push(a);

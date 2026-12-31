@@ -107,6 +107,16 @@ try:
             pg.wait_for_function("document.body.innerText.includes('cut.wiff is cut short')", timeout=60000)
             assert pg.evaluate("document.getElementById('wiffpair').hidden"), pg.inner_text("#wiffpair")
         step("a .wiff cut short says so and does not ask for a .wiff.scan", cut)
+        def wiff2():
+            (D / "lone.wiff2").write_bytes(b"not read")
+            pg.set_input_files("#pick", [str(D / "lone.wiff2")])
+            pg.wait_for_selector("#unopen:not([hidden]) .wiff2how", timeout=60000)
+            t = pg.inner_text("#unopen .wiff2how"); assert "How to convert a .wiff2" in t and "no conversion is needed" in t, t
+            assert "docker run" in t and "/data/FILE.wiff2" in t, t  # this browser says Linux
+            assert pg.evaluate("(e => e.scrollWidth <= e.clientWidth + 1)(document.getElementById('unopen'))")
+            shot = __import__("os").environ.get("MZLAB_SHOTS")
+            if shot: Path(shot).mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(Path(shot) / "wiff2-how.png"))
+        step("a .wiff2 is not read: the page gives the steps to convert it on this computer", wiff2)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(D, ignore_errors=True)

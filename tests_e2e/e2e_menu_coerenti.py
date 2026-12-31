@@ -28,6 +28,30 @@ try:
             wait_for_js(pg, "Date.now()-window.__lt>1600")
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             pg.mouse.click(b[0] + x, b[1] + y, button="right"); wait_for_js(pg, OPEN)
+        def pointer_keys():
+            menu = pg.locator("#ctx")
+            rows = menu.locator("[role^=menuitem][tabindex]:visible")
+            assert rows.first.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowDown")
+            assert rows.nth(1).evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("End")
+            assert rows.last.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("Home")
+            pg.keyboard.press("ArrowRight")
+            assert rows.first.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("Shift+Tab")
+            assert rows.last.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("Tab")
+            assert rows.first.evaluate("el=>el===document.activeElement")
+            close()
+        def file_keys():
+            file = pg.locator("#flst .fl:not(.pr) > input[data-k]").first
+            file.focus()
+            pg.locator("#flst .fl:not(.pr) .nm[data-k]").first.click(button="right")
+            wait_for_js(pg, OPEN)
+            pointer_keys()
+            assert file.evaluate("el=>el===document.activeElement"), pg.evaluate("document.activeElement.tagName")
+        step("Right-click file menu takes the keyboard and restores focus", file_keys)
         def add_map():
             if pg.is_visible("#np-add-panel"):
                 pg.click("#np-add-panel")
@@ -82,7 +106,9 @@ try:
                 close(); assert trigger.evaluate("b=>b===document.activeElement"), key
                 assert pg.evaluate("[scrollX,scrollY]") == scroll, key
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
-            right_at(P, at[0] - b[0], at[1] - b[1]); ms = pg.evaluate(LABELS); close()
+            right_at(P, at[0] - b[0], at[1] - b[1]); ms = pg.evaluate(LABELS)
+            pointer_keys()
+            assert pg.evaluate(f"document.activeElement==={P}.cv")
             assert kb and kb == ms, (kb, ms)
         step("chromatogram (Full Scan): Shift+F10 = right click at the same point", lambda: same("E.panels.find(q=>q.type==='chrom'&&q.tab==='full')", "full"))
         SP = "E.panels.find(q=>q.type==='spec'&&q.el&&q.el.offsetParent)"

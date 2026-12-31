@@ -150,14 +150,14 @@ const CONV = {
   // all of them, one after the other (a pause between browser downloads, a dialog each in the desktop app)
   // the icon of the download buttons (the label is the aria-label)
   ICON: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>',
-  // the small menu of the download icons: the formats the program writes (plain mzML, mzML with MS-Numpress, mzPeak); the compression of the advanced options follows an mzML pick. `name` null = all the files
+  // the small menu of the download icons: the formats the program writes (plain mzML, mzML with MS-Numpress, MGF, mzPeak); the compression of the advanced options follows an mzML pick. `name` null = all the files
   menu(/** @type {HTMLElement} */ anchor, /** @type {string | null} */ name) {
     document.querySelector(".dlmenu")?.remove();
     const m = document.createElement("div"); m.className = "dlmenu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", I18N.t(name == null ? "conv.dlall" : "conv.dl"));
     const close = (/** @type {boolean} */ back) => { m.remove(); document.removeEventListener("pointerdown", away, true); anchor.setAttribute("aria-expanded", "false"); if (back) anchor.focus(); };
     const away = (/** @type {Event} */ e) => { if (!m.contains(/** @type {Node} */ (e.target)) && !anchor.contains(/** @type {Node} */ (e.target))) close(false); };
-    for (const [k, key] of [["standard", "conv.fmt.mzml"], ["smallest", "conv.fmt.numpress"], ["mzpeak", "conv.fmt.mzpeak"]]) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "sec sm"; b.dataset.dlfmt = k; b.setAttribute("role", "menuitem"); b.textContent = I18N.t(key); if (k === "mzpeak") b.title = I18N.t("conv.fmt.mzpeak.title");
+    for (const [k, key] of [["standard", "conv.fmt.mzml"], ["smallest", "conv.fmt.numpress"], ["mgf", "conv.fmt.mgf"], ["mzpeak", "conv.fmt.mzpeak"]]) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "sec sm"; b.dataset.dlfmt = k; b.setAttribute("role", "menuitem"); b.textContent = I18N.t(key); if (k === "mzpeak" || k === "mgf") b.title = I18N.t(key + ".title");
       b.onclick = () => { close(true); this.saveAs(k, name); }; m.append(b);
     }
     m.onkeydown = (/** @type {KeyboardEvent} */ e) => {
@@ -175,7 +175,7 @@ const CONV = {
   },
   // saves in the format picked in the menu (the advanced select and the estimate follow)
   async saveAs(/** @type {string} */ fmt, /** @type {string | null} */ name) {
-    if (fmt === "mzpeak") { await loadScript("m:save-mzpeak.js"); return /** @type {any} */ (window).MZPEAK.save(name == null ? this.listed() : [name]); }
+    if (fmt === "mzpeak" || fmt === "mgf") { await loadScript("m:save-mzpeak.js"); return /** @type {any} */ (window).MZPEAK.save(name == null ? this.listed() : [name], fmt); }
     this.compression = fmt; const s = /** @type {HTMLSelectElement | null} */ (document.getElementById("cvcomp")); if (s) s.value = fmt;
     this.paintSizes(); const e = document.getElementById("cvest"); if (e) e.textContent = this.estimate();
     if (name == null) await this.downloadAll(); else await this.download(name);
@@ -230,7 +230,7 @@ const CONVQ = {
 // (upload-rows.js); the work area has no heading nor row of the loading.
 const CONV_FINAL = ["done", "fail", "cancel"];
 /** the notices of a file read whole: shown on its row though no scan is missing */
-const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt", "conv.row.recalibration", "conv.row.massCal", "conv.row.settingsCut", "conv.row.checksum", "conv.row.memberMissing", "conv.row.textCopy", "conv.row.cutEnd", "conv.row.profileReduced"];
+const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt", "conv.row.recalibration", "conv.row.massCal", "conv.row.settingsCut", "conv.row.trailerLost", "conv.row.noIndex", "conv.row.checksum", "conv.row.memberMissing", "conv.row.textCopy", "conv.row.cutEnd", "conv.row.profileReduced"];
 // what the summary counts apart, in this order: the kinds of file (`kind` of the file entry, "mixed" for a file of more parts), then the rows that did not load
 const CONV_SUM = /** @type {Record<string, string>} */ ({ full: "conv.sum.full", ms2: "conv.sum.ms2", mrm: "conv.sum.mrm", infusion: "conv.sum.infusion", mixed: "conv.sum.mixed", other: "conv.sum.other", fail: "conv.sum.fail", cancel: "conv.sum.cancel" });
 const CONVROWS = {
@@ -285,6 +285,7 @@ const CONVROWS = {
   finish(/** @type {string} */ name, /** @type {string} */ state, /** @type {Bag | undefined} */ extra) {
     const r = this.find(name); if (!r || CONV_FINAL.includes(r.state)) return;
     const now = Date.now(); r.secs = (now - (r.t0 || now)) / 1000; Object.assign(r, extra || {});
+    if (state === "done" && typeof window !== "undefined") r.short = /** @type {any} */ (window).MZLAB_LR?.short?.get(name) || 0;      // listed scans that are not whole
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
     // A row can finish without repainting the workspace. Retire its pending scans before the next reply.
@@ -306,7 +307,8 @@ const CONVROWS = {
   },
   draw() { if (typeof renderFiles === "function") renderFiles(); },
   label(/** @type {ConvRow} */ r) {
-    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note, { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix(r.scans || 0, 0) }) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix((r.scans || 0) + r.missing, 0), n: I18N.fix(r.missing, 0) }) + (r.note === "conv.row.detectorLost" ? "" : " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round((r.scans || 0) * 1000 / ((r.scans || 0) + r.missing)) / 10, 1) })) : "");
+    const whole = (r.scans || 0) - (r.note === "conv.row.noEvent" ? 0 : r.short || 0);      // the scans listed but not whole are among the `missing`
+    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note, { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix(r.scans || 0, 0) }) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(whole, 0), declared: I18N.fix(whole + r.missing, 0), n: I18N.fix(r.missing, 0) }) + (r.note === "conv.row.detectorLost" ? "" : " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(whole * 1000 / (whole + r.missing)) / 10, 1) })) : "");
     if (r.state === "fail") return r.msg || "";
     const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p), mb = (/** @type {number} */ v) => I18N.fix(v / 1e6, 1);
     if ((r.state === "get" || r.state === "load") && r.det) return T(r.state === "get" ? "conv.row.getmb" : "conv.row.loadmb", { done: mb(r.det.done), total: mb(r.det.total) });

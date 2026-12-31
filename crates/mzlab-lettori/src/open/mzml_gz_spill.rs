@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::gunzip::{huge, most, Members};
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::partial;
 use mzlab_core::readers::{Member, Reader};
 
 static SERIAL: AtomicU64 = AtomicU64::new(0);
@@ -18,6 +19,7 @@ static SERIAL: AtomicU64 = AtomicU64::new(0);
 pub(super) struct Spill {
     pub(super) file: File,
     path: PathBuf,
+    _held: partial::Partial,
 }
 
 impl ReadAt for Spill {
@@ -149,13 +151,15 @@ pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
         std::process::id(),
         SERIAL.fetch_add(1, Ordering::Relaxed)
     ));
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create_new(true)
-        .open(&path)
-        .map_err(disk_full)?;
-    Ok(Spill { file, path })
+    let (file, _held) = partial::create(&path, || {
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&path)
+    })
+    .map_err(disk_full)?;
+    Ok(Spill { file, path, _held })
 }
 
 /// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk, at most `cap` written); a cut stream keeps what it gave.

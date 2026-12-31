@@ -81,7 +81,7 @@ pub(super) fn field_of(h: &str) -> Option<&'static str> {
 }
 
 /// The separator of the first line: the one of `,` `;` tab used most outside quotes (`,` when none).
-pub(super) fn detect(text: &str) -> char {
+pub(crate) fn detect(text: &str) -> char {
     let mut n = [0usize; 3];
     let mut inq = false;
     for c in text.trim_start_matches('\u{feff}').chars() {
@@ -111,7 +111,7 @@ pub(super) fn num(v: &str) -> Option<f64> {
         .filter(|x| x.is_finite())
 }
 
-fn flag(v: &str) -> Option<bool> {
+pub(super) fn flag(v: &str) -> Option<bool> {
     match lower(v).as_ref() {
         "true" | "1" | "si" | "sì" | "yes" | "y" | "vero" => Some(true),
         "false" | "0" | "no" | "n" | "falso" => Some(false),

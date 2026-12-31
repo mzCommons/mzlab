@@ -1,7 +1,6 @@
-//! The documents of `study/1`: the sheet to fill in, the joined values as one long CSV and the audit and associations as JSON and CSV.
+//! The documents of `study/1`: the sheet to fill in, the joined values as one long CSV and the audit as JSON.
 
 use super::join::Joined;
-use super::link::Links;
 use super::read::{find, rows};
 use super::SCHEMA;
 use mzlab_core::csv_safe::text_cell;
@@ -34,14 +33,9 @@ const ABOUT: [&str; 22] = [
     "lipid",
 ];
 
-/// Said with every list of pairs, on the screen and in the files: the preregistered check on an outside study failed.
-const UNVALIDATED: &str = "the association step did not pass its checks on two external public studies: treat the pairs as hints to verify, not as results";
-
-/// What the join and the associations do not do.
-const LIMITS: [&str; 4] = [
+/// What the join does not do.
+const LIMITS: [&str; 2] = [
     "samples are joined by the sample_id of the sheet only",
-    "associations are rank correlations of two features, not causes",
-    "linear removal of the factors on ranks; confounded factors cannot be separated",
     "no biological interpretation",
 ];
 
@@ -219,85 +213,6 @@ impl Joined {
                     out.push_str(&format!(",{}\n", f.replicates[i]));
                 }
             }
-        }
-        out
-    }
-}
-
-impl Links {
-    fn names<'a>(&self, j: &'a Joined, at: (usize, usize)) -> [&'a str; 4] {
-        let l = &j.layers[at.0];
-        let f = &l.features[at.1];
-        [&l.table.layer, &f.id, &f.name, &f.confidence]
-    }
-
-    pub fn json(&self, j: &Joined) -> String {
-        let mut o = Out::default();
-        o.raw("{\"schema\":").str(SCHEMA).raw(",");
-        j.audit(&mut o);
-        let adjust: Vec<String> = [
-            (self.opts.adjust.batch, "batch"),
-            (self.opts.adjust.group, "group"),
-            (self.opts.adjust.subject, "subject"),
-        ]
-        .iter()
-        .filter(|x| x.0)
-        .map(|x| x.1.to_string())
-        .collect();
-        o.raw(",\"associations\":{\"external_validation\":{\"status\":\"not_passed\",\"note\":")
-            .str(UNVALIDATED);
-        o.raw("},\"method\":\"spearman\",\"adjusted_for\":")
-            .strs(&adjust);
-        o.raw(",\"alpha\":").num(self.opts.alpha);
-        o.raw(",\"min_samples\":").int(self.opts.min_samples as i64);
-        o.raw(",\"seed\":").int(self.opts.seed as i64);
-        o.raw(",\"tests\":").int(self.tests as i64);
-        o.raw(",\"not_tested\":").int(self.not_tested as i64);
-        o.raw(",\"found\":").int(self.found as i64);
-        o.raw(",\"shuffled_found\":");
-        each(&mut o, &self.shuffled, |o, &n| {
-            o.int(n as i64);
-        });
-        o.raw(",\"samples_a_shuffle_can_move\":")
-            .int(self.movable as i64);
-        o.raw(",\"listed\":");
-        each(&mut o, &self.rows, |o, l| {
-            let (a, b) = (self.names(j, l.a), self.names(j, l.b));
-            o.raw("{\"table_a\":")
-                .str(a[0])
-                .raw(",\"feature_a\":")
-                .str(a[1]);
-            o.raw(",\"name_a\":")
-                .str(a[2])
-                .raw(",\"confidence_a\":")
-                .str(a[3]);
-            o.raw(",\"table_b\":")
-                .str(b[0])
-                .raw(",\"feature_b\":")
-                .str(b[1]);
-            o.raw(",\"name_b\":")
-                .str(b[2])
-                .raw(",\"confidence_b\":")
-                .str(b[3]);
-            o.raw(",\"n\":").int(l.n as i64);
-            o.raw(",\"r\":").num(l.r);
-            o.raw(",\"p\":").num(l.p);
-            o.raw(",\"q\":").num(l.q).raw("}");
-        });
-        o.raw("}}\n");
-        o.0
-    }
-
-    pub fn csv(&self, j: &Joined) -> String {
-        let mut out = String::from(
-            "table_a,feature_a,name_a,confidence_a,table_b,feature_b,name_b,confidence_b,n,r,p,q,external_validation\n",
-        );
-        for l in &self.rows {
-            for c in self.names(j, l.a).into_iter().chain(self.names(j, l.b)) {
-                cell(&mut out, c);
-                out.push(',');
-            }
-            out.push_str(&format!("{},{},{},{},not_passed\n", l.n, l.r, l.p, l.q));
         }
         out
     }

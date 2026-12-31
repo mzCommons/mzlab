@@ -114,26 +114,44 @@ impl Channel {
     }
 }
 
-/// The list of the channels: its UTF-16 copy when the file has one, because the other holds the names in the code page of the computer (Japanese, Chinese).
-fn channel_list(wide: Vec<u8>, narrow: Vec<u8>) -> String {
+/// The items of a list of channels: newer files write `<DII ID="..">`, older ones `<DII>`.
+fn items(list: &str) -> impl Iterator<Item = &str> {
+    list.split("<DII")
+        .skip(1)
+        .filter(|item| item.starts_with([' ', '>']))
+}
+
+/// The list of the channels and whether a copy of it is short of items. Its UTF-16 copy is the one read when it is
+/// whole, because the other holds the names in the code page of the computer (Japanese, Chinese).
+fn channel_list(wide: &[u8], narrow: &[u8]) -> (String, bool) {
     let units: Vec<u16> = wide
         .as_chunks::<2>()
         .0
         .iter()
         .map(|c| u16::from_le_bytes(*c))
         .collect();
-    let list = String::from_utf16_lossy(&units);
-    if list.contains("<DII ") {
-        list
-    } else {
-        String::from_utf8_lossy(&narrow).into_owned()
-    }
+    let utf16 = String::from_utf16_lossy(&units);
+    let other = String::from_utf8_lossy(narrow).into_owned();
+    let whole = |list: &str| items(list).filter(|item| item.contains("</DII>")).count();
+    let (w, n) = (whole(&utf16), whole(&other));
+    let short = !wide.is_empty() && !narrow.is_empty() && w != n;
+    (if w > 0 && w >= n { utf16 } else { other }, short)
 }
 
 /// The name of a channel, with the wavelength or the detector when the name lacks it.
 fn name(item: &str) -> String {
     let get = |t| tag(item, t).unwrap_or_default();
     let mut name = get("DN").to_string();
+    // older files have only the code page of the computer: a name lost to it is told by the module and the channel
+    let lost = name
+        .chars()
+        .filter(|c| *c == char::REPLACEMENT_CHARACTER)
+        .count();
+    if lost > 1 && lost >= name.chars().filter(char::is_ascii_alphanumeric).count() {
+        return format!("{} channel {}", get("UDDSN"), get("CN"))
+            .trim()
+            .to_string();
+    }
     let more = [get("ADN"), get("UDDSN")];
     if let Some(m) = more.iter().find(|m| !m.is_empty())
         && !name.contains(m)
@@ -179,10 +197,20 @@ impl Lss {
             uv: Pda::read(ole, meta, limits)?,
             ..Lss::default()
         };
+        // a detector with no spectrum read has no trace, and is still counted as lost
+        if found.uv.as_ref().is_some_and(Pda::is_empty) {
+            found.uv = None;
+            found.lost += 1;
+        }
         let get = |n: &str| ole.read(&format!("{STORAGE}/{n}")).unwrap_or_default();
-        let list = channel_list(get("2D Data Item U"), get("2D Data Item"));
+        let (list, short) = channel_list(&get("2D Data Item U"), &get("2D Data Item"));
+        if short {
+            meta.warnings.push(format!(
+                "{STORAGE}: one of the two lists of channels is incomplete, the other is read"
+            ));
+        }
         let sums = get("LC Checksum V1");
-        for item in list.split("<DII ").skip(1) {
+        for item in items(&list) {
             let Some(channel) = Channel::of(item) else {
                 continue;
             };

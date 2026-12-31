@@ -19,6 +19,7 @@ pub mod mzml;
 pub mod pacchetto;
 pub mod raw_file_info;
 pub mod reaction;
+pub mod recover;
 pub mod robust;
 pub mod run_header;
 pub mod sample_info;

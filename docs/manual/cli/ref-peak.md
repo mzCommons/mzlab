@@ -126,7 +126,7 @@ mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--role
 | `--ratio` | bool | over the blanks |
 | `--thr` | string | least ratio |
 | `--ms-level` | string | MS level (1) |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `qaqc/1`.
@@ -194,7 +194,7 @@ See also: [`peak table`](#peak-table).
 Dragged window end.
 
 ```
-mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
+mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)
 ```
 
 | Argument | Kind | Required |
@@ -228,7 +228,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tr` | string | transition |
+| `--tr` | string | tr |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline |
@@ -236,7 +236,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--file` | string | file |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | depth, fraction |
-| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
+| `--label` | string | tmt6, itraq8, silac:K8+R10, name |
 | `--out` | path | output |
 
 Output: Text.
@@ -245,10 +245,10 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak table`
 
-Peaks of many files.
+Peaks of many files (.xlsx).
 
 ```
-mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]
+mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]
 ```
 
 | Argument | Kind | Required |
@@ -257,13 +257,14 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--traces` | path | JSON |
+| `--traces` | path | traces |
 | `--auto` | bool | engine peaks |
-| `--windows` | path | JSON |
+| `--windows` | path | windows |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
 | `--max-shift` | number | shift |
 | `--rt-ref` | string | rt-ref |
+| `--out` | path | output |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |
@@ -271,12 +272,11 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | scan-type |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output |
 | `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
-| `--params` | path | numbers |
+| `--params` | path | params |
 
 Output: Csv. With `--json`: JSON.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 8 (input still being written).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure), 8 (input still being written).
 
 See also: `chrom.transitions`, [`peak auto-lr`](#peak-auto-lr), `trace xic`, `quant.curve`.

@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
+use mzlab_core::partial;
 
 use crate::argv::split;
 use crate::Outcome;
@@ -24,10 +25,10 @@ fn staged(
     path: &Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let (part, mut file) = new_part(path)?;
+    let (part, mut file, _held) = new_part(path)?;
     let done = write(&mut file).and_then(|_| file.sync_all());
     drop(file);
-    let done = done.and_then(|_| std::fs::rename(&part, path));
+    let done = done.and_then(|_| partial::settle(|| std::fs::rename(&part, path)));
     if done.is_err() {
         let _ = std::fs::remove_file(part);
     }
@@ -36,15 +37,15 @@ fn staged(
 
 /// A part that did not exist. One left by a killed process with the same number (a container starts them all alike) must not stop every later
 /// write, and it is not ours to remove: the next free name is taken.
-fn new_part(path: &Path) -> std::io::Result<(PathBuf, std::fs::File)> {
+fn new_part(path: &Path) -> std::io::Result<(PathBuf, std::fs::File, partial::Partial)> {
     let first = crate::flow_out::lock::part_of(path);
     let mut part = first.clone();
     for n in 2..=100 {
-        match std::fs::File::create_new(&part) {
+        match partial::create(&part, || std::fs::File::create_new(&part)) {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                 part = first.with_extension(format!("{n}.part"));
             }
-            done => return done.map(|f| (part, f)),
+            done => return done.map(|(f, held)| (part, f, held)),
         }
     }
     Err(std::io::ErrorKind::AlreadyExists.into())
@@ -57,11 +58,13 @@ pub(crate) fn publish(from: &Path, to: &Path) -> std::io::Result<()> {
         return Ok(());
     }
     let part = crate::flow_out::lock::part_of(to);
-    if std::fs::hard_link(from, &part).is_ok() {
-        let done = std::fs::rename(&part, to);
-        // a rename over another link of the same file does nothing and keeps both names (POSIX)
-        let _ = std::fs::remove_file(&part);
-        return done;
+    if let Ok(((), _held)) = partial::create(&part, || std::fs::hard_link(from, &part)) {
+        return partial::settle(|| {
+            let done = std::fs::rename(&part, to);
+            // a rename over another link of the same file does nothing and keeps both names (POSIX)
+            let _ = std::fs::remove_file(&part);
+            done
+        });
     }
     let mut src = std::fs::File::open(from)?;
     let expected = src.metadata()?.len();

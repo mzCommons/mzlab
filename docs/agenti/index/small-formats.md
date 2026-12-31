@@ -1,1 +1,1 @@
-| Small exchange formats in the module `misc`: GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` (GC-IMS), mzDB, and in `traces` PerkinElmer TotalChrom `.raw`; the reader they share | `docs/agenti/small-formats.md` |
+| Small exchange formats in the module `misc`: GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` (GC-IMS), mzDB, and in `traces` PerkinElmer TotalChrom `.raw`, Pfeiffer `.qmp`, Hiden MASsoft `.dat`; the reader they share | `docs/agenti/small-formats.md` |

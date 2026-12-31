@@ -55,12 +55,14 @@ def edit_file(pg):
     assert state(pg, 2).startswith("duplicate of 1"), state(pg, 2)
     # the fields of a record, with the keyboard
     ed.get_by_role("button", name="Beta").press("Enter")
+    assert ed.get_by_label("Name", exact=True).evaluate("el => el === document.activeElement")
     ed.get_by_label("Name", exact=True).fill("Gamma")
     ed.get_by_label("Collision energy").fill("40 eV")
     ed.get_by_label("Collision energy").press("Enter")
     ed.get_by_role("button", name="Gamma").wait_for()
     assert "your edit" in state(pg, 3)
     ed.get_by_role("button", name="Close record").click()
+    assert ed.get_by_role("button", name="Gamma").evaluate("el => el === document.activeElement")
     ed.locator("#mspedit-show").select_option("changed")
     wait_for_js(pg, "document.querySelectorAll('#mspedit tbody tr').length === 1")
     name, text = saved(pg, "Save MSP")
@@ -71,8 +73,10 @@ def edit_file(pg):
     ed.get_by_label("At least this many peaks").press("Tab")
     summary(pg, "0 kept")
     assert ed.get_by_role("button", name="Save MSP").is_disabled()
+    # A replacement must be explicit, even for unsaved filter changes.
     # a file of another kind says why
     ed.locator("input[type=file]").set_input_files(files=[{"name": "x.mgf", "mimeType": "text/plain", "buffer": b"BEGIN IONS\nEND IONS\n"}])
+    pg.locator("#askdlg #askok").click()
     summary(pg, "MSP libraries (.msp) only")
     fits = "(() => { const d = document.querySelector('#mspedit'), r = d.getBoundingClientRect(); return d.scrollWidth <= d.clientWidth && r.right <= innerWidth && r.bottom <= innerHeight; })()"
     assert pg.evaluate(fits)
@@ -90,6 +94,18 @@ def edit_my_lab(pg):
     # not saved yet: the first request to close stays
     pg.keyboard.press("Escape")
     summary(pg, "The changes are not saved")
+    # A close warning must not clear the edits or authorize a replacement.
+    ed.locator("input[type=file]").set_input_files({"name": "new.msp", "mimeType": "text/plain", "buffer": LIB.encode()})
+    pg.locator("#askdlg[open]").wait_for()
+    pg.keyboard.press("Escape")
+    ed.get_by_role("button", name="Invented acid").wait_for()
+    ed.evaluate("""(el, text) => {
+        const files = new DataTransfer();
+        files.items.add(new File([text], "new.msp"));
+        el.dispatchEvent(new DragEvent("drop", {dataTransfer: files, bubbles: true, cancelable: true}));
+    }""", LIB)
+    pg.locator("#askdlg #askno").click()
+    ed.get_by_role("button", name="Invented acid").wait_for()
     ed.get_by_role("button", name="m/z 300.2 RT 5").click()
     ed.get_by_role("button", name="Leave out this record").click()
     summary(pg, "1 left out")

@@ -22,6 +22,7 @@ pub mod ms2rep;
 pub mod ms2sim;
 pub mod ms2target;
 pub mod names;
+pub mod nominal_changes;
 mod parent;
 pub mod peak1d;
 pub mod peakchk;

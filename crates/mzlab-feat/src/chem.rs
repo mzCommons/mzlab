@@ -94,6 +94,7 @@ pub mod positions;
 #[cfg(feature = "check")]
 pub mod proposal;
 pub mod protomer;
+mod rule_sites;
 pub mod rules;
 mod rules_site;
 #[cfg(feature = "check")]
@@ -122,6 +123,8 @@ mod tp_next;
 pub mod tp_products;
 #[cfg(feature = "record")]
 pub mod tp_rank;
+#[cfg(feature = "record")]
+pub mod tp_row;
 #[cfg(feature = "record")]
 pub mod tp_structures;
 #[cfg(feature = "record")]

@@ -4,6 +4,55 @@ use std::collections::BTreeSet;
 
 /// The mismatches the registry has today, by consumer port, source and error key: the test fails on any other, and on one of these that is gone (drop it).
 const KNOWN: &[(&str, &str)] = &[
+    // `formula.classes` reads the formulas of `formula.ms1` only, and its CSV tables and workbook are Reports other steps refuse by their own rules.
+    (
+        "export.fbmn_bundle.groups <- formula.classes.features",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- formula.classes.samples",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- formula.classes.workbook",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "features.ms2_link.decisions <- formula.classes.workbook",
+        "err.ms2links.decision",
+    ),
+    (
+        "formula.classes.formulas <- formula.ms2.formulas",
+        "err.flow.format",
+    ),
+    (
+        "formula.classes.table <- formula.classes.workbook",
+        "err.flow.formula.table",
+    ),
+    (
+        "formula.classes.table <- table.compare.report",
+        "err.flow.formula.table",
+    ),
+    (
+        "formula.classes.table <- table.conditions.sheet",
+        "err.flow.formula.table",
+    ),
+    (
+        "formula.classes.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "formula.ms1.features <- formula.classes.workbook",
+        "err.flow.formula.table",
+    ),
+    (
+        "spectra.match.query <- formula.classes.workbook",
+        "err.flow.match.format",
+    ),
+    (
+        "spectra.msn_graph.molecules <- formula.classes.workbook",
+        "err.flow.io",
+    ),
     // `table.compare` runs without parameters now (time 0 is its reference, the blank is optional), so its report reaches its consumers, which refuse it by
     // their own rules; before, the step stopped on the missing `--ref` and hid these two pairs.
     (
@@ -249,6 +298,19 @@ const BY_FORMAT: &[&str] = &[
 /// The pairs refused by their data, not by the plan: a table of one file with the samples of six (`error.badSamples`). The check reads the plan
 /// only, never the rows of a table, so these stay check-OK and must fail at run with that key: the run, not the check, is where they are caught.
 const BY_DATA: &[(&str, &str)] = &[
+    // the formulas of the plan name the rows of another table: the join by row id is a fact of the data
+    (
+        "formula.classes.table <- features.table.report",
+        "error.badMzfeat",
+    ),
+    (
+        "formula.classes.table <- table of one sample",
+        "error.badMzfeat",
+    ),
+    (
+        "formula.classes.table <- table with no row",
+        "error.badMzfeat",
+    ),
     // a table of one sample has no time-0 column to be the default reference of `table.compare`
     (
         "table.compare.table <- table of one sample",
