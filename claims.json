@@ -1,4 +1,15 @@
 {
+  "FLOW-STUDY-PHASES": {
+    "branch": "claude/removal-from-areas",
+    "created": 1798705688,
+    "expires": 1798709288,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_removal.rs"
+    ],
+    "seen": 1798705688
+  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/samples-experiment-9063",
     "checkout": "164634e4bbd648919cd702ac6fd05193",
