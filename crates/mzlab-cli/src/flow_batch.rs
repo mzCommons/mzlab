@@ -266,7 +266,7 @@ fn run_with(mut a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>)
         a: &a,
         facts,
         libs,
-        lent: Vec::new(),
+        lent: a.lent.clone(),
     };
     warn_roles(&batch);
     if !a.dry {
