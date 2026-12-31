@@ -78,8 +78,17 @@
     function cell(td, r, d, show) {
       td.className = "tp-preview";
       const parent = r.tp === "parent";
-      /** The dash, with the reason in the tooltip of the cell and of the name. @param {string} why */
-      const none = why => { td.textContent = "—"; explain(show, why, r.adduct); td.title = show.title; };
+      /** The signed change of the neutral formula, when the engine states one for a formula that is not tentative: a net change, neither a reaction nor a site. */
+      const net = !parent && d.parent && r.proposal?.formula && !r.proposal.tentative ? r.proposal.net : "";
+      /** No drawing: the net change of formula, or a dash, with the reason in the tooltip of the cell and of the name. @param {string} why */
+      const none = why => {
+        td.replaceChildren();
+        if (net === "\u2014") td.append(I18N.t("flow.preview.same"));
+        else if (net) td.append(U.chem(U.node("span", ""), net, { formulas: net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }));
+        else td.textContent = "—";
+        explain(show, why, r.adduct);
+        td.title = show.title;
+      };
       if (!parent && !d.parent) return none("flow.preview.noParent");
       if (!parent && !r.proposal?.formula) return none("flow.preview.noFormula");
       if (!parent && r.proposal.possible) return none("flow.preview.possible");

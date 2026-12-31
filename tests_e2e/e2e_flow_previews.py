@@ -75,7 +75,7 @@ with sync_playwright() as pw:
       const head = QTOOLS.guided.productPreviews.heading();
       return [head.textContent, !!head.querySelector('.tp-key-kept'), !!head.querySelector('.tp-key-site')];
     }""") == ["draw.props.structureflow.grid.keptflow.grid.site", True, True]
-    # no drawing: a dash, and the reason in the tooltip
+    # no drawing and no stated change: a dash, and the reason in the tooltip
     for i in (3, 4, 5, 7):
         expect(cells.nth(i)).to_have_text("—")
     expect(cells.nth(3)).to_have_attribute("title", "flow.preview.noScan")
@@ -115,8 +115,9 @@ with sync_playwright() as pw:
       };
       redraw();
     }""")
-    for i in range(7):
-        expect(cells.nth(i)).to_have_text("—")
+    # no drawing: the net change of the formula, the same formula, or a dash when the engine states none
+    for i, text in enumerate(("−H2", "−H2 +O", "−CH2 +O", "flow.preview.same", "—", "+O", "−H2")):
+        expect(cells.nth(i)).to_have_text(text)
     assert page.evaluate("reads") == 5
     signals = page.locator("tbody tr td:first-child button")
     for i, reason in enumerate(("noScan", "unassigned", "unassigned", "failed", "tentative", "possible", "missingFiles")):
@@ -186,7 +187,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 1440, "height": 900})
     page.evaluate("refusals()")
     for i, reason in enumerate(reversed(reasons)):
-        expect(cells.nth(i)).to_have_text("—")
+        expect(cells.nth(i)).to_have_text("−H2")
         expect(cells.nth(i)).to_have_attribute("title", reason)
     expect(cells.locator("svg")).to_have_count(0)
     assert page.evaluate("answered") == len(reasons)
