@@ -42,20 +42,6 @@
     ],
     "seen": 1798710521
   },
-  "FLOW-TP-ONE-MOLECULE": {
-    "branch": "claude/project-thread-3amd2x",
-    "checkout": "283806cd1c84461dacf58e17bd553ab0",
-    "created": 1798709983,
-    "expires": 1798724383,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_tp_args.rs",
-      "crates/mzlab-cli/src/flow_tp_args_once_tests.rs",
-      "docs/agenti/cli-flow.md"
-    ],
-    "seen": 1798709983
-  },
   "WATERS-PROFILE-ZEROS": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
