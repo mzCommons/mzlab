@@ -60,24 +60,6 @@
     ],
     "seen": 1798687653
   },
-  "CDF-PEAK-TABLE-UI": {
-    "branch": "claude/project-thread-q7z95u",
-    "checkout": "fdcf9430609d4843a968724fc9689adf",
-    "created": 1798692345,
-    "expires": 1798706745,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/method.md",
-      "mzlab/web/lang/contesto/method.json",
-      "mzlab/web/lang/en/method.js",
-      "mzlab/web/metodo-doc.js",
-      "mzlab/web/metodo-picchi.js",
-      "tests_e2e/e2e_vendor_peaks.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798692345
-  },
   "FLOW-INFUSION-POOLED-10216": {
     "branch": "claude/project-thread-tfb0ns",
     "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
