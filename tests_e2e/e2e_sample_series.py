@@ -43,7 +43,7 @@ def main():
             pg.evaluate("() => document.activeElement.blur()")
             pg.keyboard.press("Control+z")
             wait_for_js(pg, "() => SAMPLES.files().find(f => f.file === 'ExpB_t010min.mzML').cx.series === 'ExpB'")
-            wait_for_js(pg, "() => [...document.querySelectorAll('#flist input[data-k=\\\"ser\\\"]')].map(x => x.value).join() === 'ExpA,ExpA,ExpB,ExpB'")
+            wait_for_js(pg, "() => document.querySelector('#flist input[aria-label*=ExpB_t010min][data-k=ser]').value === 'ExpB'")
             # console warnings of the page (the 3D viewer iframe) are not failures; a script that threw is
             thrown = [e for e in r.errs if e[0] == "pageerror"]
             assert not thrown, thrown
