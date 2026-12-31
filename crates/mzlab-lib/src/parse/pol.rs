@@ -49,6 +49,11 @@ pub(super) fn charge(field: &str, adduct: &str, pol: i8) -> i8 {
     } else {
         (raw, pol)
     };
+    // ProteinLynx writes `2.0+`
+    let digits = match digits.split_once('.') {
+        Some((n, zeros)) if zeros.bytes().all(|b| b == b'0') => n,
+        _ => digits,
+    };
     if !digits.bytes().all(|b| b.is_ascii_digit()) {
         return 0;
     }
