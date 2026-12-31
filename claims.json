@@ -1,22 +1,4 @@
 {
-  "FLOW-STUDY-IMPORT": {
-    "branch": "claude/sample-column-types",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798705064,
-    "expires": 1798712264,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/columns.rs",
-      "crates/mzlab-core/src/samples/import_study_tests.rs",
-      "crates/mzlab-core/src/samples/json3.rs",
-      "docs/agenti/samples.md",
-      "docs/schemi/sample-import-1.json",
-      "docs/schemi/samples-1.json",
-      "flow/lazy/flow-meta-grid.js"
-    ],
-    "seen": 1798705064
-  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "claude/samples-experiment-9063",
     "checkout": "164634e4bbd648919cd702ac6fd05193",
