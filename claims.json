@@ -1,4 +1,21 @@
 {
+  "AG-WASM-TABLE-ROOM": {
+    "branch": "claude/project-thread-05kgtv",
+    "created": 1798736026,
+    "expires": 1798750426,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/store_base.rs",
+      "crates/mzlab-feat/src/store_read.rs",
+      "docs/agenti/wasm-caps-log.d/AG-WASM-TABLE-ROOM.md",
+      "docs/agenti/wasm-caps.md",
+      "tools/moduli/raw.toml",
+      "tools/moduli/table.toml"
+    ],
+    "seen": 1798736026
+  },
   "FLOW-INFUSION-INSTRUMENT": {
     "branch": "claude/project-thread-tfb0ns",
     "checkout": "c38e6cdd534045ad80bbb0ef9bf2901c",
