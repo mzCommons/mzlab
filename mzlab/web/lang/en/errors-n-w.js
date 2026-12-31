@@ -278,6 +278,7 @@ I18N.add("en", {
   "warn.wiff.unindexed": "The .wiff index is older than its .wiff.scan (the files were copied while the acquisition was running). Sections of data the index does not list: {n}; recovered as samples, with a name and method inferred from the previous sample: {recovered}; left out because their blocks cannot be checked: {skipped}. Copy the files again after the acquisition ends.",
   "warn.wiff.emptySample": "Empty acquisition: no scans.",
   "warn.wiff.inferredSample": "Recovered from data the .wiff index does not list: the name and the method are inferred from the previous sample, not read from the file.",
+  "warn.wiff.cut": "{file}: the .wiff is cut short: {lost} of the {all} streams of its container are lost, so some or all spectra may not open. Copy the whole .wiff again (with its .wiff.scan).",
   "warn.wiff.damaged": "Some scan blocks of the .wiff.scan do not match the index of the .wiff (a damaged copy): they are left out and counted, the rest is read and written. Check the copy of the file.",
   "warn.wiff.directory": "The list of parts inside the .wiff is damaged: some parts (a method, a trace or a sample) cannot be found and are counted, the rest is read and written. Check the copy of the file.",
   "warn.wiff.noMasses": "The masses of some MRM transitions are not known, because the method in the .wiff is missing or damaged: their traces are read with all their points and named 0>0. Check the copy of the file.",
