@@ -12,6 +12,9 @@ pub const SETTINGS_CUT: &str = "warn.file.settingsCut";
 /// ion, charge, injection time and other parameters).
 pub const TRAILER_LOST: &str = "warn.raw.trailerLost";
 
+/// Cause of a Thermo `.raw` whose index is lost: the points of the scan packets are read, without time, level, polarity or precursor.
+pub const NO_INDEX: &str = "warn.raw.noIndex";
+
 /// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
 pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
 
@@ -32,6 +35,7 @@ impl Losses {
             BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
             AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
             TRAILER_LOST => Some(", the scan trailer is lost"),
+            NO_INDEX => Some(", the index is lost: points only, no times"),
             SETTINGS_CUT => {
                 Some(", a file with the settings or the list of the scans is cut short")
             }
@@ -93,6 +97,14 @@ impl Losses {
             super::PROFILE_REDUCED
         } else {
             self.cause
+        }
+    }
+    /// Of the `listed` spectra, those that are not whole. They are among the ones `lost` counts, so the page takes them off the list before it adds the two
+    /// up into the declared total. Zero for a count in another unit (MRM cycles).
+    pub fn short(&self, listed: usize) -> usize {
+        match self.unit.is_empty() && self.lost() > 0 {
+            true => listed.saturating_sub(self.read),
+            false => 0,
         }
     }
     /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when

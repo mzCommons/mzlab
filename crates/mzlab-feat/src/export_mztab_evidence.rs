@@ -42,7 +42,7 @@ pub(crate) struct Hit {
 pub(crate) struct Identity {
     /// Position of the best hit with this name in `Evidence::hits`.
     pub hit: usize,
-    /// A name that replaces the one of the hit (the standard of the user for another stereoisomer, or the shorthand common to tied lipids): the row then has no identifier or SMILES of the library.
+    /// A name that replaces the one of the hit (the standard of the user for another stereoisomer, or the lipid shorthand of `annot.level`): the row then has no identifier or SMILES of the library.
     pub name_only: Option<String>,
     pub reliability: &'static str,
 }

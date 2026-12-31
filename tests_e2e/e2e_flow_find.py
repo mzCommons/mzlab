@@ -1,7 +1,7 @@
 """The filters and the download above the table of the results of Flow (flow/lazy/flow-button-find.js), with the real engine: a filter narrows the rows and says how many of how many, one click
 clears it, and the CSV and the workbook hold the shown rows or all of them, with area and height of every file. The bar fits the desktop and the tablet in both orientations.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_find.py"""
-# covers: flow/lazy/flow-button-find.js, flow/lazy/flow-button-result.js, flow/lazy/worker-flow-package.js
+# covers: mzlab/web/app-flow-grid.css, mzlab/web/app-side-panels.css, flow/lazy/flow-button-find.js, flow/lazy/flow-button-result.js, flow/lazy/worker-flow-package.js
 import base64, csv, io, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -50,6 +50,18 @@ try:
         pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
         bar = review.locator(".flow-find"); expect(bar).to_be_visible(timeout=120000)
+        def toolbar():
+            controls = bar.locator("form > input[type=text], form > select, summary")
+            heights = controls.evaluate_all("els => els.map(el => el.getBoundingClientRect().height)")
+            assert len(heights) == 5 and len(set(heights)) == 1 and heights[0] >= 34, heights
+            icon = review.locator(".flow-sort").first
+            expect(icon).to_be_visible()
+            assert icon.evaluate("""el => {
+                const style = getComputedStyle(el, "::after");
+                return style.content === '""' && style.maskImage.includes("image/svg+xml")
+                    && style.backgroundColor === style.color;
+            }""")
+        step("five equal toolbar controls and a text-coloured SVG sort icon", toolbar)
         rows = review.locator(".flow-table tbody tr")
         count = bar.locator("[role=status]")
         before = rows.count()

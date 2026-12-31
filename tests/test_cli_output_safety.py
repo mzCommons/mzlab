@@ -70,6 +70,7 @@ CASES = {
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
     "trace xic": "msn.mzML --mz 100 --ppm 5",
+    "peak table": "msn.mzML --auto",
     "peak qc": "msn.mzML --mz 100 --rt 1",
     "raw info": "msn.mzML",
     "raw scan": "msn.mzML --rt 0,1",
@@ -111,6 +112,7 @@ FOLDERS = {
     "layout render": "layout.json msn.mzML",
     "file pack": "msn.mzML",
     "file mzpeak": "msn.mzML",
+    "file mgf": "msn.mzML",
     "file unpack": "RUN/../pack/p.pack.json",
     "file unzip": "msn.zip",
 }

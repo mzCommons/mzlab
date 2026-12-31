@@ -596,12 +596,12 @@ window.MAPPA = (() => {
     const k = e.key, s = st(p), a = p._a; if (!a) return;
     const done = () => { e.preventDefault(); e.stopPropagation(); };
     if (k === "f" || k === "F") { done(); p._setMax(!isMax(p)); return; }
-    if (k === "0") { done(); whole(p); return; }
-    if (k === "Backspace") { done(); whole(p); return; }
+    if (k === "0" || k === "Backspace") { done(); whole(p); return; }
     if (!is2d(p)) return;
     // X / Y latch the axis of the gestures, Esc frees it
     if (ASSE.key(e)) { done(); overlay(p); return; }
     if (s.ex && window.MAPEX && MAPEX.key(p, e)) { done(); return; }
+    if (MAPVICINO.shortcut(p.el, e)) { done(); return; }
     if (k === "m" || k === "M") { done(); s.mir = !mirOn(p); layout(p); draw(p); return; }
     if (k === "l" || k === "L") { done(); ad2(p, null).toggleLock(); return; }
     if (k === "Escape") { if (s.lock) { done(); unlock(p); } return; }       // Esc: unlock

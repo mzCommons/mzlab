@@ -88,7 +88,7 @@ const nothing = (w, key = "k") => {      // everything of dataset `key` is freed
   assert.deepStrictEqual([...w.idx.keys()], ["nat~k~1~pre.mzidx"], "built before Open");
   const before = w.idx.get("nat~k~1~pre.mzidx");
   const got = await w.ahead.adopt("S (FILE _1).mzML", w.stub(1));
-  assert.deepStrictEqual(got, { missing: 0, cause: "", told: "traces" });
+  assert.deepStrictEqual(got, { missing: 0, cause: "", short: 0, told: "traces" });
   assert.deepStrictEqual([...w.idx.keys()], ["S (FILE _1).mzML.mzidx"], "moved to the final name, nothing left under the neutral one");
   assert.strictEqual(w.idx.get("S (FILE _1).mzML.mzidx"), before, "the very same bytes, not rebuilt or copied");
   assert.strictEqual(w.builds(), 1, "one build in all"); assert.deepStrictEqual(w.ahead.stats, { built: 1, adopted: 1, missed: 0, atOpen: 0, opened: 1, rebound: 1 });

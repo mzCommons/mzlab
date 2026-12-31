@@ -62,7 +62,14 @@ impl Product {
             }
             _ => return None,
         };
-        (whole && n > 0 && low < high).then_some(Product {
+        // the step used when the range is not a whole number of samples must stay inside it: a record that
+        // would put points past its upper limit is damaged
+        let span = u64::from(high.saturating_sub(low));
+        let fits = n > 0
+            && (span % n as u64 == 0
+                || kind == Kind::Product
+                || (n as u64 - 1).saturating_mul(u64::from(STEP)) <= span);
+        (whole && fits && low < high).then_some(Product {
             kind,
             event: u32_at(r, 8)?,
             polarity: match u32_at(r, 36)? {
@@ -219,5 +226,12 @@ mod tests {
         ] {
             assert!(Product::of(&r).is_none());
         }
+    }
+
+    /// A scan whose limits cannot hold its samples is refused, not read with points outside them.
+    #[test]
+    fn a_range_too_narrow_for_its_samples_is_refused() {
+        assert!(Product::of(&record(10, (4900, 5000), (4900, 5000), &[3, 41, 3])).is_some());
+        assert!(Product::of(&record(10, (4900, 4901), (4900, 4901), &[3, 41, 3])).is_none());
     }
 }

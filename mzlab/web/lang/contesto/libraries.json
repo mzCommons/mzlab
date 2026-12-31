@@ -164,6 +164,7 @@
   "lib.edit.add.tip": "Tooltip of that button.",
   "lib.edit.saved": "Status of the MSP library editor.",
   "lib.edit.added": "Status of the MSP library editor.",
+  "lib.edit.replace": "Confirmation before replacing the edited MSP library with another file or My lab.",
   "lib.edit.unsaved": "Status of the MSP library editor at the first try to close it.",
   "lib.edit.sum": "Summary of the MSP library editor.",
   "lib.edit.wrong": "Summary of the MSP library editor: issues with their counts.",

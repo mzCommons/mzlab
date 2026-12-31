@@ -140,6 +140,7 @@ fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifa
     let out = r.work.join(format!("{}.{ext}", job.instance.id));
     // under a temporary name until whole, as `lock::put` did: a run that dies leaves the old file or none
     let part = crate::flow_out::lock::part_of(&out);
+    let _held = mzlab_core::partial::track(&part);
     let (annot, hits) = (port(r, job, "annot")?, port(r, job, "candidates")?);
     let hits: Vec<&[u8]> = hits.iter().map(Vec::as_slice).collect();
     let evidence = Files {

@@ -44,29 +44,3 @@ mzlab-cli study join TABLE... --samples CSV [--json]
 Output: CSV, schema `study/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-## `study links`
-
-Unvalidated.
-
-```
-mzlab-cli study links TABLE... --samples CSV [--json]
-```
-
-| Argument | Kind | Required |
-|---|---|---|
-| `TABLE...` | path | yes |
-
-| Flag | Type | Meaning |
-|---|---|---|
-| `--samples` | string | samples/1 file |
-| `--adjust` | list | batch,group,subject |
-| `--alpha` | string | false discovery rate |
-| `--min-samples` | string | shared |
-| `--permutations` | string | shuffles |
-| `--seed` | string | seed |
-| `--out` | path | output |
-
-Output: CSV, schema `study/1`.
-
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).

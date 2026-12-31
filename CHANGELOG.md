@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **A whole run as MGF**: the MS/MS spectra of any file mzLab opens can be saved as one MGF, from the download menu, from the menu of an mzML file and with `file mgf` (#9894).
 - Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
 - `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).
 - Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep (#8726).
