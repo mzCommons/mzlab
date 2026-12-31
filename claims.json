@@ -1,6 +1,7 @@
 {
   "NIGHT-STABLE": {
     "branch": "claude/night-flow-reds",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798760410,
     "expires": 1798764010,
     "lease": 3600,
