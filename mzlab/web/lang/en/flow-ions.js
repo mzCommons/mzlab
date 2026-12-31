@@ -43,6 +43,6 @@ I18N.add("en", {
   "flow.ions.cause.matched_absent": "Absent in one matched scan",
   "flow.ions.consensus.reproducibly_missing": "Absent in every matched scan",
   "flow.ions.consensus.disagreement": "Seen in some scans, not in others",
-  "flow.ions.link.retained": "Kept: the parent ion m/z {parent} is in the product at m/z {mz}.",
-  "flow.ions.link.shifted": "Shifted: the parent ion m/z {parent} is here, moved by {shift}."
+  "flow.ions.link.retained": "Kept: the precursor ion m/z {parent} is in the product at m/z {mz}.",
+  "flow.ions.link.shifted": "Shifted: the precursor ion m/z {parent} is here, moved by {shift}."
 });

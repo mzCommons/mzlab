@@ -158,8 +158,8 @@ with sync_playwright() as pw:
       return {shifted: g.ions.about(e, 121.0285), kept: g.ions.about(e, 93.0573), absent: g.ions.about(e, 51.023), other: g.ions.about(e, 200), none: g.ions.about(null, 93),
         arc: g.losses.about(set, 121.0284), noarc: g.losses.about(set, 93.0573), skipped: g.losses.about({skipped: "no_ms2"}, 121.0284), nothing: g.losses.about(null, 1)};
     }""")
-    assert link["shifted"] == ["Shifted: the parent ion m/z 105.0335 is here, moved by +15.9949."], link
-    assert link["kept"] == ["Kept: the parent ion m/z 93.0573 is in the product at m/z 93.0573."], link
+    assert link["shifted"] == ["Shifted: the precursor ion m/z 105.0335 is here, moved by +15.9949."], link
+    assert link["kept"] == ["Kept: the precursor ion m/z 93.0573 is in the product at m/z 93.0573."], link
     assert link["absent"] == [] and link["other"] == [] and link["none"] == [], link
     assert link["arc"] and link["arc"][0].startswith("m/z 121.0284") and not link["noarc"] and not link["skipped"] and not link["nothing"], link
     ions.get_by_role("button", name="Copy fragments").click()
