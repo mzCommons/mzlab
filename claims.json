@@ -23,6 +23,23 @@
     ],
     "seen": 1798687653
   },
+  "FLOW-STALE-TABLES-10008": {
+    "branch": "claude/project-thread-yai0nz",
+    "created": 1798690528,
+    "expires": 1798704928,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-export.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-study.js",
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_feature_csv_retry.py",
+      "tests_e2e/e2e_flow_export_names.py",
+      "tests_e2e/e2e_flow_study_reads.py"
+    ],
+    "seen": 1798690528
+  },
   "FLOW-TP-CHANGE-COVERAGE": {
     "branch": "claude/project-thread-3amd2x",
     "checkout": "283806cd1c84461dacf58e17bd553ab0",
