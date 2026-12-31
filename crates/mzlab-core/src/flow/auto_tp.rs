@@ -346,7 +346,7 @@ fn hr_steps(
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[&[("da", HR_DA.to_string())], rep].concat(),
+        &[&[("da", HR_DA.to_string())][..], &rep[..]].concat(),
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
