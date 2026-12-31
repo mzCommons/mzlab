@@ -25,6 +25,7 @@
   },
   "EVENTI-SPLIT": {
     "branch": "claude/eventi-split-9767",
+    "checkout": "d403e87a922f492888554a0cefb9110b",
     "created": 1798698277,
     "expires": 1798701877,
     "lease": 3600,
