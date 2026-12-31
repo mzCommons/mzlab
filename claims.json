@@ -86,5 +86,16 @@
       "tests_e2e/e2e_flow_web_quant.py"
     ],
     "seen": 1798678150
+  },
+  "WIFF2-REF": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798678189,
+    "expires": 1798685389,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/cli/ref-file.md"
+    ],
+    "seen": 1798678189
   }
 }
