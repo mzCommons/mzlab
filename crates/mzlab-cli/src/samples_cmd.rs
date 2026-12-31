@@ -329,6 +329,34 @@ fn select_ids(file: &Path, text: Option<&str>, budget: f64, json: bool) -> Outco
     }
 }
 
+/// The stderr lines of one listed file, but the verdict of `consistency`: refused samples, a `.wiff` copy cut short, the size of the `.wiff.scan`.
+fn file_warnings(file: &str, l: &Listed) -> String {
+    let mut err = String::new();
+    if l.refused {
+        err += &format!("warning: {file}: a sample is refused (see its `refused`)\n");
+    }
+    if let Some((lost, all)) = l.lost {
+        let notice = crate::convert::Notice {
+            key: "warn.wiff.cut",
+            params: vec![
+                ("file", file.to_string()),
+                ("lost", lost.to_string()),
+                ("all", all.to_string()),
+            ],
+        };
+        err += &format!("warning: {}\n", crate::error_text::warning(&notice));
+    }
+    if l.cut && l.mismatch.is_none() {
+        err += &format!(
+            "warning: {file}: the .wiff.scan is shorter than the index says: a copy cut short\n"
+        );
+    }
+    if l.mismatch.is_none() && l.json.contains("\"status\":\"longer\"") {
+        err += &format!("warning: {file}: the .wiff.scan holds bytes after the last indexed section (a copy made while acquiring, or padding)\n");
+    }
+    err
+}
+
 /// `sample list FILE... [--json] [--probe]`.
 fn list_run(args: Vec<String>) -> Outcome {
     let (mut files, mut json, mut probe) = (Vec::<PathBuf>::new(), false, false);
@@ -359,29 +387,7 @@ fn list_run(args: Vec<String>) -> Outcome {
                     table += &list_table(&l.json, &f.display().to_string());
                 }
                 err += &crate::method_cmd::hint_line(&f.display().to_string(), " --sample ID");
-                if l.refused {
-                    err += &format!(
-                        "warning: {}: a sample is refused (see its `refused`)\n",
-                        f.display()
-                    );
-                }
-                if l.cut && l.mismatch.is_none() {
-                    err += &format!("warning: {}: the .wiff.scan is shorter than the index says: a copy cut short\n", f.display());
-                }
-                if l.mismatch.is_none() && l.json.contains("\"status\":\"longer\"") {
-                    err += &format!("warning: {}: the .wiff.scan holds bytes after the last indexed section (a copy made while acquiring, or padding)\n", f.display());
-                }
-                if let Some((lost, all)) = l.lost {
-                    let notice = crate::convert::Notice {
-                        key: "warn.wiff.cut",
-                        params: vec![
-                            ("file", f.display().to_string()),
-                            ("lost", lost.to_string()),
-                            ("all", all.to_string()),
-                        ],
-                    };
-                    err += &format!("warning: {}\n", crate::error_text::warning(&notice));
-                }
+                err += &file_warnings(&f.display().to_string(), &l);
                 code = code.max(u8::from(l.refused || l.cut || l.lost.is_some()));
                 if let Some(c) = &l.mismatch {
                     err += &consistency_warning(&f.display().to_string(), c);
