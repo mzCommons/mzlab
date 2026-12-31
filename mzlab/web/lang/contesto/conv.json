@@ -32,6 +32,7 @@
   "conv.row.missing": "Warning on the row of a sample loaded from a truncated copy (.wiff.scan, mzML); {n} = scans declared by the file or its list but beyond the end of the data.",
   "conv.row.readpct": "Short note after the warning of a partial read: the share of the declared scans that were read, in percent; {percent} = a number with one decimal.",
   "conv.row.trailerLost": "Warning on the row of a .raw whose scan trailer is lost (cut copy): all the scans are there, without the values of the trailer.",
+  "conv.row.noIndex": "Warning on the row of a .raw whose index is lost (cut copy): only the points of each scan are read.",
   "conv.row.noEvent": "Warning on the row of a .raw whose scan event table cannot be read: all the scans are there; {n} = scans without an event, {read} = scans read of the sample. Do not say that the file ends.",
   "conv.row.arrayWidth": "Notice on the row of an mzML (an old 0.99 draft) whose arrays hold the other bit width (32 or 64) than their label says: they were read at the width the bytes prove, so nothing is lost. Calm tone; not a partial read, not a warning of damage.",
   "conv.row.headerRebuilt": "Notice on the row of a Thermo .raw whose run header (the numbers of the run) is damaged: the reader takes them from the scan index, every scan is there. Calm tone; do not say that the file ends.",
