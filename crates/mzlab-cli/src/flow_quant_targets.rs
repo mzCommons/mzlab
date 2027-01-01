@@ -59,7 +59,7 @@ pub fn quant_targets_step() -> Step {
                 .format("quant-targets-log/1"),
         ],
         params: with_ion_params(vec![
-            Param::number("da", "XIC half window").min(0.001).max(5.0).unit("Da").doc("Override the automatic half window per file and scan level: 0.5 Da at unit resolution, 5 ppm for HR centroids, measured peak width (at least 5 ppm) for HR profiles"),
+            Param::number("da", "XIC half window").min(0.001).max(5.0).unit("Da").doc("Every trace sums the signal within this of the target m/z (after the offset)").tip("Leave empty for automatic windows per file and scan level, using measured peak widths for high-resolution profiles."),
             Param::number("min_sn", "Min. S/N").min(0.0).default_num(3.0)
                 .doc("A peak under this is reported with its numbers and flagged below_threshold; it does not count as detected"),
             Param::integer("min_points", "Min. points per peak").min(1.0).default_num(5.0)
