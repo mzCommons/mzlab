@@ -180,6 +180,7 @@
   },
   "STARTUP-FIRST-FILE": {
     "branch": "claude/project-thread-sy96kz",
+    "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
     "created": 1798816269,
     "expires": 1798830669,
     "lease": 14400,
