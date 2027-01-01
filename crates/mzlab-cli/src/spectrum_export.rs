@@ -261,10 +261,10 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
     })
 }
 
-/// `--options [FILE]`: the spectrum-export-options/1 document (formats, adducts, the instrument type the analyzers of FILE suggest); always JSON.
+/// `--options [FILE]`: the spectrum-export-options/1 document (formats, adducts, the instrument type the source and analyzers of FILE suggest); always JSON.
 fn options(p: &Parsed) -> Outcome {
     let analyzers = match p.pos.as_slice() {
-        [] => Ok(Vec::new()),
+        [] => Ok((Vec::new(), None)),
         [file] => {
             let file = PathBuf::from(file);
             let sample = match p.sample_of("--sample", &file) {
@@ -272,16 +272,14 @@ fn options(p: &Parsed) -> Outcome {
                 Err(e) => return Outcome::fail(&e),
             };
             extract::with_tmp("spectrum-export", |tmp| {
-                Ok(extract::open_sample(&file, sample, tmp)?
-                    .mzml
-                    .metadata()?
-                    .analyzers)
+                let head = extract::open_sample(&file, sample, tmp)?.mzml.metadata()?;
+                Ok((head.analyzers, mzlab_core::ei::source_of(&head.components)))
             })
         }
         _ => return Outcome::fail("--options takes at most one FILE"),
     };
     match analyzers {
-        Ok(a) => crate::emit(mzlab_lib::specexport::options_for(&a), &p.out()),
+        Ok((a, source)) => crate::emit(mzlab_lib::specexport::options_for(&a, source), &p.out()),
         Err(e) => crate::sample_select::fail(&e),
     }
 }
