@@ -54,11 +54,25 @@
     });
   }
   /** runs the names one after the other (each tag goes in when the previous one has run; their downloads are already started), a given promise in place of a name already running
-   * @param {string[]} names @param {(Promise<void> | undefined)[]} [given] @returns {Promise<void>[]} */
-  function runOrdered(names, given) {
+   * @param {string[]} names @param {(Promise<void> | undefined)[]} [given] @param {() => Promise<void>} [gate] waited for before each script @returns {Promise<void>[]} */
+  function runOrdered(names, given, gate) {
     let prev = Promise.resolve();
-    return names.map((n, i) => { const g = given && given[i]; prev = g ? prev.then(() => g) : prev.then(() => runScript(n)); return prev; });
+    return names.map((n, i) => { const g = given && given[i]; prev = g ? prev.then(() => g) : prev.then(gate).then(() => runScript(n)); return prev; });
   }
+
+  // The idle start gives way to files on their way in (its downloads and scripts would delay the first chart); a tab or a caller that asks for the package ends that.
+  let urgent = false;
+  /** @type {() => void} */ let hurry = () => {};
+  const hurried = new Promise(res => { hurry = () => { urgent = true; res(undefined); }; });
+  let busyAt = 0;      // the last moment a file was on its way in: the first chart is drawn a little after that
+  /** @returns {Promise<void>} */
+  const calm = async () => {
+    while (!urgent) {
+      if (opening()) busyAt = Date.now();
+      if (Date.now() - busyAt >= 1000) return;
+      await Promise.race([hurried, new Promise(res => setTimeout(res, 200))]);
+    }
+  };
 
   // ---- launcher bar and tool host
   let bar = null, host = null, on = false, loaded = null;
@@ -140,25 +154,26 @@
   }
 
   // ---- loading (once per page): index, then extra files + the scripts' downloads in parallel, then the scripts run in order
-  /** @param {boolean} [low] started by the idle moment, not by a tab: low priority, so a script the page asks for meanwhile (loadScript) goes first */
+  /** @param {boolean} [low] started by the idle moment, not by a tab: low priority, so a script the page asks for meanwhile (loadScript) goes first; it also waits while files open */
   async function load(low) {
-    const opt = low ? { priority: /** @type {"low"} */ ("low") } : {};
+    const opt = () => low && !urgent ? { priority: /** @type {"low"} */ ("low") } : {};
     // a network hiccup (ERR_FAILED under load) on the index or a data file is tried once more, as the scripts below are
     /** @param {string} name @param {"json"|"text"} how @param {boolean} [again] @returns {Promise<any>} */
-    const get = async (name, how, again) => { try { const r = await fetch(DIR + name, opt); if (!r.ok) throw new Error(name + " missing"); return await r[how](); } catch (e) { if (again) throw e; return get(name, how, true); } };
+    const get = async (name, how, again) => { try { await calm(); const r = await fetch(DIR + name, opt()); if (!r.ok) throw new Error(name + " missing"); return await r[how](); } catch (e) { if (again) throw e; return get(name, how, true); } };
     const idx = await get("indice.json", "json");
     const early = idx.early || [], js = idx.js || [], names = idx.files || [];
     const files = {};
     reg.ctx = { base: BASE, meta: idx.meta || {}, files };
-    const warm = [...early, ...js].map(n => fetch(DIR + n, opt).catch(() => null));     // starts all downloads now (early ones first); the script tags below then hit the cache
-    for (const n of early) await runScript(n);                     // scripts that need neither the data files nor the other scripts (the Flow tab): they draw while the rest downloads
+    await calm();
+    const warm = [...early, ...js].map(n => fetch(DIR + n, opt()).catch(() => null));     // starts all downloads now (early ones first); the script tags below then hit the cache
+    for (const n of early) await calm().then(() => runScript(n));                   // scripts that need neither the data files nor the other scripts (the Flow tab): they draw while the rest downloads
     if (on) showTabs();                                           // their tabs (Flow) appear now, not after the whole package
     earlyOk();
     const texts = await Promise.all(names.map(n => get(n, "text")));
     names.forEach((n, i) => { files[n] = texts[i]; });
     await Promise.all(warm);
     settling = true;
-    try { await Promise.all(runOrdered(js)); } finally { settling = false; }
+    try { await Promise.all(runOrdered(js, undefined, calm)); } finally { settling = false; }
   }
   function showTabs() {
     for (const t of tools) if (t.nav) addTab(t);
@@ -167,6 +182,7 @@
   // one promise for the whole package: the idle start, a tab click and a tpview event all land here, so the downloads happen once
   async function ensureLoaded(/** @type {boolean} */ low = false) {
     if (!on) return;
+    if (!low) hurry();
     if (!loaded) loaded = load(low === true);
     try { await loaded; } catch (e) {
       loaded = null; console.error("mzFinder package failed to load:", e);
@@ -427,6 +443,10 @@
     const pending = /** @type {any} */ (window).MZLAB_LATE_CLICK; /** @type {any} */ (window).MZLAB_LATE_CLICK = null;
     if (pending) openView(pending);
     if (!canvasEnabled) return;                                   // no download before Flow is used
+    // a picked or dropped file counts at once: upload() says it is busy only after it has looked at the file
+    const given = () => { busyAt = Date.now(); };
+    document.addEventListener("change", ev => { if (/** @type {HTMLInputElement} */ (ev.target).type === "file") given(); }, true);
+    document.addEventListener("drop", given, true);
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
     const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ (window.requestIdleCallback || (f => setTimeout(f, 1000)))(run, { timeout: 3000 }); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
