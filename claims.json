@@ -24,5 +24,26 @@
       "crates/mzlab-feat/src/flow_screen_suspects/source.rs"
     ],
     "seen": 1798797955
+  },
+  "BGF680": {
+    "branch": "codex/b-gf-flow-page",
+    "created": 1798798009,
+    "expires": 1798812409,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "TP_Mine/js/40_tabui_testi.js",
+      "flow/lazy/flow-button-package.js",
+      "flow/lazy/flow-report-follow.js",
+      "flow/lazy/flow-reports-desktop.js",
+      "mzlab/web/lang/en/flow-follow.js",
+      "mzlab/web/libreria-corpo.js",
+      "tests/test_mzfinder_help_texts.py",
+      "tests_e2e/e2e_flow_report_follow.py",
+      "tests_e2e/e2e_flow_reports_app.py",
+      "tests_e2e/e2e_flow_review_focus.py",
+      "tests_e2e/e2e_library_dialog_name.py"
+    ],
+    "seen": 1798798009
   }
 }
