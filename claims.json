@@ -234,6 +234,22 @@
     ],
     "seen": 1798779160
   },
+  "TIMS-BBCID-PRECURSOR": {
+    "branch": "claude/project-thread-6mka31",
+    "created": 1798780259,
+    "expires": 1798794659,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/bruker/extra.rs",
+      "crates/mzlab-lettori/src/bruker/spectra.rs",
+      "crates/mzlab-lettori/src/bruker/sweep_tests.rs",
+      "crates/mzlab-lettori/tests/bruker_all_ions.rs",
+      "docs/agenti/bruker-baf.md"
+    ],
+    "seen": 1798780259
+  },
   "WATERS-UNIFI-WEAK-POINTS": {
     "branch": "claude/project-thread-y7g24y",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
