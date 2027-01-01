@@ -176,6 +176,11 @@ fn auto_finds_the_peaks_of_every_sample_and_its_windows_are_the_table_rows() {
         &["--auto", "--params", &p.display().to_string()],
     ));
     assert!(none.contains("\"windows\":[]"), "{none}");
+    // a key the run would not use is a usage error (#10545)
+    std::fs::write(&p, r#"{"snr":3}"#).unwrap();
+    let o = table(&[&w], &["--auto", "--params", &p.display().to_string()]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("unknown key \"snr\""), "{}", o.stderr);
     assert_ne!(
         table(&[&w], &["--params", "x.json"]).code,
         0,

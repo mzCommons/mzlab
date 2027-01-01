@@ -41,6 +41,7 @@ def exercise(pg):
         });
         if (payload.op === "manifest") { manifests.push(payload.against); return {text: JSON.stringify(man)}; }
         sent.push([cmd, JSON.parse(payload.request)]);
+        if (window.holdFind) await new Promise(resolve => { window.finishFind = resolve; });
         if (JSON.parse(payload.request).value === "bad") throw new Error(JSON.stringify({error_key: "err.lib.find.value", params: {}}));
         return {text: JSON.stringify(doc)};
       });
@@ -55,6 +56,17 @@ def exercise(pg):
     assert "more than one library" in pg.locator("[role=status]").inner_text()
     sent = pg.evaluate("sent")
     assert sent == [["find", {"value": "fictacin", "by": "auto", "top_n": 100}]], sent
+    # Removing a library invalidates both visible matches and replies still on the way.
+    pg.evaluate("dispatchEvent(new Event('mzlab-libs'))")
+    assert pg.locator("table").count() == 0 and box.input_value() == "fictacin"
+    pg.evaluate("window.holdFind = true")
+    box.press("Enter")
+    pg.wait_for_function("!!window.finishFind")
+    pg.evaluate("dispatchEvent(new Event('mzlab-libs'))")
+    find = pg.get_by_role("button", name="Find")
+    assert find.is_enabled()
+    pg.evaluate("window.holdFind = false; finishFind()")
+    assert pg.locator("table").count() == 0
     pg.locator("#lib-find-by").select_option("formula")
     box.fill("bad")
     pg.get_by_role("button", name="Find").click()

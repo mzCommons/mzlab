@@ -63,6 +63,31 @@ def residual(pg):
     assert pg.evaluate("document.querySelector('#spres-search').getAttribute('aria-disabled')") is None, "the search is offered"
     assert "Scale 1 (fitted, 2 of 2 pairs)" in pg.inner_text("#spcmp-out"), pg.inner_text("#spcmp-out")
     pg.click("#spcmp-go"); wait_for_js(pg, "document.querySelector('#spcmp-cv')", 60000)   # back to the comparison for the steps that follow
+def mirror_spacing(pg):
+    """Even a full-height B peak leaves a separate row for the corner note."""
+    original = pg.viewport_size
+    try:
+        for width in (1280, 1440):
+            pg.set_viewport_size({"width": width, "height": 900})
+            gap = pg.eval_on_selector("#spcmp-cv", """cv => {
+                const ctx = cv.getContext("2d"), draw = ctx.fillText;
+                let bottom, top;
+                ctx.fillText = function (label, x, y) {
+                    const metrics = this.measureText(label);
+                    if (label === "103" && this.textAlign === "center")
+                        bottom = y + metrics.actualBoundingBoxDescent;
+                    if (label === "Only in one spectrum")
+                        top = y - metrics.actualBoundingBoxAscent;
+                    draw.call(this, label, x, y);
+                };
+                try { window.dispatchEvent(new Event("resize")); }
+                finally { delete ctx.fillText; }
+                return top - bottom;
+            }""")
+            assert gap >= 2, (width, gap)
+    finally:
+        pg.set_viewport_size(original)
+
 def mirror(pg):
     """The canvas draws A up and B down: the two matched ions (100, 101) as joined bars of one colour, 102 only above and 103 only below in the other; the data table lists them."""
     bars = pg.evaluate("JSON.parse(document.querySelector('#spcmp-cv').dataset.bars)")
@@ -124,19 +149,19 @@ def empty(pg):
     pg.fill("#spcmp [data-s=b] [data-f=rt0]", "50"); pg.fill("#spcmp [data-s=b] [data-f=rt1]", "60"); pg.click("#spcmp-go")
     wait_for_js(pg, "document.querySelector('#spcmp-msg').classList.contains('err') && document.querySelector('#spcmp-msg').textContent.trim() !== ''", 60000)
     assert pg.evaluate("document.querySelectorAll('#spcmp-out .cos').length") == 0
-def run(port, wd, body, size=None):
+def run(port, wd, body, size=None, files=(FA, FB, FC)):
     r = Run(port=port, wd=wd)
     try:
         with sync_playwright() as p:
             pg = r.page(p)
             if size: pg.set_viewport_size(size)
-            stage(pg, [str(FA), str(FB), str(FC)]); pg.click("text=Load data"); ready(pg)
+            stage(pg, files); pg.click("text=Load data"); ready(pg)
             open_ms2(pg); pg.locator('#flst [data-pg]').first.dblclick(); wait_for_js(pg, f"!!{SP2}"); ready(pg)
             body(pg)
             errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
     finally: r.close()
 def whole(pg):
-    card(pg); compare(pg); mirror(pg); residual(pg); parameters(pg); offsets(pg); empty(pg)
+    card(pg); compare(pg); mirror(pg); mirror_spacing(pg); residual(pg); parameters(pg); offsets(pg); empty(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "horizontal page scroll"
 step("menu → card → cosine 0.3916, A − B with its classes, matched ions with both intensities, the mirror canvas and its table, the ions of each side, the CE warning, the parameters, an m/z offset per side (fixed, auto, not found, refused), an empty window", lambda: run(8931, "/tmp/wd_spc1", whole))
 def narrow(pg):
@@ -146,6 +171,23 @@ def narrow(pg):
     assert pg.evaluate("document.querySelector('#spcmp').getBoundingClientRect().right <= window.innerWidth + 1"), "the card is wider than the page"
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "horizontal page scroll"
 step("phone width: the card fits", lambda: run(8932, "/tmp/wd_spc2", narrow, {"width": 390, "height": 800}))
+def long_names(pg):
+    card(pg)
+    compare(pg)
+    dlg = pg.locator("#spcmp")
+    names = dlg.locator("select[data-f=file] option:checked").all_text_contents()
+    assert len(names) == 2 and all(len(n) > 100 for n in names), names
+    assert dlg.locator("#spcmp-out table").first.locator("td:nth-child(2)").all_text_contents() == names
+    for width in (820, 1180, 500):
+        pg.set_viewport_size({"width": width, "height": 820})
+        frames(pg, 3)
+        for box in (dlg, dlg.locator("#spcmp-out .tbl").first):
+            assert box.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), (width, box)
+
+long_files = [D / ("long_" * 24 + f.name) for f in (FA, FB, FC)]
+for src, dst in zip((FA, FB, FC), long_files):
+    dst.write_bytes(src.read_bytes())
+step("long file names fit the selectors and summary", lambda: run(free_port(), "/tmp/wd_spc_long", long_names, files=long_files))
 bad = [s for s in steps if s[1] != "ok"]
 for s in steps: print(s)
 sys.exit(1 if bad else 0)

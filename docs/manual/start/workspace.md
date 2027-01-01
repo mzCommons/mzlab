@@ -34,10 +34,10 @@ Each row is a file, with its color in the plots. The list has one group per acqu
 
 ## Panels
 
-The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". High-resolution files also have "Cell" and, with MS2 scans, "MSn tree". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
+The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". High-resolution files also have "Cell" and, with MS2 scans, "MSn tree". "XIC" in the bar above the plots extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
-- The panel bar holds smoothing, background correction, integration, Download (image, figure, or data as Excel or CSV) and full screen.
+- The bar above the plots holds zoom, smoothing, log scale, integration and XIC. The header of each panel holds background correction, range, download (image, figure, or data as Excel or CSV) and enlarge.
 - A right click on a plot lists the actions for that point: extract an ion, integrate, annotate, open a spectrum.
 
 ## Flow

@@ -43,7 +43,7 @@ pub(crate) fn with<R>(off: Option<Off>, job: impl FnOnce() -> R) -> R {
 pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Result<(), Outcome> {
     set(None);
     let usage = |m: &str| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
-    let mut off = false;
+    let (mut off, mut seen) = (false, false);
     while let Some(i) = args.iter().position(|a| a == "--lock-mass") {
         off = match args.get(i + 1).map(String::as_str) {
             Some("on") => false,
@@ -51,6 +51,9 @@ pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Resu
             _ => return Err(usage("--lock-mass needs on or off")),
         };
         args.drain(i..i + 2);
+        if std::mem::replace(&mut seen, true) {
+            return Err(usage("--lock-mass is given twice: it takes one value"));
+        }
     }
     if off && name == "flow run" {
         return Err(usage("flow run takes the lock mass correction from the plan: --set INDEX_STEP.lock_mass=off (flow auto --lock-mass off writes it)"));

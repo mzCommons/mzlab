@@ -81,8 +81,9 @@ impl Finished {
         if self.fixed.get(c).is_some_and(|f| f.is_some()) {
             return Ok(());
         }
+        // `index_rows`: the same rows, and a TIC it leaves to `index` is a finite sum
         let rows = if full {
-            self.inner.index(c)?
+            self.inner.index_rows(c)?
         } else {
             self.inner.index_without_tic(c)?
         };
@@ -102,7 +103,11 @@ impl Finished {
         if bad.len() == rows.len() {
             return Err(broken("scan", &rows[first].id, what, x));
         }
-        let mut fixed = rows.to_vec();
+        // the rows as `index` will give them on
+        let mut fixed = match full {
+            true => self.inner.index(c)?.to_vec(),
+            false => rows.to_vec(),
+        };
         let mut last = 0.0;
         for v in &mut fixed {
             if !v.rt.is_finite() {
@@ -232,6 +237,19 @@ impl Reader for Finished {
         match self.fixed.get(c) {
             Some(Some(f)) => Ok(f),
             _ => self.inner.index(c),
+        }
+    }
+    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> {
+        if !self.seen.get(c).copied().unwrap_or(false) {
+            self.check_rows(c, true)?;
+            if self.seen.len() <= c {
+                self.seen.resize(c + 1, false);
+            }
+            self.seen[c] = true;
+        }
+        match self.fixed.get(c) {
+            Some(Some(f)) => Ok(f),
+            _ => self.inner.index_rows(c),
         }
     }
     // the same check on the rows the reader gives; `visti` stays unset, the full rows of `indice` are checked when asked for

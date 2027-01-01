@@ -102,3 +102,20 @@ fn zero_bytes_cost_only_what_they_covered() {
     assert_eq!(read(headless.as_bytes()).len(), 1);
     assert_eq!(losses(headless.as_bytes()).2, UNREAD_LINES);
 }
+
+#[test]
+fn the_traces_of_spectra_listed_by_mass_go_with_time() {
+    // an MGF sorted by precursor m/z: the spectra keep that order, the TIC and BPC (also the ones written to mzML) do not
+    let blocks: String = [(250.1, 300), (250.2, 60), (250.3, 180)]
+        .iter()
+        .map(|(mz, s)| block(&format!("PEPMASS={mz}\nRTINSECONDS={s}\n")))
+        .collect();
+    let minutes: Vec<f64> = read(blocks.as_bytes()).iter().map(|e| e.1).collect();
+    assert_eq!(minutes, [5.0, 1.0, 3.0]);
+    let mut l = open(blocks.as_bytes());
+    for (id, y) in [("TIC", 30.0), ("BPC", 20.0)] {
+        let c = l.chromatogram(0, id).unwrap();
+        assert_eq!(c.time, [1.0, 3.0, 5.0], "{id}");
+        assert_eq!(c.intensity, [y; 3], "{id}");
+    }
+}

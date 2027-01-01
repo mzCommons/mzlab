@@ -191,7 +191,7 @@ I18N.add("en", {
   "err.msnlib.noIon": "An ion (formula and adduct) is needed to add to the library",
   "err.msnlib.badIon": "The ion “{ion}” in the manifest is not valid: write the neutral formula and an adduct such as [M+H]+.",
   "err.msnlib.bad": "The user library is not valid",
-  "err.msnlib.noActivation": "No spectrum of this file has the chosen activation, so there is nothing to add",
+  "err.msnlib.noActivation": "“{id}”: no spectrum of its file has the chosen activation, so there is nothing to add",
   "err.msngrafo.noMzml": "The maker's file produced no mzML: the graph cannot be built.",
   "error.molecules.noName": "The name is missing",
   "error.molecules.badFormula": "The molecular formula cannot be read",

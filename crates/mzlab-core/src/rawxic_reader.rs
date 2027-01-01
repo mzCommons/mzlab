@@ -108,7 +108,8 @@ pub fn direct(
     }
     let t = &state.trace;
     // each mass is then read in one type of scan or in one polarity: the index does it (`scanturn`, `polturn`)
-    if t.turns().is_some() || (pol.is_none() && t.switches()) {
+    // and the scans of a DIA cycle are one point (`idxcycle`)
+    if t.turns().is_some() || (pol.is_none() && t.switches()) || t.needs_index() {
         return Ok(None);
     }
     let Some(probe) = probe(open()?.as_mut(), c, t, ask.level, PROBE)? else {

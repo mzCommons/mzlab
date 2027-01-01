@@ -4,7 +4,7 @@ You integrate on an XIC, an MRM trace or a UV trace at one wavelength ([XWC](uv.
 
 ## Automatic
 
-Click the automatic integration icon in the panel bar, or right-click the plot and choose "Integrate: automatic" under "More panel actions" if the menu is long.
+Click the automatic integration icon in the bar above the plots, or right-click the peak and choose "Integrate peak".
 
 - In an MRM or SIM panel with fixed targets, click the peak on the trace you want. mzLab picks the nearest trace. There is no trace selector.
 - In an XIC with several traces, use the selector beside the icons to integrate the clicked trace, all traces or one file. Then click the peak. For a single trace, just click the peak.
