@@ -392,25 +392,66 @@ fn subtract_unit(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64]) -> (Vec<f64>, V
     (om, oy)
 }
 
-/// High resolution: each sample line minus the strongest reference line within +-ppm, then the reference lines no sample line covers.
+/// What each line of `mz` loses to the lines `rm` (in order of m/z, heights `rv`) within +-ppm, which is the strongest one there, and which lines of
+/// `rm` a line met. A line of `rm` that is the only one within the tolerance of several lines is taken off once: they share it, the nearest first, each
+/// up to its `room`, and what is left stays on the nearest.
+pub(crate) fn taken_off(rm: &[f64], rv: &[f64], mz: &[f64], room: &[f64], ppm: f64) -> (Vec<f64>, Vec<bool>) {
+    let (mut lost, mut met) = (vec![0.0; mz.len()], vec![false; rm.len()]);
+    let mut sole: Vec<(usize, u64, usize)> = Vec::new();
+    for (i, &m) in mz.iter().enumerate() {
+        let w = m * ppm * 1e-6;
+        let (lo, hi) = (rm.partition_point(|x| *x < m - w), rm.partition_point(|x| *x <= m + w));
+        let lo = lo.min(hi);
+        met[lo..hi].iter_mut().for_each(|c| *c = true);
+        lost[i] = rv[lo..hi].iter().copied().reduce(f64::max).unwrap_or(0.0);
+        if hi - lo == 1 {
+            sole.push((lo, (rm[lo] - m).abs().to_bits(), i));
+        }
+    }
+    crate::sortc::slice_ord(&mut sole);
+    for group in sole.chunk_by(|a, b| a.0 == b.0).filter(|g| g.len() > 1) {
+        let mut rest = rv[group[0].0];
+        for &(_, _, i) in group {
+            lost[i] = room[i].min(rest).max(0.0);
+            rest -= lost[i];
+        }
+        lost[group[0].2] += rest;
+    }
+    (lost, met)
+}
+
+/// High resolution: each sample line minus the reference line within +-ppm (`taken_off`), then the reference lines no sample line covers.
 fn subtract_hr(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64], ppm: f64) -> (Vec<f64>, Vec<f64>) {
     let o = crate::specpeaks::order_by_f64(rmz, false);
     let (rm, rv): (Vec<f64>, Vec<f64>) = o.iter().map(|&i| (rmz[i], ry[i])).unzip();
-    let mut covered = vec![false; rm.len()];
-    let mut oy = Vec::with_capacity(mz.len() + rm.len());
-    for (&m, &v) in mz.iter().zip(y) {
-        let w = m * ppm * 1e-6;
-        let (lo, hi) = (rm.partition_point(|x| *x < m - w), rm.partition_point(|x| *x <= m + w));
-        let top = rv[lo.min(hi)..hi].iter().copied().fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.max(x))));
-        covered[lo.min(hi)..hi].iter_mut().for_each(|c| *c = true);
-        oy.push(v - top.unwrap_or(0.0));
-    }
+    let (lost, met) = taken_off(&rm, &rv, mz, y, ppm);
     let mut om = mz.to_vec();
-    for (i, c) in covered.iter().enumerate() {
-        if !c {
+    let mut oy: Vec<f64> = y.iter().zip(&lost).map(|(v, l)| v - l).collect();
+    for (i, met) in met.iter().enumerate() {
+        if !met {
             om.push(rm[i]);
             oy.push(-rv[i]);
         }
     }
     (om, oy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::subtract_hr;
+
+    #[test]
+    fn a_reference_line_of_two_sample_lines_is_taken_off_once() {
+        let (mz, y) = subtract_hr(&[200.0, 200.0012, 300.0], &[100.0, 80.0, 20.0], &[200.0004, 400.0], &[90.0, 7.0], 5.0);
+        assert_eq!(mz, [200.0, 200.0012, 300.0, 400.0]);
+        assert_eq!(y, [10.0, 80.0, 20.0, -7.0]);
+        // more reference than the nearest line: the rest comes off the next one, and an excess stays on the nearest
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0004], &[150.0], 5.0);
+        assert_eq!(y, [0.0, 30.0]);
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0004], &[200.0], 5.0);
+        assert_eq!(y, [-20.0, 0.0]);
+        // two reference lines within the tolerance: each line takes off the strongest, as it did
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0, 200.0012], &[90.0, 200.0], 10.0);
+        assert_eq!(y, [-100.0, -120.0]);
+    }
 }
