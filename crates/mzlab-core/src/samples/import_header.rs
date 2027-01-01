@@ -229,9 +229,7 @@ pub(super) fn read(
     })
 }
 
-/// Two role columns (`role` and `sample_type`, or a repeated one) must say the same in a row: a conflict writes nothing. A column the
-/// user added to a table of the site (`import_web.rs`: a role header with no field) stays theirs, unless its word is a role and
-/// another one than the role of the table.
+/// Two role columns must say the same in a row: a conflict writes nothing.
 pub(super) fn one_role(
     head: &Cells,
     row: &Cells,
@@ -246,6 +244,8 @@ pub(super) fn one_role(
     if first.is_some_and(|first| said.any(|v| !v.eq_ignore_ascii_case(first))) {
         return Err(bad(n, "role"));
     }
+    // a column the user added to a table of the site (`import_web.rs`: a role header with no field) stays theirs, unless its word
+    // is a role and another one than the role of the table
     let Some(role) = fields.iter().position(|f| *f == Some("kind")) else {
         return Ok(());
     };
