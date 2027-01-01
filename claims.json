@@ -89,23 +89,6 @@
     ],
     "seen": 1798771240
   },
-  "MCP-OUT-JSON": {
-    "branch": "claude/project-thread-753xe2",
-    "checkout": "1c594ecee7f34916b1f4026defb4690c",
-    "created": 1798772076,
-    "expires": 1798786476,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/answer.rs",
-      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
-      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
-      "crates/mzlab-cli/tests/mcp_out_files.rs",
-      "docs/agenti/mcp.md"
-    ],
-    "seen": 1798772076
-  },
   "MZML-DRIFT-BINS": {
     "branch": "claude/project-thread-mww7d7",
     "created": 1798772026,
