@@ -43,90 +43,97 @@ fn add_h(f: &mut Formula, n: i64) {
     f.retain(|(_, n)| *n > 0);
 }
 
-/// The ions to search for a structure with charges; `listed` is the mass the row states.
-/// Empty: the row keeps what its list states (no charge, no organic ion, or a shape not read here).
-pub(crate) fn ions(smiles: &str, listed: Option<f64>) -> Vec<Ion> {
+/// The organic cation and the organic anion (with its charge) of a structure.
+type Pair<'a> = (Option<(&'a str, Formula)>, Option<(Formula, i64)>);
+
+/// `None` for a shape not read here: a neutral part other than water, two different ions of one side, unbalanced charges.
+fn organic_parts(smiles: &str) -> Option<Pair<'_>> {
     let alone = !smiles.contains('.');
     // Copies are told by formula: one ion can be written in more than one way.
     let mut cation: Option<(&str, Formula)> = None;
-    let mut anion: Option<(&str, Formula, i64)> = None;
+    let mut anion: Option<(Formula, i64)> = None;
     let (mut total, mut anions) = (0, false);
     for part in smiles.split('.') {
         let charge = smiles_charge(part);
-        let Ok(f) = smiles_formula(part) else {
-            // A metal the formula reader has no mass for is still a counter-ion.
-            if charge == 0 || !part.starts_with('[') || part.find(']') != Some(part.len() - 1) {
-                return Vec::new();
-            }
-            total += charge;
-            anions |= charge < 0;
-            continue;
-        };
         total += charge;
         anions |= charge < 0;
+        let Ok(f) = smiles_formula(part) else {
+            // A metal the formula reader has no mass for is still a counter-ion.
+            let metal = charge != 0 && part.starts_with('[') && part.ends_with(']');
+            if metal && part.matches(']').count() == 1 {
+                continue;
+            }
+            return None;
+        };
         let organic = carbons(&f) > 0 && !INORGANIC.contains(&elements::fmt(&f).as_str());
         if charge == 0 {
             if elements::fmt(&f) != "H2O" {
-                return Vec::new();
+                return None;
             }
         } else if charge > 0 && (organic || alone) {
             if charge != 1 || cation.as_ref().is_some_and(|c| !same(&c.1, &f)) {
-                return Vec::new();
+                return None;
             }
             cation = Some((part, f));
         } else if charge < 0 && organic {
-            if anion.as_ref().is_some_and(|a| !same(&a.1, &f)) {
-                return Vec::new();
+            if anion.as_ref().is_some_and(|a| !same(&a.0, &f)) {
+                return None;
             }
-            anion = Some((part, f, -charge));
+            anion = Some((f, -charge));
         }
     }
     // Anions balance the cations; a cation without one is written once.
-    if !alone && total != i64::from(!anions) {
-        return Vec::new();
+    (alone || total == i64::from(!anions)).then_some((cation, anion))
+}
+
+/// One side of a salt, and what speaks for it being the compound.
+struct Side {
+    ion: Ion,
+    /// The listed mass is that of this ion (of a protonated one, also of its base).
+    stated: bool,
+    /// At most two carbons: a usual counter-ion.
+    small: bool,
+}
+
+fn side(mut formula: Formula, hydrogens: i64, permanent: bool, listed: Option<f64>) -> Side {
+    let own = elements::mass(&formula);
+    if hydrogens != 0 {
+        add_h(&mut formula, hydrogens);
     }
-    let cation = cation.map(|(ion, mut formula)| {
-        let own = elements::mass(&formula);
+    let neutral = elements::mass(&formula);
+    let stated = listed.is_some_and(|m| {
+        (m - neutral).abs() <= SAME_MASS || (hydrogens < 0 && (m - own).abs() <= SAME_MASS)
+    });
+    let small = carbons(&formula) <= 2;
+    let ion = Ion {
+        formula,
+        permanent,
+        anion: hydrogens > 0,
+    };
+    Side { ion, stated, small }
+}
+
+/// The ions to search for a structure with charges; `listed` is the mass the row states.
+/// Empty: the row keeps what its list states (no charge, no organic ion, or a shape not read here).
+pub(crate) fn ions(smiles: &str, listed: Option<f64>) -> Vec<Ion> {
+    let Some((cation, anion)) = organic_parts(smiles) else {
+        return Vec::new();
+    };
+    let cation = cation.map(|(ion, formula)| {
         let protonated = protonated_nitrogens(ion) > 0;
-        if protonated {
-            add_h(&mut formula, -1);
-        }
-        let stated = listed.is_some_and(|m| {
-            [own, elements::mass(&formula)]
-                .iter()
-                .any(|x| (m - x).abs() <= SAME_MASS)
-        });
-        let small = carbons(&formula) <= 2;
-        let ion = Ion {
-            formula,
-            permanent: !protonated,
-            anion: false,
-        };
-        (ion, stated, small)
+        side(formula, -i64::from(protonated), !protonated, listed)
     });
-    let acid = anion.map(|(_, mut formula, charge)| {
-        add_h(&mut formula, charge);
-        let stated = listed.is_some_and(|m| (m - elements::mass(&formula)).abs() <= SAME_MASS);
-        let small = carbons(&formula) <= 2;
-        let ion = Ion {
-            formula,
-            permanent: false,
-            anion: true,
-        };
-        (ion, stated, small)
-    });
+    let acid = anion.map(|(formula, charge)| side(formula, charge, false, listed));
     match (cation, acid) {
-        (Some((c, c_stated, c_small)), Some((a, a_stated, a_small))) => {
-            if c_stated || (!a_stated && a_small && !c_small) {
-                vec![c]
-            } else if a_stated || (c_small && !a_small) {
-                vec![a]
+        (Some(c), Some(a)) => {
+            if c.stated || (!a.stated && a.small && !c.small) {
+                vec![c.ion]
+            } else if a.stated || (c.small && !a.small) {
+                vec![a.ion]
             } else {
-                vec![c, a]
+                vec![c.ion, a.ion]
             }
         }
-        (Some((c, ..)), None) => vec![c],
-        (None, Some((a, ..))) => vec![a],
-        (None, None) => Vec::new(),
+        (c, a) => c.into_iter().chain(a).map(|s| s.ion).collect(),
     }
 }

@@ -308,46 +308,15 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             skipped += 1;
             continue;
         }
-        let listed = get(cform);
-        let stated = number(cmass).or_else(|| {
-            mzlab_core::formula_any::parse_formula_any(listed)
-                .ok()
-                .map(|f| elements::mass(&f))
-        });
-        // A salt is searched as its compound, whatever the formula of the whole salt says.
-        let ions = salt::ions(get(csmiles), stated);
-        let two = ions.len() > 1;
-        let mut targets: Vec<(String, f64, bool, &str)> = ions
-            .iter()
-            .map(|i| {
-                let side = match (two, i.anion) {
-                    (false, _) => "",
-                    (true, false) => " (cation)",
-                    (true, true) => " (anion)",
-                };
-                let (f, m) = (elements::fmt(&i.formula), elements::mass(&i.formula));
-                (f, m, i.permanent, side)
-            })
-            .collect();
-        if targets.is_empty() {
-            let (formula, mass) = weight(listed, number(cmass), get(csmiles));
-            targets.extend(mass.map(|m| (formula, m, false, "")));
-        }
-        targets.retain(|t| t.1 > 0.0);
+        let targets = targets(get(cform), number(cmass), get(csmiles));
         if targets.is_empty() {
             skipped += 1;
             continue;
         }
         let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
         let key = key.unwrap_or_default();
-        // Count each valid fragment once per suspect, preserving the first listed order.
-        let mut seen = std::collections::HashSet::new();
-        let fragments: Vec<f64> = get(cfrag)
-            .split(';')
-            .filter_map(|v| v.trim().parse::<f64>().ok())
-            .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
-            .collect();
-        for (formula, mass, bare_cation, side) in targets {
+        let fragments = fragments(get(cfrag));
+        for Target(formula, mass, bare_cation, side) in targets {
             rows.push(Entry {
                 skeleton: key.get(..14).unwrap_or_default().to_string(),
                 inchikey: key.clone(),
@@ -365,6 +334,48 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     }
     in_order(&mut rows);
     Ok((rows, skipped))
+}
+
+/// Each valid fragment once per suspect, in the first listed order.
+fn fragments(listed: &str) -> Vec<f64> {
+    let mut seen = std::collections::HashSet::new();
+    listed
+        .split(';')
+        .filter_map(|v| v.trim().parse::<f64>().ok())
+        .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
+        .collect()
+}
+
+/// Formula, mass, permanent charge and name suffix of one thing a row is searched as.
+struct Target(String, f64, bool, &'static str);
+
+/// A salt is searched as its compound, whatever the formula of the whole salt says.
+fn targets(listed: &str, mass: Option<f64>, smiles: &str) -> Vec<Target> {
+    let stated = mass.or_else(|| {
+        mzlab_core::formula_any::parse_formula_any(listed)
+            .ok()
+            .map(|f| elements::mass(&f))
+    });
+    let ions = salt::ions(smiles, stated);
+    let two = ions.len() > 1;
+    let mut out: Vec<Target> = ions
+        .iter()
+        .map(|i| {
+            let side = match (two, i.anion) {
+                (false, _) => "",
+                (true, false) => " (cation)",
+                (true, true) => " (anion)",
+            };
+            let (f, m) = (elements::fmt(&i.formula), elements::mass(&i.formula));
+            Target(f, m, i.permanent, side)
+        })
+        .collect();
+    if out.is_empty() {
+        let (formula, mass) = weight(listed, mass, smiles);
+        out.extend(mass.map(|m| Target(formula, m, false, "")));
+    }
+    out.retain(|t| t.1 > 0.0);
+    out
 }
 
 /// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
