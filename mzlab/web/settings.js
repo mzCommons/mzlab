@@ -7,9 +7,8 @@ const UIP_TONES = ["slate", "paper", "sage", "day", "lavender", "graphite"];    
 const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
 loadScript("pbar.js");   // the shared panel bar: always on
-let a11yMem = /** @type {any} */ (null);          // the choices of this page session: a storage that refuses writes must not undo them at the next media event
+let a11yMem = /** @type {any} */ (null);          // choices the storage refused: they must not be undone at the next media event
 function a11yRead() { return a11yMem ? { ...a11yMem } : lsObj(NOMI.KEY("a11y")); }  // a copy: callers mutate it before COMMANDS.run takes its snapshot
 /** @param {any} o the saved a11y choices @returns {boolean} high contrast: the app's own switch when it was touched, else the system's «more contrast» / forced colours */
 function a11yHighContrast(o) {
@@ -30,8 +29,8 @@ function a11yApply(o) {
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
 }
 function a11yWrite(o) {
-  a11yMem = o;
-  try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { /* storage blocked: the setting applies now and is not remembered */ }
+  a11yMem = null;      // saved: the next read takes the record, with what another tab has chosen meanwhile
+  try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { a11yMem = o; /* storage blocked: the setting applies now and is not remembered */ }
   a11yApply(o);
 }
 if (/** @type {any} */ (window).matchMedia) for (const q of ["(prefers-contrast: more)", "(forced-colors: active)", "(prefers-reduced-motion: reduce)"]) matchMedia(q).addEventListener("change", () => {      // the system setting changes while the page is open
@@ -63,12 +62,32 @@ function uipLoad() {
     if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (o.tv === TONE_V && UIP_TONES.includes(o.tone)) UIP.tone = o.tone;   /* settings saved before tone version 2 move once to the new default tint (Slate) */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.uvLens === false) UIP.uvLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
   setPal(UIP.pal);
 }
-function uipSave() {
+/** @returns {Record<string, any>} */
+function uipValues() {
   const o = { v: 2, theme: UIP.theme }; if (!UIP.palAuto) o.pal = UIP.pal;      // no stored palette = automatic
   if (!UIP.xicLens) o.xicLens = false; if (!UIP.uvLens) o.uvLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone; o.tv = TONE_V;
   if (UIP.hrPpm !== 5) o.hrPpm = UIP.hrPpm; if (UIP.hrDec !== 4) o.hrDec = UIP.hrDec;         // high resolution: only what differs from the defaults
   if (!uipOpeningAnimation) o.openingAnimation = false;
-  uipWrite(UIP_KEY, JSON.stringify(o));
+  return o;
+}
+// Compare against this tab's last choices, not the merged record from another tab.
+/** @type {Record<string, any>} */ let uipPrevious;
+function uipSave(reset = false) {
+  const current = uipValues();
+  let next = current;
+  if (!reset) {
+    try {
+      const stored = JSON.parse(uipRead(UIP_KEY) || "null");
+      if (stored?.v === current.v && stored.tv === current.tv) {
+        next = stored;
+        for (const key of new Set([...Object.keys(uipPrevious), ...Object.keys(current)])) {
+          if (current[key] !== uipPrevious[key]) next[key] = current[key];
+        }
+      }
+    } catch { /* replace a damaged record with the current choices */ }
+  }
+  try { localStorage.setItem(UIP_KEY, JSON.stringify(next)); uipPrevious = current; }
+  catch { /* the choices still apply in this tab */ }
 }
 // the preferences (theme, colours, reading, high-resolution options) are one undoable action (commands.js)
 COMMANDS.handler("app.settings", {
@@ -156,7 +175,7 @@ const UIP_GROUP_KEY = id => NOMI.KEY("set." + id);
 function uipGroupOpen(id, dflt) { try { const v = localStorage.getItem(UIP_GROUP_KEY(id)); return v === null ? dflt : v === "1"; } catch (_) { return dflt; } }
 function uipRestore() {            // theme, colours, reading and high-resolution options go back to the factory values; files and sessions are never touched
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
-  uipSave(); uipApply();
+  uipSave(true); uipApply();
 }
 /** the button of the window that connects the AI apps of this computer (ai-apps.js); grey on the site, with the reason */
 function aiAppsRow(T, esc) {
@@ -252,6 +271,7 @@ function uipOpen(btn) {
 }
 
 uipLoad();
+uipPrevious = uipValues();
 (() => {
   const nav = Q("#nav"), b = document.getElementById("np-set") || document.createElement("button"); b.id = "np-set"; b.className = "ib gear"; b.title = I18N.t("settings.gear.title"); b.setAttribute("aria-label", I18N.t("settings.title"));
   b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
