@@ -1,6 +1,7 @@
 {
   "AGILENT-GC-REPORT-10897": {
     "branch": "claude/agilent-gc-report-10897",
+    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
     "created": 1798836042,
     "expires": 1798850442,
     "lease": 14400,
