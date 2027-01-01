@@ -1,4 +1,22 @@
 {
+  "DAD-MZML-10458": {
+    "branch": "claude/mzml-dad-cli-10458",
+    "created": 1798804129,
+    "expires": 1798832929,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/dad_cmd/read.rs",
+      "crates/mzlab-cli/src/dad_ms.rs",
+      "crates/mzlab-cli/src/dad_tests.rs",
+      "crates/mzlab-core/src/mzml_dad.rs",
+      "crates/mzlab-lettori/src/open/mzml_uv.rs",
+      "mzlab/web/nativo.js",
+      "tests/test_nativo.py"
+    ],
+    "seen": 1798804129
+  },
   "LRAUTO-EMPTY-PEAK": {
     "branch": "claude/lrauto-empty-peak",
     "checkout": "df4df795583e4296b9de227f59f4237a",
