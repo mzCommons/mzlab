@@ -13,7 +13,7 @@ pub struct Trace {
     pub q3: f64,
     pub ce: Option<f64>,
     pub name: String,
-    /// +1 or -1 as the id says it, 0 when it says nothing.
+    /// +1 or -1 as the id says it (else the header of the chromatogram), 0 when neither does.
     pub pol: i8,
     pub t: Vec<f64>,
     pub y: Vec<f64>,
@@ -45,7 +45,7 @@ pub(crate) fn from_entries<T: Traces + ?Sized>(t: &mut T) -> Result<Vec<Trace>> 
             q3,
             ce,
             name,
-            pol: id_polarity(&c.id).unwrap_or(0),
+            pol: id_polarity(&c.id).unwrap_or(v.terms.polarity),
             t: c.time,
             y: c.intensity,
         });
