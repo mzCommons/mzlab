@@ -149,5 +149,23 @@
       "mzlab/web/lr.js"
     ],
     "seen": 1798777713
+  },
+  "WATERS-UNIFI-WEAK-POINTS": {
+    "branch": "claude/project-thread-y7g24y",
+    "created": 1798778012,
+    "expires": 1798792412,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/src/waters/temperature.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "crates/mzlab-lettori/tests/waters_temperature.rs",
+      "docs/agenti/waters.md",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1798778012
   }
 }
