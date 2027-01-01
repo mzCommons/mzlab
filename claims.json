@@ -77,6 +77,7 @@
   },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
+    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
     "created": 1798781570,
     "expires": 1798795970,
     "lease": 14400,
