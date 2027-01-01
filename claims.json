@@ -27,21 +27,6 @@
     ],
     "seen": 1798833546
   },
-  "FLOW-STALE-ROLES": {
-    "branch": "claude/flow-stale-roles-note",
-    "checkout": "3b02bb4fc37f4807b4391a2b9306e268",
-    "created": 1798834087,
-    "expires": 1798848487,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button.js",
-      "mzlab/web/lang/contesto/flow-roles.json",
-      "mzlab/web/lang/en/flow-roles.js",
-      "tests_e2e/e2e_flow_roles.py"
-    ],
-    "seen": 1798834087
-  },
   "LAB-EDIT-STORAGE": {
     "branch": "claude/project-thread-7ulidy",
     "checkout": "f465617f66d64293be02d141cc5cae8e",
