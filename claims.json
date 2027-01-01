@@ -1,1 +1,14 @@
-{}
+{
+  "DRAW-SHORT-TOOLS": {
+    "branch": "claude/project-thread-vzntsv",
+    "created": 1798788270,
+    "expires": 1798802670,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "tests_e2e/e2e_draw_short_frame.py"
+    ],
+    "seen": 1798788270
+  }
+}
