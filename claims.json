@@ -31,6 +31,21 @@
     ],
     "seen": 1798830006
   },
+  "FTAB-NEG-POL": {
+    "branch": "claude/project-thread-95unum",
+    "created": 1798830043,
+    "expires": 1798844443,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_row_axis_tests.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "crates/mzlab-ops/src/run/table/iso.rs",
+      "crates/mzlab-ops/src/run/table/pol.rs",
+      "tests/flow_feat_view.js"
+    ],
+    "seen": 1798830043
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "checkout": "d94c7072b450498689b1aa31218e5a27",
