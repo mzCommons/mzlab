@@ -185,10 +185,29 @@ fn centroids_of_one_summing_cell_keep_their_own_bins() {
     let f = d.join("centroid.mzML");
     std::fs::write(&f, w.finish().unwrap()).unwrap();
     let f = f.to_string_lossy().into_owned();
-    let cut = |v: &Value| column(v, "bin").into_iter().map(|b| (b * 10.0).round() / 10.0).zip(column(v, "counts")).collect::<Vec<_>>();
+    let cut = |v: &Value| {
+        column(v, "bin")
+            .into_iter()
+            .map(|b| (b * 10.0).round() / 10.0)
+            .zip(column(v, "counts"))
+            .collect::<Vec<_>>()
+    };
     let tenth = doc(&["spectrum", "get", &f, "--rt", "0,1", "--bin", "0.1"]);
-    assert_eq!(cut(&tenth), [(150.5, 100.0), (150.6, 300.0), (150.7, 50.0), (150.8, 70.0)]);
-    let nominal = doc(&["spectrum", "get", &f, "--rt", "0,1", "--bin", "nominal", "--mz-offset", "0.24"]);
+    assert_eq!(
+        cut(&tenth),
+        [(150.5, 100.0), (150.6, 300.0), (150.7, 50.0), (150.8, 70.0)]
+    );
+    let nominal = doc(&[
+        "spectrum",
+        "get",
+        &f,
+        "--rt",
+        "0,1",
+        "--bin",
+        "nominal",
+        "--mz-offset",
+        "0.24",
+    ]);
     assert_eq!(cut(&nominal), [(150.0, 450.0), (151.0, 70.0)]);
     let _ = std::fs::remove_dir_all(d);
 }

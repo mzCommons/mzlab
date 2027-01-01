@@ -2,10 +2,10 @@
 //! run). The profile scans are summed on their own grid and their peaks found (`profile_peaks`), then these peaks and the centroids make one mean of
 //! all the scans. The answer is a list of centroids and says how many scans of each kind it holds (`mixed`).
 
-use crate::nominalbin::cut;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::HrProfile;
+use crate::nominalbin::cut;
 use crate::nominalbin::Rebin;
 use crate::profspec::rint;
 use crate::routes::Routes;
@@ -82,10 +82,10 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let grid = rint(step);
-        let mut p = self.of_kind(true, |r| r.binned_cells(level, lo, hi, prec, filt, |m| cut(rebin, grid(m), m)))?;
-        if rebin.is_none() {
-            (p.mz, p.y) = profile_side(&p, step, l.hr, self.msn.opts.sum);
-        }
+        let mut p = self.of_kind(true, |r| {
+            r.binned_cells(level, lo, hi, prec, filt, |m| cut(rebin, grid(m), m))
+        })?;
+        (p.mz, p.y) = profile_side(&p, step, l.hr, self.msn.opts.sum, rebin.is_some());
         let c = self.of_kind(false, |r| {
             r.binned_lines(
                 level,
@@ -135,7 +135,17 @@ impl<R: ReadAt> Routes<R> {
 }
 
 /// The peaks of the profile scans of the window, by the rule of their resolution.
-fn profile_side(p: &Binned, step: f64, hr: &HrProfile, sum: bool) -> (Vec<f64>, Vec<f64>) {
+fn profile_side(
+    p: &Binned,
+    step: f64,
+    hr: &HrProfile,
+    sum: bool,
+    points: bool,
+) -> (Vec<f64>, Vec<f64>) {
+    // bins take the points themselves, not the peaks read on them
+    if points {
+        return (p.mz.clone(), p.y.clone());
+    }
     if hr.on {
         let made = crate::hrpeaks::Made::of(hr, p.n, sum, p.own.as_ref());
         return crate::hrpeaks::hr_peaks(&p.mz, &p.y, step, made, 0.002);
