@@ -124,13 +124,13 @@ def empty(pg):
     pg.fill("#spcmp [data-s=b] [data-f=rt0]", "50"); pg.fill("#spcmp [data-s=b] [data-f=rt1]", "60"); pg.click("#spcmp-go")
     wait_for_js(pg, "document.querySelector('#spcmp-msg').classList.contains('err') && document.querySelector('#spcmp-msg').textContent.trim() !== ''", 60000)
     assert pg.evaluate("document.querySelectorAll('#spcmp-out .cos').length") == 0
-def run(port, wd, body, size=None):
+def run(port, wd, body, size=None, files=(FA, FB, FC)):
     r = Run(port=port, wd=wd)
     try:
         with sync_playwright() as p:
             pg = r.page(p)
             if size: pg.set_viewport_size(size)
-            stage(pg, [str(FA), str(FB), str(FC)]); pg.click("text=Load data"); ready(pg)
+            stage(pg, files); pg.click("text=Load data"); ready(pg)
             open_ms2(pg); pg.locator('#flst [data-pg]').first.dblclick(); wait_for_js(pg, f"!!{SP2}"); ready(pg)
             body(pg)
             errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
@@ -146,6 +146,23 @@ def narrow(pg):
     assert pg.evaluate("document.querySelector('#spcmp').getBoundingClientRect().right <= window.innerWidth + 1"), "the card is wider than the page"
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "horizontal page scroll"
 step("phone width: the card fits", lambda: run(8932, "/tmp/wd_spc2", narrow, {"width": 390, "height": 800}))
+def long_names(pg):
+    card(pg)
+    compare(pg)
+    dlg = pg.locator("#spcmp")
+    names = dlg.locator("select[data-f=file] option:checked").all_text_contents()
+    assert len(names) == 2 and all(len(n) > 100 for n in names), names
+    assert dlg.locator("#spcmp-out table").first.locator("td:nth-child(2)").all_text_contents() == names
+    for width in (820, 1180, 500):
+        pg.set_viewport_size({"width": width, "height": 820})
+        frames(pg, 3)
+        for box in (dlg, dlg.locator("#spcmp-out .tbl").first):
+            assert box.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), (width, box)
+
+long_files = [D / ("long_" * 24 + f.name) for f in (FA, FB, FC)]
+for src, dst in zip((FA, FB, FC), long_files):
+    dst.write_bytes(src.read_bytes())
+step("long file names fit the selectors and summary", lambda: run(free_port(), "/tmp/wd_spc_long", long_names, files=long_files))
 bad = [s for s in steps if s[1] != "ok"]
 for s in steps: print(s)
 sys.exit(1 if bad else 0)
