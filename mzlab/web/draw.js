@@ -3,6 +3,7 @@
 // Draw uses bundled Ketcher for structures, arrows and labels offline. The user supplies the chemistry.
 // OpenChemLib loads on first use for SMILES and logS. The engine provides logP, TPSA and counts.
 // Classic scripts expose helpers through window.
+import { mountKeys } from "./disegno-keys.js";
 import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont, redrawHidden } from "./disegno-font.js";
@@ -200,16 +201,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     let kbdCtxAt = 0;                                                    // the ContextMenu key also raises a native contextmenu event: only the first one opens
     d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (/** @type {Element} */ (ev.target).closest?.("#tp-bar")) return; /* a palette button opens its own menu */ if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
     d.addEventListener("mousedown", (/** @type {MouseEvent} */ ev) => { const m = Q("#ctx"); if (m) m.hidden = true; if (ev.button === 0 && pickBracket(K, ev)) FRAME.next(drawLabels); }, true);   // a click on a bracket line picks it
-    d.addEventListener("keydown", (/** @type {KeyboardEvent} */ ev) => {
-      const m = Q("#ctx");
-      if (ev.key === "Escape") { if (m) m.hidden = true; return; }
-      if ((ev.key === "Delete" || ev.key === "Backspace") && deletePicked(K)) { ev.preventDefault(); ev.stopPropagation(); return; }   // the picked bracket, not Ketcher's selection
-      if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) {
-        ev.preventDefault(); kbdCtxAt = Date.now();
-        const w = /** @type {Window} */ (d.defaultView);
-        openCtx({ clientX: w.innerWidth / 2, clientY: w.innerHeight / 2, preventDefault() {}, stopPropagation() {} }, true);
-      }
-    }, true);
+    mountKeys(d, () => deletePicked(K), (clientX, clientY) => {
+      kbdCtxAt = Date.now();
+      openCtx({ clientX, clientY, preventDefault() {}, stopPropagation() {} }, true);
+    });
     const fit = () => {
       const w = /** @type {Window} */ (d.defaultView).innerWidth, h = /** @type {Window} */ (d.defaultView).innerHeight, coarse = /** @type {Window} */ (d.defaultView).matchMedia("(pointer:coarse)").matches, root = d.documentElement;
       if (!Q("#v-draw").classList.contains("noside")) sideGap = Math.max(0, innerWidth - w);      // button size follows the page, not the frame: hiding the side cards must not enlarge the icons
