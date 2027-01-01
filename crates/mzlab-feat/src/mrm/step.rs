@@ -215,21 +215,7 @@ pub fn mrm_table_of(
     let mut t = Aligned::with_capacity(inputs.len(), 0);
     for (&(sign, _), l) in &layers {
         let mut layer = layer_table(l, &cut, &p);
-        layer.transition_polarity = layer
-            .mz
-            .iter()
-            .zip(&layer.q3)
-            .map(|(&q1, &q3)| {
-                if sign != 0 {
-                    sign
-                } else {
-                    signs
-                        .get(&(key(q1), key(q3)))
-                        .filter(|s| !s.1)
-                        .map_or(0, |s| s.0)
-                }
-            })
-            .collect();
+        set_signs(&mut layer, sign, &signs);
         t.append(&layer);
     }
     t.sort_rows();
@@ -245,3 +231,21 @@ pub fn mrm_table_of(
 #[cfg(test)]
 #[path = "step_tests.rs"]
 mod tests;
+
+fn set_signs(layer: &mut Aligned, sign: i8, signs: &Signs) {
+    layer.transition_polarity = layer
+        .mz
+        .iter()
+        .zip(&layer.q3)
+        .map(|(&q1, &q3)| {
+            if sign != 0 {
+                sign
+            } else {
+                signs
+                    .get(&(key(q1), key(q3)))
+                    .filter(|s| !s.1)
+                    .map_or(0, |s| s.0)
+            }
+        })
+        .collect();
+}
