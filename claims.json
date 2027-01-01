@@ -75,6 +75,20 @@
     ],
     "seen": 1798833546
   },
+  "FLOW-STALE-ROLES": {
+    "branch": "claude/flow-stale-roles-note",
+    "created": 1798834087,
+    "expires": 1798848487,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button.js",
+      "mzlab/web/lang/contesto/flow-roles.json",
+      "mzlab/web/lang/en/flow-roles.js",
+      "tests_e2e/e2e_flow_roles.py"
+    ],
+    "seen": 1798834087
+  },
   "PREFS-TWO-TABS": {
     "branch": "codex/prefs-tabs-10844",
     "checkout": "ade1f4faaa604b4793a1108aa4347b4c",
