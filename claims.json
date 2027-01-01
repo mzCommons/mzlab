@@ -1,4 +1,18 @@
 {
+  "CLI-ERROR-ONE-LINE": {
+    "branch": "claude/project-thread-r6ow4d",
+    "created": 1798816823,
+    "expires": 1798827623,
+    "lease": 10800,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs",
+      "crates/mzlab-cli/src/contract_verdict_tests.rs",
+      "crates/mzlab-cli/src/flow_json.rs"
+    ],
+    "seen": 1798816823
+  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "created": 1798814336,
