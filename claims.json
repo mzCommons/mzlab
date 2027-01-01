@@ -277,6 +277,7 @@
   },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/waters-sonar-window",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798797891,
     "expires": 1798812291,
     "lease": 14400,
