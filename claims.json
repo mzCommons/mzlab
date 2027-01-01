@@ -120,6 +120,21 @@
     ],
     "seen": 1798770240
   },
+  "SMILES-NOXIDE-H": {
+    "branch": "claude/project-thread-8i6rnj",
+    "created": 1798771456,
+    "expires": 1798800256,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box/smiles.rs",
+      "crates/mzlab-core/src/search_box/smiles_tests.rs",
+      "crates/mzlab-feat/src/chem/aromatic_h_tests.rs",
+      "crates/mzlab-feat/src/chem/smiles.rs",
+      "crates/mzlab-mol/src/kekule.rs"
+    ],
+    "seen": 1798771456
+  },
   "UI-INTEGRATION-MENU": {
     "branch": "codex/integration-menu-10380",
     "checkout": "b8110f0b234f462789ad47c35e093690",
