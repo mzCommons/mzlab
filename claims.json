@@ -1,4 +1,25 @@
 {
+  "10662": {
+    "branch": "claude/project-thread-egn9c0",
+    "created": 1798813452,
+    "expires": 1798827852,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori-wasm/src/reading/session.rs",
+      "docs/agenti/bruker.md",
+      "docs/agenti/index-helpers.md",
+      "mzlab/web/idx-aiuti.js",
+      "mzlab/web/idx-aiuto.js",
+      "mzlab/web/idx-scansioni.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/rust-nativo.js",
+      "tests_e2e/e2e_bruker_index_helpers.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798813452
+  },
   "DIA-MS2-TRACE-COMB": {
     "branch": "claude/project-thread-n972cv",
     "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
