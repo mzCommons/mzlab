@@ -1,4 +1,17 @@
 {
+  "C-UI-10531": {
+    "branch": "codex/export-status-10531",
+    "created": 1798783540,
+    "expires": 1798797940,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/src/export_saved.rs",
+      "crates/mzlab-desktop/src/export_saved_app.rs",
+      "crates/mzlab-desktop/src/export_saved_tests.rs"
+    ],
+    "seen": 1798783540
+  },
   "FEAT-DIMER-2PLUS": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
