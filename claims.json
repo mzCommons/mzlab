@@ -159,6 +159,7 @@
   },
   "MANUAL-150": {
     "branch": "claude/project-thread-1bucil",
+    "checkout": "7735c1067722450996b1a060bc8dc657",
     "created": 1798797404,
     "expires": 1798811804,
     "lease": 14400,
