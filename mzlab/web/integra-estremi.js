@@ -102,7 +102,6 @@ function button(/** @type {Bag} */ p) {
 function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
   document.querySelectorAll(".iep-menu").forEach(m => m.remove());
   const m = document.createElement("div"), it = n._it; m.className = "iep-menu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", I18N.t("int.snap.menu"));
-  m.style.left = parseFloat(n.style.left) + 14 + "px"; m.style.top = parseFloat(n.style.top) + 14 + "px";
   const close = () => { m.remove(); document.removeEventListener("pointerdown", out, true); n.focus(); };
   const out = (/** @type {Event} */ ev) => { if (!m.contains(/** @type {Node} */ (ev.target))) close(); };
   for (const q of SNAPS) {
@@ -116,7 +115,11 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
     if (ev.key === "Escape" || ev.key === "Tab") { ev.preventDefault(); ev.stopPropagation(); close(); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); ev.stopPropagation(); k[(i + (ev.key === "ArrowDown" ? 1 : 2)) % 3].focus(); }
   });
-  p.el.appendChild(m); document.addEventListener("pointerdown", out, true); window.CLOSABLE?.add(m, close, n, { x: false });
+  // The panel clips its contents at the baseline. Let the shared placer flip above the handle.
+  document.body.appendChild(m);
+  const r = n.getBoundingClientRect();
+  PLACE.at(m, r.left, r.bottom + 2, r.top - 2);
+  document.addEventListener("pointerdown", out, true); window.CLOSABLE?.add(m, close, n, { x: false });
   /** @type {HTMLElement} */ (m.querySelector("[aria-checked=true]") || m.firstChild).focus();
 }
 // the live text of the panel: the end that moved and the area it gives, once the area is known
@@ -165,8 +168,8 @@ function sync(/** @type {Bag} */ p) {
     ".iep::after{content:\"\";position:absolute;left:7px;top:7px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);background:var(--panel)}" +
     ".iep:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.iep.on{background:color-mix(in srgb,var(--accent) 25%,transparent)}" +
     ".iep.anc{cursor:grab}.iep[data-m=man]::after{border-style:dashed}.iep.sel::after{left:5px;top:5px;width:14px;height:14px;border-width:3px}" +
-    ".iep-menu{position:absolute;z-index:6;display:flex;flex-direction:column;padding:2px;background:var(--panel);border:1px solid var(--line);border-radius:4px}" +
-    ".iep-menu button{min-height:24px;text-align:left;border:0;background:transparent;color:var(--ink);padding:2px 8px}.iep-menu button[aria-checked=true]{font-weight:bold}" +
+    ".iep-menu{position:fixed;z-index:10005;box-sizing:border-box;width:max-content;max-width:calc(100vw - 12px);display:flex;flex-direction:column;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:6px}" +
+    ".iep-menu button{flex:none;min-height:var(--menu-row,28px);text-align:left;border:0;border-radius:4px;background:transparent;color:var(--ink);padding:3px 10px;overflow-wrap:anywhere}.iep-menu button:hover{background:var(--soft)}@media(pointer:coarse){.iep-menu{--menu-row:44px}}.iep-menu button[aria-checked=true]{font-weight:bold}" +
     ".iep-menu button[aria-checked=true]::before{content:\"✓ \"}.iep-menu button:focus-visible{outline:2px solid var(--accent)}" +
     "@media (prefers-reduced-motion:reduce){.iep{transition:none}}@media (forced-colors:active){.iep::after{border-color:CanvasText;background:Canvas}.iep:focus-visible{outline-color:Highlight}.iep.on{background:Highlight}}";
   document.head.appendChild(st);
