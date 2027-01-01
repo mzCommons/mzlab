@@ -317,3 +317,13 @@ fn two_compounds_that_cross_in_one_file_stay_two_rows() {
     assert_eq!(rows(&files), 2);
     assert_eq!(rows(&[file(0.0), file(0.0), file(0.0)]), 1);
 }
+
+#[test]
+fn a_low_wide_trace_does_not_take_the_row_from_a_tall_sharp_peak() {
+    // same group: the second ion has 20 % more area on a hump 16 times lower
+    let mut f = pair([(151.0, 1e7), (300.992_724, 1.2e7)], ROLE_ADDUCT);
+    f.height = vec![1e6, 6e4];
+    let al = align_families(&[&f], &FamAlignParams::default()).unwrap();
+    assert_eq!(al.len(), 1);
+    assert_eq!(al.mz[0], 151.0);
+}

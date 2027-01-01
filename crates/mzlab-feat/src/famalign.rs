@@ -288,12 +288,18 @@ fn contradicts(ions: &Aligned, floor: &[f32], a: u32, b: u32) -> bool {
 /// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
 /// many files: where the molecular ion is weak its fragment is alone and votes for itself. Last, a stronger ion of the set takes the place, unless it
 /// is an isotopologue or a fragment proved in the MS2: a strong peak read from its mass step as the dimer or adduct of a weak one would otherwise
-/// leave the table.
+/// leave the table. Stronger is larger in total area and in total height: a low, wide trace can have more area than a sharp, tall peak.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
         ions.area[g as usize * nf..(g as usize + 1) * nf]
             .iter()
+            .sum::<f64>()
+    };
+    let height = |g: u32| {
+        ions.height[g as usize * nf..(g as usize + 1) * nf]
+            .iter()
+            .map(|&h| f64::from(h))
             .sum::<f64>()
     };
     let key = |g: u32| {
@@ -330,6 +336,7 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
         if main_role(&votes.role[g as usize]) != ROLE_ISOTOPE
             && !fragment(g)
             && area(g) > area(best)
+            && height(g) > height(best)
         {
             best = g;
         }
