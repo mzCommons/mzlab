@@ -15,22 +15,6 @@
     ],
     "seen": 1798836544
   },
-  "AGILENT-GC-REPORT-10897": {
-    "branch": "claude/agilent-gc-report-10897",
-    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
-    "created": 1798836042,
-    "expires": 1798850442,
-    "lease": 14400,
-    "owner": "claude-agilent",
-    "paths": [
-      "crates/mzlab-core/src/agilent/gclayouts.rs",
-      "crates/mzlab-core/src/agilent/gcmethod.rs",
-      "crates/mzlab-core/src/agilent/gcmethod_tests.rs",
-      "crates/mzlab-core/src/agilent/method.rs",
-      "docs/agenti/method.md"
-    ],
-    "seen": 1798836042
-  },
   "DRAW-SILENT-LOSS": {
     "branch": "claude/draw-silent-loss-1798835804",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
