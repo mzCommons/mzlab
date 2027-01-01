@@ -14,6 +14,7 @@
   },
   "C-UI-10376": {
     "branch": "codex/mac-sidebar-10376",
+    "checkout": "bcbc394226004aa19b9c41b50f6134b4",
     "created": 1798771075,
     "expires": 1798785475,
     "lease": 14400,
