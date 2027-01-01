@@ -81,7 +81,13 @@ impl File {
             } else {
                 block.len()
             };
-            while c.p + if v2 { 4 } else { 8 } <= end {
+            // a message header of version 2 is 6 bytes with the creation order: a shorter rest of the block is a gap
+            let prefix = match (v2, order) {
+                (false, _) => 8,
+                (true, false) => 4,
+                (true, true) => 6,
+            };
+            while c.p + prefix <= end {
                 let (kind, size) = if v2 {
                     let k = u16::from(c.u8()?);
                     let s = c.u16()?;
