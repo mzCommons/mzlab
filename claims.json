@@ -166,19 +166,6 @@
     ],
     "seen": 1798823966
   },
-  "LOAD-TABLE-LONG-PR": {
-    "branch": "claude/sample-table-chunks",
-    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
-    "created": 1798827776,
-    "expires": 1798834976,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/campi.js",
-      "tests_e2e/e2e_table_typing.py"
-    ],
-    "seen": 1798827776
-  },
   "MZML-LOCK-DDA2": {
     "branch": "claude/mzml-lock-dda",
     "checkout": "385f4b08b6de484b9e230d8f486dff34",
