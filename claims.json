@@ -44,6 +44,18 @@
     ],
     "seen": 1798833546
   },
+  "FLOW-LAST-FIGURE": {
+    "branch": "claude/flow-last-files-10843",
+    "created": 1798835662,
+    "expires": 1798850062,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-package.js",
+      "tests/test_flow_last_files.py"
+    ],
+    "seen": 1798835662
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "checkout": "d94c7072b450498689b1aa31218e5a27",
