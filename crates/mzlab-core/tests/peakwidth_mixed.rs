@@ -13,7 +13,9 @@ fn profile_points() -> (Vec<f64>, Vec<f32>) {
         for k in -10..=10 {
             let x = f64::from(k) * 0.2;
             mz.push(c * (1.0 + x * 30e-6));
-            y.push((1000.0 * (n + 1) as f64 * (-4.0 * std::f64::consts::LN_2 * x * x).exp()) as f32);
+            y.push(
+                (1000.0 * (n + 1) as f64 * (-4.0 * std::f64::consts::LN_2 * x * x).exp()) as f32,
+            );
         }
     }
     (mz, y)

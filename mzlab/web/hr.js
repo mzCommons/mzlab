@@ -115,7 +115,7 @@ const HR = (() => {
   // A trace {mz, ion: true} is an ion: its exact m/z. Each file reads it with ITS tolerance: ppm of the profile for a high-resolution file,
   // the unit window of today (xicWin, explore.js) for the others. A classic trace {mz, w} is an explicit window in Da (all files alike).
   const xicFiles = tab => scanFiles(tabFiles(tab || E.tab));
-  const ionText = (mz, f, t) => { const q = prof(f, f.lv); return `m/z ${(+mz).toFixed(q.dec)} \u00b1 ` + (t && t.wda != null ? `${+t.wda.toFixed(5)} Da` : `${+(t && t.ppm != null ? t.ppm : q.xic).toFixed(1)} ppm`); };
+  const ionText = (mz, f, t) => { const q = prof(f, f.lv); return `m/z ${(+mz).toFixed(q.dec)} \u00b1 ` + (t && t.wda != null ? `${+t.wda.toFixed(5)} Da` : `${+ionPpm(f, t).toFixed(1)} ppm`); };
   // the trace for an ion if a high-resolution file is among the files the XIC is for; otherwise null (the caller makes the classic unit-window trace)
   function ionTrace(mz, o = {}) {
     const fs = xicFiles(o.tab), hf = fs.find(f => isHr(f, f.lv));
@@ -128,7 +128,7 @@ const HR = (() => {
     // interval chosen in Da in «Display options»
     if (t.wda != null) return [t.mz, t.wda];
     const q = prof(f, f.lv);
-    if (q.hr) return [t.mz, t.mz * (t.ppm ?? q.xic) * 1e-6];
+    if (q.hr) return [t.mz, t.mz * ionPpm(f, t) * 1e-6];
     const [a, b] = xicWin(t.mz, t.obs);
     return [rh((a + b) / 2, 2), rh((b - a) / 2, 2)];
   }
@@ -136,8 +136,15 @@ const HR = (() => {
   function xicEdges(t, p) {
     const f = xicFiles(p.tab).find(x => isHr(x, x.lv)), q = f && prof(f, f.lv);
     if (!t.ion || !q) return null;
-    const d = q.dec, w = t.wda != null ? t.wda : t.mz * (t.ppm ?? q.xic) * 1e-6; return [+(t.mz - w).toFixed(d + 1), +(t.mz + w).toFixed(d + 1)];
+    const d = q.dec, w = t.wda != null ? t.wda : t.mz * ionPpm(f, t) * 1e-6; return [+(t.mz - w).toFixed(d + 1), +(t.mz + w).toFixed(d + 1)];
   }
   return { isoSeries, isoPat, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
 })();
 window.HR = HR;
+function ionPpm(/** @type {any} */ f, /** @type {any} */ t) { return t?.ppm ?? t?.wins?.[f.file] ?? HR.prof(f, f.lv).xic; }      // of an ion trace in a file: chosen by hand, else the saved work's, else the file's
+/** What the notebook keeps for an ion trace with no window chosen by hand: the one each file reads it with, so a later measure does not change a saved work. @param {string} tab @param {any} t */
+function savedWins(tab, t) {
+  if (t.ppm != null || t.wda != null) return undefined;
+  const now = HR.xicFiles(tab).filter(f => HR.isHr(f, f.lv)).map(f => [f.file, ionPpm(f, t)]);
+  return now.length ? { ...t.wins, ...Object.fromEntries(now) } : t.wins;
+}

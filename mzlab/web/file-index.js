@@ -121,7 +121,7 @@ const FILEIDX = (() => {
 
 /** An ion trace saved by an older version has no window: it takes back the one its title names (#10643). @param {any} t */
 function savedWindow(t) {
-  const m = t.ion && t.ppm == null && t.wda == null && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
+  const m = t.ion && t.ppm == null && t.wda == null && !t.wins && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
   if (m) t[m[2] === "Da" ? "wda" : "ppm"] = +m[1];
   return t;
 }

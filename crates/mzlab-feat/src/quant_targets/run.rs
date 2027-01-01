@@ -421,6 +421,7 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
+        let mut windows = vec![None; self.names.len()]; // by place in the run: an unread file has no pass
         let voices = polarity::voices(&self.names, &self.blank, &self.standard);
         let taken = polarity::choose(&self.targets, &voices, passes.iter().map(|f| &f.rows));
         let longest = longest_run(passes.iter().flat_map(|f| f.rows.all()));
@@ -442,6 +443,7 @@ impl Job {
             for w in f.log.close(&own, &self.targets) {
                 warn(w, &mut warnings);
             }
+            let _ = own.first().map(|r| windows[r.file] = f.log.window_ppm);
             rows.append(&mut own);
             files.push(f.log);
         }
@@ -472,7 +474,7 @@ impl Job {
                 &self.targets,
                 (self.p.rt_ref != RtRef::Off, self.p.ions, self.p.replicates),
                 ratios.as_deref().map(|r| (r, &*pairs)),
-                &files,
+                &windows,
             ),
             log: text::log(
                 &self.p,

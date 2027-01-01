@@ -39,31 +39,39 @@ pub(crate) fn pol_key(p: Option<i8>) -> &'static str {
     }
 }
 
-pub(crate) fn table(
-    rows: &[Row],
-    names: &[String],
-    targets: &[Target],
-    (rt_on, ions_on, rep_on): (bool, bool, bool),
-    ratios: Option<Ratios>,
-    files: &[FileLog],
-) -> String {
-    // the ppm half window of each file, when one was read in ppm
-    let ppm = files.iter().any(|f| f.window_ppm.is_some());
-    let mut s = String::with_capacity(64 * (rows.len() + 1));
-    s.push_str(HEADER);
-    if rt_on {
-        s.push(',');
-        s.push_str(HEADER_RT);
+/// The cells of the peak of a row: area, height, S/N and apex, then points, shape and edges; all empty without a peak.
+fn hit_cells(r: &Row) -> (String, String) {
+    match &r.hit {
+        Some(h) => (
+            [h.area, h.height, h.sn, h.rt]
+                .map(|v| format!("{v}"))
+                .join(","),
+            [
+                h.points.to_string(),
+                format!("{}", h.shape),
+                format!("{}", h.start_rt),
+                format!("{}", h.end_rt),
+            ]
+            .join(","),
+        ),
+        None => (",,,".to_string(), ",,,".to_string()),
     }
-    if ions_on {
-        s.push(',');
-        s.push_str(HEADER_IONS);
+}
+
+/// The header line of the table with the columns of the switches on.
+fn head((rt_on, ions_on, rep_on): (bool, bool, bool), ratios: bool, ppm: bool) -> String {
+    let mut s = HEADER.to_string();
+    for (on, columns) in [
+        (rt_on, HEADER_RT),
+        (ions_on, HEADER_IONS),
+        (rep_on, replicates::HEADER),
+    ] {
+        if on {
+            s.push(',');
+            s.push_str(columns);
+        }
     }
-    if rep_on {
-        s.push(',');
-        s.push_str(replicates::HEADER);
-    }
-    if ratios.is_some() {
+    if ratios {
         s.push_str(IONRATIO_HEAD);
         s.push_str(",quantifier");
     }
@@ -71,27 +79,28 @@ pub(crate) fn table(
         s.push_str(",window_ppm");
     }
     s.push('\n');
+    s
+}
+
+pub(crate) fn table(
+    rows: &[Row],
+    names: &[String],
+    targets: &[Target],
+    (rt_on, ions_on, rep_on): (bool, bool, bool),
+    ratios: Option<Ratios>,
+    windows: &[Option<f64>],
+) -> String {
+    // the ppm half window of each file, when one was read in ppm
+    let ppm = windows.iter().any(|w| w.is_some());
+    let mut s = String::with_capacity(64 * (rows.len() + 1));
+    s.push_str(&head((rt_on, ions_on, rep_on), ratios.is_some(), ppm));
     for (i, r) in rows.iter().enumerate() {
         let flag = if r.flags.is_empty() {
             "ok".to_string()
         } else {
             r.flags.join(";")
         };
-        let (nums, points) = match &r.hit {
-            Some(h) => (
-                [h.area, h.height, h.sn, h.rt]
-                    .map(|v| format!("{v}"))
-                    .join(","),
-                [
-                    h.points.to_string(),
-                    format!("{}", h.shape),
-                    format!("{}", h.start_rt),
-                    format!("{}", h.end_rt),
-                ]
-                .join(","),
-            ),
-            None => (",,,".to_string(), ",,,".to_string()),
-        };
+        let (nums, points) = hit_cells(r);
         s.push_str(&format!(
             "{},{},{},{},{},{},{},{},{}{}{}{}{}{}\n",
             csv_cell(&names[r.file], ','),
@@ -118,7 +127,7 @@ pub(crate) fn table(
                 let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
                 format!("{},{q}", judged[i].cells())
             }),
-            match files[r.file].window_ppm {
+            match windows[r.file] {
                 Some(q) => format!(",{q}"),
                 None if ppm => ",".to_string(),
                 None => String::new(),
