@@ -42,7 +42,7 @@ fn is_sim(s: &Scan) -> bool {
 
 impl Whole {
     /// The XIC half window of the high-resolution levels kept as profile, from the width of their peaks.
-    pub(super) fn windows<R: ReadAt>(&mut self, idx: &mut Index<R>) -> Result<()> {
+    pub(crate) fn windows<R: ReadAt>(&mut self, idx: &mut Index<R>) -> Result<()> {
         for (p, level) in [(&mut self.p1, 1), (&mut self.p2, 2)] {
             if p.hr {
                 p.win = crate::peakwidth::profile_half_ppm(idx, level)?;
