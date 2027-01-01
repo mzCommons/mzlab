@@ -274,5 +274,16 @@
       "tests_e2e/e2e_cut_copy.py"
     ],
     "seen": 1798797503
+  },
+  "WATERS-SONAR-QUAD": {
+    "branch": "claude/waters-sonar-window",
+    "created": 1798797891,
+    "expires": 1798812291,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/waters_index_hole.rs"
+    ],
+    "seen": 1798797891
   }
 }
