@@ -85,6 +85,19 @@
     ],
     "seen": 1798831990
   },
+  "DRAW-SMI-NAMES": {
+    "branch": "claude/draw-smi-names-1798824518",
+    "created": 1798832445,
+    "expires": 1798846845,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-cerca.js",
+      "tests_e2e/e2e_disegno_chimica.py",
+      "tests_e2e/e2e_draw_input.py"
+    ],
+    "seen": 1798832445
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "created": 1798831360,
