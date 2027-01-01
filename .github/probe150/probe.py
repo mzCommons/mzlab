@@ -76,7 +76,10 @@ let a = CommandLine.arguments
 for ext in a.dropFirst(3) {
   let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext as CFString, kUTTypeData)!.takeRetainedValue()
   if a[1] == "set" { let r = LSSetDefaultRoleHandlerForContentType(uti, .all, "com.apple.TextEdit" as CFString); FileHandle.standardError.write("set \(ext) \(uti): \(r)\n".data(using: .utf8)!) }
-  else { print(ext, NSWorkspace.shared.urlForApplication(toOpen: URL(fileURLWithPath: a[2] + "/x." + ext))?.lastPathComponent ?? "none") }
+  else {
+    let u = URL(fileURLWithPath: a[2] + "/x." + ext)
+    print(ext, NSWorkspace.shared.urlForApplication(toOpen: u)?.lastPathComponent ?? "none", (try? u.resourceValues(forKeys: [.typeIdentifierKey]).typeIdentifier) ?? "?")
+  }
 }
 """
 
@@ -87,6 +90,14 @@ class Mac:
     def install(self):
         arch = "x86_64" if platform.machine() == "x86_64" else "aarch64"
         say("machine", platform.machine(), platform.mac_ver()[0], arch)
+        (work / "h.swift").write_text(SWIFT)
+        say(run("swiftc", "-suppress-warnings", work / "h.swift", "-o", work / "h"))
+        self.files = work / "types"
+        self.files.mkdir()
+        for e in EXTS:
+            (self.files / f"x.{e}").write_text("x")
+        self.choose_other()
+        say("chosen before mzLab is installed:\n" + self.handlers())
         vol = work / "vol"
         vol.mkdir()
         run("hdiutil", "attach", get(f"mzLab-{OLD}-Mac.dmg"), "-mountpoint", vol, "-nobrowse", "-quiet")
@@ -94,12 +105,6 @@ class Mac:
         run("hdiutil", "detach", vol, "-quiet")
         run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", "-f", self.unit)
         run("defaults", "write", IDENT, "ApplePersistenceIgnoreState", "-bool", "YES")
-        (work / "h.swift").write_text(SWIFT)
-        say(run("swiftc", "-suppress-warnings", work / "h.swift", "-o", work / "h"))
-        self.files = work / "types"
-        self.files.mkdir()
-        for e in EXTS:
-            (self.files / f"x.{e}").write_text("x")
 
     def version(self) -> str:
         return run("defaults", "read", self.unit / "Contents/Info", "CFBundleShortVersionString")
@@ -149,14 +154,14 @@ class Windows:
         return self._reg(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\mzLab", "DisplayVersion")
 
     def start(self, *files):
-        subprocess.Popen([str(self.unit), *map(str, files)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        self.proc = subprocess.Popen([str(self.unit), *map(str, files)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
 
     def running(self) -> bool:
         return '"mzlab.exe"' in run("tasklist", "/FI", "IMAGENAME eq mzlab.exe", "/NH", "/FO", "CSV")
 
     def quit(self):
-        say("quit:", run("taskkill", "/IM", "mzlab.exe"))
+        say("quit:", run("taskkill", "/PID", self.proc.pid))
 
     def choose_other(self):
         import winreg
@@ -221,11 +226,12 @@ def main() -> int:
     check("old app runs", until(app.running, 60))
     got = until(lambda: "background download " + NEW in text(log), 600)
     check("update downloaded in the background from the real address", got, text(log))
-    app.choose_other()
+    if not (MAC and "mzML TextEdit.app" in app.handlers()):
+        app.choose_other()
     before = app.handlers()
     say("programs chosen for the files, before the update:\n" + before)
     if MAC:
-        check("another program opens .mzML before the update", "mzML TextEdit.app" in before)
+        check("another program opens .mzML before the update", "mzML TextEdit.app" in before, before.splitlines()[:1])
     check("old app still open with the file (no restart by itself)", app.running() and app.version() == OLD)
     app.quit()
     check("old app closed", until(lambda: not app.running(), 90))
@@ -247,7 +253,14 @@ def main() -> int:
     mcp = subprocess.run([str(app.cli()), "cli", "mcp", "--root", str(work)], input=ask, capture_output=True, text=True, timeout=120).stdout.strip()
     check("MCP server says " + NEW, f'"version":"{NEW}"' in mcp.replace(" ", ""), mcp[:300])
     app.extra()
-    check("no leftover download", not pending.exists() and not (data / "selfupdate" / "prev").exists())
+    prev = data / "selfupdate" / "prev"
+    say(f"after the update: download left {pending.exists()}, copy of the old version left {prev.exists()}")
+    app.quit()
+    check("new app closed", until(lambda: not app.running(), 90))
+    app.start()
+    check("new app starts again", until(app.running, 60))
+    time.sleep(30)
+    check("no leftover after the next start", not pending.exists() and not prev.exists(), f"download {pending.exists()}, old copy {prev.exists()}")
     app.quit()
     until(lambda: not app.running(), 60)
     say("RESULT:", "ok" if not fails else f"FAILED: {fails}")
