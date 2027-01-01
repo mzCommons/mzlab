@@ -3,6 +3,13 @@
 use super::{Head, Stage, Term, Terms};
 
 impl Head {
+    /// Whether the native id is of a UV or PDA detector of a Thermo run (controller types 3 and 4). mzR and Spectra write such a spectrum as a scan,
+    /// with `ms level` 0 and its wavelengths in the m/z array: it is an optical spectrum, whatever its terms say.
+    pub(crate) fn light_detector(&self) -> bool {
+        ["controllerType=3 ", "controllerType=4 "]
+            .iter()
+            .any(|c| self.id.starts_with(c))
+    }
     /// Every list of terms of the item: its own, its arrays', and the window, ion and activation of each precursor and product.
     fn lists(&self) -> Vec<&[Term]> {
         let mut lists: Vec<&[Term]> = vec![&self.terms.0];

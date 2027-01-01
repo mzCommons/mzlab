@@ -277,8 +277,9 @@ impl Rows {
     pub(super) fn uv_total(
         &self,
         list: &[crate::mzmlhead::Chrom],
+        writer: crate::mzmlhead::Writer,
     ) -> Option<crate::mzmlhead::Chrom> {
-        crate::mzmlhead::Chrom::of_uv_spectra(list, &self.optical)
+        crate::mzmlhead::Chrom::of_uv_spectra(list, &self.optical, writer)
     }
 
     /// Whether the last row alone makes the file high-resolution (`Table::hr1` takes the rows of every MS1 scan).
@@ -394,7 +395,7 @@ impl Rows {
         let sh = spechead::parse(h, &self.head.groups).unwrap_or_default();
         // a spectrum of the optical detector is not a scan (`mzml_dad` takes it): its term is in the header, damaged or not, or in a param group
         let named = |t: &&str| super::find(h.as_bytes(), t.as_bytes()).is_some();
-        if super::OPTICAL.iter().any(|t| named(t) || sh.terms.has(t)) {
+        if sh.light_detector() || super::OPTICAL.iter().any(|t| named(t) || sh.terms.has(t)) {
             self.optical.push((a, b));
             return;
         }

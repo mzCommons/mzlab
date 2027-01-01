@@ -354,8 +354,8 @@ pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Los
 }
 
 /// `parse` that hands an `Item::Header` before every spectrum: for a copy of the file that keeps what its scans say.
-pub fn parse_whole<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<()> {
-    parse_spare(reader, &mut f, true).map(|_| ())
+pub fn parse_whole<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Losses> {
+    parse_spare(reader, &mut f, true)
 }
 
 fn parse_spare<R: Read>(reader: R, f: &mut dyn FnMut(Item), whole: bool) -> Result<Losses> {

@@ -10,7 +10,7 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::mzml::decode_head;
 use crate::mzmlarray::{Inflate, Want};
-use crate::mzmlhead::{find, find_tag, text, Mzml};
+use crate::mzmlhead::{find, find_tag, numbered_channel, text, Mzml, Writer};
 use crate::spechead::{self, ArrayHead, Groups, Head, RtUnit};
 use crate::wiff::dad::DadData;
 
@@ -57,8 +57,9 @@ impl<R: ReadAt> Mzml<R> {
             return Ok(None);
         };
         // the trace is kept only when it has one point per matrix row
+        let writer = self.writer()?;
         if let Some(twc) = match tail.as_deref() {
-            Some(t) => twc_trace(t, &groups)?,
+            Some(t) => twc_trace(t, &groups, writer)?,
             None => None,
         } && twc.len() == d.time_min.len()
         {
@@ -124,6 +125,7 @@ impl<R: ReadAt> Mzml<R> {
         let (mut times, mut mat): (Vec<f64>, Vec<f32>) = (vec![], vec![]);
         // one inflater and the wavelength axis of the first row: the other rows carry the same text, which is compared, not decoded again
         let (mut inf, mut grid) = (Inflate::new(), Grid::default());
+        let writer = self.writer()?;
         while pos < self.size {
             let chunk = self.read(pos, (pos + step).min(self.size))?;
             let last = pos + step >= self.size;
@@ -138,8 +140,9 @@ impl<R: ReadAt> Mzml<R> {
                 // the term sits in the block or, with a param group, in the group it refers to: only those blocks are parsed
                 let groups = self.groups_of(block)?;
                 if (OPTICAL.iter().any(|t| find(block, t, 0).is_some())
-                    || find(block, b"referenceableParamGroupRef", 0).is_some())
-                    && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid)?
+                    || find(block, b"referenceableParamGroupRef", 0).is_some()
+                    || find(block, b"controllerType=", 0).is_some())
+                    && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid, writer)?
                 {
                     if let Some((w, head)) = w
                         && grid.wl.is_empty()
@@ -182,7 +185,7 @@ fn head_of(block: &[u8], groups: &Groups) -> Option<Head> {
 }
 
 /// The absorbance of the standard `<chromatogram id="TWC">` (`MS:1000813` / `MS:1000812`) in `list`.
-fn twc_trace(list: &[u8], groups: &Groups) -> Result<Option<Vec<f64>>> {
+fn twc_trace(list: &[u8], groups: &Groups, writer: Writer) -> Result<Option<Vec<f64>>> {
     let mut at = 0;
     while let Some(a) = find_tag(list, b"<chromatogram", at) {
         let Some(b) = find(list, b"</chromatogram>", a) else {
@@ -193,7 +196,9 @@ fn twc_trace(list: &[u8], groups: &Groups) -> Result<Option<Vec<f64>>> {
         let Some(h) = head_of(block, groups) else {
             return Ok(None);
         };
-        if !(h.id == "TWC" || h.terms.has("MS:1000813") || h.terms.has("MS:1000812")) {
+        // msconvert types a single UV wavelength of a Thermo run as emission: never the total
+        let single = writer.thermo_converter() && numbered_channel(&h.id);
+        if single || !(h.id == "TWC" || h.terms.has("MS:1000813") || h.terms.has("MS:1000812")) {
             continue;
         }
         let item = h.id.clone();
@@ -313,8 +318,15 @@ struct Grid {
 
 /// One `<spectrum>` with `MS:1000804`: (time in minutes, the wavelengths with the array they come from when they are not those of `grid`, absorbance).
 /// A row whose wavelength array is the one of `grid` is not decoded again; its length is the one of `grid`.
-fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Result<Option<UvRow>> {
-    let Some(h) = head_of(block, groups).filter(|h| is_optical(&h.terms)) else {
+fn uv_row(
+    block: &[u8],
+    groups: &Groups,
+    inf: &mut Inflate,
+    grid: &Grid,
+    writer: Writer,
+) -> Result<Option<UvRow>> {
+    let Some(h) = head_of(block, groups).filter(|h| h.light_detector() || is_optical(&h.terms))
+    else {
         return Ok(None);
     };
     let Some(rt) = h
@@ -325,9 +337,16 @@ fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Resu
         return Ok(None);
     };
     let item = h.id.clone();
+    let scale = writer.uv_of(&h).0;
     let (mut wl, mut same, mut ab) = (None, false, None);
+    // mzR leaves the wavelengths of a UV or PDA spectrum in an m/z array
+    let axis = if h.light_detector() && !h.arrays.iter().any(|a| a.terms.has("MS:1000617")) {
+        "MS:1000514"
+    } else {
+        "MS:1000617"
+    };
     for arr in h.arrays {
-        if arr.terms.has("MS:1000617") {
+        if arr.terms.has(axis) {
             if !grid.wl.is_empty() && arr == grid.head {
                 same = true;
             } else {
@@ -340,6 +359,11 @@ fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Resu
             let Some((_, b)) = kept(decode_head(arr, &item, 0, inf, Want::F32))? else {
                 return Ok(None);
             };
+            let mut b: Vec<f32> = b;
+            if scale != 1.0 {
+                b.iter_mut()
+                    .for_each(|v| *v = (f64::from(*v) * scale) as f32);
+            }
             ab = Some(b);
         }
     }
@@ -356,7 +380,7 @@ fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Resu
 
 #[cfg(test)]
 #[path = "mzml_dad_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "mzml_dad_grid_tests.rs"]
