@@ -62,6 +62,10 @@ const CartPP = (() => {
   }
   // list of a directory handle (also a fake one in the tests): [{path, name, dir, kind, bundle?, h}], hidden folders skipped, depth and number limited
   async function collect(h, base = "", depth = 0, out = []) {
+    if (!depth && /\.(d|raw)$/i.test(h.name)) {
+      const bundle = await bundleOf(h.name, h);
+      if (bundle) return [{ path: ".", name: h.name, dir: "", kind: "data", bundle, h }];
+    }
     for await (const [name, e] of h.entries()) {
       if (out.length >= CAP) break;
       if (HIDDEN(name)) continue;

@@ -36,6 +36,26 @@ def node(code):
     return json.loads(out)
 
 
+def test_pick_run_folder_or_parent(tmp_path):
+    for parent in ("runs", "batch.D", "batch.raw"):
+        root = tmp_path / parent
+        for member in ("Alpha.D/AcqData/MSScan.bin", "Bravo.raw/_FUNC001.DAT"):
+            path = root / member
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"xy")
+        rows = node("""(async()=>{
+          const c=require(%r), root=H(%r), rows=await c.collect(root);
+          return Promise.all(rows.map(async row=>{
+            const picked=await c.collect(row.h);
+            return [row.path,picked.map(x=>[x.path,x.name,x.dir,x.kind,x.bundle,x.h===row.h])];
+          }));
+        })()""" % (str(WEB / "cartella-puntata.js"), str(root)))
+        assert rows == [
+            ["Alpha.D", [[".", "Alpha.D", "", "data", "d", True]]],
+            ["Bravo.raw", [[".", "Bravo.raw", "", "data", "waters-raw", True]]],
+        ]
+
+
 @pytest.fixture(scope="module")
 def tree(tmp_path_factory):
     need_tools()
