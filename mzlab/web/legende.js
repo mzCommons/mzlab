@@ -76,4 +76,12 @@ const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC
 // an open list of traces closes on a click outside it or on Esc (wherever the focus is: hiding a file redraws the list under the pointer)
 const legShut = (/** @type {any} */ q) => { q._legOpen = false; const c = q.leg && q.leg.querySelector(".lgc"); if (c) { c.classList.remove("on"); c.setAttribute("aria-expanded", "false"); } };
 document.addEventListener("pointerdown", e => { for (const q of E.panels) if (q._legOpen && q.leg && !q.leg.contains(/** @type {Node} */ (e.target))) legShut(q); }, true);
-ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => { for (const q of E.panels) if (q._legOpen) legShut(q); } });
+ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => {
+  for (const q of E.panels) {
+    if (!q._legOpen) continue;
+    // The shared Escape handler runs before the list receives the key.
+    const inside = q.leg?.querySelector(".lgl")?.contains(document.activeElement);
+    legShut(q);
+    if (inside) q.leg.querySelector(".lgc")?.focus();
+  }
+} });
