@@ -72,18 +72,6 @@
     ],
     "seen": 1798832445
   },
-  "FTAB-NEG-POL-LINT": {
-    "branch": "claude/project-thread-95unum",
-    "checkout": "041df341d1464968b68ef5bf1cd53ab9",
-    "created": 1798833391,
-    "expires": 1798847791,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-ops/src/run/table/pol.rs"
-    ],
-    "seen": 1798833391
-  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "created": 1798831360,
