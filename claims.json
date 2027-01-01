@@ -60,24 +60,6 @@
     ],
     "seen": 1798808547
   },
-  "TIMS-WIDTH-DAMAGED": {
-    "branch": "claude/project-thread-6mka31",
-    "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
-    "created": 1798810676,
-    "expires": 1798825076,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/bruker/extra.rs",
-      "crates/mzlab-lettori/src/bruker/header.rs",
-      "crates/mzlab-lettori/src/bruker/spectra.rs",
-      "crates/mzlab-lettori/src/bruker/tables.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/tests/bruker_all_ions.rs",
-      "docs/agenti/bruker-baf.md"
-    ],
-    "seen": 1798810676
-  },
   "UI-SAMPLE-OVERFLOW": {
     "branch": "claude/project-thread-daeswu",
     "created": 1798807203,
