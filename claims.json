@@ -132,5 +132,20 @@
       "mzlab/web/lettori-modulo.js"
     ],
     "seen": 1798772026
+  },
+  "WATERS-TEMP-CORRECTION": {
+    "branch": "claude/project-thread-y7g24y",
+    "created": 1798773657,
+    "expires": 1798795257,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters",
+      "crates/mzlab-lettori/tests/waters_temperature.rs",
+      "docs/agenti/waters.md",
+      "tests/test_lettori_parita.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798773657
   }
 }
