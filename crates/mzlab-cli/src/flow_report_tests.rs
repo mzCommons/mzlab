@@ -237,3 +237,17 @@ fn the_products_of_the_workbook_come_from_the_table_of_the_link_step() {
     assert_eq!(crate::flow_report::linked("{}"), None);
     assert_eq!(crate::flow_report::linked("not json"), None);
 }
+
+#[test]
+fn a_previous_step_in_the_same_folder_does_not_add_rows() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let annot = br#"{"format":"annot/1","rows":[{"level":"2a"}]}"#;
+    let old = path.join("old.json");
+    std::fs::write(&old, annot).unwrap();
+    std::fs::write(path.join("current.json"), annot).unwrap();
+    std::fs::write(path.join("prov.json"), br#"{"schema":"prov/1","entity":{"file:old.json":{"label":"old.json"},"current.annot":{"label":"current.json"}},"activity":{"current":{"step":"annot.level@1","generated":["current.annot"]}}}"#).unwrap();
+    let report = crate::flow_report::report(path).unwrap();
+    assert!(report.contains(r#""levels":{"files":1,"rows":1,"#));
+    assert_eq!(std::fs::read(old).unwrap(), annot);
+}
