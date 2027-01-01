@@ -24,6 +24,18 @@
     ],
     "seen": 1798772276
   },
+  "C-UI-10398": {
+    "branch": "codex/native-open-10398",
+    "created": 1798772759,
+    "expires": 1798787159,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/tests/e2e_shim_recent.py"
+    ],
+    "seen": 1798772759
+  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "checkout": "a8d29adb9770401e82e62713b585dbc1",
