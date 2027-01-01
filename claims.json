@@ -99,6 +99,7 @@
   },
   "SAMPLE-CONC-REOPEN": {
     "branch": "claude/sample-table-conc",
+    "checkout": "df4df795583e4296b9de227f59f4237a",
     "created": 1798781230,
     "expires": 1798795630,
     "lease": 14400,
