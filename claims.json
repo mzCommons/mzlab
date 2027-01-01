@@ -12,36 +12,6 @@
     ],
     "seen": 1798816935
   },
-  "CHANGELOG-FRAGMENTS": {
-    "branch": "claude/project-thread-7mbn9g",
-    "checkout": "09a651069f2f4dc4bf9ddd8f4704aa58",
-    "created": 1798819237,
-    "expires": 1798826437,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".claude/skills/release/SKILL.md",
-      ".github/pull_request_template.md",
-      ".github/workflows/pr-issue-link.yml",
-      "AGENTS.md",
-      "CHANGELOG.md",
-      "docs/agenti/release.md",
-      "docs/release/CHECKLIST-TEMPLATE.md",
-      "docs/release/changelog.d/README.md",
-      "tests/test_changelog_prs.py",
-      "tests/test_pr_issue_link.py",
-      "tools/changelog_fragment.py",
-      "tools/changelog_prs.py",
-      "tools/ci_solo_doc.py",
-      "tools/gate_release.py",
-      "tools/pr_issue_link.py",
-      "tools/pr_queue.py",
-      "tools/pre_pr.py",
-      "tools/release_auto.py",
-      "tools/release_bump.py"
-    ],
-    "seen": 1798819237
-  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
