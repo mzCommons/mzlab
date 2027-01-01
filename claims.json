@@ -152,6 +152,7 @@
   },
   "UI-SAMPLE-TAB": {
     "branch": "codex/sample-tab-10425",
+    "checkout": "10916926b796477f83943ea0c0d9965c",
     "created": 1798774400,
     "expires": 1798788800,
     "lease": 14400,
