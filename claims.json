@@ -1,4 +1,20 @@
 {
+  "B10524S": {
+    "branch": "codex/b-10524-salts",
+    "created": 1798816076,
+    "expires": 1798830476,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/polymer.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
+      "crates/mzlab-feat/src/normative/pack.rs",
+      "crates/mzlab-feat/src/suspects_listings.rs"
+    ],
+    "seen": 1798816076
+  },
   "B10765": {
     "branch": "codex/b-10765-queue",
     "checkout": "f12802b9fa3e4d9586afffaa5960fb3c",
