@@ -32,22 +32,6 @@
     ],
     "seen": 1798781528
   },
-  "C-UI-10509": {
-    "branch": "codex/recent-identity-10509",
-    "checkout": "2ee974acb45b4369809124f482417802",
-    "created": 1798781764,
-    "expires": 1798796164,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/recent.rs",
-      "crates/mzlab-desktop/src/recent_cmd.rs",
-      "crates/mzlab-desktop/src/recent_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_recent.py",
-      "mzlab/web/recent-list.js"
-    ],
-    "seen": 1798781764
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
