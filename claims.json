@@ -108,26 +108,6 @@
     ],
     "seen": 1798823966
   },
-  "PROV-INTEGRATIONS-FILE": {
-    "branch": "claude/project-thread-racj5g",
-    "checkout": "8259fe5f6e9b462c8d22f90a8d15ad13",
-    "created": 1798827306,
-    "expires": 1798841706,
-    "lease": 14400,
-    "owner": "claude-prova150",
-    "paths": [
-      "docs/manual/data/integration.md",
-      "docs/manual/guides/export.md",
-      "docs/manual/start/load.md",
-      "docs/manual/start/open.md",
-      "docs/manual/start/workspace.md",
-      "mzlab/web/integrazioni-campione.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/panel-names.js",
-      "tests_e2e/e2e_manint_csv.py"
-    ],
-    "seen": 1798827306
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
