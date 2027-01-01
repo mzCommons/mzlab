@@ -127,6 +127,7 @@
   },
   "UI-ADDUCT-DIFFERENCE": {
     "branch": "codex/adduct-difference-10470",
+    "checkout": "7596f883304e4c9992595136c05a48e2",
     "created": 1798778036,
     "expires": 1798792436,
     "lease": 14400,
