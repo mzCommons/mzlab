@@ -9,5 +9,8 @@ const w = require(path.resolve(pkg, "mzlab_lettori_wasm.js"));
 const fds = members.map(m => fs.openSync(m, "r")), sizes = members.map(m => fs.statSync(m).size);
 const read = (i, o, n) => { const b = Buffer.alloc(n); fs.readSync(fds[i], b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); };
 const fd = fs.openSync(out, "w");
-w.to_mzml_with(members.map(m => path.basename(m)), Float64Array.from(sizes), read, Number(c), process.env.MZLAB_DAD === "1", comp, process.env.MZLAB_DAD_DELAY || "", p => { fs.writeSync(fd, p); }, () => {}, process.env.MZLAB_CENTROID === "1");
+let at = 0;
+// an empty piece: the writer starts the file again (rust-opfs.js rawSink)
+const sink = p => { if (!p.length) { fs.ftruncateSync(fd, 0); at = 0; return; } at += fs.writeSync(fd, p, 0, p.length, at); };
+w.to_mzml_with(members.map(m => path.basename(m)), Float64Array.from(sizes), read, Number(c), process.env.MZLAB_DAD === "1", comp, process.env.MZLAB_DAD_DELAY || "", sink, () => {}, process.env.MZLAB_CENTROID === "1");
 fs.closeSync(fd);
