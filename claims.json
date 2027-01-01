@@ -190,6 +190,23 @@
     ],
     "seen": 1798796684
   },
+  "UI-DESIGN-GE-ADDON": {
+    "branch": "codex/design-ge-addon",
+    "created": 1798798310,
+    "expires": 1798812710,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/spettro-confronto.js",
+      "tests_e2e/e2e_phone_bars.py",
+      "tests_e2e/e2e_spettro_confronto.py",
+      "tests_e2e/e2e_tabella_picchi.py",
+      "tests_e2e/e2e_telefono.py"
+    ],
+    "seen": 1798798310
+  },
   "WARN-TEXT": {
     "branch": "claude/project-thread-vi82g6",
     "checkout": "e612382df5934d05bc1f15a048c30a9b",
