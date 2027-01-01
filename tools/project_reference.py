@@ -23,7 +23,7 @@ def names() -> list[str]:
     out = []
     for h, c, t, e in itertools.product(heads, cores, tails, exts):
         out.append(h + c + t + e)
-    return out[:: max(1, len(out) // 20000)] + ["a.b.c", ".mzML", "..", "std", "blank", "t", "_", "5_", "_5", "t_5", "std_", "std_5.", "std_5p5", "std_5x"]
+    return out[:: max(1, len(out) // 20000)] + ["a.b.c", ".mzML", "..", "std", "blank", "t", "_", "5_", "_5", "t_5", "std_", "std_5.", "std_5p5", "std_5x", "Std00", "STD_00.5", "STD_00_5", "STD_10_1", "STD_05"]
 
 
 def series() -> list[list[str]]:
