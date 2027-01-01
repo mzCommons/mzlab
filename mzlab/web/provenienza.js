@@ -5,6 +5,16 @@
 // A build that is not a release names itself (build=x.y.z+commit).
 // The line starts with «#»: pandas skips it (read_csv(..., comment="#")), R too (comment.char = "#"); Excel shows it as row 1 (delete it, or Data > From Text/CSV and start at row 2).
 // Every CSV/TSV and .xlsx goes through dl()/dlx() and gets it by default; an export adds the fields it knows ({table, file, p = panel}); the files of mzFinder, made for other programs, pass false.
+/** The half window each of these XIC traces is read with in the files drawn, one text per distinct value. A typed ion carries its own (unit cell, ppm of the file):
+ * not the panel default `p.tol`. @param {any[]} traces @param {any} p panel @returns {string} */
+function xicTolText(traces, p) {
+  const drawn = imageFiles(p), files = drawn.length ? drawn : [undefined];
+  return [...new Set(traces.flatMap(t => files.map(/** @param {any} f */ f => {
+    const q = t.ion && t.wda == null && f && window.HR ? HR.prof(f, f.lv) : null;
+    if (q && q.hr) return `±${+(+(t.ppm ?? q.tol)).toFixed(3)} ppm`;
+    return `±${+(+(f && window.HR ? HR.xicArgs(f, t, p)[1] : t.wda ?? t.w ?? p.tol)).toFixed(5)} Da`;
+  })))].join(", ");
+}
 const PROV = (() => {
   /** the fields of the line, in this order; anything else the page collects is left out */
   const ORDER = ["build", "file", "background", "snip", "smooth", "tolerance", "polarity", "acquisition", "window_lo", "window_hi", "precursor_source", "search_mz", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
@@ -43,7 +53,7 @@ const PROV = (() => {
     o.background = fo.mode === "auto" ? "SNIP" : fo.mode === "poly" ? `polynomial order ${fo.order}, ${fo.below} % below, tol ${fo.tol}` : fo.mode === "arpls" ? `arPLS lam ${fo.lam}, ratio ${fo.ratio}` : fo.mode === "tract" ? "tract" : p.bk != null && E.files[p.bk] ? `file ${E.files[p.bk].label}` : "none";
     if (fo.mode === "auto") o.snip = `${fo.w} min`;
     if (p.smooth != null) o.smooth = p.smooth ? `on, ${p.smooth === 5 ? 5 : 3} points` : "off";
-    if (p.tol != null && p.type === "xic") o.tolerance = `${p.tol} Da`;
+    if (p.type === "xic" && p.traces?.length) o.tolerance = xicTolText(p.traces, p);
     if (p.type === "spec" && p.level >= 2) Object.assign(o, ofScan(p));
     else if (p.type === "spec" && !p.uv) Object.assign(o, ofSurvey(p));
     return o;

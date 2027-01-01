@@ -46,7 +46,7 @@
     await CALCQUI.read(t.text, t.ans);                                                        // the reader says what the field holds (calcola.js, read/1); the lines below take it from there
     if (my !== v.seq) return;
     if (v.cfg.controls) { sync(v); return; }
-    const o = options(v), a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
+    const o = { ...options(v), delta: v.delta }, a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
     if (v.cfg.idp === "calc" && docked()) {                                                   // docked in the Adducts & losses page: the lists under it answer; only the line on how a formula was read stays
       v.cfg.out.innerHTML = "";
       if (a.kind === "formula") {
@@ -65,13 +65,21 @@
     const dp = await deps(a.kind === "num");
     let gs = await CALCQUI.groups(a, o, dp);
     if (my !== v.seq) return;
+    if (o.delta !== v.delta) { later(v); return; }  // the catalogue field changed while its table was being read
     if (v.cfg.groups) gs = gs.filter(g => /** @type {string[]} */ (v.cfg.groups).includes(g.id));
     if (v.cfg.pick) gs = v.cfg.pick(gs);
     if (v.cfg.combos) gs = gs.filter(g => g.id === "losses").map(g => { const items = g.items.filter((/** @type {Bag} */ x) => x.kind !== "single"); return { ...g, items, n: items.length }; }).filter(g => g.n > 0);
     const ad = gs.find(g => g.id === "adducts");
     v.tab = ad ? ad.tab : null; v.formula = ad && /** @type {Bag} */ (ad).formula ? ad.tab.formula || "" : "";
     v.diffs = v.open.has("diff");
-    v.cfg.out.innerHTML = H.groupsHtml(gs, o, v, { formula: a.kind === "formula", flat: !!v.cfg.flat });
+    // Tab can reach the table while a polarity change is pending. Check focus only at replacement time.
+    const out = v.cfg.out, active = document.activeElement;
+    const restore = active && out.contains(active) && [".cadd-wrap", ".cadd-more:not(.cq-all)"].find(sel => active.matches(sel));
+    out.innerHTML = H.groupsHtml(gs, o, v, { formula: a.kind === "formula", flat: !!v.cfg.flat });
+    if (restore) {
+      const next = out.querySelector(restore);
+      if (next instanceof HTMLElement) next.focus();
+    }
     if (v.cfg.catalogue && v.cfg.quiet && !v.cfg.out.innerHTML.trim()) v.cfg.out.innerHTML = /** @type {any} */ (window).EMPTYLEAF("empty.adducts");     // a panel with nothing to list shows the quiet leaf
     if (v.cfg.after) v.cfg.after(a, gs);
   }
@@ -141,9 +149,9 @@
     out.addEventListener("input", ev => {
       const i = /** @type {HTMLInputElement} */ (ev.target);
       if (i.id !== "cadd-delta") return;
-      v.delta = i.value.trim();
+      const delta = v.delta = i.value.trim();
       const o = options(v);
-      CALCADD.table("", "", String(CALCQUI.ppmFor(o, 400, true)), v.delta).then(r => { const d = out.querySelector("#cadd-dres"); if (d && i.value.trim() === v.delta) d.innerHTML = CALCADDHTML.deltaHtml(r); }).catch(() => { /* the field is the student's: keep what is shown */ });
+      CALCADD.table("", "", String(CALCQUI.ppmFor(o, 400, true)), delta).then(r => { const d = out.querySelector("#cadd-dres"); if (d && i.isConnected && delta === v.delta) d.innerHTML = CALCADDHTML.deltaHtml(r); }).catch(() => { /* the field is the student's: keep what is shown */ });
     });
   }
   /** @param {CqView} v @param {number} i */

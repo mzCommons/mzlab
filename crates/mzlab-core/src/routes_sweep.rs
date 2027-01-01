@@ -190,7 +190,7 @@ impl<R: ReadAt> Routes<R> {
         smooth: Option<usize>,
     ) -> Result<Vec<String>> {
         let turns = self.turns(level)?;
-        let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        let m = self.sweep_in_time(centres, tols, level, smooth)?;
         if turns.is_none() && !centres.is_empty() {
             let mut rt_o = crate::json::Out::default();
             let (rt0, _) = m.column(0);
@@ -236,7 +236,7 @@ impl<R: ReadAt> Routes<R> {
         };
         let tols = vec![tol; centres.len()];
         let turns = self.turns(q.level())?;
-        let m = self.sweep_by_type(&centres, &tols, q.level(), smooth)?;
+        let m = self.sweep_in_time(&centres, &tols, q.level(), smooth)?;
         let mut o = crate::json::Out::default();
         o.raw("{\"schema\":\"trace-set/1\",\"n_traces\":")
             .int(centres.len() as i64);

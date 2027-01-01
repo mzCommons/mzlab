@@ -128,6 +128,20 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
   closedAll = false;
   if (!t.closest("input")) queueMicrotask(() => { if (!E.panels.some((/** @type {Pannello} */ p) => p.el)) soloFile(E.files[+((/** @type {HTMLElement} */ (nm)).dataset.k || 0)]); });
 }, true);
+// Back hides the focused heading or button. Wait for the panels and their saved scroll position before returning focus.
+let tableOpener = /** @type {HTMLElement | null} */ (null);
+document.addEventListener("stato:cambiato", (/** @type {any} */ e) => {
+  if (!tableOpener || e.detail.aggiunta !== false) return;
+  const opener = tableOpener;
+  tableOpener = null;
+  if (e.detail.motivo === "back-to-work") queueMicrotask(() => {
+    const current = document.activeElement;
+    if (S.view !== "data" || (current !== document.body && !workQ("#wdata").contains(current))) return;
+    // On narrow screens the side panel closed when the table opened.
+    opener.focus({ preventScroll: true });
+    if (document.activeElement !== opener) workQ("#sb-toggle").focus({ preventScroll: true });
+  });
+});
 // «Sample table» of the side panel: the drop area and the table are one page. From the panels the button opens that page (the scroll of the panels is kept for «Back to work!»);
 // on the page it only scrolls the table under the header (smooth, instant with reduced motion) and puts the focus on its heading: nothing is re-rendered or switched.
 // `opened`: «+» has just opened the page from the panels (its state is already "add", so it cannot be read here).
@@ -140,6 +154,7 @@ function tableToView(opened = false) {
     if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   }
   const fresh = opened || (S.sess && workState() === "panels");
+  if (fresh) tableOpener = _fromFlow === null ? workQ(opened ? "#addf" : "#samptab") : null;
   if (fresh && !opened) { STATO.aggiunta(true, "sample-table"); applyView(); }
   if (fresh) window.scrollTo(0, 0);
   h.tabIndex = -1;

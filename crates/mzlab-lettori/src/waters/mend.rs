@@ -44,7 +44,7 @@ pub(super) fn ends_blank(rows: &mut [Row], dat_len: u64) {
     lost.fill(Row::unreadable(at.min(dat_len.max(last.offset))));
 }
 
-fn blank(r: &Row) -> bool {
+pub(super) fn blank(r: &Row) -> bool {
     r.offset == 0 && r.count == 0 && r.mark == 0 && r.rt == 0.0
 }
 

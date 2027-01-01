@@ -4,7 +4,7 @@ The fit is `mzlab_core::kinetics::fit_decay` (first-order decay, AICc, residual 
 
 ## What it does
 One step for the three manual jobs of a kinetic campaign: the areas of fixed RT windows for an ion list, the injection check on a UV reference peak, and k with its uncertainty.
-- **areas** (CSV; `file` or `sample`, `id` or `analyte`/`label`/`name`, `area`, optional `state`; `absent`, or `origin` = `no_peak`, is no peak): the table of `quant.targets` (fixed RT windows per ion) or any table of that shape.
+- **areas** (CSV; `file` or `sample`, `id` or `analyte`/`label`/`name`, `area`, optional `state`; `absent`, or `origin` = `no_peak`, is no peak, which `missing=zero` reads as 0; `na`, the file does not cover the window, is `not_measured` and never 0): the table of `quant.targets` (fixed RT windows per ion) or any table of that shape.
 - **samples** (`samples/1`): role in `kind` (`sample` or `t0`), series in `group`, time in `time_min`. A `t0` file joins every series at its time (0 when it has none, logged); `use_t0=false` turns that off.
 - **uv** (optional, `chrom.uv_peaks`): the UV peak of a reference, one per file. Factor of a file = its UV area / the median UV area; `uv_mode=normalise` divides the areas by it, `check` reports the factors and leaves the areas alone. No `uv` wired = no division.
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
@@ -12,6 +12,8 @@ One step for the three manual jobs of a kinetic campaign: the areas of fixed RT 
 - **Rate grid**: `kinetics::rate_grid` searches k from 0.001/span to 50/span, and on to 5/(shortest interval) when the times are uneven (minutes, then a day). Then `kinetics::solve` takes the zero of the slope of the sse beside the best point, for the fit and every resample: a grid alone gives k in steps. The intervals add 1e-9 of k, the precision of the solve. The fit runs on times counted from the first one, `A` is given at time 0.
 - **Too fast**: a `k` (or `k2`) at the fast end of its grid (`kinetics::at_fastest`, as `quant.competition` refuses it) means the decay is over before the second time: note `too_fast`, warning `tooFast`, the number is only a lower limit.
 - **Late start** (`kinetics::zero_of`): when k x first time is above ln(1e10) = 23, time 0 is not the start of the reaction. The fit and the product fit (with its k1) then count from the first time: key `t_zero` (absent otherwise), `A` is the value there, `t_max` stays on the axis of the times, warning `lateStart`.
+
+- **ids and products**: separated by `;` or `,`. A piece that is an id of the areas stays whole, so `2,4-D` is one ion (`Set::resolve`). An id no row has is logged (`id_not_in_areas`) and is a fit with `error` `not_in_areas` (warning `notFitted`).
 
 ## Formation-decay of a product (opt-in)
 A product forms from the parent and then decays, so a first-order fit is the wrong model. With `products` empty (default) the document is byte-identical to before: no new keys, also none in `params`.

@@ -76,6 +76,7 @@
               "required": ["formula", "mz", "err_ppm", "err_mda", "dbe", "ee", "loss"],
               "properties": {
                 "formula": { "type": "string" },
+                "charge": { "type": "integer", "description": "Signed charge of this reading; written only when the precursor has a charge of 2 or more." },
                 "mz": { "type": "number" },
                 "err_ppm": { "type": "number" },
                 "err_mda": { "type": "number" },

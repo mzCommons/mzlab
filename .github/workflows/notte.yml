@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [native, wasm-a, wasm-b]
+        group: [native, wasm-a, wasm-b, wasm-c]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:

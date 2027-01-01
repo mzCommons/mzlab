@@ -58,7 +58,7 @@ fn recovery_is_the_gain_over_the_unspiked_matrix_by_added_level() {
     near(&doc, &["curves", "0", "b"], 100.0);
     assert_eq!(line(&csv, "A,k1,").split(',').nth(9), Some(""));
     assert_eq!(note_of(line(&csv, "A,k1,")), "ok");
-    assert!(warn.is_empty(), "{warn:?}");
+    assert_eq!(warn, ["warn.flow.curve.limits"]); // an exact line: its ICH limits are about zero
 }
 
 #[test]

@@ -66,3 +66,79 @@ fn index_after_the_light_rows_has_the_ms2_tic() {
         }
     }
 }
+
+/// A TSF frame is one spectrum and `Frames.SummedIntensities` is its TIC at every level: the index decodes nothing, so the second
+/// frame keeps its TIC although its block is not a zstd frame.
+#[test]
+fn a_tsf_takes_its_tic_from_the_table() {
+    use common_sqlite::{db_rows, tdf_rows, V};
+    let mut bin = Vec::new();
+    let mut at = Vec::new();
+    for z in [vec![0u8; 16], vec![0xff; 16]] {
+        at.push(bin.len() as i64);
+        bin.extend((8 + z.len() as u32).to_le_bytes());
+        bin.extend((z.len() as u32).to_le_bytes());
+        bin.extend(z);
+    }
+    let mut tables = tdf_rows(&at, 3, &[1, 1]);
+    // the fifth column of `Frames` is `MsMsType`: the second frame is an MS2
+    tables[0].2[1][4] = V::I(2);
+    let m = |n: &str, b: Vec<u8>| Member {
+        name: format!("x.d/{n}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    let fs = FileSet {
+        members: vec![
+            m("analysis.tsf", db_rows(&tables)),
+            m("analysis.tsf_bin", bin),
+        ],
+    };
+    let mut l = mzlab_lettori::open(fs, &Limits::desktop()).unwrap();
+    let rows: Vec<_> = l
+        .index(0)
+        .unwrap()
+        .iter()
+        .map(|v| (v.livello, v.tic))
+        .collect();
+    assert_eq!(rows, [(1, 100.0), (2, 100.0)]);
+    assert!(l.scan(0, 1).is_err());
+}
+
+/// The `total ion current` of a TSF spectrum is the sum `Frames` holds, not the sum of the points written.
+#[test]
+fn a_tsf_spectrum_writes_the_total_of_the_table() {
+    use common_sqlite::{db_rows, raw_zstd, tdf_rows};
+    let mut lines = Vec::new();
+    for t in [20_000.0f64, 30_000.0] {
+        lines.extend(t.to_le_bytes());
+    }
+    for y in [500.0f32, 50.0] {
+        lines.extend(y.to_le_bytes());
+    }
+    let z = raw_zstd(&lines);
+    let mut bin = Vec::new();
+    bin.extend((8 + z.len() as u32).to_le_bytes());
+    bin.extend((z.len() as u32).to_le_bytes());
+    bin.extend(z);
+    let m = |n: &str, b: Vec<u8>| Member {
+        name: format!("x.d/{n}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    let fs = FileSet {
+        members: vec![
+            m("analysis.tsf", db_rows(&tdf_rows(&[0], 2, &[1]))),
+            m("analysis.tsf_bin", bin),
+        ],
+    };
+    let mut l = mzlab_lettori::open(fs, &Limits::desktop()).unwrap();
+    assert_eq!(l.scan(0, 0).unwrap().intensity.iter().sum::<f32>(), 550.0);
+    let out = String::from_utf8(mzml(&mut *l)).unwrap();
+    assert!(
+        out.contains("name=\"total ion current\" value=\"100\""),
+        "{out}"
+    );
+}

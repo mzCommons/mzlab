@@ -64,6 +64,21 @@ try:
             pg.goto(f"http://127.0.0.1:{PAGE}/index.html")
             pg.wait_for_function("window.MZLAB_RUST !== undefined && !!window.__DROP && !!document.getElementById('v-flow')")
             return pg
+        def mixed_errors():
+            pg = window()
+            try:
+                pg.wait_for_function("window.AVVIO.stato === 'ready'")
+                names = ["gone.raw", "gone.dam"]
+                failed = [{"id": 0, "name": name, "size": 0, "err": json.dumps({"error_key": "err.file.gone", "params": {"name": name}})} for name in names]
+                pg.evaluate("""files => {
+                    window.__DROPPED = files;
+                    return window.__DROP({ payload: { paths: files.map(f => "/" + f.name) } });
+                }""", failed)
+                notice = pg.locator("body").inner_text()
+                assert all(name in notice for name in names), "a mixed drop must report both missing files"
+            finally:
+                pg.context.close()
+        step("a mixed data and method drop keeps both errors visible", mixed_errors)
         def early_drop():
             held = []
             early = window(held)

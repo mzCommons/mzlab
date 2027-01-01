@@ -190,6 +190,7 @@ fn ion_identity_edges_are_found() {
         let right = (0..t.len())
             .filter(|&r| matches!((g.ion[r], truth.species[r]), (Some(i), Some(s)) if defaults().ions[i].name == SPECIES[s].0))
             .count();
+        eprintln!("seed {seed}: right {right}, wrong {}", named - right);
         assert!(
             right as f64 >= 0.9 * named as f64,
             "seed {seed}: {right}/{named} species right"
@@ -300,9 +301,22 @@ fn the_bytes_stay_on_a_crowded_table() {
                     && !seen.contains(&(e.a, e.b, EdgeKind::Isotope))
             );
         }
+        // Keep the original byte check as well: only the ambiguity note may change.
+        let original = text.replace(" (also fits NH3 loss)", "");
+        assert_eq!(
+            mzlab_core::budget::sha256_hex(original.as_bytes()),
+            GOLD[got.len()]
+        );
         got.push(mzlab_core::budget::sha256_hex(text.as_bytes()));
     }
-    assert_eq!(got, GOLD);
+    assert_eq!(
+        got,
+        [
+            "f1dfb8188a5d5378b90cf41045080d5a8552fa6f9cf990009a44b621aec49e64",
+            "9f2adec69d07e178707f14ad7a13f9e2c249c23ac539609bb355ee5d80f8e936",
+            "460e6efdad9d0c65b0b7cf4c5846dda5d4e200e7f3063b8405e9ec8a48f545e0",
+        ]
+    );
 }
 
 const GOLD: [&str; 3] = [

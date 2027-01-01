@@ -59,12 +59,13 @@ function build(saved) {
     ...["#", fields.name, "m/z", fields.adduct, fields.polarity, fields.formula, fields.ce, fields.peaks, t("lib.edit.state")].map((text, i) => el("th", { scope: "col", class: i === 0 || i === 2 || i === 7 ? "num" : false, text })))), body));
   const prev = el("button", { type: "button", text: t("lib.edit.prev") }), next = el("button", { type: "button", text: t("lib.edit.next") }), where = el("span", { class: "sm" });
   const save = el("button", { type: "button", class: "go", text: t("lib.edit.save") }), add = el("button", { type: "button", text: t("lib.edit.add"), title: t("lib.edit.add.tip") });
+  const copy = el("button", { type: "button", text: t("lib.edit.save"), hidden: true });
   const label = (/** @type {string} */ text, /** @type {Node} */ field, tip = "") => el("label", { title: tip || false }, field, " ", text);
   const work = el("div", { hidden: true, style: "display:contents" }, el("div", { class: "bar" }, label(t("lib.edit.fix"), fix, t("lib.edit.fix.tip")), label(t("lib.edit.dup"), dup, t("lib.edit.dup.tip")),
     el("label", {}, `${fields.polarity} `, pol), el("label", {}, `${t("lib.edit.minPeaks")} `, least), el("label", {}, `${t("lib.edit.minRel")} `, rel)),
-  el("div", { class: "bar" }, el("label", {}, `${t("lib.edit.show")} `, show), find, sum), box, form, el("div", { class: "bar" }, prev, where, next, el("span", { style: "flex:1" }), add, save));
+  el("div", { class: "bar" }, el("label", {}, `${t("lib.edit.show")} `, show), find, sum), box, form, el("div", { class: "bar" }, prev, where, next, el("span", { style: "flex:1" }), add, copy, save));
   d.append(el("div", { class: "top" }, el("h3", { id: "mspedit-t", text: t("lib.edit.title") }), close), el("div", { class: "bar" }, pick, lab, chooser, name), el("p", { class: "sm muted", id: "mspedit-note", text: t("lib.edit.note") }), work);
-  return { d, fields, pick, lab, chooser, name, close, fix, dup, pol, show, least, rel, find, sum, body, form, prev, next, where, save, add, work };
+  return { d, fields, pick, lab, chooser, name, close, fix, dup, pol, show, least, rel, find, sum, body, form, prev, next, where, save, add, copy, work };
 }
 
 /** @typedef {{ call: (cmd: string, payload?: Record<string, any>) => Promise<any>, saveBlob: (b: Blob, name: string) => void, lab: { count: () => number, file: () => File, save: (texts: string[], rows: any[]) => Promise<void> }, changed: () => void }} Host
@@ -144,7 +145,7 @@ const refresh = (/** @type {Editor} */ e) => {
 };
 
 async function load(/** @type {Editor} */ e, /** @type {File} */ file, own = false) {
-  const { fix, dup, pol, find, least, rel, show, name, save, add, work, body, sum } = e.ui;
+  const { fix, dup, pol, find, least, rel, show, name, save, add, copy, work, body, sum } = e.ui;
   if (e.dirty) {
     e.dirty = true;
     if (!await G.yesno(t("lib.edit.replace"))) return;
@@ -152,14 +153,15 @@ async function load(/** @type {Editor} */ e, /** @type {File} */ file, own = fal
   e.cur = { file, id: Date.now(), lab: own }; e.from = 0; e.sets.clear(); e.drop.clear(); e.dirty = false; stop(e);
   // the choices made for another file do not thin out this one
   fix.checked = true; dup.checked = false; pol.value = find.value = ""; least.value = rel.value = "0"; show.value = "all";
-  name.textContent = own ? t("lib.edit.labName") : file.name; save.textContent = own ? t("lib.edit.saveLab") : t("lib.edit.save"); add.hidden = own;
+  name.textContent = own ? t("lib.edit.labName") : file.name; save.textContent = own ? t("lib.edit.saveLab") : t("lib.edit.save"); add.hidden = own; copy.hidden = !own;
+  /** @type {HTMLElement} */ (e.ui.d.querySelector("#mspedit-note")).textContent = t(own ? "lib.edit.noteLab" : "lib.edit.note");
   work.hidden = false; body.replaceChildren(); sum.textContent = t("lib.edit.reading");
   await run(e);
 }
 
-/** The buttons that write the library as the plan leaves it: a new file, «My lab» in place, one more library. */
+/** The buttons that write the library as the plan leaves it: a new file, «My lab» in place (or a copy of it as a file, it lives only in the browser), one more library. */
 function outputs(/** @type {Editor} */ e) {
-  const { h, ui: { save, add, sum } } = e, outName = () => `${(e.cur?.file.name || "library").replace(/\.[^.]*$/, "")} edited.msp`;
+  const { h, ui: { save, add, copy, sum } } = e, outName = () => `${(e.cur?.file.name || "library").replace(/\.[^.]*$/, "")} edited.msp`;
   const result = async () => {
     const r = await ask(e, { show: "all" }, true);
     return { rows: JSON.parse(r.doc).rows.filter((/** @type {any} */ x) => x.status !== "removed"), blob: /** @type {Blob} */ (r.blob) };
@@ -170,6 +172,9 @@ function outputs(/** @type {Editor} */ e) {
       if (e.cur?.lab) { await h.lab.save((await r.blob.text()).trimEnd().split("\n\n"), r.rows); h.changed(); } else h.saveBlob(r.blob, outName());
       e.dirty = false; sum.textContent = t("lib.edit.saved", { n: G.I18N.num(r.rows.length) });
     } catch (x) { failed(e, x); }
+  };
+  copy.onclick = async () => {
+    try { h.saveBlob((await result()).blob, "My lab copy.msp"); } catch (x) { failed(e, x); }      // not the name of «My lab»: read back, it is a library of its own
   };
   add.onclick = async () => {
     try {

@@ -78,3 +78,43 @@ fn msp_peak_lines_with_a_bracket_in_the_annotation_are_unchanged() {
         (&[100.1, 120.2][..], &[50.0, 999.0][..])
     );
 }
+
+#[test]
+fn an_index_of_a_polar_column_alone_says_the_record_is_gc() {
+    let text = "Name: Testin\nRetention_index: StdPolar=1870.5\nNum Peaks: 2\n77 500\n79 999\n";
+    for text in [
+        text.to_string(),
+        text.replace("StdPolar=1870.5", "1870\nColumn_name: DB-WAX"),
+    ] {
+        let (set, stats) = parse_all(Format::Msp, text.as_bytes());
+        assert_eq!((set.len(), stats.no_prec), (1, 0), "{text}");
+        assert_eq!((set[0].prec, set[0].ei, set[0].ri), (0.0, true, None));
+    }
+    // zero is «not measured»
+    let none = text.replace("StdPolar=1870.5", "0.0");
+    assert_eq!(parse_all(Format::Msp, none.as_bytes()).1.no_prec, 1);
+}
+
+#[test]
+fn the_ionisation_stated_in_the_comments_is_read() {
+    let record = |comment: &str, extra: &str| {
+        format!("Name: Testate\nSpectrum_type: MS1\nIon_mode: N\n{extra}Comments: \"date=1\" \"ionization={comment}\" \"x=2\"\nNum Peaks: 2\n77 500\n79 999\n")
+    };
+    for said in ["Electron Impact (EI)", "EI", "electron ionization"] {
+        for extra in ["", "PrecursorMZ: 227\n"] {
+            let (set, _) = parse_all(Format::Msp, record(said, extra).as_bytes());
+            assert_eq!(set.len(), 1, "{said} {extra}");
+            assert_eq!((set[0].prec, set[0].ei), (0.0, true), "{said} {extra}");
+        }
+    }
+    for said in ["ESI", "APCI", "electron capture"] {
+        let (set, stats) = parse_all(Format::Msp, record(said, "").as_bytes());
+        assert_eq!((set.len(), stats.no_prec), (0, 1), "{said}");
+    }
+    // a product-ion spectrum keeps its precursor, and an ionisation field wins over the comments
+    for extra in ["Spectrum_type: MS2\n", "Ionization: APCI\n"] {
+        let text = record("EI", "PrecursorMZ: 227\n").replace("Spectrum_type: MS1\n", extra);
+        let (set, _) = parse_all(Format::Msp, text.as_bytes());
+        assert_eq!(set[0].prec, 227.0, "{extra}");
+    }
+}

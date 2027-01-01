@@ -136,3 +136,51 @@ fn decoy_test_200_random_mz_produces_no_spurious_consecutive_series() {
         out.series.len()
     );
 }
+
+/// CF2 ions given by nominal Kendrick mass and KMD; the members of each series, as nominal masses (invented ions).
+fn cf2_series(ions: &[(f64, f64)]) -> Vec<Vec<f64>> {
+    let u = units()[0].clone();
+    let list: Vec<Ion> = ions
+        .iter()
+        .map(|&(nominal, kmd)| Ion {
+            mz: (nominal - kmd) * u.mass / u.nominal,
+            rt: None,
+        })
+        .collect();
+    let r = analyse(&list, &KmdOpts::default());
+    r.series
+        .iter()
+        .map(|s| s.members.iter().map(|&i| r.rows[i].nkm).collect())
+        .collect()
+}
+
+#[test]
+fn an_unrelated_ion_does_not_cut_a_series_at_the_window_edge() {
+    let got = cf2_series(&[
+        (113.0, 0.0014),
+        (213.0, 0.0068),
+        (263.0, 0.0072),
+        (313.0, 0.0073),
+        (363.0, 0.0076),
+        (413.0, 0.0078),
+    ]);
+    assert_eq!(got, [[213.0, 263.0, 313.0, 363.0, 413.0]]);
+}
+
+#[test]
+fn ions_closer_than_the_window_stay_together_between_two_groups() {
+    let mut ions = Vec::new();
+    for (k, kmd) in [0.0100, 0.0104, 0.0162].iter().enumerate() {
+        let count = if k == 2 { 5 } else { 3 };
+        let first = [213.0, 363.0, 513.0][k];
+        ions.extend((0..count).map(|j| (first + 50.0 * j as f64, *kmd)));
+    }
+    let got = cf2_series(&ions);
+    assert_eq!(
+        got,
+        [
+            vec![213.0, 263.0, 313.0, 363.0, 413.0, 463.0],
+            vec![513.0, 563.0, 613.0, 663.0, 713.0]
+        ]
+    );
+}

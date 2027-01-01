@@ -161,6 +161,7 @@ fn detect_all(
     params: &str,
 ) -> Result<Detected> {
     let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
+    mzlab_core::centroids::after_large_build(crate::entry::heap::give_back);
     detect_all_with(files, labels, idxs, params, workers)
 }
 
@@ -213,42 +214,44 @@ fn index_one(files: &[PathBuf], labels: &[String], idxs: &[PathBuf], k: usize) -
     .map_err(|e| crate::error_text::of_file(e, shown(files, labels, k)))
 }
 
+/// The strong peaks and the weak candidates of file `k`. A file that is centroided is centroided once for both; any other reads its index twice,
+/// on a spare core when there is one.
 fn detect_one(
     files: &[PathBuf],
     labels: &[String],
     idxs: &[PathBuf],
     k: usize,
-    recipe: (&str, &mzlab_feat::recipe::Recipe),
+    (params, recipe): (&str, &mzlab_feat::recipe::Recipe),
 ) -> Result<Pair> {
-    Ok((
-        detect_strong(files, labels, idxs, k, recipe)?,
-        detect_weak_one(idxs, k, recipe)?,
-    ))
+    eprintln!("detect {}", shown(files, labels, k));
+    let name = column_of(files, labels, k);
+    let mut ix = open(&idxs[k])?;
+    let own = own_recipe(params, &mut ix, recipe)?;
+    let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb()).cap();
+    mzlab_ops::run::feat::estimate::detect_fits(&mut ix, &own, cap)?;
+    if own.weak_files == 0 {
+        return Ok((run::detect(&mut ix, &name, &own)?, Vec::new()));
+    }
+    if mzlab_feat::lrscreen::centroid_wanted(&mut ix, &own) {
+        return run::detect_both(&mut ix, &name, &own);
+    }
+    let (strong, weak) = mzlab_core::spare::join2(
+        || run::detect(&mut ix, &name, &own),
+        || detect_weak_one(idxs, k, (params, recipe)),
+    );
+    Ok((strong?, weak?))
 }
 
-/// The `.mzfeatf` bytes of file `k`.
-fn detect_strong(
-    files: &[PathBuf],
-    labels: &[String],
-    idxs: &[PathBuf],
-    k: usize,
-    (params, recipe): (&str, &mzlab_feat::recipe::Recipe),
-) -> Result<Vec<u8>> {
-    eprintln!("detect {}", shown(files, labels, k));
+/// The name of file `k` in the table: a sample chosen with `--sample` is named by its label (`COLUMN@ID`), any other file by its own name.
+fn column_of(files: &[PathBuf], labels: &[String], k: usize) -> String {
     let name = files[k]
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    // a sample chosen with `--sample` is named by its label (`COLUMN@ID`, the column of the table), any other file by its own name
-    let name = match crate::flow_set::split_sample(&labels[k]) {
+    match crate::flow_set::split_sample(&labels[k]) {
         (column, Some(_)) => column.to_string(),
         _ if labels[k].is_empty() => name,
         _ => labels[k].clone(),
-    };
-    let mut ix = open(&idxs[k])?;
-    let recipe = own_recipe(params, &mut ix, recipe)?;
-    let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb()).cap();
-    mzlab_ops::run::feat::estimate::detect_fits(&mut ix, &recipe, cap)?;
-    run::detect(&mut ix, &name, &recipe)
+    }
 }
 
 /// The weak candidates of file `k`, made beside the file so the alignment does not detect it again (the Flow does the same).
@@ -257,9 +260,6 @@ fn detect_weak_one(
     k: usize,
     (params, recipe): (&str, &mzlab_feat::recipe::Recipe),
 ) -> Result<Vec<u8>> {
-    if recipe.weak_files == 0 {
-        return Ok(Vec::new());
-    }
     let mut ix = open(&idxs[k])?;
     let recipe = own_recipe(params, &mut ix, recipe)?;
     run::detect_weak(&mut ix, &recipe)
@@ -268,9 +268,7 @@ fn detect_weak_one(
 #[cfg(not(target_family = "wasm"))]
 enum Job {
     Index(usize),
-    /// The strong peaks and the weak candidates of a file are two jobs: they read the index and nothing else, so two threads can make them.
-    Strong(usize),
-    Weak(usize),
+    Detect(usize),
 }
 
 /// What the threads of `pooled` share: the next job, the finished indexes, the recipe and the detections.
@@ -304,6 +302,18 @@ fn set_recipe(st: &mut Pool, made: Option<Result<mzlab_feat::recipe::Recipe>>) {
     }
 }
 
+/// Stores the two detections of file `k`, or why there are none.
+#[cfg(not(target_family = "wasm"))]
+fn set_detected(st: &mut Pool, k: usize, made: Result<Pair>) {
+    match made {
+        Ok((peaks, weak)) => {
+            st.detected[k] = Some(Ok(peaks));
+            st.weak[k] = Some(Ok(weak));
+        }
+        Err(e) => st.detected[k] = Some(Err(e)),
+    }
+}
+
 /// The first file first (the recipe waits for it), the others and then the detections largest first.
 #[cfg(not(target_family = "wasm"))]
 fn plan_jobs(files: &[PathBuf]) -> Vec<Job> {
@@ -314,8 +324,7 @@ fn plan_jobs(files: &[PathBuf]) -> Vec<Job> {
     jobs.extend(rest.iter().map(|&k| Job::Index(k)));
     let mut all: Vec<usize> = (0..files.len()).collect();
     all.sort_by_key(|&k| std::cmp::Reverse(size(k)));
-    // the weak candidates cost the more of the two
-    jobs.extend(all.iter().flat_map(|&k| [Job::Weak(k), Job::Strong(k)]));
+    jobs.extend(all.iter().map(|&k| Job::Detect(k)));
     jobs
 }
 
@@ -403,7 +412,7 @@ fn pooled(
                         }
                         ready.notify_all();
                     }
-                    Job::Strong(k) | Job::Weak(k) => {
+                    Job::Detect(k) => {
                         let mut st = lock();
                         while st.recipe_state == 0 || st.indexed[k].is_none() {
                             st = ready.wait(st).unwrap_or_else(|e| e.into_inner());
@@ -413,13 +422,8 @@ fn pooled(
                         drop(st);
                         if let (Some(recipe), true) = (recipe, indexed) {
                             let _core = mzlab_core::spare::busy(1);
-                            if matches!(job, Job::Strong(_)) {
-                                let r = detect_strong(files, labels, idxs, k, (params, &recipe));
-                                lock().detected[k] = Some(r);
-                            } else {
-                                let r = detect_weak_one(idxs, k, (params, &recipe));
-                                lock().weak[k] = Some(r);
-                            }
+                            let r = detect_one(files, labels, idxs, k, (params, &recipe));
+                            set_detected(&mut lock(), k, r);
                         }
                     }
                 }

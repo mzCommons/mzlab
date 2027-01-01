@@ -15,8 +15,8 @@ const area = (id) => ({ id, label: id.toUpperCase(), refresh: async () => state[
 R.register(area("a")); R.register(area("b"));
 const plain = { id: "c", label: "C", refresh: async () => state.c, save: async () => true };        // no own question: the shared one lists it
 R.register(plain);
-let slow = false;
-R.mountQuit(globalThis.window.__TAURI__, async list => { calls.push("many:" + list.map(x => x.id).join("+")); if (slow) await new Promise(r => setTimeout(r, 10)); return true; });
+let slow = false, cancel = false;
+R.mountQuit(globalThis.window.__TAURI__, async list => { calls.push("many:" + list.map(x => x.id).join("+")); if (slow) await new Promise(r => setTimeout(r, 10)); return !cancel; });
 const out = [];
 const flush = () => new Promise(r => setTimeout(r, 20));
 const step = async (f) => { calls.length = 0; await f(); await flush(); out.push(calls.slice()); };
@@ -34,5 +34,9 @@ await step(async () => { await Promise.all([listeners["quit-requested"](), liste
 slow = false; const ev = { preventDefault: () => calls.push("stay") };
 jobs = true; await step(() => onClose(ev));
 state.a = state.b = false; R.setDirty("a", false); R.setDirty("b", false); jobs = false; await step(() => onClose(ev));
+// A job warning was accepted, but the subsequent unsaved-work question kept the window open.
+cancel = true; state.c = true; R.setDirty("c", true);
+await step(() => onClose(ev));
+await step(() => listeners["quit-requested"]());
 console.log(JSON.stringify(out));
 process.exit(0);

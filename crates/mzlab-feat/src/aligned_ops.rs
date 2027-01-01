@@ -53,6 +53,9 @@ impl Aligned {
         if !src.q3.is_empty() {
             self.q3.push(src.q3[r]);
         }
+        if !src.transition_polarity.is_empty() {
+            self.transition_polarity.push(src.transition_polarity[r]);
+        }
     }
 
     /// Copies row `r` of `src` to the end of `self` with all that follows a row; the block `tp/2` does not (it points at rows by their place).
@@ -103,6 +106,13 @@ impl Aligned {
         );
         self.mz.extend_from_slice(&other.mz);
         self.rt.extend_from_slice(&other.rt);
+        if !self.transition_polarity.is_empty() || !other.transition_polarity.is_empty() {
+            self.transition_polarity.resize(self.q3.len(), 0);
+            self.transition_polarity
+                .extend_from_slice(&other.transition_polarity);
+            self.transition_polarity
+                .resize(self.q3.len() + other.q3.len(), 0);
+        }
         self.q3.extend_from_slice(&other.q3);
         self.area.extend_from_slice(&other.area);
         self.height.extend_from_slice(&other.height);

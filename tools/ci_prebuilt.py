@@ -29,7 +29,7 @@ def _finder(*features: str) -> list[str]:
     return [f"mzlab-feat-wasm --no-default-features --features {f}" for f in features]
 
 
-# GROUP -> its lanes -> the builds, as the tests pass them to cargo (flags in DROP are ignored). The three groups run in parallel jobs; the lanes of a group run side by side
+# GROUP -> its lanes -> the builds, as the tests pass them to cargo (flags in DROP are ignored). The groups run in parallel jobs; the lanes of a group run side by side
 # in that job, each in a target directory of its own (cargo locks a build directory, and a crate at one codegen unit with LTO compiles on one CPU: in one directory the
 # builds queued on a single core of the four). A lane keeps together the builds that share a variant of mzlab-core / mzlab-feat / mzlab-lib (the features cargo resolves for
 # that build): another lane would compile that variant again. A new build goes to the lane that already has its variant, else to the shortest one.
@@ -45,6 +45,9 @@ LANES = {
         [
             "build -p mzlab-feat-table-wasm --example slots",
             "build -p mzlab-feat-table-wasm --example kinetics",
+            # programs the tests of the shards ran with cargo every time: they are not on the longest lane, so the job does not get longer
+            "build -p mzlab-ops --features table --example flow_package",
+            "build -p mzlab-mol --example layout_bench",
         ],
         # mzidx and the library examples share one mzlab-core
         [
@@ -53,25 +56,37 @@ LANES = {
             "build -p mzlab-core --example mzidx",
             "build -p mzlab-lib --example fdr_parity",
             "build -p mzlab-lib --example validate",
+            "build -p mzlab-lib --example build",
+            "build -p mzlab-lib --example complete",
         ],
     ],
+    # the engine and the large modules, in two jobs (`wasm-a`, `wasm-c`): each new variant of mzlab-core costs about 4 minutes of its lane, so one job of four
+    # lanes took 24 minutes. `wasm-a` has the variants of mzlab-core that one module uses, `wasm-c` the modules that share the variants of mzFinder.
     "wasm-a": [
-        # the engine and the small route modules (one mzlab-core)
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-raw-wasm",
-              "mzlab-filemethod-wasm", "mzlab-spectrum-wasm", "mzlab-search-wasm", "mzlab-origin-wasm"),
+        # the engine and the small route modules (one mzlab-core for three of them)
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-filemethod-wasm", "mzlab-search-wasm"),
+        _wasm("mzlab-raw-wasm", "mzlab-spectrum-wasm"),
+        _wasm("mzlab-mol-wasm", "mzlab-figure-wasm"),
+        # the libraries (mzlab-core without features), the project page's module and the publication links
+        _wasm("mzlab-lib-wasm", "mzlab-origin-wasm", "mzlab-publink-wasm"),
+    ],
+    "wasm-c": [
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-publink-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm",
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm",
               *_finder("interp", "flow_tab", "finder_edge")),
-        # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
-        _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-figure-wasm", "mzlab-lib-wasm"),
-        # Attributio and the regulatory lists
+        _wasm("mzlab-flowplan-wasm"),
+        # Attributio and the regulatory lists, and the detect modules of mzFinder
         _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
+        # the MSn graph, and the complete mzFinder module (the variants of the default one)
+        _wasm("mzlab-msngrafo-wasm", *_finder("detect,proofs,finder_edge,flow_ms2")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane,
-    # and a fourth lane with the peptide modules: in wasm-a they made its longest lane reach the 30 minute limit of the job on a cold cache
+    # and a fourth lane with the peptide modules: in wasm-a they had made its longest lane reach the 30 minute limit of the job on a cold cache
     "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))]
     + [_wasm("mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-proteins-wasm", "mzlab-pepdia-wasm", "mzlab-pack-wasm")],
 }
+# The native programs the browser tests of sito-rust.yml start (job `sito-native`, pull requests): `sito-e2e` gets the files, tools/ci_cargo/cargo runs them
+E2E = ["build -p mzlab-core --example mzidx", "build -p mzlab-cli", "build -p mzlab-feat-wasm --example native"]
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {
     "host|mzlab-lettori|||synthetic": "host|mzlab-lettori||tutte|synthetic",
@@ -140,13 +155,13 @@ def lane_dir(group: str, i: int) -> Path:
     return ROOT / "target" / "fam" / f"{group}-{i}"
 
 
-def build_lane(group: str, i: int, out: Path) -> tuple[dict[str, str], int]:
-    """Runs the builds of one lane one after another in the lane's own target directory and stores each file under OUT right after its build
+def run_builds(lines: list[str], target: Path, out: Path, label: str) -> tuple[dict[str, str], int]:
+    """Runs cargo builds one after another in TARGET and stores each file under OUT right after its build
     (the next build of the same crate with other features writes the same path)."""
-    target, mapa, rc = lane_dir(group, i), {}, 0
+    mapa, rc = {}, 0
     # CARGO_TARGET_DIR set: tools/ci_cargo/cargo, when first in PATH, passes the command to the real cargo untouched
     env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
-    for line in LANES[group][i]:
+    for line in lines:
         args = shlex.split(line)
         t0 = time.monotonic()
         r = subprocess.run(["cargo", args[0], "--release", "--locked", "-q", *args[1:]], cwd=ROOT, env=env)
@@ -160,8 +175,21 @@ def build_lane(group: str, i: int, out: Path) -> tuple[dict[str, str], int]:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             mapa[key] = stored(key)
-            print(f"prebuilt: lane {i} {time.monotonic() - t0:5.0f} s {key} -> {dst.stat().st_size} B", flush=True)
+            print(f"prebuilt: {label} {time.monotonic() - t0:5.0f} s {key} -> {dst.stat().st_size} B", flush=True)
     return mapa, rc
+
+
+def build_lane(group: str, i: int, out: Path) -> tuple[dict[str, str], int]:
+    """The builds of one lane of a group, in the lane's own target directory."""
+    return run_builds(LANES[group][i], lane_dir(group, i), out, f"lane {i}")
+
+
+def build_e2e(out: Path) -> int:
+    """The programs of E2E, in target/ itself (the job restores the cache of the native builds there), with manifest-e2e.json; non-zero if a build fails."""
+    out.mkdir(parents=True, exist_ok=True)
+    mapa, rc = run_builds(E2E, ROOT / "target", out, "e2e")
+    (out / "manifest-e2e.json").write_text(json.dumps(mapa, indent=1, sort_keys=True), encoding="utf-8")
+    return rc
 
 
 def build(group: str, out: Path) -> int:
@@ -191,6 +219,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1:2]
     if cmd == ["build"] and len(sys.argv) == 4 and sys.argv[2] in GROUPS:
         sys.exit(build(sys.argv[2], Path(sys.argv[3])))
+    if cmd == ["build"] and len(sys.argv) == 4 and sys.argv[2] == "e2e":
+        sys.exit(build_e2e(Path(sys.argv[3])))
     if cmd == ["misses"] and len(sys.argv) == 3:
         sys.exit(misses(Path(sys.argv[2])))
     sys.exit("usage: ci_prebuilt.py build {%s} OUT | misses FILE" % "|".join(GROUPS))

@@ -180,6 +180,9 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Some(p) => out = Some(PathBuf::from(p)),
                 None => return Outcome::fail("--out needs a path"),
             },
+            "--old-lib" | "--in" | "--search" => {
+                return Outcome::fail(&format!("{a} is read only with --lib"))
+            }
             s if s.starts_with("--") => return Outcome::fail(&format!("unknown option {s}")),
             _ if dir.is_none() => dir = Some(a),
             _ => return Outcome::fail("one run folder only"),

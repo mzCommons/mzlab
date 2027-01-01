@@ -43,3 +43,21 @@ fn a_frame_without_points_goes_with_an_empty_spectrum() {
     assert!(frame(&p, 0.5, &[], &mut []).unwrap().mz.is_empty());
     assert!(frame(&p, 0.5, &[1.0], &mut [1.0]).is_none());
 }
+
+#[test]
+fn a_profile_with_zeros_gets_them_in_each_bin() {
+    // summed: 0, a group of two channels, 0, 0, one channel, 0; bin 0 has the first of the group, bin 1 the second and the lone one, bin 2 nothing
+    let p = points(&[10, 11, 40], &[5, 7, 9], &[1, 2, 0]);
+    let mz = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    let mut y = [0.0, 5.0, 7.0, 0.0, 0.0, 9.0, 0.0];
+    let f = frame(&p, 0.5, &mz, &mut y).unwrap();
+    assert_eq!(
+        f.mz,
+        [1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 5.0, 6.0, 7.0, 7.0]
+    );
+    let counts = vec![0.0, 0.0, 5.0, 0.0, 0.0, 7.0, 0.0, 0.0, 9.0, 0.0, 0.0];
+    assert_eq!(f.intensity, counts.into());
+    let bins = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.0, 0.5];
+    assert_eq!(f.mobility, bins.to_vec().into());
+    assert_eq!(y, [0.0, 5.0, 7.0, 0.0, 0.0, 9.0, 0.0]);
+}

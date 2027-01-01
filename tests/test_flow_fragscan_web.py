@@ -22,8 +22,9 @@ def node(case):
 def test_each_open_file_is_asked_once_with_the_parent_ion_and_the_ions():
     got = node("run")
     queries = [dict(urllib.parse.parse_qsl(u.split("?", 1)[1])) for u in got["asked"]]
-    assert [q["k"] for q in queries] == ["0", "1"]
-    for q in queries:
+    # one question per file, then the groups of the two files put together
+    assert [q["op"] for q in queries] == ["parent", "parent", "union"] and [q["k"] for q in queries] == ["0", "1", "0"]
+    for q in queries[:2]:
         assert q["op"] == "parent" and q["parent"] == "236.12812" and q["ions"] == "171.1,193.0,211.1" and q["limit"] == "0"
         assert q["alpha"] == "0.000001" and q["min_rel"] == "2"
     assert [c[0] for c in got["calls"]] == ["started", "progress", "progress", "finished"]
@@ -37,6 +38,17 @@ def test_the_document_has_the_members_summary_and_rows_of_every_file():
     assert [s["n_groups_found"] for s in doc["summary"]] == [1, 1]
     assert [r["file"] for r in doc["rows"]] == ["a.mzML", "b.mzML"] and doc["rows"][0]["n_kept"] == 2
     assert doc["query"]["ions"] == "171.1,193.0,211.1" and doc["query"]["parent"] == 236.12812
+
+
+def test_the_groups_of_the_files_are_put_together_by_the_route_from_the_keys_the_answers_hold():
+    got = node("run")
+    q = dict(urllib.parse.parse_qsl(got["asked"][2].split("?", 1)[1]))
+    assert q["parent"] == "236.12812" and q["files"] == "2"
+    # the rows of each file (precursor, time, chance), then the groups its moved sets found
+    assert q["real"] == "0:250.1234:5.1:-9.3,1:250.1234:5.1:-9.3"
+    assert q["ctl"] == "1:0:250.1:5,1:1:250.1:5"
+    u = got["doc"]["union"]
+    assert u["n_files"] == 2 and u["summary"]["n_in_files"] == 1 and u["rows"][0]["files"] == [0, 1]
 
 
 def test_the_run_before_the_treatment_gives_its_scans_to_every_question():
@@ -77,8 +89,11 @@ def test_the_card_gives_the_chance_level_beside_the_groups():
     got = node("card")
     assert "With the ions moved, chance gives 0.5 on average and 1 at most" in got["text"]
     assert "Evidence only: read it against the chance level" in got["text"]
-    assert got["table"]["head"][:3] == ["RT", "m/z", "Δm/z"]
-    assert got["table"]["rows"][0][:3] == ["5.1", "250.1234", "13.9953"]
+    assert got["table"]["head"][:4] == ["File", "RT", "m/z", "Δm/z"]
+    assert got["table"]["rows"][0][:4] == ["a.mzML", "5.1", "250.1234", "13.9953"]
+    # the groups the two files share, with the chance level of that count beside them
+    assert "1 of 1 groups are in 2 files or more. With the ions moved, chance gives 0.5 on average and 1 at most" in got["text"]
+    assert got["tables"][1]["rows"][0] == ["5.1", "250.1234", "13.9953", "2 of 2", "-9.3"]
 
 
 def test_a_refusal_of_the_route_with_an_empty_value_says_none_not_an_empty_placeholder():

@@ -279,6 +279,7 @@ mod rawscan_json;
 pub mod rawms2;
 pub mod rawms2_find;
 pub mod rawms2_parent;
+pub mod rawms2_union;
 mod rawms2_seen;
 mod rawms2_spec;
 mod rawms2_where;

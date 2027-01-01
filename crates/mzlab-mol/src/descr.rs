@@ -92,6 +92,42 @@ impl Ctx<'_> {
     }
 }
 
+/// The record with a nitro group, an N-oxide or an azide written with a five-valent nitrogen in its charge-separated form, the one
+/// the Wildman-Crippen and TPSA tables are written for: both ways of drawing a molecule give the same numbers.
+fn charge_separated(m: &Mol) -> Mol {
+    let mut out = m.clone();
+    for n in 0..out.atoms.len() {
+        if out.atoms[n].el != "N" || out.atoms[n].chg != 0 {
+            continue;
+        }
+        let at = |b: &crate::model::Bond| b.a as usize == n || b.b as usize == n;
+        let bonds = || out.bonds.iter().enumerate().filter(|(_, b)| at(b));
+        let sum: u32 = bonds().map(|(_, b)| u32::from(b.o)).sum();
+        if sum + u32::from(out.atoms[n].h) != 5 {
+            continue;
+        }
+        // a terminal O on a double bond first, else the terminal N of =N#N
+        let found = [("O", 2), ("N", 3)].iter().find_map(|&(el, order)| {
+            bonds().find_map(|(k, b)| {
+                let x = (b.a as usize + b.b as usize) - n;
+                let a = &out.atoms[x];
+                let degree = out
+                    .bonds
+                    .iter()
+                    .filter(|b| b.a as usize == x || b.b as usize == x);
+                (b.o == order && a.el == el && a.chg == 0 && a.h == 0 && degree.count() == 1)
+                    .then_some((k, x))
+            })
+        });
+        if let Some((k, x)) = found {
+            out.bonds[k].o -= 1;
+            out.atoms[x].chg = -1;
+            out.atoms[n].chg = 1;
+        }
+    }
+    out
+}
+
 /// All descriptors of one molecule.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Descriptors {
@@ -138,12 +174,12 @@ const WEIGHTS: &[(&str, f64)] = &[
 impl Mol {
     /// Wildman-Crippen logP, hydrogens included in the sum.
     pub fn crippen_logp(&self) -> f64 {
-        crippen::contributions(&Ctx::new(self)).0
+        crippen::contributions(&Ctx::new(&charge_separated(self))).0
     }
 
     /// Topological polar surface area (Ertl 2000) from N and O only, the usual default that leaves out S and P.
     pub fn tpsa(&self) -> f64 {
-        tpsa_of(&Ctx::new(self))
+        tpsa_of(&Ctx::new(&charge_separated(self)))
     }
 }
 
@@ -189,13 +225,13 @@ fn acceptor(c: &Ctx, i: usize) -> bool {
 impl Mol {
     /// Hydrogen-bond donors: N and O atoms that carry at least one hydrogen.
     pub fn hbd(&self) -> u32 {
-        hbd_of(&Ctx::new(self))
+        hbd_of(&Ctx::new(&charge_separated(self)))
     }
 
     /// Hydrogen-bond acceptors: neutral-or-anionic O except aromatic o, and N with a free lone pair (pyridine-type n, imine, nitrile and
     /// amine N whose neighbours are all sp3 carbons).
     pub fn hba(&self) -> u32 {
-        hba_of(&Ctx::new(self))
+        hba_of(&Ctx::new(&charge_separated(self)))
     }
 
     /// Average molecular weight; isotope-labelled atoms count with their mass number.
@@ -214,7 +250,8 @@ impl Mol {
 
     /// Every descriptor at once.
     pub fn descriptors(&self) -> Descriptors {
-        let c = Ctx::new(self);
+        let normal = charge_separated(self);
+        let c = Ctx::new(&normal);
         let (logp, mr) = crippen::contributions(&c);
         Descriptors {
             logp,

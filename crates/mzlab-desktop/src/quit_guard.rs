@@ -25,10 +25,11 @@ pub fn quit_confirmed() {
     CONFIRMED.store(true, Ordering::SeqCst);
 }
 
-/// The user chose to quit with jobs running: they are not asked again; the page closes the window and the other question (a drawing) follows.
+/// Approval covers the automatic reclose. Cancelling the drawing prompt revokes it.
+/// A missing argument is the original Quit action from the jobs dialog.
 #[tauri::command]
-pub fn quit_jobs_ok() {
-    JOBS_OK.store(true, Ordering::SeqCst);
+pub fn quit_jobs_ok(on: Option<bool>) {
+    JOBS_OK.store(on.unwrap_or(true), Ordering::SeqCst);
 }
 
 /// The jobs the engine is running now (none when the engine is not up yet).

@@ -40,6 +40,8 @@ fn isolation_target_is_isolation_mz_and_charge_is_written() {
         assert_eq!(cv(b, "MS:1000041"), Some(2.0), "charge state");
         // the energy of `PasefFrameMsMsInfo` and half its width (2) on both sides of the target
         assert_eq!(cv(b, "MS:1000045"), Some(30.0), "collision energy");
+        // the file does not word the dissociation: a timsTOF has a collision cell
+        assert!(b.contains("MS:1000133") && !b.contains("MS:1000044"), "{b}");
         assert_eq!(cv(b, "MS:1000828"), Some(1.0), "lower offset");
         assert_eq!(cv(b, "MS:1000829"), Some(1.0), "upper offset");
     }

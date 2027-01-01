@@ -24,6 +24,9 @@ mzlab-cli dad subtract FILE ...
 | `--shift` | string | estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later) |
 | `--rt` | string | min: A,B or A |
 | `--nm` | string | wavelength(s), nm |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--minus-sample` | string | blank |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -46,8 +49,11 @@ mzlab-cli dad spectrum FILE ...
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--minus` | string | blank file |
+| `--minus-sample` | string | blank |
 | `--scale` | string | blank scale |
 | `--shift` | string | estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later) |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -70,9 +76,12 @@ mzlab-cli dad trace FILE ...
 |---|---|---|
 | `--nm` | string | wavelength(s), nm |
 | `--minus` | string | blank file |
+| `--minus-sample` | string | blank |
 | `--scale` | string | blank scale |
 | `--shift` | string | estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later) |
 | `--format` | json\|csv | format |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -96,6 +105,8 @@ mzlab-cli dad ms-at FILE ...
 | `--rt` | string | min: A,B or A |
 | `--offset` | string | m/z offset |
 | `--level` | string | level |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -113,6 +124,11 @@ mzlab-cli dad delay FILE ...
 |---|---|---|
 | `FILE` | path | yes |
 | `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON, schema `dad-delay/1`.
 
@@ -140,6 +156,8 @@ mzlab-cli dad peaks FILE ...
 | `--offset` | string | m/z offset |
 | `--level` | string | level |
 | `--format` | json\|csv | format |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -163,6 +181,8 @@ mzlab-cli dad purity FILE --rt A,B ...
 | `--rt` | string | min: A,B or A |
 | `--nm` | string | wavelength(s), nm |
 | `--set` | set | NAME=VALUE |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
 
 Output: JSON, schema `dad-purity/1`.
 

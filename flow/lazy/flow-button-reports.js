@@ -97,20 +97,18 @@
     const { label, file } = supplement();
     const choice = U.reportChoice(names, selected, { searched: !!data.saved && /"(spectra|table)\.match@/.test(String(record?.plan)), add: () => file.click() });
     let worker = /** @type {Worker | null} */ (null);
-    let idle = 0;
+    let idle = 0, generation = 0;
     file.onchange = check;
     area.replaceChildren(choice.box, options(label, reopen.label), run, cancel, status, output);
     cancel.hidden = true;
     area.closest("dialog")?.addEventListener("close", stop, { once: true });
     function stop() {
+      generation++; // Cancel a pending desktop import as well as a running worker.
       clearTimeout(idle);
       worker?.terminate();
       worker = null;
     }
-    function abort(/** @type {string} */ message) {
-      stop();
-      finish(message);
-    }
+    function abort(/** @type {string} */ message) { stop(); finish(message); }
     function finish(/** @type {string} */ message) {
       if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
@@ -143,9 +141,11 @@
       // A report may start automatically while the user is reading another part of the dialog.
       if (document.activeElement === run) cancel.focus();
       run.disabled = reopen.pick.disabled = true;
+      const started = ++generation;
       try {
         clearTimeout(idle);
         const w = worker ?? await newWorker();
+        if (started !== generation) { w.terminate(); return; }
         worker = w;
         w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {
@@ -160,7 +160,7 @@
           show(output, result, provenance, file, { ...data, doc: { ...data.doc, rows: [...(e.data.places || []), ...(data.doc?.rows || [])] } });
         };
         w.postMessage({ ...input(), reports });
-      } catch (_) { abort(t("failed")); }
+      } catch (_) { if (started === generation) abort(t("failed")); }
     }
     if (selected.size) start();
     check();

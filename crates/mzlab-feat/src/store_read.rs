@@ -324,6 +324,7 @@ fn table_from(r: &mut AnySource<'_>, size: u64) -> Result<(Aligned, Value)> {
         left: o.opt_col(r, size, "left", "f32", f32::from_le_bytes)?,
         snr: o.opt_col(r, size, "snr", "f32", f32::from_le_bytes)?,
         q3: o.opt_col(r, size, "q3", "f64", f64::from_le_bytes)?,
+        transition_polarity: o.opt_col(r, size, "transition_polarity", "i8", i8::from_le_bytes)?,
         band: if o.has("mob_lo") {
             MobBand {
                 lo: o.col(r, size, "mob_lo", "f64", rows, f64::from_le_bytes)?,
@@ -372,7 +373,9 @@ fn table_from(r: &mut AnySource<'_>, size: u64) -> Result<(Aligned, Value)> {
             IsoBlock::default()
         },
     };
-    Ok((t, o.meta))
+    t.valid_transition_polarity()
+        .then_some((t, o.meta))
+        .ok_or_else(bad)
 }
 
 /// What the meta of a `.mzfeat` or `.mzfeatf` says about its origin: inputs, how they were acquired and the SHA-256 of the samples.

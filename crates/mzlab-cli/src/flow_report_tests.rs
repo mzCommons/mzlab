@@ -254,3 +254,13 @@ fn a_previous_step_in_the_same_folder_does_not_add_rows() {
     assert!(report.contains(r#""levels":{"files":1,"rows":1,"#));
     assert_eq!(std::fs::read(old).unwrap(), annot);
 }
+
+#[test]
+fn the_options_of_a_library_revision_say_they_need_lib() {
+    for option in ["--old-lib", "--in", "--search"] {
+        let args = ["flow", "report", "run", option, "x"].map(String::from);
+        let o = crate::execute(&args);
+        assert_eq!(o.code, 2, "{option}");
+        assert!(o.stderr.contains("with --lib"), "{}", o.stderr);
+    }
+}

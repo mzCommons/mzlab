@@ -44,6 +44,19 @@ fn thermo_filters_keep_the_scan_type_and_its_stage() {
 }
 
 #[test]
+fn lock_mass_on_some_scans_does_not_make_another_experiment() {
+    let on = scan("FTMS + p EI Full lock ms [50.0000-600.0000]", None);
+    let off = scan("FTMS + p EI Full ms [50.0000-600.0000]", None);
+    assert_eq!(on.key(), off.key());
+    assert_eq!(on.key(), "FTMS + p EI Full ms");
+    assert_eq!(
+        from_filter("FTMS + p EI d Full lock ms2 200.10@hcd30.00 [50-300]").as_deref(),
+        Some("Full ms2")
+    );
+    assert_eq!(names([&on, &off]), ["Full ms"]);
+}
+
+#[test]
 fn other_makers_are_named_as_their_software_does() {
     assert_eq!(from_filter("Scan").as_deref(), Some("Scan"));
     assert_eq!(from_filter("EI SIM 123.1,140.2").as_deref(), Some("SIM"));
