@@ -116,12 +116,17 @@ pub(crate) fn write_reader(
     let note = Decided(choice.text(), conv.delay.map(|a| a.json()));
     // The file keeps its profile points: the index of the next step picks the peaks, and the run says so.
     let profile = first.is_some_and(|(p, l)| p && choice.keeps(p, l));
-    let written = File::create(out)
-        .map_err(|e| crate::emit::output_error(target, e))
-        .and_then(|f| {
-            let sink = BufWriter::new(HashWrite::new(Stopping::new(f, stop.clone())));
-            let (mut w, flagged) =
-                conv.write_counted(&mut *reader, sample, sink, &mut |d, t| pace.at(d, t))?;
+    // written twice when a scan is found damaged only while it is decoded (`write_whole`)
+    let mut open = |_| {
+        let f = File::create(out).map_err(|e| crate::emit::output_error(target, e))?;
+        Ok(BufWriter::new(HashWrite::new(Stopping::new(
+            f,
+            stop.clone(),
+        ))))
+    };
+    let written = conv
+        .write_whole(&mut *reader, sample, &mut open, &mut |d, t| pace.at(d, t))
+        .and_then(|(mut w, flagged)| {
             w.flush()
                 .map_err(|e| crate::emit::output_error(target, e))?;
             let (_, bytes, sha256) = w
