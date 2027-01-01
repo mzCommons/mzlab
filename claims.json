@@ -57,6 +57,20 @@
     ],
     "seen": 1798818937
   },
+  "FEAT-FAMILY-APART": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798819923,
+    "expires": 1798834323,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/tests/famalign.rs",
+      "docs/agenti/mzfeat-broad.md"
+    ],
+    "seen": 1798819923
+  },
   "SPEC-ISOLATION-LABEL": {
     "branch": "codex/spec-isolation-10801",
     "checkout": "90513ee072a14382ad2c137c8b0aaaaf",
