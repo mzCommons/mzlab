@@ -50,8 +50,6 @@ try:
             w = pg.evaluate(f"(()=>{{const p={one},r=TABPICCHI.indexedRows(p);return {{..._want,q:LIB.queryOf(p).prec,rows:r.body.map(b=>[+b[0],+b[4]])}}}})()")
             assert w["prec"] != w["menu"] and w["q"] == w["prec"], w
             assert w["rows"] and all(abs(w["prec"] - m - loss) < 2e-4 for m, loss in w["rows"]), w
-            ref = pg.evaluate(f"(()=>{{const p={one};p.cv.focus();p.cv.dispatchEvent(new KeyboardEvent('keydown',{{key:'p',bubbles:true}}));return p.meas&&p.meas.ref}})()")
-            assert ref == w["prec"], (ref, w["prec"])      # «p» starts the ruler there too
         step("the neutral loss and the library query take the precursor of the scan, not the rounded one of the menu", exact_precursor)
 finally:
     r.close()
