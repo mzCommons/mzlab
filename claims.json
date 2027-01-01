@@ -1,1 +1,15 @@
-{}
+{
+  "B10565": {
+    "branch": "codex/b-10565-adducts",
+    "created": 1798793999,
+    "expires": 1798808399,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-feat/src/ionnet/net.rs",
+      "crates/mzlab-feat/tests/ionnet.rs",
+      "crates/mzlab-feat/tests/ionnet_evidence.rs"
+    ],
+    "seen": 1798793999
+  }
+}
