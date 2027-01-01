@@ -51,7 +51,7 @@
    * @typedef {{ key: string, label: string, help?: string }} Tab
    * @typedef {{ id: string, cols: Col[], rowId: (r: any) => number, name: (r: any) => string, onOpen: (id: any, panel: HTMLElement, tab?: string) => void, onSort?: (key: string, dir: number) => void, esc: (s: any) => string, label?: string, panelId?: string,
    *   chips?: Chip[], search?: (r: any) => string, onFilter?: (keys: string[]) => void, onCount?: (shown: number, total: number) => void, pin?: (r: any) => boolean, tabs?: Tab[], head?: (r: any, box: HTMLElement) => void, height?: number, columns?: boolean,
-   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string, exportRows?: (list: any[]) => any[] }} Opts
+   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string, exportRows?: (list: any[]) => any[], exportFilters?: () => string[] }} Opts
    * @typedef {{ series: () => any, key: (r: any) => string, level: (r: any) => string | number | null }} Decide the level decided by the chemist (45_tabui_decisioni.js): the series of the run, the key of a row and its proposed level
    */
 
@@ -340,7 +340,7 @@
       if (/** @type {HTMLInputElement} */ (b).checked) st.vis.add(k); else st.vis.delete(k);
       lsSet(kCols, JSON.stringify([...st.vis])); cols = o.cols.filter(c => st.vis.has(c.key)); draw();
     }));
-    const filtersText = () => `# filters: ${[...chipTests().map(c => c.label), ...(st.q.trim() ? [`search "${st.q.trim()}"`] : [])].join(", ") || "none"}`;
+    const narrowed = () => [...chipTests().map(c => c.label), ...(o.exportFilters ? o.exportFilters() : []), ...(st.q.trim() ? [`search "${st.q.trim()}"`] : [])];      // what leaves rows out of an export
     /** the text of a cell of the view for the export (the model, not the DOM) */
     const textOf = (/** @type {Col} */ c, /** @type {any} */ r) => c.text ? c.text(r) : plain(c.cell(r));
     /** the columns «Decided level» and «Note» at the end of the view, when the table has decisions; then the structure the chemist accepted (SMILES, name, origin)
@@ -358,8 +358,8 @@
       const kind = /** @type {HTMLElement} */ (b).dataset.x, list = o.exportRows ? o.exportRows(st.list) : st.list, v = withNotes(exported(list), list), name = o.exportName || "table";
       if (kind === "csv") {
         const cell = (/** @type {any} */ v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // the formula guard of csv_safe (#4920)
-        G.dl(name + ".csv", "﻿" + [filtersText(), v.head.map(cell).join(";"), ...v.rows.map(r => r.map(cell).join(";"))].join("\r\n") + "\r\n", "text/csv;charset=utf-8", false);
-      } else G.dlx(name + ".xlsx", [{ name: "View", head: v.head, rows: v.rows }], false);
+        G.dl(name + ".csv", "﻿" + [`# filters: ${narrowed().join(", ") || "none"}`, v.head.map(cell).join(";"), ...v.rows.map(r => r.map(cell).join(";"))].join("\r\n") + "\r\n", "text/csv;charset=utf-8", false);
+      } else G.dlx(name + ".xlsx", [{ name: "View", head: v.head, rows: v.rows }, ...(narrowed().length ? [{ name: "Filters", head: ["Filter"], rows: narrowed().map(f => [f]) }] : [])], false);
     }));
 
     /** sort by a column; `dir` +1 / -1, else the next one (a number column starts with the largest value)

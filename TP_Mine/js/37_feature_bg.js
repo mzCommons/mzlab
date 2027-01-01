@@ -38,7 +38,7 @@
   }
 
   /** the chip of the filter bar; `chips` is the set of the table (the key «kbg» says the chip is on), `show()` draws the rows again.
-   * Returns { hides(row), note(rows) } for the table, or null without `o.bg` @param {HTMLElement} box @param {any} o @param {Set<string>} chips @param {() => void} show @param {() => number | null} openId the row that is open */
+   * Returns { hides(row), note(rows), filtered(rows) } for the table, or null without `o.bg` @param {HTMLElement} box @param {any} o @param {Set<string>} chips @param {() => void} show @param {() => number | null} openId the row that is open */
   function mount(box, o, chips, show, openId) {
     const bg = o.bg, bar = box.querySelector(".ft-bar"); if (!bg || !bar) return null;
     if (!document.getElementById("ft-bg-css")) { const s = document.createElement("style"); s.id = "ft-bg-css"; s.textContent = css; document.head.append(s); }
@@ -64,6 +64,7 @@
     addEventListener("featmap:kbg", again); bg.listen(() => again(openId())); sync();
     return {
       hides,
+      filtered: (/** @type {any[]} */ rows) => { const n = rows.filter(hides).length; return n ? [gt("bg.note.hidden", { n: n.toLocaleString("en") })] : []; },
       note: (/** @type {any[]} */ rows) => (ready() ? " · " + gt(chips.has("kbg") ? "bg.note.hidden" : "bg.note.shown", { n: rows.filter(chips.has("kbg") ? hides : hidden).length.toLocaleString("en") }) : ""),
     };
   }

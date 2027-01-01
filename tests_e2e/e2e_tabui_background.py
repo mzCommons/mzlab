@@ -87,6 +87,16 @@ try:
             assert labels == ["likely", "possible", "spectrum matches"], labels
             pg.click(chip); lib.wait_for_js(pg, "/hidden as known background ions/.test(document.querySelector('#ex-host #ft-n').textContent)")
         step("the chip is the way back: off shows every row and the three labels, on hides them again", way_back)
+        def export():
+            def saved(kind):
+                with pg.expect_download() as d: pg.evaluate(f"document.querySelector('#ex-host [data-x={kind}]').click()")
+                return Path(d.value.path()).read_bytes()
+            head = lambda: saved("csv").decode("utf-8-sig").split("\n")[0].strip()
+            assert head() == "# filters: 1,000 hidden as known background ions", head()
+            assert b"xl/worksheets/sheet2.xml" in saved("xlsx"), "the Excel file has the sheet Filters"
+            pg.click(chip); lib.wait_for_js(pg, "document.querySelector('#ex-host [data-kbg]').getAttribute('aria-pressed') === 'false'"); assert head() == "# filters: none", head()
+            pg.click(chip); lib.wait_for_js(pg, "document.querySelector('#ex-host [data-kbg]').getAttribute('aria-pressed') === 'true'")
+        step("the export says how many rows the chip left out", export)
         def keyboard():
             pg.focus(chip); assert pg.evaluate("document.activeElement.dataset.kbg") == "1"
             pg.keyboard.press("Enter"); lib.wait_for_js(pg, "document.querySelector('#ex-host [data-kbg]').getAttribute('aria-pressed') === 'false'")

@@ -54,7 +54,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, fgrp?: number | null, fhead?: boolean, fsize?: number, fmembers?: FtRow[] | null, fdoc?: any, fshow?: boolean, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, family: number | null, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, fgrp?: number | null, fhead?: boolean, fsize?: number, fmembers?: FtRow[] | null, fdoc?: any, fshow?: boolean, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -63,8 +63,8 @@
     const at = head.indexOf("qc_rsd_area"), nm = head.indexOf("qc_rsd_norm");
     const qc = at < 0 ? null : { area: r[at] ?? null, height: r[at + 1] ?? null, norm: nm < 0 ? null : r[nm] ?? null, n: r[head.indexOf("qc_n")] ?? 0 };
     // the user tags (PIPETAG) come as the last column `tags`, words joined by `;`, only when the view has tags
-    const tg = head.indexOf("tags"), mb = head.findIndex(h => /^mobility_(k0|ms)$/.test(h));      // the mobility (PIPEMOB): its column, then width and CCS
-    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), mob: mb < 0 ? null : [r[mb] ?? null, r[mb + 1] ?? null, r[mb + 2] ?? null], qc };
+    const tg = head.indexOf("tags"), fs = head.indexOf("family_size"), mb = head.findIndex(h => /^mobility_(k0|ms)$/.test(h));      // the mobility (PIPEMOB): its column, then width and CCS
+    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), family: fs < 0 ? null : r[fs], mob: mb < 0 ? null : [r[mb] ?? null, r[mb + 1] ?? null, r[mb + 2] ?? null], qc };
   }
 
   /** the groups of rows of one RT from `roots` (row id -> the end of its chain of companion_of, F.rtGroups): each row of a group of two or more gets its number (by the RT of
@@ -111,6 +111,17 @@
   /** the rows of the view with the row of a formula group replaced by all its peaks that the view holds (the export keeps one row per peak) @param {FtRow[]} list @param {Set<FtRow>} peaks */
   function formulaPeaks(list, peaks) {
     return list.flatMap(r => (r.fshow && r.fmembers ? r.fmembers.filter(m => peaks.has(m)).sort((a, b) => a.rt - b.rt) : [r]));
+  }
+
+  /** what leaves rows out of an export besides the search: the pressed chips (a formula group keeps all its peaks), «More filters», the tag filter, the hidden
+   * background ions and the class picked in «Compare with table» @param {HTMLElement} box @param {any} bg @param {FtRow[]} rows @param {Set<number> | null} only */
+  function narrowedBy(box, bg, rows, only) {
+    const q = (/** @type {string} */ s) => /** @type {any} */ (box.querySelector(s));
+    const NAME = /** @type {Record<string, string>} */ ({ min_detected: "files with a peak", min_area: "area", blank: "area over blank", mz: "m/z", rt: "RT (min)" });
+    const chips = [...box.querySelectorAll('.ft-bar [data-fc][aria-pressed="true"]:not([data-fc="fgrp"])')].map(b => b.textContent || "");
+    const more = numericRules(q, new Set()).map(r => `${NAME[r.rule]} ${r.value != null ? `≥ ${r.value}` : r.to === 1e9 ? `≥ ${r.from}` : `${r.from} to ${r.to}`}`);
+    const word = q("#ft-tagw")?.value, tag = word ? [`tag ${q("#ft-tagh")?.value === "not" ? "not " : ""}${word}`] : [];
+    return [...chips, ...more, ...tag, ...(bg ? bg.filtered(rows) : []), ...(only ? ["compare with table"] : [])];
   }
 
   /** the lines of the trend: for each series the places of its samples in time order, t0 first; a t0 without a series starts every line; one line when no sample has a series
@@ -324,7 +335,7 @@
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
-      tabs: hook.tabs, exportRows: (/** @type {FtRow[]} */ list) => formulaPeaks(list, peaks),
+      tabs: hook.tabs, exportRows: (/** @type {FtRow[]} */ list) => formulaPeaks(list, peaks), exportFilters: () => narrowedBy(box, bg, last, only),
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
         if (tg) tg.openRow(r.id);

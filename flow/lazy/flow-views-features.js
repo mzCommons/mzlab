@@ -58,7 +58,7 @@
 
   /** the column «Family» (ions in the row's family) and the tab «Family» (the ions with m/z, RT and role, the reference ion first) for PIPET.mount @param {any} fam the loader of F.familyLoader @param {{ names: string[], pol: number } | undefined} proofs the files and polarity of the table: with them the tab has the button «Show proofs» */
   F.familyHooks = (fam, proofs) => ({
-    extraCols: [{ key: "family", label: "Family", num: true, sort: (/** @type {any} */ r) => fam.size(r.id) ?? -1, cell: (/** @type {any} */ r) => { const n = fam.size(r.id); return n == null ? "" : String(n); }, text: (/** @type {any} */ r) => { const n = fam.size(r.id); return n == null ? "" : String(n); } }],
+    extraCols: [{ key: "family", label: "Family", num: true, sort: (/** @type {any} */ r) => r.family ?? fam.size(r.id) ?? -1, cell: (/** @type {any} */ r) => String(r.family ?? fam.size(r.id) ?? ""), text: (/** @type {any} */ r) => String(r.family ?? fam.size(r.id) ?? "") }],
     extraTabs: [{ key: "family", label: "Family", fill: (/** @type {HTMLElement} */ panel, /** @type {any} */ r) => {
       const { el } = F;
       panel.append(el("p", { class: "fl-note", text: "Reading the family…" }));

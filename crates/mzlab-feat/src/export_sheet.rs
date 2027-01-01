@@ -22,6 +22,10 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
         head.push(format!("{f} state"));
     }
     if qc_rsd {
+        // the view of the page («per family» tables): the ions of the row, so that no export reads the rows one by one
+        if !c.table.member_start.is_empty() {
+            head.push("family_size".into());
+        }
         head.extend(crate::qc_rsd::head(c));
     }
     if let Some(m) = mobility(c) {
@@ -66,6 +70,9 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]
         ))));
     }
     if let Some(qc) = qc {
+        if !t.member_start.is_empty() {
+            row.push(Some(Cell::Num(t.family_size(r) as f64)));
+        }
         row.extend(
             crate::qc_rsd::cells(c, qc, r)
                 .into_iter()

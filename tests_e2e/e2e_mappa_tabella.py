@@ -212,6 +212,13 @@ try:
             pg.evaluate("document.querySelector('.pnl.map [data-ft=off]').click()")
             wait_for_js(pg, "!document.querySelector('.pnl.map .mzft')")
         step("Close removes the panel", closes)
+        def early():
+            # the button is there before the first drawing of a large run ends (no `_a` yet); a plan names a data-dependent file without its «#MS1» part
+            pg.evaluate(f"(() => {{ {M}._a = null; document.querySelector('.pnl.map [data-mz=ftab]').click(); }})()")
+            wait_for_js(pg, "!!document.querySelector('.pnl.map .mzft-t tbody tr')")
+            names = pg.evaluate("(async () => { const m = await import('/static/mappa-tabella-plan.js'); return Promise.all(['x.mzML#MS1', 'x.mzML#MS2', 'x.mzML#MS1 profile', 'x.mzML'].map(m.onDisk)); })()")
+            assert names == ["x.mzML", "x.mzML#MS2", "x.mzML#MS1 profile", "x.mzML"], names
+        step("the panel opens before the map is drawn; the plan takes a data-dependent file by its own name", early)
         b.close()
     r.close()
 except Exception as e:
