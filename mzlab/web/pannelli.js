@@ -194,13 +194,16 @@ function closePanelWithUndo(p) {
   const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
-  const vis0 = visNow();
+  let /** @type {string[]} */ unticked = [];
   let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
   const chiudi = () => {
     const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
     // Slide neighbours into a gap. At the bottom, settle the refit before the next close target moves.
     const last = cur.full && !E.panels.some((/** @type {Pannello} */ q) => q !== cur && q.full && q.tab === cur.tab && q.y >= cur.y);
-    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll();
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id;
+    // A file opened by name after this close has no history step of its own.
+    unticked = E.panels.length ? [] : visNow();
+    if (!E.panels.length) untickAll();
     const settle = () => { after(); fitPlotHeightsNow(); };
     if (last && window.TRANS) TRANS.jump(settle); else settle();
     focusAfterClose(had);
@@ -208,7 +211,7 @@ function closePanelWithUndo(p) {
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
-    visBack(vis0);
+    if (unticked.length) E.files.forEach((/** @type {MzFile} */ f) => { if (!f.gone && unticked.includes(f.file)) f.vis = true; });
     const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
