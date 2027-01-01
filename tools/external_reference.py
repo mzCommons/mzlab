@@ -272,6 +272,27 @@ def _q_class(a, b, tol: dict) -> str:
     return "exact" if d <= tol["q_exact"] else "rounded" if d <= tol["q_rounded"] else "wrong"
 
 
+def _pair_traces(mine: list, ref: list, tol: dict) -> list:
+    """The mzLab trace of each reference trace (or None), one to one. A trace with the same labels and points within the tolerances is that transition: these are
+    paired first, equal data before near data, so that the rounded key of another transition never takes its place. The rest pair by their data, and their labels
+    are then checked."""
+    by_id, by_data, free, found = {}, {}, {id(c) for c in mine}, [None] * len(ref)
+    for c in mine:
+        by_id.setdefault(c["id"], []).append(c)
+        by_data.setdefault(_data_key(c), []).append(c)
+    passes = (lambda b: [c for c in by_id.get(b["id"], []) if _points_key(c) == _points_key(b) and _same_trace(c, b, tol)],
+              lambda b: [c for c in by_id.get(b["id"], []) if _same_trace(c, b, tol)],
+              lambda b: by_data.get(_data_key(b), []))
+    for candidates in passes:
+        for k, b in enumerate(ref):
+            if found[k] is None and (cands := [c for c in candidates(b) if id(c) in free]):
+                # among equals, the one with its data at the same times, then the one whose labels are closest
+                at = _points_key(b)
+                found[k] = min(cands, key=lambda c: (_points_key(c) != at, abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0))))
+                free.remove(id(found[k]))
+    return found
+
+
 def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None:
     for side, traces in (("mzLab", mine), ("reference", ref)):
         for c in traces:
@@ -289,25 +310,10 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
         for c in lst:
             odd = _nonfinite(((f"{side} time", c["time"]), (f"{side} intensity", c["intensity"])))
             res.add("chrom_finite", not odd, f"{c['id']}: {odd}")
-    pool = {}
-    for c in mine:
-        pool.setdefault(_data_key(c), []).append(c)
-    # those with equal data first, so that a pair found within the tolerances never takes their trace
-    for b in sorted(ref, key=lambda c: _data_key(c) not in pool):
-        # traces that are all zero pair among themselves, by their labels alone
-        key = _data_key(b)
-        if not pool.get(key):
-            key = next((k for k, group in pool.items() if any(_same_trace(c, b, tol) for c in group)), key)
-        cands = pool.get(key, [])
-        if key != _data_key(b):
-            cands = [c for c in cands if _same_trace(c, b, tol)]
-        res.add("chrom_paired", bool(cands), f"{b['id']}: no mzLab trace with the same data")
-        if not cands:
+    for b, a in zip(ref, _pair_traces(mine, ref, tol)):
+        res.add("chrom_paired", a is not None, f"{b['id']}: no mzLab trace with the same data")
+        if a is None:
             continue
-        # Among traces with equal data, the one with its data at the same times, then the one whose labels are closest.
-        at = _points_key(b)
-        a = min(cands, key=lambda c: (_points_key(c) != at, abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0))))
-        pool[key].remove(a)
         ta, tb = a["time"] or [], b["time"] or []
         res.add("chrom_time", len(ta) == len(tb) and all(abs(x - y) <= tol["rt_min"] for x, y in zip(ta, tb)),
                 f"{b['id']}: time axis {ta[:3]}.. ({len(ta)}) vs {tb[:3]}.. ({len(tb)}) min")

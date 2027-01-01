@@ -503,3 +503,19 @@ def test_a_trace_within_the_intensity_tolerance_pairs_although_its_rounded_key_d
     assert "chrom_paired" in failed([trace(100.0006, q1=301.0)], [trace(100.0)])
     # the trace with equal data keeps it, whatever the order of the reference
     assert not failed([trace(100.0), trace(100.0006)], [trace(100.0012), trace(100.0)])
+
+
+def test_rounded_keys_that_cross_do_not_swap_two_transitions():
+    def trace(name, q1, q3, y):
+        return {"id": name, "ms": True, "polarity": "+", "q1": q1, "q3": q3, "time": [0.0, 1.0, 2.0], "intensity": [0.0, y, 0.0]}
+
+    def pair(a, b):
+        return _pair([trace("a", 300.0, 100.0, a), trace("b", 301.0, 101.0, b)], [trace("a", 300.0, 100.0, 100.0), trace("b", 301.0, 101.0, 100.0006)])
+
+    assert not pair(100.0, 100.0006).failed()
+    assert not pair(100.0006, 100.0).failed()             # each key equals the other transition's, both are within the tolerances
+    assert pair(100.002, 100.0006).failed() == {"chrom_paired"}
+    assert pair(100.0006, 300.0).failed() == {"chrom_paired"}     # "a" is within the tolerances, "b" is off
+
+    swapped = _pair([trace("a", 300.0, 100.0, 7.0), trace("b", 301.0, 101.0, 5.0)], [trace("a", 300.0, 100.0, 5.0), trace("b", 301.0, 101.0, 7.0)])
+    assert swapped.bad == {"chrom_q1q3": 2}               # data under the other transition's labels: still told
