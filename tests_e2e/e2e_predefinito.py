@@ -188,6 +188,37 @@ try:
             pg2.evaluate("o => { window.__open = o; }", {"files": files, "ask": False})
             pg2.evaluate("DESKDEF.take()"); pg2.wait_for_function("window.__calls.includes('take_opened')")
         step("«Open with»: the files appear in the side list, the drop area stays usable and a second file is queued", opened_files_reach_the_side_list)
+        def busy_launch():
+            page = r.b.new_page()
+            page.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+            page.add_init_script(FAKE)
+            page.goto(f"http://127.0.0.1:{r.port}/")
+            page.wait_for_function("window.qqReady && !!window.__handlers['mzlab-open']", timeout=60000)
+            page.evaluate("""async () => {
+                const blobs = await Promise.all([0, 15].map(async n => (await fetch('static/esempi/FullScan-' + n + 'min.mzML')).blob()));
+                const size = Math.max(...blobs.map(b => b.size));
+                window.arrived = 0;
+                window.MZLAB_TOFILE = f => { window.arrived++; return new File([blobs[f.id], ' '.repeat(size - blobs[f.id].size)], f.name); };
+                const submit = window.upload0, gate = new Promise(ok => { window.release = ok; });
+                window.submitted = 0;
+                window.upload0 = async (...args) => { window.submitted++; await gate; return submit(...args); };
+                window.launch = id => {
+                    window.__open = {files: [{id, name: 'S1.mzML', size}], ask: false};
+                    window.__handlers['mzlab-open']({});
+                };
+                launch(0);
+            }""")
+            page.wait_for_function("window.submitted === 1")
+            # Another run and a repeat of it arrive before the first index is available.
+            page.evaluate("() => { launch(1); launch(1); }")
+            page.wait_for_function("window.arrived === 3")
+            page.evaluate("release()")
+            page.wait_for_function("!UPBUSY && document.querySelector('#cartinfo').textContent === I18N.t('load.dup.one', {name: 'S1.mzML'})", timeout=60000)
+            names = page.evaluate("ST.files.map(f => f.name).sort()")
+            assert names == ["S1.mzML", "S1_2.mzML"], names
+            assert page.evaluate("window.submitted") == 2
+            page.close()
+        step("busy second launches compare equal-sized runs and suppress only the true repeat", busy_launch)
         def after_load():
             # the app's own webview can fire «load» before the loader has put this script in: the files of a double click must not stay in the queue
             pg3 = ctx.new_page(); pg3.on("pageerror", lambda e: r.errs.append(("pageerror", str(e)))); pg3.add_init_script(FAKE)
