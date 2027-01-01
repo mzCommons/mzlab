@@ -20,6 +20,7 @@
   },
   "EI-RI-ALKANES": {
     "branch": "claude/ri-alkanes",
+    "checkout": "9b13964bc06b4805af3da0e8044c257d",
     "created": 1798804258,
     "expires": 1798825858,
     "lease": 21600,
