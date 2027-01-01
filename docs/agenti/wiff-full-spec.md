@@ -107,6 +107,8 @@ Total size is $40 + \sum_{e=0}^{N_{\text{entries}}-1} \text{sizeof}(\text{Entry}
    - `+6 + plen` (`f32`): `val_stop` — stop voltage (equals `val_start` unless ramped).
    - `+10 + plen` (`f32`): `val_step` — ramp step (`0.0` unless ramped).
 
+Older layout (`methodinfo/older.rs`): 72-byte `MassRange{k}/MassRange`, start f64 +36, stop +44; window = first start to last stop.
+
 ### 2.3 `sMRM` (52 bytes)
 
 | Offset | Type | Field | Physical Meaning |
