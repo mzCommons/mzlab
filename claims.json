@@ -223,6 +223,7 @@
   },
   "SAMPLE-IMPORT-ROLE-CONFLICT": {
     "branch": "claude/project-thread-2jdrpi",
+    "checkout": "ef2855662fed408f8c388869ee119767",
     "created": 1798800420,
     "expires": 1798814820,
     "lease": 14400,
