@@ -102,30 +102,6 @@
     ],
     "seen": 1798781381
   },
-  "NORM-LIST-VALUES": {
-    "branch": "claude/project-thread-bergis",
-    "checkout": "37068b960dae42c398c205fb2b061414",
-    "created": 1798779948,
-    "expires": 1798801548,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/normative/resolve_src.rs",
-      "crates/mzlab-feat/src/normative/resolve.rs",
-      "crates/mzlab-feat/src/normative/resolve_tests.rs",
-      "docs/agenti/normative.md",
-      "mzlab/data/regulatory/lists/EPA_CCL6_DRAFT.csv",
-      "mzlab/data/regulatory/lists/EU_PPP.csv",
-      "mzlab/data/regulatory/lists/US_CERCLA.csv",
-      "mzlab/data/regulatory/lists/US_SDWA_MCL.csv",
-      "mzlab/data/regulatory/overrides.tsv",
-      "mzlab/data/regulatory/provenance.json",
-      "mzlab/data/regulatory/unresolved.tsv",
-      "tests/test_normative_formulas.py",
-      "tools/genera_sospetti.py"
-    ],
-    "seen": 1798779948
-  },
   "SHIMADZU-QTOF-EDGES": {
     "branch": "claude/project-thread-w8unfw",
     "checkout": "b977284706444e56b3cc3ff8f98c551e",
