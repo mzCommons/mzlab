@@ -145,25 +145,5 @@
       "tests_e2e/e2e_view_layout.py"
     ],
     "seen": 1798823389
-  },
-  "YEP-LONE-FILE": {
-    "branch": "claude/project-thread-6mxgsu",
-    "checkout": "edfaa838973d48a3a127b7709d394f6a",
-    "created": 1798825728,
-    "expires": 1798840128,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/conv_ensure.rs",
-      "crates/mzlab-desktop/src/conv_queue.rs",
-      "crates/mzlab-desktop/src/conv_queue_tests.rs",
-      "crates/mzlab-desktop/src/opening.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/tests/opening.rs",
-      "crates/mzlab-lettori/src/lib.rs",
-      "crates/mzlab-lettori/src/renamed.rs",
-      "docs/agenti/bruker-yep.md"
-    ],
-    "seen": 1798825728
   }
 }
