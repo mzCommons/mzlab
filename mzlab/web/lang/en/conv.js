@@ -86,6 +86,8 @@ I18N.add("en", {
   "conv.row.trailerLost": "the end of the .raw is lost: the selected ion, charge and other values of the scan trailer are missing, so MS2 show the isolation target or no precursor; all the scans are read",
   "conv.row.noIndex": "the index of the .raw is lost: only the points of each scan are read, without retention times, MS levels, polarity, precursors or other detector traces",
   "conv.row.recalibration": "the recalibration (Calibrator.ami or calibration.sqlite) cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
+  "conv.row.brukerProfile": "some profiles of analysis.tsf_bin are damaged: the line spectrum of those frames is shown instead; copy the .d folder again",
+  "conv.row.zeroedBlock": "a block of zeros lies inside the points of a scan (damaged copy): values are missing there; copy the file again",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",
   "conv.sum.full": "{n} full scan",
   "conv.sum.ms2": "{n} MS2",

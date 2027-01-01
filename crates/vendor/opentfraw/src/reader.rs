@@ -1606,6 +1606,33 @@ impl RawFileReader {
             && head == [0; 40]
     }
 
+    /// `(zeroed, stored)` of the packet of a scan: whether it touches a 4096-byte block of zeros, aligned as a disk block is (a hole of a damaged copy
+    /// that falls in the points decodes without error and only loses values), and whether its kind stores its zeros, so that a healthy run may hold such
+    /// blocks too (the profile of an ion trap, 19). `None` for the packet kinds that are not looked at.
+    pub fn zeroed_block<R: Read + Seek>(&self, source: &mut R, idx: u32) -> Option<(bool, bool)> {
+        const BLOCK: u64 = 4096;
+        let e = self.scan_index.get(idx as usize)?;
+        let size = match e.packet_type & 0xffff {
+            18..=21 => u64::from(e.data_size),
+            // `data_size` counts points here: the packet runs up to where the next one starts
+            15 | 24 => {
+                let next = self.scan_index.get(idx as usize + 1);
+                next.map_or(0, |n| n.offset.saturating_sub(e.offset))
+            }
+            _ => return None,
+        };
+        let at = self.data_addr.saturating_add(e.offset);
+        let first = at - at % BLOCK;
+        let end = at.saturating_add(size.min(1 << 24));
+        let mut block = [0u8; BLOCK as usize];
+        let zeroed = (0..end.saturating_sub(first).div_ceil(BLOCK)).any(|k| {
+            source.seek(SeekFrom::Start(first + k * BLOCK)).is_ok()
+                && source.read_exact(&mut block).is_ok()
+                && block == [0; BLOCK as usize]
+        });
+        Some((zeroed, e.packet_type & 0xffff == 19))
+    }
+
     /// Return the scan-parameter record for a given 1-based scan number, read from `source` (the one the file was opened with).
     ///
     /// Returns `None` if the file has no scan-parameter stream, if

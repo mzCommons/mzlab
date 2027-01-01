@@ -474,6 +474,8 @@ impl<M: Module> Reader for ExternalReader<M> {
                 of(n + lacking, Losses::WATERS_NO_CALIBRATION).with_no_calibration(true)
             }
             SETTINGS_CUT => Losses::complete(n).with_settings_cut(true),
+            Losses::BRUKER_PROFILE_LOST => Losses::complete(n).with_lost_profiles(true),
+            Losses::RAW_ZEROED => Losses::complete(n).with_zeroed_block(true),
             START_DAMAGED => Losses::complete(n).with_start_damaged(true),
             CUT_UNKNOWN => of(n, CUT_UNKNOWN).with_cut_unknown(true),
             TRAILER_LOST => Losses::complete(n).with_other_mz(TRAILER_LOST),

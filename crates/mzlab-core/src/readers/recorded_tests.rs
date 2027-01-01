@@ -57,6 +57,15 @@ fn a_record_with_every_scan_read_is_still_partial() {
 }
 
 #[test]
+fn a_record_keeps_a_cause_told_with_every_scan_read() {
+    let l = read("{'partial':true,'declared':2,'read':2,'loss':'warn.raw.zeroedBlock'}");
+    assert_eq!(
+        (l.partial(), l.cause, l.shown()),
+        (true, Losses::RAW_ZEROED, 0)
+    );
+}
+
+#[test]
 fn a_record_counts_in_its_own_unit() {
     let l =
         read("{'partial':true,'declared':9,'read':4,'loss':'warn.file.truncated','unit':'cycles'}");

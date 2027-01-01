@@ -9,6 +9,9 @@ use crate::packet::{FtPacket, Orbitrap, Profile, Window, LAYOUT};
 use crate::writer::{IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
 use std::io::Cursor;
 
+mod long;
+pub use long::{long_profile, long_traps};
+
 /// One file of the set.
 pub struct SetFile {
     pub name: &'static str,

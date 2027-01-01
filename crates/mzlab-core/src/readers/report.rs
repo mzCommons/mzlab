@@ -103,6 +103,15 @@ fn headers(l: &Losses) -> Option<Value> {
         let left = "the index of the run is lost: no retention time, MS level, polarity, precursor or filter; only the centroid points of each scan; no trace of another detector";
         return Some(part("scan index", SKIPPED, left, l.cause));
     }
+    if l.cause == Losses::BRUKER_PROFILE_LOST {
+        let left = "some frames have a profile that cannot be unpacked: their line spectrum is read instead";
+        return Some(part("profile", SKIPPED, left, l.cause));
+    }
+    if l.cause == Losses::RAW_ZEROED {
+        let left =
+            "a block of zeros lies inside the points of a scan: its values there are missing";
+        return Some(part("spectra", SKIPPED, left, l.cause));
+    }
     let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }

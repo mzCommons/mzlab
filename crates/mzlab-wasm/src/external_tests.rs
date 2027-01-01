@@ -329,6 +329,10 @@ fn the_losses_keep_the_cause_the_module_gives() {
     let early = l(Says(0, CUT_END));
     assert_eq!(early, Losses::complete(2).with_cut_end(true));
     assert_eq!((early.shown(), early.shown_cause()), (0, CUT_END));
+    // damaged TSF profiles: every scan is read, and the read stays partial
+    let lines = l(Says(0, Losses::BRUKER_PROFILE_LOST));
+    assert_eq!(lines, Losses::complete(2).with_lost_profiles(true));
+    assert!(lines.partial());
     assert_eq!(l(Says(0, "")), Losses::complete(2));
 }
 

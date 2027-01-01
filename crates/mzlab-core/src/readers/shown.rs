@@ -1,8 +1,8 @@
 //! What the page shows of the account of a read (`Losses`): one number and one cause, and the damaged chromatograms, which take no spectrum away.
 
 use super::{
-    Losses, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, DETECTOR_LOST, SPECTRUM_DAMAGED, TRUNCATED,
-    WIFF_NO_MASSES,
+    Losses, Reader, Result, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, DETECTOR_LOST,
+    SPECTRUM_DAMAGED, TRUNCATED, WIFF_NO_MASSES,
 };
 
 /// Cause of a run whose spectra are read and whose method, or list of the scans, is cut short: level, polarity, times or totals may be missing.
@@ -42,6 +42,8 @@ pub fn other_mz_words(cause: &str) -> Option<&'static str> {
         START_DAMAGED => Some(", the start of the data file is damaged"),
         CUT_UNKNOWN => Some(", the file is cut and how many are missing is not known"),
         Losses::WATERS_NO_CALIBRATION => Some(", m/z without the calibration of the run"),
+        Losses::BRUKER_PROFILE_LOST => Some(", some with a damaged profile: their lines are read"),
+        Losses::RAW_ZEROED => Some(", a zeroed block inside the points: values are missing"),
         _ => None,
     }
 }
@@ -50,6 +52,20 @@ impl Losses {
     /// Cause of a Waters folder whose scans have no calibration polynomial (`_HEADER.TXT` missing, or without the `Cal Function` line of a function):
     /// every m/z is the stored one.
     pub const WATERS_NO_CALIBRATION: &'static str = "warn.waters.noCalibration";
+    /// Cause of a timsTOF TSF run with frames whose profile cannot be unpacked: their line spectrum is read instead.
+    pub const BRUKER_PROFILE_LOST: &'static str = "warn.bruker.profileLost";
+    /// Cause of a Thermo `.raw` with a zeroed disk block inside the points of a scan: the values under it are gone, every scan is listed.
+    pub const RAW_ZEROED: &'static str = "warn.raw.zeroedBlock";
+    /// The causes that `Losses::of` keeps when no item is missing: wrong or missing values, or a loss recorded with no count.
+    pub(super) fn told_when_whole(cause: &str) -> bool {
+        [
+            Self::WATERS_NO_CALIBRATION,
+            Self::BRUKER_PROFILE_LOST,
+            Self::RAW_ZEROED,
+            super::RECORDED,
+        ]
+        .contains(&cause)
+    }
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
         other_mz_words(self.cause)
@@ -64,6 +80,22 @@ impl Losses {
         }
     }
     /// The same read of a Waters folder, `lost` when a scanning function has no calibration: its m/z are wrong, which matters more than any scan left out,
+    /// The same read with a `zeroed` disk block inside the points of a scan: partial, every scan is there.
+    pub fn with_zeroed_block(self, zeroed: bool) -> Losses {
+        if zeroed {
+            self.with_other_mz(Self::RAW_ZEROED)
+        } else {
+            self
+        }
+    }
+    /// The same read with some profiles `lost` and their line spectra read instead: partial, every spectrum is there.
+    pub fn with_lost_profiles(self, lost: bool) -> Losses {
+        if lost {
+            self.with_other_mz(Self::BRUKER_PROFILE_LOST)
+        } else {
+            self
+        }
+    }
     /// so this cause replaces the others (the counts still say how many are missing).
     pub fn with_no_calibration(self, lost: bool) -> Losses {
         if !lost {
@@ -160,4 +192,16 @@ impl Losses {
             self.lost()
         }
     }
+}
+
+/// `Reader::losses` of a reader that does not override it: the rows of `index_without_tic` plus the scans `missing` counts.
+pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<Losses> {
+    let lacking = r.missing(c);
+    let n = r.index_without_tic(c)?.len();
+    Ok(Losses::of(n + lacking, n, TRUNCATED))
+}
+
+/// `default_losses` of a reader that knows whether its file ends before its own end.
+pub fn losses_if_cut<R: Reader + ?Sized>(cut: bool, r: &mut R, c: usize) -> Result<Losses> {
+    Ok(default_losses(r, c)?.with_cut_end(cut))
 }

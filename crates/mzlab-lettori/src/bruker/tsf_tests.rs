@@ -70,13 +70,17 @@ fn the_first_size_counts_the_whole_block() {
 fn the_lines_stand_in_for_a_profile_of_zeros_or_a_damaged_one() {
     let mut lines = 10.0f64.to_le_bytes().to_vec();
     lines.extend(5.0f32.to_le_bytes());
-    for profile in [raw_zstd(&transposed(&[0, 0, 0, 0])), vec![0u8; 12]] {
+    // zeros are a normal profile, bytes that do not unpack are damage
+    for (profile, lost) in [
+        (raw_zstd(&transposed(&[0, 0, 0, 0])), false),
+        (vec![0u8; 12], true),
+    ] {
         let mut b = block(&raw_zstd(&lines), &profile);
         let dim = b.len() as u64;
         let l = read_frame(&mut b, dim, 0, 1, 4, &Limits::sito())
-            .map(|l| (l.tof, l.int, l.profile))
+            .map(|l| (l.tof, l.int, l.profile, l.profile_lost))
             .map_err(|e| e.key);
-        assert_eq!(l, Ok((vec![10.0], vec![5.0], false)));
+        assert_eq!(l, Ok((vec![10.0], vec![5.0], false, lost)));
     }
 }
 
