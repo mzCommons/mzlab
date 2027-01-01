@@ -17,7 +17,7 @@ To send somebody to a public record, write its code after the address of the sit
 
 ## The file table
 
-The type of experiment (Full Scan, SIM, DDA, MRM and others) is read from the file content. From the file name mzLab proposes the role (sample, blank, standard), the time (`t15` = 15 min) and, for standards, the concentration (`std_0.5ppm`). Without a unit, a number that may mean two values (`STD_05`, `STD_12_5`, `STD_10_1`) is left empty and mzLab asks for it. Check these values in the table and correct the wrong ones there. With your own files nothing is drawn until you click one. The example files open with the first file on screen; tick the others to add them.
+The type of experiment (Full Scan, SIM, DDA, MRM and others) is read from the file content. From the file name mzLab proposes the role (sample, blank, standard), the time (`t15` = 15 min) and, for standards, the concentration (`std_0.5ppm`). Without a unit, a number that may mean two values (`STD_05`, `STD_12_5`, `STD_10_1`) is left empty and mzLab asks for it. Check these values in the table and correct the wrong ones there. The first file of your own is drawn at once, as with the example files. Tick the other files to add them to the plots.
 
 ## The sample table
 

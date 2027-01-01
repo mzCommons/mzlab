@@ -60,9 +60,16 @@ impl AgilentD {
         (r.format == 1 && !Self::is_gc_block(r)) || Self::is_linear_profile(r)
     }
 
-    /// A QqQ profile block (`8 + 4n` bytes). A single point is 12 bytes, which is also the `12n` layout of a Q-TOF centroid, so one point keeps that reading.
+    /// A QqQ profile block of `8 + 4n` bytes (the software of 2006) or `16 + 4n` (a G6410A with B.06). One point of the first is 12 bytes, also the `12n`
+    /// layout of a Q-TOF centroid, so one point keeps that reading; the second needs three points, for two are 24 bytes like two `12n` points.
     pub(crate) fn is_linear_profile(r: &ScanRec) -> bool {
-        r.format == 2 && r.points >= 2 && r.bytes as u64 == 8 + 4 * r.points as u64
+        r.format == 2
+            && (r.points >= 2 && r.bytes as u64 == 8 + 4 * r.points as u64
+                || Self::is_wide_profile(r))
+    }
+
+    pub(super) fn is_wide_profile(r: &ScanRec) -> bool {
+        r.points >= 3 && r.bytes as u64 == 16 + 4 * r.points as u64
     }
 
     /// One point of 12 bytes: a profile or a centroid, the record does not say.
@@ -203,6 +210,9 @@ impl AgilentD {
         crate::budget::points_fit(n, PROFILE_POINT, crate::budget::TARGET_BYTES)?;
         let raw = self.read_block(peak, r)?;
         let max_x = self.extra_of_record(r, "MeasuredMassRangeMax");
+        if Self::is_wide_profile(r) {
+            return Ok(wide_axis(&raw, n, max_x));
+        }
         let step = self.extra_of_record(r, "SamplingPeriod");
         Ok(linear_axis(&raw, n, max_x, step))
     }
@@ -336,6 +346,30 @@ pub(super) fn linear_axis(
             .map(|i| f64::from((x0 + i as f64 * dx) as f32))
             .collect(),
         y.into_iter().map(f64::from).collect(),
+    )
+}
+
+/// The points of a QqQ profile block of `16 + 4n` bytes: the first m/z and the step (`f64`), then `n` `f32` intensities. As in `linear_axis` the axis runs
+/// to the end of the measured mass range, which is what msconvert does; the `raw` block holds all `n` points.
+pub(super) fn wide_axis(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f64>, Vec<f64>) {
+    let x0 = f64_at(raw, 0);
+    let dx = max_x
+        .filter(|m| m.is_finite())
+        .map_or_else(|| f64_at(raw, 8), |m| (m - x0) / (n - 1) as f64);
+    if !(x0.is_finite() && dx.is_finite()) {
+        return (vec![f64::NAN], vec![0.0]);
+    }
+    let y = |i: usize| {
+        f32::from_le_bytes([
+            raw[16 + 4 * i],
+            raw[17 + 4 * i],
+            raw[18 + 4 * i],
+            raw[19 + 4 * i],
+        ])
+    };
+    (
+        (0..n).map(|i| x0 + i as f64 * dx).collect(),
+        (0..n).map(|i| f64::from(y(i))).collect(),
     )
 }
 

@@ -60,6 +60,52 @@ try:
             wait_for_js(pg, REDRAWN)
             assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
         step("Enter on the last row, which keeps the focus, redraws at once", last_row)
+        def press(selector):
+            """A click as a hand makes it: the zero-delay redraw has its turn while the button is still down."""
+            x = pg.locator(selector); x.scroll_into_view_if_needed(); b = x.bounding_box()
+            pg.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+            pg.mouse.down(); pg.evaluate("new Promise(done => setTimeout(done, 100))"); pg.mouse.up()
+        def typed(value):
+            time(0).click(); pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type(value)
+            want[row(0)] = float(value)
+        of_row = lambda n, what: f"#flist tr:has(.ldname[title='{row(n)}.mzML']) {what}"
+        def click_tick():
+            typed("15")
+            name = row(3)
+            press(of_row(3, "input[data-k=use]"))
+            wait_for_js(pg, f"ST.files.find(f => f.name === '{name}.mzML').use === false")
+            wait_for_js(pg, f"!document.querySelector(\"#flist tr:has(.ldname[title='{name}.mzML']) input[data-k=use]\").checked")
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+        step("one click ticks a box of another row right after typing", click_tick)
+        def click_move():
+            typed("16")
+            press(of_row(2, "[data-mv]"))
+            pg.locator("[role=menu]").first.wait_for(timeout=30000)
+            pg.keyboard.press("Escape")
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+        step("one click opens «Move» of another row right after typing", click_move)
+        def click_remove():
+            typed("17")
+            gone = row(2)
+            press(of_row(2, "button[data-rm]"))
+            wait_for_js(pg, f"ST.files.some(f => f.name === '{gone}.mzML' && !f.use)")      # the browser closes the file and keeps its row, not ticked
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+        step("one click removes another row right after typing", click_remove)
+        def long_table():
+            """Above 500 rows the table is drawn in pieces and its fields are wired with the last one: a value given before that is kept."""
+            # invented rows beside the real ones; in each round the pieces after the first wait in a queue
+            pg.evaluate("""() => { const one = ST.files[0];
+              for (let i = 0; i < 600; i++) ST.files.push({ ...one, name: `more_${i}.mzML`, time: 1000 + i, use: false }); }""")
+            for value, again in (("18", False), ("19", True)):
+                pg.evaluate("""() => { const next = FRAME.next, held = []; FRAME.next = f => { held.push(f); };
+                  window.__pieces = () => { FRAME.next = next; held.splice(0).forEach(f => next(f)); }; renderFiles(); }""")
+                assert pg.locator("#flist tbody tr").count() < 600
+                name = row(0)
+                time(0).click(); pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type(value); pg.keyboard.press("Tab")
+                if again: pg.evaluate("renderFiles()")      # something else asks for a redraw before the last piece
+                pg.evaluate("__pieces()")
+                wait_for_js(pg, f"ST.files.find(f => f.name === '{name}.mzML').time === {value}")
+        step("a value left before the last piece of a long table is saved", long_table)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]

@@ -82,5 +82,8 @@ pub(super) fn parse_with<R: Read, D: Decode>(
     let r = super::events::parse_loop(reader, &mut g, out, whole);
     // what is in flight goes to `f` before an error is told, as without helpers
     let r = out.finish(&mut g).and(r);
-    r.map(|l| l.with_damaged(spectra, traces).with_rewidth(rewidth))
+    r.map(|(l, record)| {
+        let l = l.with_damaged(spectra, traces).with_rewidth(rewidth);
+        l.with_record(record.as_deref())
+    })
 }

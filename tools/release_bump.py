@@ -62,11 +62,12 @@ def bump(root: Path, old: str, new: str, date: str) -> list[str]:
 def write(root: Path, new: str, date: str, source: list[str]) -> list[str]:
     """The bump of a tree: changelog section (`source`: arguments of changelog_prs.py), version files, the generated metadata. Returns the files."""
     old = versione.versioni(root)["Cargo.toml"]
+    used = [f"{changelog_prs.FRAGMENTS}/{n}" for n in changelog_prs.read_fragments(root)]      # the section takes them and removes them
     with contextlib.redirect_stdout(io.StringIO()):      # it prints the whole section
         rc = changelog_prs.main(["--changelog", str(root / "CHANGELOG.md"), "--date", date, *source])
     if rc != 0:
         raise ValueError("tools/changelog_prs.py did not write the section")
-    files = ["CHANGELOG.md"] + bump(root, old, new, date)
+    files = ["CHANGELOG.md", *used] + bump(root, old, new, date)
     meta = root / "tools/metadati_software.py"
     if meta.is_file():
         subprocess.run([sys.executable, str(meta)], check=True, cwd=root)

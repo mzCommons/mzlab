@@ -160,6 +160,8 @@ struct Ctx<'a> {
     slope: f64,
     /// Lowest level a baseline end may take (`baseline::floor`), read over the whole trace once and not once per peak.
     floor: f64,
+    /// The least height over its line of a stretch whose ends were pulled in: the S/N asked of an apex times the noise of the trace.
+    min_height: f64,
 }
 
 impl Ctx<'_> {
@@ -193,17 +195,67 @@ impl Ctx<'_> {
             })
             .max(self.floor)
         };
-        let (base_lo, base_hi) = (end(lo, lo_bg), end(hi, hi_bg));
+        let k = self.measure(lo, hi, end(lo, lo_bg), end(hi, hi_bg));
+        if k.area > 0.0 {
+            Some(k)
+        } else {
+            self.pull_in(a, k)
+        }
+    }
+
+    fn measure(&self, lo: usize, hi: usize, base_lo: f64, base_hi: f64) -> AutoPeak {
         let raw: f64 = (lo + 1..=hi)
             .map(|j| (self.y[j] + self.y[j - 1]) / 2.0 * (self.rt[j] - self.rt[j - 1]))
             .sum();
-        Some(AutoPeak {
+        AutoPeak {
             lo,
             hi,
             base_lo,
             base_hi,
             area: raw - (base_lo + base_hi) / 2.0 * (self.rt[hi] - self.rt[lo]),
-        })
+        }
+    }
+
+    /// A stretch with more under its line than above it (an end at the smoothed level, high on a flank): the ends on each side of the apex move
+    /// in, onto the trace, to the point of the lowest slope seen from the other end, until the line lies under the trace. `None`: no point stands
+    /// the asked S/N above that line, so no peak.
+    fn pull_in(&self, a: usize, k: AutoPeak) -> Option<AutoPeak> {
+        let (rt, y) = (self.rt, self.y);
+        let AutoPeak {
+            mut lo,
+            mut hi,
+            mut base_lo,
+            mut base_hi,
+            ..
+        } = k;
+        if a <= lo || a >= hi {
+            return None;
+        }
+        loop {
+            let (x0, x1, y0, y1) = (rt[lo], rt[hi], base_lo, base_hi);
+            let line = |i: usize| y0 + (y1 - y0) * (rt[i] - x0) / (x1 - x0);
+            let under = |i: usize| y[i] < line(i);
+            if (a + 1..=hi).any(under) {
+                let slope = |j: usize| (y[j] - y0) / (rt[j] - x0);
+                let j = (a + 1..hi).fold(hi, |m, j| if slope(j) < slope(m) { j } else { m });
+                if j < hi {
+                    (hi, base_hi) = (j, y[j].max(self.floor));
+                    continue;
+                }
+            }
+            if (lo..a).any(under) {
+                let slope = |j: usize| (y1 - y[j]) / (x1 - rt[j]);
+                let j = (lo + 1..a).fold(lo, |m, j| if slope(j) > slope(m) { j } else { m });
+                if j > lo {
+                    (lo, base_lo) = (j, y[j].max(self.floor));
+                    continue;
+                }
+            }
+            let top = (lo..=hi).map(|i| y[i] - line(i)).fold(0.0, f64::max);
+            let stands = (lo + 1..hi).any(|i| y[i] > base_lo.max(base_hi));
+            let k = self.measure(lo, hi, base_lo, base_hi);
+            return (stands && k.area > 0.0 && top >= self.min_height).then_some(k);
+        }
     }
 }
 
@@ -260,6 +312,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         m,
         slope: p.slope,
         floor,
+        min_height: p.pick.snr * noise,
     };
     let (lo_t, hi_t) = (x0.min(x1), x0.max(x1));
     let mut out = Vec::new();
