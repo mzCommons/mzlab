@@ -76,6 +76,26 @@
     ],
     "seen": 1798823966
   },
+  "SIR-TRACES": {
+    "branch": "claude/waters-sir-ions",
+    "created": 1798826426,
+    "expires": 1798840826,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/xms/traces.rs",
+      "crates/mzlab-lettori/tests/waters_sir.rs",
+      "crates/mzlab-lettori/tests/waters_synthetic.rs",
+      "crates/mzlab-lettori/tests/xms.rs",
+      "docs/agenti/waters.md",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_waters.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798826426
+  },
   "SWITCH-INTERRUPTED-SESSION": {
     "branch": "claude/project-thread-7oa5ws",
     "checkout": "517a37f3665045eb96a0d3517f6a207b",
