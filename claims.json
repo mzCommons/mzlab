@@ -40,6 +40,7 @@
   },
   "MZML-UV-UNIT": {
     "branch": "claude/project-thread-45ecba",
+    "checkout": "add45cd67ad7438eb46c42bcb2db3f4b",
     "created": 1798786067,
     "expires": 1798800467,
     "lease": 14400,
