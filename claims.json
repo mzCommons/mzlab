@@ -56,6 +56,24 @@
     ],
     "seen": 1798787277
   },
+  "CLI-HELP-TABLE-INPUTS": {
+    "branch": "claude/project-thread-jhkg25",
+    "created": 1798788574,
+    "expires": 1798802974,
+    "lease": 14400,
+    "owner": "session_01Ly8ApkBdWwDVnbGw5VSmyc",
+    "paths": [
+      "crates/mzlab-cli/src/table_card_cmd.rs",
+      "crates/mzlab-cli/src/table_evidence_cmd.rs",
+      "crates/mzlab-cli/src/table_kinetics_cmd.rs",
+      "crates/mzlab-cli/src/table_qc_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_slots_cmd.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd.rs",
+      "crates/mzlab-cli/src/table_uv_cmd.rs"
+    ],
+    "seen": 1798788574
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
