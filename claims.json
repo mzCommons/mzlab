@@ -108,6 +108,21 @@
     ],
     "seen": 1798783996
   },
+  "REPORT-NUMBERS": {
+    "branch": "claude/project-thread-hjw5x3",
+    "created": 1798785221,
+    "expires": 1798799621,
+    "lease": 14400,
+    "owner": "claude-reports",
+    "paths": [
+      "flow/lazy/flow-report-studies.js",
+      "flow/lazy/flow-report-tables.js",
+      "mzlab/web/quancurve.js",
+      "tests_e2e/e2e_flow_report_tables.py",
+      "tests_e2e/e2e_quancurve.py"
+    ],
+    "seen": 1798785221
+  },
   "SPEC-PRECURSOR": {
     "branch": "claude/spectrum-precursor",
     "checkout": "df4df795583e4296b9de227f59f4237a",
