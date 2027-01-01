@@ -1,4 +1,5 @@
 use crate::error::{Error, Result};
+use crate::reader::blank::no_record;
 use crate::reader::BinaryReader;
 use crate::types::GenericType;
 use std::io::{Cursor, Read, Seek};
@@ -657,8 +658,23 @@ impl GenericRecordStream {
             .collect()
     }
 
-    /// `f` over the bytes of record `i`, read with its group (`GROUP`).
+    /// `f` on the bytes of record `i`; `None` too for a record of zeros (`no_record`): it says nothing, so nothing is read from it.
     fn with_record<R: Read + Seek, T>(
+        &self,
+        source: &mut R,
+        i: usize,
+        f: impl FnOnce(&[u8]) -> T,
+    ) -> Option<T> {
+        self.with_bytes(source, i, |rec| (!no_record(rec)).then(|| f(rec)))?
+    }
+
+    /// Whether record `i` is there and holds nothing but zeros.
+    pub fn is_blank<R: Read + Seek>(&self, source: &mut R, i: usize) -> bool {
+        self.with_bytes(source, i, no_record) == Some(true)
+    }
+
+    /// `f` over the bytes of record `i`, read with its group (`GROUP`).
+    fn with_bytes<R: Read + Seek, T>(
         &self,
         source: &mut R,
         i: usize,
@@ -694,7 +710,8 @@ impl GenericRecordStream {
         f: &mut dyn FnMut(usize, &RecordView<'_>),
     ) -> bool {
         if let Some(all) = &self.memory {
-            for (i, bytes) in all.chunks_exact(self.record_size).enumerate() {
+            let records = all.chunks_exact(self.record_size).enumerate();
+            for (i, bytes) in records.filter(|(_, b)| !no_record(b)) {
                 let stream = self;
                 f(i, &RecordView { stream, bytes });
             }
@@ -713,6 +730,9 @@ impl GenericRecordStream {
             }
             for j in 0..k {
                 let rec = &bytes[j * self.record_size..(j + 1) * self.record_size];
+                if no_record(rec) {
+                    continue;
+                }
                 f(
                     i + j,
                     &RecordView {

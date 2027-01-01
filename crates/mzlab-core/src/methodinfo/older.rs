@@ -33,16 +33,34 @@ pub(super) fn table(ole: &Ole, folder: &str) -> Vec<Param> {
         .collect()
 }
 
-/// Experiment `i` in the older layout, a scan with the distinct energies of its ranges; `None` when it has no `MassRange0` either.
+/// Start and stop of one range: two f64 at +36 and +44 of a 72-byte `MassRange{k}/MassRange` stream. Other lengths are other layouts.
+fn bounds(d: &[u8]) -> Option<[f64; 2]> {
+    let at = |k: usize| Some(f64::from_le_bytes(d.get(k..k + 8)?.try_into().ok()?));
+    (d.len() == 72).then_some(())?;
+    Some([at(36)?, at(44)?])
+}
+
+/// The scan window of an experiment, the first range's start to the last range's stop as msconvert writes it. The ranges of an
+/// enhanced-resolution scan are offsets around the precursor: they are not m/z limits and give no window.
+fn window(first: &[u8], last: &[u8]) -> Option<[f64; 2]> {
+    let (a, b) = (bounds(first)?[0], bounds(last)?[1]);
+    (10.0 <= a && a < b && b <= 3000.0).then(|| [round(a, 2), round(b, 2)])
+}
+
+/// Experiment `i` in the older layout, a scan with its window and the distinct energies of its ranges; `None` when it has no `MassRange0` either.
 pub(super) fn experiment(ole: &Ole, base: &str, i: usize) -> Option<Kind> {
     let at = format!("{}MassRange", super::periods::folder(ole, base, i));
-    let all: Vec<Param> = (0..)
+    let ranges = (0..)
         .take_while(|k| ole.has(&format!("{at}{k}/MassRange")))
+        .count();
+    let last = ranges.checked_sub(1)?;
+    let all: Vec<Param> = (0..ranges)
         .flat_map(|k| table(ole, &format!("{at}{k}/CompoundDepParams/")))
         .collect();
-    if !ole.has(&format!("{at}0/MassRange")) {
-        return None;
-    }
+    let stream = |k: usize| ole.read(&format!("{at}{k}/MassRange"));
+    let range = stream(0)
+        .zip(stream(last))
+        .and_then(|(a, b)| window(&a, &b));
     let distinct = |id: &str| {
         let mut v: Vec<f64> = all
             .iter()
@@ -54,7 +72,7 @@ pub(super) fn experiment(ole: &Ole, base: &str, i: usize) -> Option<Kind> {
         v
     };
     Some(Kind::Scan {
-        range: None,
+        range,
         ce: distinct("CE"),
         ces: distinct("CES"),
         dp: distinct("DP"),
@@ -104,3 +122,7 @@ fn tof_mass(e: &Experiment) -> Option<f64> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "older_tests.rs"]
+mod tests;
