@@ -41,6 +41,24 @@
     ],
     "seen": 1798833077
   },
+  "DIA-CHANNEL-LABEL": {
+    "branch": "claude/dia-channel-label",
+    "created": 1798833773,
+    "expires": 1798848173,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/many_tests.rs",
+      "docs/agenti/data-channels.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/esperimenti.js",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_canali_selettore.py"
+    ],
+    "seen": 1798833773
+  },
   "E2E-FIRST-PAINT-RELOAD": {
     "branch": "claude/project-thread-7oa5ws",
     "checkout": "517a37f3665045eb96a0d3517f6a207b",
