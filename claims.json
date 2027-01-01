@@ -1,18 +1,4 @@
 {
-  "B10524": {
-    "branch": "codex/b-10524-screen-cation",
-    "checkout": "c11345801a18484cb62d67f1f540cbbc",
-    "created": 1798783064,
-    "expires": 1798797464,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/source.rs"
-    ],
-    "seen": 1798783064
-  },
   "THERMO-FILTER-LOCK": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
