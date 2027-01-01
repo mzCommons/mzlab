@@ -1,6 +1,7 @@
 {
   "B10765": {
     "branch": "codex/b-10765-queue",
+    "checkout": "f12802b9fa3e4d9586afffaa5960fb3c",
     "created": 1798814483,
     "expires": 1798828883,
     "lease": 14400,
