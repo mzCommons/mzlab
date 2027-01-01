@@ -48,6 +48,7 @@
   },
   "FEAT-GRID-DUPLICATES": {
     "branch": "claude/project-thread-olhbag",
+    "checkout": "cdb63c6fa1984489ac76f0697c62db75",
     "created": 1798837763,
     "expires": 1798848563,
     "lease": 10800,
