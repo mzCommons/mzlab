@@ -36,6 +36,27 @@
     ],
     "seen": 1798780484
   },
+  "MZML-SRM-POSITIVE-POLARITY": {
+    "branch": "claude/project-thread-j7mqzp",
+    "created": 1798783201,
+    "expires": 1798812001,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/chromlist.rs",
+      "crates/mzlab-core/src/fileroutes.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-core/src/srm.rs",
+      "crates/mzlab-feat/src/transitions/traces.rs",
+      "docs/agenti/mzidx.md",
+      "mzlab/explore.py",
+      "mzlab/reader/mzidx.py",
+      "mzlab/reader/mzml.py"
+    ],
+    "seen": 1798783201
+  },
   "MZPEAK-CHROM-COLUMNS": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
