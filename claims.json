@@ -105,19 +105,6 @@
     ],
     "seen": 1798791013
   },
-  "PHONE-HEADER-MOTION": {
-    "branch": "codex/phone-motion-10615",
-    "checkout": "9a6a4be5f8584476bdd9fea03e53203d",
-    "created": 1798790710,
-    "expires": 1798805110,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-phone.css",
-      "tests_e2e/e2e_telefono.py"
-    ],
-    "seen": 1798790710
-  },
   "SMALL-SCREEN-CUT-SILENT": {
     "branch": "claude/project-thread-vzntsv",
     "checkout": "b0515a9df56e437292467b32fc0b0c2c",
