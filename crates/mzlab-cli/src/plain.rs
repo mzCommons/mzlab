@@ -1,5 +1,7 @@
 //! The subcommands of `mzlab-cli` that take their arguments as a plain list.
 
+#[path = "alkanes_cmd.rs"]
+pub(crate) mod alkanes_cmd;
 #[path = "background_cmd.rs"]
 pub(crate) mod background_cmd;
 #[path = "background_flag.rs"]

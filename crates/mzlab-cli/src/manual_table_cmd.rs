@@ -35,7 +35,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--roles PATH] [--columns sn,fig,quality,state,engine,auto,ionratio] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--roles PATH] [--columns sn,fig,quality,state,engine,auto,ionratio] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--alkanes PATH] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -76,6 +76,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   traces you supply (a chromatogram, an XIC, a DAD trace), or the trace-set/1 or trace/1 that trace xic and trace chrom write, one sample per file:
                   --traces a.json --traces b.json (one channel per trace, an XIC by its m/z); \"corr\" on a window is a note kept in its row. With a panel on a trace the
                   table has more columns after origin: {ext}
+  --alkanes PATH  a last column ri, the retention index at each apex from an n-alkane series: PATH is a ri-ladder/1 file (.json, of peak alkanes)
+              or the alkane run itself; empty outside the series; one stderr line names the series used
   --columns LIST  more columns after the others, any of: state ({state}: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn ({sn}: the height over the noise of the stretch a window names with \"noise\": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   noise (noise_scans = usable scans of the noise region, noise_sd = SD about its fitted line, noise_flag = few_scans, constant, nonfinite, spike, gaps; empty without a region; no area reads it), fig ({fig}, on the window's own baseline), quality ({quality}), auto (auto_area, auto_start_min, auto_end_min, auto_diff_pct, auto_state: what peak auto-lr finds in the window, numbers from \"auto_params\" of the windows file, the keys of --params; --json adds auto_summary); the bytes of the page's table
   --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: {bg}
@@ -121,6 +123,8 @@ struct Request {
     columns: Vec<String>,
     max_shift: Option<f64>,
     rt_ref: Option<mzlab_core::rtref::Spec>,
+    /// `--alkanes PATH`: a `ri-ladder/1` file or an alkane run, for the column `ri`.
+    alkanes: Option<String>,
     ions: Option<IonAsk>,
     json: bool,
     out: Option<PathBuf>,
@@ -141,7 +145,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     let mut roles = None;
     let (mut columns, mut json): (Vec<String>, bool) = (Vec::new(), false);
     let mut max_shift: Option<f64> = None;
-    let mut rt_ref = None;
+    let (mut rt_ref, mut alkanes) = (None, None);
     let (mut background, mut with_table) = (None, false);
     let (mut with_ions, mut scan_type, mut sets): (bool, Option<String>, Vec<String>) =
         (false, None, Vec::new());
@@ -171,6 +175,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
                 )?)
             }
             "--rt-ref" => rt_ref = Some(rt::flag(&it.next().ok_or("--rt-ref needs MZ@RT[:S]")?)?),
+            "--alkanes" => alkanes = Some(it.next().ok_or("--alkanes needs a path")?),
             "--background" => background = Some(crate::plain::background_flag::parse(&mut it)?),
             "--ions" => with_ions = true,
             "--scan-type" => scan_type = Some(it.next().ok_or("--scan-type needs a kind")?),
@@ -206,6 +211,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
         columns,
         max_shift,
         rt_ref,
+        alkanes,
         ions,
         json,
         out,
@@ -233,6 +239,9 @@ impl Request {
             return Err(
                 "--max-shift goes with --windows (a window with follow), not --auto".into(),
             );
+        }
+        if self.alkanes.is_some() && (auto || self.shifts) {
+            return Err("--alkanes adds a column to the table of --windows".into());
         }
         if self.rt_ref.is_some() && auto {
             return Err("--rt-ref moves the windows of --windows, not --auto".into());
@@ -358,10 +367,18 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         // an area is integrated wherever the window is put: the word says which of them found a peak (detected, forced, absent)
         *warn += "hint: add --columns state to say per row whether the window was placed by you (forced), found by the engine (detected) or holds no peak (absent); the engine's own peaks: --auto; --columns engine adds area_pos and sn_engine, the area and sn of peak auto-lr\n";
     }
+    let ri = match &c.alkanes {
+        Some(a) => {
+            let l = crate::plain::alkanes_cmd::ladder_of(a)?;
+            *warn += &format!("{}\n", crate::plain::alkanes_cmd::note(&l));
+            Some(l)
+        }
+        None => None,
+    };
     if c.ions.is_none() {
         let csv = mzlab_core::manint::table_text(&files, &windows, c.sums)?;
         negative_note(&csv, warn);
-        return rt::finish(csv, c.json, ev.as_deref());
+        return rt::finish(csv, c.json, ev.as_deref(), ri.as_ref());
     }
     let ev = ev.as_deref();
     ions_cmd::table(
@@ -371,7 +388,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         &scales,
         warn,
         csv_to_json,
-        ev,
+        (ev, ri.as_ref()),
     )
 }
 
