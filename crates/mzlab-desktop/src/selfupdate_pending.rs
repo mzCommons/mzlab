@@ -106,6 +106,18 @@ pub fn prune(dir: &Path, keep: &str) {
     }
 }
 
+/// An update step failed for lack of space, so the page says to free some. Read from the system's number: the words before it may be translated.
+pub fn disk_full(message: &str) -> bool {
+    let codes: &[&str] = if cfg!(windows) {
+        &["(os error 39)", "(os error 112)"]
+    } else if cfg!(target_os = "macos") {
+        &["(os error 28)", "(os error 69)"]
+    } else {
+        &["(os error 28)", "(os error 122)"]
+    };
+    message.contains("No space left on device") || codes.iter().any(|c| message.contains(c))
+}
+
 #[cfg(test)]
 #[path = "selfupdate_pending_tests.rs"]
 mod tests;

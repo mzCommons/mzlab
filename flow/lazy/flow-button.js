@@ -65,7 +65,7 @@
     title.tabIndex = -1;
     title.setAttribute("aria-level", "1");      // the title of the page while it is open
     const body = node("div", I18N.t("flow.start.reading.the.selected.files"));
-    const again = button(I18N.t("flow.page.again"), () => d.close());
+    const again = button(I18N.t("flow.page.again"), () => { T.guided.first = "files"; d.close(); });
     d.append(title, body);
     guide.host.replaceChildren(d);
     const closed = new Promise(resolve => d.onclose = resolve);

@@ -218,9 +218,31 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
         {
             continue;
         }
+        if apart(ions, g, best.1) {
+            continue;
+        }
         sets.join(g, best.1, p.max_span);
     }
     (sets, votes)
+}
+
+/// Apex distance (minutes) above which two ions of one file do not elute together (`coelution_min` of the family rules).
+const APART_RT: f32 = 0.05;
+
+/// Whether most files that show both ions show them eluting apart: the ions of one compound elute together in every file, so a single file
+/// where two compounds happen to cross must not fold one of them into the other.
+fn apart(ions: &Aligned, a: u32, b: u32) -> bool {
+    let nf = ions.n_files;
+    let cell = |g: u32, k: usize| g as usize * nf + k;
+    let both = (0..nf).filter(|&k| {
+        ions.state[cell(a, k)] == CELL_DETECTED && ions.state[cell(b, k)] == CELL_DETECTED
+    });
+    let (mut n, mut off) = (0, 0);
+    for k in both {
+        n += 1;
+        off += usize::from((ions.apex_rt[cell(a, k)] - ions.apex_rt[cell(b, k)]).abs() > APART_RT);
+    }
+    2 * off > n
 }
 
 /// Whether the link of `g` with its root (files, root) is there in fewer than half of the files that show both ions.
@@ -266,12 +288,18 @@ fn contradicts(ions: &Aligned, floor: &[f32], a: u32, b: u32) -> bool {
 /// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
 /// many files: where the molecular ion is weak its fragment is alone and votes for itself. Last, a stronger ion of the set takes the place, unless it
 /// is an isotopologue or a fragment proved in the MS2: a strong peak read from its mass step as the dimer or adduct of a weak one would otherwise
-/// leave the table.
+/// leave the table. Stronger is larger in total area and in total height: a low, wide trace can have more area than a sharp, tall peak.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
         ions.area[g as usize * nf..(g as usize + 1) * nf]
             .iter()
+            .sum::<f64>()
+    };
+    let height = |g: u32| {
+        ions.height[g as usize * nf..(g as usize + 1) * nf]
+            .iter()
+            .map(|&h| f64::from(h))
             .sum::<f64>()
     };
     let key = |g: u32| {
@@ -308,6 +336,7 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
         if main_role(&votes.role[g as usize]) != ROLE_ISOTOPE
             && !fragment(g)
             && area(g) > area(best)
+            && height(g) > height(best)
         {
             best = g;
         }

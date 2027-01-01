@@ -219,3 +219,39 @@ fn windows_and_polarities_stay_apart() {
     ];
     assert_eq!(opened(&spectra).1.index(0).unwrap().len(), 2);
 }
+
+/// A Waters mzML behind this reader (numpress, gzip) names its lock mass as the plain one does: its scans are no scans of the sample (#10751).
+#[test]
+fn the_lock_mass_of_a_waters_run_is_told_as_in_a_plain_file() {
+    let array = |term: &str, v: [f64; 2]| {
+        format!("<binaryDataArray encodedLength=\"24\"><cvParam accession=\"MS:1000523\"/><cvParam accession=\"MS:1000576\"/><cvParam accession=\"{term}\"/><binary>{}</binary></binaryDataArray>", mzlab_core::numpress::plain_base64(&v))
+    };
+    let mut spectra = String::new();
+    let mut add = |function: usize, scan: usize, rt: f64, top: f64| {
+        spectra += &format!("<spectrum index=\"{}\" id=\"function={function} process=0 scan={scan}\" defaultArrayLength=\"2\"><cvParam accession=\"MS:1000511\" value=\"1\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"{rt}\" unitAccession=\"UO:0000031\"/></scan></scanList><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></spectrum>\n",
+            spectra.matches("</spectrum>").count(),
+            array("MS:1000514", [100.0 + scan as f64, top]),
+            array("MS:1000515", [1.0, 50.0]));
+    };
+    // 12 reference scans beside 130 of the sample, whose tallest ion moves
+    for k in 0..130 {
+        add(1, k + 1, k as f64 * 0.1, 300.0 + k as f64);
+        if k % 11 == 0 {
+            add(2, k / 11 + 1, k as f64 * 0.1 + 0.05, 500.0);
+        }
+    }
+    let mut text = format!(
+        "<mzML><run id=\"r\"><spectrumList count=\"142\">\n{spectra}</spectrumList></run></mzML>"
+    )
+    .into_bytes();
+    let n = text.len() as u64;
+    let plain = mzlab_core::scantable::read(&mut text, n).unwrap();
+    let mut r = open_data("r.mzML".into(), Box::new(text), n, &Limits::default(), None).unwrap();
+    let read = mzlab_core::mzidx_reader::righe(&mut *r, 0).unwrap();
+    let names = |t: &mzlab_core::scantable::Table| {
+        let one = |r: &Row| (r.kind, r.filter.to_string());
+        t.rows.iter().map(one).collect::<Vec<_>>()
+    };
+    assert_eq!(read.rows.iter().filter(|r| r.kind.is_some()).count(), 12);
+    assert_eq!(names(&read), names(&plain));
+}
