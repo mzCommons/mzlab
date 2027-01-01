@@ -66,29 +66,6 @@
     ],
     "seen": 1798796967
   },
-  "E-GROUP-D": {
-    "branch": "codex/e-group-d",
-    "checkout": "3bdc0ddaaeb14fcc920f01e7103c52ce",
-    "created": 1798796956,
-    "expires": 1798811356,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "crates/mzlab-desktop/tests/e2e_shim_flow_drop.py",
-      "crates/mzlab-desktop/tests/e2e_shim_keys.py",
-      "crates/mzlab-desktop/tests/e2e_shim_quit.py",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "mzlab/web/azioni-tasti.js",
-      "mzlab/web/memoria-avviso.js",
-      "mzlab/web/predefinito.js",
-      "mzlab/web/reset.js",
-      "tests_e2e/e2e_predefinito.py"
-    ],
-    "seen": 1798796956
-  },
   "E-GROUP-E": {
     "branch": "codex/e-group-e",
     "checkout": "03806225bcc94618aef343b86d2fa249",
