@@ -421,7 +421,9 @@ pub(crate) fn read_counted<R: ReadAt>(
 /// The table of the headers alone, and what the read lost.
 fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Result<Counted> {
     let size = src.size;
-    let mut rows = Rows::with(read_head(src)?);
+    let head = read_head(src)?;
+    let record = head.record.clone();
+    let mut rows = Rows::with(head);
 
     // the spans of the spectra
     let offs = src.offsets()?;
@@ -460,6 +462,7 @@ fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Re
     };
     let losses = crate::readers::Losses::of(table.declared, read, cause)
         .with_damaged(damaged + odd, 0)
+        .with_record(record.as_deref())
         .with_no_times(table.no_times);
     Ok((table, losses))
 }

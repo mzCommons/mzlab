@@ -26,7 +26,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)
 | `--res` | hr\|lr | hr (default) or lr: the tolerance when --tol is not given |
 | `--max` | string | candidates per peak, 1 to 20 (5) |
 | `--elements` | string | limits on the fragments, `C:1-20,N:0-2,Cl:0` (a fragment never has more atoms than the precursor) |
-| `--dbe` | string | DBE window of the fragment ions (-0.5,100) |
+| `--dbe` | string | DBE window of the fragment ions (-0.5,100); SF5- and OSF5- pass 2 below it |
 | `--ee` | all\|even\|odd | electron parity of the fragments: all (default), even or odd |
 | `--sn` | string | a peak under N x the median intensity is noise (0 = off) |
 | `--minrel` | string | a peak under P % of the base peak is noise (0 = off) |
