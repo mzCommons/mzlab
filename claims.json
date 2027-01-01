@@ -61,6 +61,20 @@
     ],
     "seen": 1798823966
   },
+  "SITE-STUB-64K": {
+    "branch": "claude/project-thread-6mxgsu",
+    "created": 1798830177,
+    "expires": 1798844577,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/mappa-tabella-plan.js",
+      "mzlab/web/rust-nativo.js",
+      "tests/test_map_plan_names.py",
+      "tests/test_native_stub.py"
+    ],
+    "seen": 1798830177
+  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
