@@ -119,6 +119,21 @@
     ],
     "seen": 1798775526
   },
+  "SAMPLE-IMPORT-HEADERS": {
+    "branch": "claude/sample-table-stale-10363",
+    "created": 1798775920,
+    "expires": 1798790320,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/export.rs",
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/src/samples/import_header.rs",
+      "crates/mzlab-core/src/samples/table_tests.rs",
+      "docs/agenti/sample-table.md"
+    ],
+    "seen": 1798775920
+  },
   "SHIMADZU-QTOF-EDGES": {
     "branch": "claude/project-thread-w8unfw",
     "checkout": "b977284706444e56b3cc3ff8f98c551e",
