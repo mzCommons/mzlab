@@ -23,8 +23,7 @@ def told(pg):
     pg.wait_for_selector(NOTICE)
     text = pg.inner_text(NOTICE)
     assert "cut.mzML" in text and "partial read" in text and not pg.is_visible("#flst"), text
-    pg.wait_for_timeout(800)      # a phone scrolls to the charts after the loading: the notice is looked at after that
-    assert pg.evaluate(ON_TOP), "the notice and its Close button are on the screen, over everything"
+    wait_for_js(pg, f"({ON_TOP})()", 10000)      # the notice and its Close button are on the screen, over everything, also once a phone has scrolled to the charts
     pg.click("#unopen [data-a=close]")
     assert not pg.is_visible("#unopen")
 
@@ -55,8 +54,7 @@ try:
         def wide():
             page = small(viewport={"width": 1280, "height": 900})
             open_cut(page)
-            page.wait_for_selector("#flst [data-partial]")
-            page.wait_for_timeout(900)      # the notice is placed half a second after the loading ends
+            page.wait_for_selector("#flst [data-partial]")      # the notice is placed in the same task that ends the loading: it would be there already
             assert page.query_selector(NOTICE) is None, page.inner_text("#unopen")
         step("the list on screen: its row says it, no notice", wide)
     r.close()
