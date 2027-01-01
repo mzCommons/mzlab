@@ -22,7 +22,10 @@ pub fn replicate_groups(samples: &[Sample], labels: &Labels) -> Vec<Vec<usize>> 
         .iter()
         .zip(crate::stat::sample_injections(samples))
         .enumerate()
-        .filter(|(_, (s, i))| *i == Injection::Own && matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration"))
+        .filter(|(_, (s, i))| {
+            *i == Injection::Own
+                && matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration")
+        })
     {
         let group = match labels.group_of(k) {
             "" if s.group != s.kind => s.group.as_str(),

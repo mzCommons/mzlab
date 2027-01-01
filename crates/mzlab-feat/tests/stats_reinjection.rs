@@ -195,7 +195,12 @@ fn a_sample_id_read_from_a_name_keeps_its_mark_and_is_still_the_same_vial() {
         .collect();
     list[1].sample_id = "S1-R".into();
     let samples = core_samples::to_json(&list).into_bytes();
-    let doc = parse(stats_text(&[], &table(7), &samples, &design_json()).unwrap().as_bytes()).unwrap();
+    let doc = parse(
+        stats_text(&[], &table(7), &samples, &design_json())
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
     assert_eq!(warn_codes(&doc), [("reinjectionLeftOut".to_string(), 1.0)]);
 }
 
@@ -219,8 +224,18 @@ fn a_comparison_of_two_roles_gives_a_reinjection_no_role() {
     let plan = plan_text(&[], "t.mzfeat", &table(7), Some(&samples)).unwrap();
     let doc = parse(plan.as_bytes()).unwrap();
     let names = |role: &str| {
-        let columns = doc.get("roles").unwrap().get(role).unwrap().get("columns").unwrap();
-        columns.arr().iter().map(|c| c.get("name").unwrap().str().unwrap().to_string()).collect::<Vec<_>>()
+        let columns = doc
+            .get("roles")
+            .unwrap()
+            .get(role)
+            .unwrap()
+            .get("columns")
+            .unwrap();
+        columns
+            .arr()
+            .iter()
+            .map(|c| c.get("name").unwrap().str().unwrap().to_string())
+            .collect::<Vec<_>>()
     };
     assert_eq!(names("reference"), ["a1", "a2", "a6"]);
     assert_eq!(names("treated"), ["b3", "b5"]);

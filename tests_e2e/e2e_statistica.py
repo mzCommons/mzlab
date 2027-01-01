@@ -314,19 +314,21 @@ try:
             pg.evaluate(new)
             assert not any(n in t for n, t in zip(need, shown())), "a table is loaded and a section still asks for it"
         step("HR: another table clears the lists and the PCA of the old one, and the sections ask for a table only without one", new_table)
-        def no_column():
+        def table(skip):
+            """A feature table with one column per open file but `skip`, typed in the file input; its columns."""
             names = pg.evaluate("SAMPLES.files().map(f=>f.file)")
+            blank = "PCA_Blank_1.mzML"
+            cols = [n for n in names if n != skip]
+            csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in cols) + "\n"
+            csv += "".join(f"{i + 1},{m},{rt}," + ",".join("100" if n == blank else str(1000 * (i + 1) + 97 * k) for k, n in enumerate(cols)) + "\n" for i, (m, rt) in enumerate(PC_IONS))
+            pg.evaluate("document.querySelector('#feat-sum').textContent = ''")
+            pg.set_input_files("#feat-file", {"name": "t.csv", "mimeType": "text/csv", "buffer": csv.encode()})
+            wait_for_js(pg, "document.querySelector('#feat-sum').textContent !== ''")
+            return cols
+        def run_blank():
+            pg.click("#blank-go"); wait_for_js(pg, "document.querySelector('#blank-res').textContent || document.querySelector('#blank-msg').textContent")
+        def no_column():
             blank, left = "PCA_Blank_1.mzML", "PCA_t90_a.mzML"
-            def table(skip):
-                cols = [n for n in names if n != skip]
-                csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in cols) + "\n"
-                csv += "".join(f"{i + 1},{m},{rt}," + ",".join("100" if n == blank else str(1000 * (i + 1) + 97 * k) for k, n in enumerate(cols)) + "\n" for i, (m, rt) in enumerate(PC_IONS))
-                pg.evaluate("document.querySelector('#feat-sum').textContent = ''")
-                pg.set_input_files("#feat-file", {"name": "t.csv", "mimeType": "text/csv", "buffer": csv.encode()})
-                wait_for_js(pg, "document.querySelector('#feat-sum').textContent !== ''")
-                return cols
-            def run_blank():
-                pg.click("#blank-go"); wait_for_js(pg, "document.querySelector('#blank-res').textContent || document.querySelector('#blank-msg').textContent")
             cols = table(left)
             assert pg.evaluate("TABELLA.table.files") == cols and len(pg.evaluate("TABELLA.matrix()")[0]) == 8, "no column, no zeros"
             assert pg.evaluate("TABELLA.leftOut()") == [left]
@@ -343,7 +345,7 @@ try:
             assert [s["step"] for s in pg.evaluate("PCA.result.r.steps")][1] == "blank" and not pg.evaluate("PCA.result.r.steps[1].applied"), "no blank, no blank filter"
         step("HR: a file with no column stays out of the blank filter, the comparison and the PCA, and each section names it", no_column)
         def reinjected():
-            first, again = "PCA_t90_a.mzML", "PCA_t90_b.mzML"
+            first, again = "PCA_t30_a.mzML", "PCA_t30_b.mzML"
             table("")   # every file has a column again
             pg.click("#pca-go"); pg.wait_for_selector("#pca-scores", timeout=60000)
             assert pg.evaluate("PCA.result.r.n_samples") == 8

@@ -271,7 +271,12 @@ fn a_reinjection_is_no_replicate() {
     s[4].sample_id = "S".into();
     s[5].sample_id = "S-R".into();
     s[5].reinjection = true;
-    let got = view::from_spec(&table(), &s, spec(rule, NONE, &Labels::default()).as_bytes()).unwrap();
+    let got = view::from_spec(
+        &table(),
+        &s,
+        spec(rule, NONE, &Labels::default()).as_bytes(),
+    )
+    .unwrap();
     // both detections are one sample: 1 of 2
     assert!(!got.rows.contains(&TWO), "{:?}", got.rows);
     assert!(got.rows.contains(&STD), "{:?}", got.rows);

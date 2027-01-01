@@ -55,8 +55,15 @@ pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
     let keys: Vec<_> = samples
         .iter()
         .map(|s| {
-            let tied = matches!(s.kind.as_str(), "sample" | "t0" | "dark" | "std" | "calibration");
-            let key = (s.kind.as_str(), s.group.as_str(), vial(&s.sample_id, s.reinjection));
+            let tied = matches!(
+                s.kind.as_str(),
+                "sample" | "t0" | "dark" | "std" | "calibration"
+            );
+            let key = (
+                s.kind.as_str(),
+                s.group.as_str(),
+                vial(&s.sample_id, s.reinjection),
+            );
             (s.reinjection && tied, Some(key).filter(|k| !k.2.is_empty()))
         })
         .collect();
