@@ -80,28 +80,6 @@
     ],
     "seen": 1798831360
   },
-  "MS2-ANNOT-TOF-TOL": {
-    "branch": "claude/project-thread-8i6rnj",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798832993,
-    "expires": 1798840193,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/ms2_annotate_cmd.rs",
-      "crates/mzlab-cli/src/ms2_annotate_cmd_tests.rs",
-      "crates/mzlab-cli/src/peaks_in.rs",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-core/src/composition/annot_route.rs",
-      "docs/agenti/ms2-annotate.md",
-      "docs/manual/cli/ref-ms2.md",
-      "docs/schemi/ms2-annot-1.json",
-      "docs/schemi/spectrum-1.json",
-      "mzlab/web/ms2-annotations.js",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1798832993
-  },
   "RELEASE-COMPARE-FEATURES": {
     "branch": "claude/project-thread-7rt0oi",
     "checkout": "dc22a3eb31ff45faae18f2fe04fa0cbe",
