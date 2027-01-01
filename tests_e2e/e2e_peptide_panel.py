@@ -33,8 +33,29 @@ def calibration(pg):
     pg.select_option("#ppan-what", "amount")
     pg.set_input_files("#ppan-levels-file", at("standards.csv")); wait_for_js(pg, "!document.querySelector('#ppan-table')"); measure(pg)
     got = pg.evaluate("parseFloat(document.querySelector('[data-cell=\"2,0,0\"]').textContent.replace('!',''))"); assert abs(got / 20 - 1) < .05, got
+def failed_csv(pg):
+    downloads = []
+    def record(download): downloads.append(download)
+    pg.on("download", record)
+    pg.evaluate("""() => {
+        window.originalPanelFetch = window.fetch;
+        window.fetch = (url, opts) => url === "api/peptide_panel" ?
+            Promise.resolve(new Response(panelReply.body, {status: panelReply.status, headers: {"Content-Type": panelReply.type}})) :
+            originalPanelFetch(url, opts);
+    }""")
+    try:
+        for status, mime, body in [(200, "text/html", "<html>Unavailable</html>"), (206, "text/csv", "file,peptide,charge,ion,quantifier\nsample,")]:
+            pg.evaluate("r => { window.panelReply = r; }", {"status": status, "type": mime, "body": body})
+            pg.locator("#ppan-csv").evaluate("b => b.onclick()")
+            assert "CSV" in pg.inner_text("#ppan-msg") and not downloads
+            assert pg.is_visible("#ppan-table") and pg.is_enabled("#ppan-csv")
+    finally:
+        pg.evaluate("() => { window.fetch = originalPanelFetch; delete window.originalPanelFetch; delete window.panelReply; }")
+        pg.remove_listener("download", record)
+
 def csv(pg):
     with pg.expect_download() as d: pg.click("#ppan-csv")
+    assert not pg.inner_text("#ppan-msg")
     rows = open(d.value.path(), encoding="utf-8").read().splitlines(); assert d.value.suggested_filename == "peptide-panel.csv" and len(rows) == 1 + 4 * 6 and rows[0].startswith("file,peptide,"), rows[:2]
 def refusal(pg):
     pg.set_input_files("#ppan-list-file", {"name": "bad.csv", "mimeType": "text/csv", "buffer": b"peptide,charge,ion\nSAGK,1,q9\n"}); measure(pg)
@@ -57,6 +78,7 @@ try:
         steps("no file: grey, with the reason", lambda: grey(pg))
         steps("amounts and ratios of SRM and PRM runs, a cell opens its ions", lambda: ratios(pg))
         steps("calibration", lambda: calibration(pg))
+        steps("HTML and partial responses do not download as CSV", lambda: failed_csv(pg))
         steps("CSV", lambda: csv(pg))
         steps("a list that is not read", lambda: refusal(pg))
         steps("a run left out", lambda: one_run(pg))

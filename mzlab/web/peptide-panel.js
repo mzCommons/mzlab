@@ -95,9 +95,13 @@ const PANEL_ASK = (() => {
   /** the open files, each once: a file with several items has one entry for each of them */
   const files = () => [...new Set(E.files.filter((/** @type {any} */ f) => f && !f.gone).map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
   /** @param {string} b @returns {Promise<string>} the text of the answer; an error of the engine is thrown in words */
-  async function ask(b) {
-    const r = await fetch("api/peptide_panel", { method: "POST", body: b }), text = await r.text();
+  async function ask(b, csv = false) {
+    const body = csv ? JSON.stringify({ ...JSON.parse(b), format: "csv" }) : b;
+    const r = await fetch("api/peptide_panel", { method: "POST", body }), text = await r.text();
     if (text.startsWith("{")) { const j = JSON.parse(text); if (j.error || j.error_key) throw I18N.err(j); }
+    if (csv && (r.status !== 200 || !text.startsWith("file,peptide,charge,ion,") || !text.includes("\n"))) {
+      throw new Error(I18N.t("ppan.csv.invalid"));
+    }
     if (!r.ok) throw new Error(text);
     return text;
   }
@@ -173,7 +177,11 @@ const PEPTIDE_PANEL = (() => {
     q("#ppan-example").onclick = () => saveBlob(new Blob([PANEL_ASK.EXAMPLE], { type: "text/csv" }), "peptide-list.csv");
     q("#ppan-go").onclick = () => run(root);
     q("#ppan-csv").onclick = async () => {
-      try { saveBlob(new Blob([await ask(JSON.stringify({ ...JSON.parse(sent), format: "csv" }))], { type: "text/csv" }), "peptide-panel.csv"); }
+      tell(root, "");
+      try {
+        const csv = await ask(sent, true);
+        saveBlob(new Blob([csv], { type: "text/csv" }), "peptide-panel.csv");
+      }
       catch (e) { tell(root, /** @type {Error} */ (e).message, true); }
     };
     // the files of the session changed while the window was closed
