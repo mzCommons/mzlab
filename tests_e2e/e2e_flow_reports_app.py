@@ -55,6 +55,49 @@ def run(browser):
     # no module of the reports is fetched in the app, and nothing of the worker of the browser (the table module the result still loads is another route of #7518)
     for name in ("worker-flow-reports.js", "fixture.wasm", "payload.wasm", "report.js", "payload.js"):
         assert name not in requests, (name, requests)
+    routes = page.evaluate("""async () => {
+      const {createReportWorker} = await import(new URL("mzfinder/lazy/flow-reports-desktop.js", window.QTOOLS.ctx.base));
+      const calls = [], tick = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+      const data = {reports: {emerging: {}}, supplement: {text: async () => '{"reports":{"emerging":{"campaigns":[]}}}'}};
+      const bytes = value => new TextEncoder().encode(JSON.stringify(value));
+      let finish, progress;
+      window.FLOW.desktopRaw = async route => {
+        calls.push(route);
+        if (route.endsWith("progress")) return progress ?? bytes({running: true, run: 42});
+        if (route === "flow/reports") return new Promise(resolve => { finish = () => resolve(bytes({inputs: {files: []}})); });
+        return bytes({});
+      };
+      const early = createReportWorker();
+      early.postMessage(data);
+      early.terminate();
+      await tick();
+      const done = createReportWorker();
+      done.postMessage({reports: {}});
+      finish();
+      await tick();
+      done.terminate();
+      await tick();
+      const active = createReportWorker();
+      active.postMessage(data);
+      await tick();
+      active.terminate();
+      active.terminate();
+      await tick();
+      finish();
+      await tick();
+      const late = createReportWorker();
+      late.postMessage({reports: {}});
+      let resume;
+      progress = new Promise(resolve => { resume = resolve; });
+      late.terminate();
+      finish();
+      await tick();
+      resume(bytes({running: true, run: 43}));
+      await tick();
+      return calls;
+    }""")
+    assert routes == ["flow/reports", "flow/reports", "flow/reports?op=progress", "flow/reports?op=cancel&run=42",
+                      "flow/reports", "flow/reports?op=progress"], routes
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
 
