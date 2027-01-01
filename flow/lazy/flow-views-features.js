@@ -31,7 +31,9 @@
   /** the names of the files of a table (stems of its inputs) and the polarity written in its meta (1 when none) @param {any} meta */
   F.featMeta = meta => {
     const inputs = Array.isArray(meta && meta.inputs) ? meta.inputs : [];
-    return { inputs, names: inputs.map((/** @type {any} */ i) => String((i && i.name) || "").replace(/\.(mzidx|mzml)$/i, "")), pol: meta && meta.polarity < 0 ? -1 : 1 };
+    // the polarity is in the facts of each file (`columns`), not in the meta itself: without it a negative table was read as positive
+    const sum = Array.isArray(meta && meta.columns) ? meta.columns.reduce((/** @type {number} */ a, /** @type {any} */ c) => a + ((c && c.polarity) || 0), 0) : 0;
+    return { inputs, names: inputs.map((/** @type {any} */ i) => String((i && i.name) || "").replace(/\.(mzidx|mzml)$/i, "")), pol: ((meta && meta.polarity) || sum) < 0 ? -1 : 1 };
   };
 
   /** the family of each row of a table, read once per row from `row/2` as the rows come into view: `get(id)` is the size or null while unknown, `members(id)` the ions; `redraw` is called (debounced) when more are known
