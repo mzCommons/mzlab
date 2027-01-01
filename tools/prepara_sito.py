@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import build_site
@@ -48,6 +49,23 @@ def bash_exe() -> str:
 
 def run(cmd: list[str], env: dict[str, str] | None = None) -> None:
     subprocess.run(cmd, cwd=ROOT, check=True, env={**os.environ, **env} if env else None)
+
+
+def start_readers() -> tuple[subprocess.Popen, object]:
+    """The readers (one .wasm per family of formats) and their manifest, started beside the engine builds: they have target directories of their own (target/lane/),
+    and one after the other the two took 23 minutes of the browser job of a pull request. Their output goes to a file, printed whole by `wait_readers`."""
+    log = tempfile.TemporaryFile()
+    return subprocess.Popen([bash_exe(), "tools/build_lettori_wasm.sh", "site/static"], cwd=ROOT, env={**os.environ, **build_env("wasm32-unknown-unknown", commit=False)}, stdout=log, stderr=subprocess.STDOUT), log
+
+
+def wait_readers(started: tuple[subprocess.Popen, object]) -> int:
+    proc, log = started
+    rc = proc.wait()
+    log.seek(0)
+    sys.stdout.flush()
+    sys.stdout.buffer.write(log.read())
+    sys.stdout.flush()
+    return rc
 
 
 def up_to_date() -> bool:
@@ -91,6 +109,20 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
+    run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed
+    readers = start_readers()      # without them a .wiff, .raw or .d asks the page for a file the site does not have
+    try:
+        build_engine_and_libraries()
+    finally:
+        rc = wait_readers(readers)      # also after a failed engine build: no cargo is left running
+    if rc:
+        raise subprocess.CalledProcessError(rc, "tools/build_lettori_wasm.sh")
+    run([sys.executable, "tools/build_site.py", "--build-json"])      # the .wasm is in place now: build.json names its SHA-256
+    return 0
+
+
+def build_engine_and_libraries() -> None:
+    """The engine, the lazy modules of ROUTES and the library engine, one cargo call after another in target/."""
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-peptide-wasm", "-p", "mzlab-peppanel-wasm", "-p", "mzlab-pepsearch-wasm", "-p", "mzlab-proteins-wasm", "-p", "mzlab-pepdia-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # figure and spectrum enable features of mzlab-core the engine leaves off for size (cascade-figure, ms2annot): a build of their own, like flowcal.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm", "-p", "mzlab-spectrum-wasm"], build_env("wasm32-unknown-unknown", commit=False))
@@ -98,16 +130,11 @@ def main() -> int:
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-publink-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm"], build_env("wasm32-unknown-unknown", commit=False))
-    run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm", str(WASM)])
     add_routes()
     # its own cargo run: built with mzlab-wasm, unified features could change the engine's bytes
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], {**build_env("wasm32-unknown-unknown", commit=False), "MZLAB_WASM_CDYLIB": "1"})
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm-lib", str(WASM.with_name("mzlab_lib_wasm.wasm"))])
-    # the readers (one .wasm per family of formats) and their manifest: without them a .wiff, .raw or .d asks the page for a file the site does not have
-    run([bash_exe(), "tools/build_lettori_wasm.sh", "site/static"], build_env("wasm32-unknown-unknown", commit=False))
-    run([sys.executable, "tools/build_site.py", "--build-json"])      # the .wasm is in place now: build.json names its SHA-256
-    return 0
 
 
 if __name__ == "__main__":
