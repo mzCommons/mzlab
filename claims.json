@@ -170,6 +170,22 @@
     ],
     "seen": 1798806754
   },
+  "RAW-SRM-AS-MS2": {
+    "branch": "claude/project-thread-d7zva2",
+    "created": 1798807115,
+    "expires": 1798821515,
+    "lease": 14400,
+    "owner": "claude-thermo",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/iteminfo_tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "mzlab/explore.py"
+    ],
+    "seen": 1798807115
+  },
   "UI-GROUP-E": {
     "branch": "codex/e-group-e",
     "checkout": "8020cc2d5f57412cb8d293cb045bc231",
