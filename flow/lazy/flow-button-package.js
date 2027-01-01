@@ -119,13 +119,19 @@
     for (const g of doc.groups) {
       const dir = g.group + "/", [plan, prov, report, samples, parent] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json", PARENT].map(n => text(dir + n)));
       const files = [];
-      for (const name of prov ? written(prov) : []) {
-        if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
+      const parsed = plan && JSON.parse(plan), names = new Set(prov ? written(prov) : []);
+      // tp.link writes its optional hypotheses beside the recorded outputs.
+      for (const step of parsed?.steps || []) {
+        if (String(step.step).split("@")[0] !== "tp.link" || /[/\\]/.test(step.id)) continue;
+        names.add((step.id === "tpl" ? "" : step.id + ".") + "tp-hypotheses.json");
+      }
+      for (const name of names) {
+        if (!/\.(json|csv|tsv|txt|msp|mgf|svg)$/i.test(name)) continue;
         const body = await text(dir + "run/" + name);
         if (body != null) files.push({ name, text: body });
       }
       groups.push({ group: g.group, samples, files, record: plan && prov ? { plan, prov, run_report: report } : null });
-      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples, parent });
+      if (plan) plans.push({ id: g.group, plan: parsed, samples, parent });
     }
     return { result: { doc, json, groups }, plans, note: "" };
   }
