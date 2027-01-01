@@ -266,6 +266,13 @@ def check_molecule(pg, modal):
     expect(card).not_to_contain_text("Twin")
 
 
+def check_identify_target(modal):
+    tab(modal, "Identify").click()
+    pick = modal.locator(".flow-pick input:visible").first
+    expect(pick).to_be_visible()
+    assert pick.evaluate("el => Math.min(el.offsetWidth, el.offsetHeight)") >= 24
+
+
 def check_steps(pg, modal, width):
     """The row of steps: one panel at a time, arrow keys, and an edit of a form that reaches the engine as a --set line."""
     check_step_keys(pg, modal, width)
@@ -481,10 +488,7 @@ def check(browser, desktop, flag, width, height):
     boxes, files = check_files(pg, modal, none)
     check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
-    pick = modal.locator(".flow-pick input:visible").first
-    expect(pick).to_be_visible()
-    assert pick.evaluate("el => Math.min(el.offsetWidth, el.offsetHeight)") >= 24
-    tab(modal, "Identify").click()
+    check_identify_target(modal)
     check_molecule(pg, modal)
     check_rings(modal, 8)
     tab(modal, "Files").click()
