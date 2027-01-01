@@ -58,6 +58,30 @@ impl<R: ReadAt> Routes<R> {
         Ok(self.pol.is_none() && self.idx.switches(level)?)
     }
 
+    /// Why the scans a spectrum of `lo`..`hi` (min) would average must not be: `"polarities"` (positive and negative), `"kinds"` (the profile and the centroid
+    /// events of a Shimadzu run, on two count scales). The page keeps each apart (`iteminfo::file_parts`). `filt` as in `api/spectrum`.
+    pub fn spectrum_mix(
+        &mut self,
+        level: u8,
+        (lo, hi): (f64, f64),
+        precursor: Option<f64>,
+        filt: Option<&str>,
+    ) -> Result<Option<&'static str>> {
+        let Some(s) = self.select_scans(level, lo, hi, (precursor, 0.6), filt)? else {
+            return Ok(None);
+        };
+        let picked = s.ok.iter().zip(&s.scan_ids).filter(|(ok, _)| **ok);
+        let of: Vec<_> = picked
+            .map(|(_, id)| &self.idx.scans[*id as usize])
+            .collect();
+        if of.iter().any(|x| x.polarity > 0) && of.iter().any(|x| x.polarity < 0) {
+            return Ok(Some("polarities"));
+        }
+        let events = of.iter().all(|x| x.filter.starts_with("Q1 event "));
+        let kinds = of.iter().any(|x| x.profile) && of.iter().any(|x| !x.profile);
+        Ok((level == 1 && events && kinds).then_some("kinds"))
+    }
+
     /// Runs `ask` on the scans of polarity `pol` alone.
     pub fn in_polarity<T>(
         &mut self,

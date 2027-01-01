@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as MGF, MSP, a MassBank record or a SIRIUS .ms (spectrum-export/1).
 
-usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
+usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) [--ms-level N] [--sample ID] [--polarity +|-] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
        mzlab-cli spectrum export --spectrum SPECTRUM.json --format FORMAT [...]
        mzlab-cli spectrum export [FILE] --options [--out PATH]
 
@@ -223,6 +223,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
         (None, [file]) => {
             let at = scan_at(p)?;
             let precursor = precursor_of(p, &at)?;
+            let polarity = super::pol::option(p).map_err(|e| Outcome::fail(&e))?;
             let level = match p.get("--ms-level") {
                 None => 2,
                 Some(_) => p.level().map_err(|e| Outcome::fail(&e))?,
@@ -234,6 +235,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
             extract::with_tmp("spectrum-export", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
                 s.precursor = precursor;
+                s.routes.pol = polarity;
                 spectrum_of(&mut s, &at, level)
             })
         }
@@ -277,6 +279,7 @@ pub fn export(args: Vec<String>) -> Outcome {
         "--scan",
         "--ms-level",
         "--precursor",
+        "--polarity",
         "--sample",
         "--adduct",
         "--set",
