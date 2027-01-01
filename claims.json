@@ -1,6 +1,7 @@
 {
   "B700": {
     "branch": "codex/b-suspect-evidence",
+    "checkout": "94965eb6f9e0498f917b8b36a8a80d28",
     "created": 1798808643,
     "expires": 1798823043,
     "lease": 14400,
