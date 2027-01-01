@@ -13,6 +13,8 @@ use mzlab_core::msngraph::{export_text, LibFormato as Format};
 pub const HELP: &str = "mzlab-cli msn lib: the library of MSn trees (msn-lib/1).
 
 usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [msn graph options] [--out PATH] [--dry-run] [--json]
+          [--activation A] [--smiles TEXT] [--molfile FILE] [--precursor-tol T] [--merge-energies] [--isotopes] [--pick MZ=ION]
+          [--ppm-formula N] [--low-mz N] [--wide-ppm N] [--min-evidence N] [--interpret] [--rules] [--breaks] [--loss-groups]
        mzlab-cli msn lib build MANIFEST.tsv [--dir DIR] [--out LIB.json] [--dry-run] [--json]
        mzlab-cli msn lib export LIB.json [--clean] [--all] [--annotate] [--format msp|massbank] [--out PATH] [--json]
        mzlab-cli msn lib search LIB.json GRAPH.json [--ppm N] [--tol N] [--min-evidence N] [--top N] [--delta N] [--out PATH]
