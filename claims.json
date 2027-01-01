@@ -114,22 +114,6 @@
     ],
     "seen": 1798785800
   },
-  "REPORT-NUMBERS": {
-    "branch": "claude/project-thread-hjw5x3",
-    "checkout": "f3acec0b8bfe4de1987b5005baf402b2",
-    "created": 1798785221,
-    "expires": 1798799621,
-    "lease": 14400,
-    "owner": "claude-reports",
-    "paths": [
-      "flow/lazy/flow-report-studies.js",
-      "flow/lazy/flow-report-tables.js",
-      "mzlab/web/quancurve.js",
-      "tests_e2e/e2e_flow_report_tables.py",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1798785221
-  },
   "SPECTRUM-BIN-STRADDLE": {
     "branch": "claude/bin-straddle",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
