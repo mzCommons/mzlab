@@ -72,6 +72,7 @@
   },
   "SAMPLE-IMPORT-WEB-TABLE": {
     "branch": "claude/project-thread-bwjbx3",
+    "checkout": "dd5e932a157742f08c529d060852014b",
     "created": 1798783121,
     "expires": 1798797521,
     "lease": 14400,
