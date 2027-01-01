@@ -99,6 +99,18 @@
     ],
     "seen": 1798820806
   },
+  "WASM-RAW-XML": {
+    "branch": "claude/project-thread-idtd4q",
+    "created": 1798821945,
+    "expires": 1798836345,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.d/WASM-RAW-XML.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798821945
+  },
   "YEP-LONE-FILE": {
     "branch": "claude/project-thread-6mxgsu",
     "checkout": "edfaa838973d48a3a127b7709d394f6a",
