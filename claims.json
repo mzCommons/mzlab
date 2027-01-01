@@ -46,6 +46,7 @@
   },
   "SITE-MRM-ONE-SAMPLE": {
     "branch": "claude/mrm-one-sample-file",
+    "checkout": "df4df795583e4296b9de227f59f4237a",
     "created": 1798838550,
     "expires": 1798852950,
     "lease": 14400,
