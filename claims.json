@@ -12,5 +12,17 @@
       "crates/mzlab-cli/src/flow_sweep.rs"
     ],
     "seen": 1798776964
+  },
+  "B10462": {
+    "branch": "codex/b-10462-unit-library",
+    "created": 1798777715,
+    "expires": 1798792115,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
+      "crates/mzlab-core/data/flow-presets-1.json"
+    ],
+    "seen": 1798777715
   }
 }
