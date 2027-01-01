@@ -12,6 +12,21 @@
     ],
     "seen": 1798770982
   },
+  "CDF-NC4-FILTERS": {
+    "branch": "claude/project-thread-vtqc5z",
+    "created": 1798771402,
+    "expires": 1798785802,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/hdf5/filter.rs",
+      "crates/mzlab-lettori/src/hdf5/object.rs",
+      "crates/mzlab-lettori/tests/andi_forms.rs",
+      "crates/mzlab-lettori/tests/data/andi/ms_nc4_filters.cdf",
+      "docs/agenti/readers-andi.md"
+    ],
+    "seen": 1798771402
+  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "created": 1798769894,
