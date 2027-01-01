@@ -16,6 +16,7 @@
   },
   "BCLI674": {
     "branch": "codex/b-flow-cli-10406",
+    "checkout": "43e580614b7f41dd8554da20b3ff0992",
     "created": 1798794907,
     "expires": 1798809307,
     "lease": 14400,
