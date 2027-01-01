@@ -262,6 +262,21 @@ fn anchors_above(
     base.into_iter().filter(|&r| seen_in(r) >= need).collect()
 }
 
+/// Of the anchors of `al`, how many are still spread over more than `gap` minutes between files once corrected by `map`, and how many anchors there are.
+pub(crate) fn split_anchors(al: &Aligned, map: &RtMap, p: &RtParams, gap: f64) -> (usize, usize) {
+    let pick = anchors(al, p);
+    let split = pick.iter().filter(|&&r| {
+        let apex = &al.apex_rt[r * al.n_files..(r + 1) * al.n_files];
+        let seen = apex.iter().enumerate().filter(|(_, a)| !a.is_nan());
+        let (lo, hi) = seen.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), (k, &a)| {
+            let t = map.reference(f64::from(a), k);
+            (l.min(t), h.max(t))
+        });
+        hi - lo > gap
+    });
+    (split.count(), pick.len())
+}
+
 /// Indices of the first row of each group of anchors of the curve (`np.unique(r_[arange(0, m, size), m])` with a short last group merged).
 fn node_edges(m: usize) -> Vec<usize> {
     let size = 5.max(m / 12);
