@@ -91,20 +91,6 @@
     ],
     "seen": 1798812358
   },
-  "MOLECULES-EXPORT-RESPONSE": {
-    "branch": "codex/molecule-export-10756",
-    "checkout": "50ad64e7c7d2476db1d085c41ae2f05a",
-    "created": 1798813780,
-    "expires": 1798828180,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/molecules-archive.js",
-      "mzlab/web/molecules-ui.js",
-      "tests_e2e/e2e_molecules_ui.py"
-    ],
-    "seen": 1798813780
-  },
   "MZML-CODED-LOCK": {
     "branch": "claude/mzml-coded-lock",
     "created": 1798813755,
