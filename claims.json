@@ -16,19 +16,5 @@
       "docs/schemi/steps-cli-1.json"
     ],
     "seen": 1798792901
-  },
-  "SAMPLE-IMPORT-WEB-ROLE-COLUMN": {
-    "branch": "claude/project-thread-2jdrpi",
-    "created": 1798793219,
-    "expires": 1798807619,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/src/samples/import_header.rs",
-      "crates/mzlab-core/src/samples/import_web.rs",
-      "crates/mzlab-core/tests/samples3/import_web.rs"
-    ],
-    "seen": 1798793219
   }
 }
