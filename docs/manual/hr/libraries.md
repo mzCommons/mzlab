@@ -22,7 +22,7 @@ An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum 
 
 ## Correcting an MSP library
 
-"Edit an MSP file…" in the library window opens an MSP file, or the spectra you saved in "My lab", and lists its records. "My lab" is kept only in this browser: "Save MSP" writes it to a file, which "Choose files…" reads as a library on any computer. The last column says what is wrong in each one: no precursor, a precursor that does not agree with formula and adduct, no polarity, a wrong number of peaks, peaks out of order.
+"Edit an MSP file…" in the library window opens an MSP file, or the spectra you saved in "My lab", and lists its records. The last column says what is wrong in each one: no precursor, a precursor that does not agree with formula and adduct, no polarity, a wrong number of peaks, peaks out of order.
 
 - "Correct" repairs what leaves no doubt, such as the order of the peaks or a polarity that the adduct gives. A precursor that disagrees with its formula is shown with the expected value, and you decide which of the two to change.
 - "Remove duplicates" leaves out a record that repeats a better one. Two collision energies of a compound are not duplicates.
