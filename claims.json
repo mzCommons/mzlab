@@ -43,6 +43,7 @@
   },
   "MS2-ANNOT-FRAGMENT-CHARGE-MERGE": {
     "branch": "claude/project-thread-3gqcyh",
+    "checkout": "b379bdbc2a8f410787bca7cda6c82818",
     "created": 1798783799,
     "expires": 1798798199,
     "lease": 14400,
