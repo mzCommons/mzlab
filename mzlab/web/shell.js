@@ -468,8 +468,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   if(window.MZLAB_BROWSER&&files.length>1)await Promise.all(files.map(one));else for(const f of files)await one(f);
   FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep)}
 // a reloaded session: its files are already open, but the rows of the sample table (ST.files) are rebuilt from the engine's state, as for a first load;
-// they take the roles and times of the open files and ask no proposal from the names, which OPENNOW.sync would write over the saved ones
-function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);const open=openRows();for(const f of ST.files){f.prop=1;const g=open.get(f.name);if(g){RUOLI.setRole(f,SAMPLES.kindOf(g));f.ser=g.cx?.series??f.ser;if(RUOLI.timed(f))f.time=g.time??null}}
+// they take the roles, times and concentrations of the open files and ask no proposal from the names, which OPENNOW.sync would write over the saved ones
+function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);for(const f of ST.files)f.prop=1;pullOpen();
   // a file the notebook does not name was still loading when the page went away: it opens as on a first load (more than 50: a large folder, unticked as after «Choose»); one the student removed stays unticked
   const late=ST.files.filter((/** @type {FileRiga} */ f)=>f.kind in GORD&&!OPENNOW.isOpen(f.name));late.forEach((/** @type {FileRiga} */ f)=>{if(nbNamed.has(f.name))f.use=false});
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));
