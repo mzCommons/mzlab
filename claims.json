@@ -169,6 +169,7 @@
   },
   "SESSION-NULL-ROWS": {
     "branch": "codex/session-null-rows",
+    "checkout": "c701be64dba64d8183a475725cfe627f",
     "created": 1798788470,
     "expires": 1798802870,
     "lease": 14400,
