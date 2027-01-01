@@ -214,3 +214,21 @@ fn an_index_with_no_rows_in_a_line_is_still_refused() {
         .expect("refused");
     assert_eq!(e.key, "err.file.indexCut");
 }
+
+/// An index of zeros alone next to data: its function is left out with its scans counted, never read as empty scans; alone it is refused.
+#[test]
+fn an_index_of_zeros_alone_is_not_a_function_without_data() {
+    for wide in [false, true] {
+        let size = if wide { 30 } else { 22 };
+        let both = folder(wide, None);
+        let r = read(holed(&both, 0, SCANS * size, 0));
+        assert!(r.scans.is_empty(), "wide {wide}");
+        is_part(&r, &read(both), "zeros alone");
+        assert_eq!(r.traces.len(), 3, "the TIC and the two channels of function 2");
+        assert!(r.losses.lost() >= SCANS, "{}", r.losses.lost());
+        assert!(r.method.contains("does not match"), "{}", r.method);
+        let alone = holed(&folder(wide, Some(0)), 0, SCANS * size, 0);
+        let e = mzlab_lettori::open_bare(file_set(alone), &Limits::sito()).err();
+        assert_eq!(e.map(|e| e.key), Some("err.file.indexCut".into()));
+    }
+}

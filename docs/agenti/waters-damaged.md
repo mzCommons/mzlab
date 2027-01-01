@@ -12,7 +12,7 @@ Reader notes: [waters.md](waters.md). Code: `crates/mzlab-lettori/src/waters/` (
   of the next, and one run of 3 rows is enough to tell the layout and the record width.
   The row at one edge of the block, whose own bytes nothing proves (A: the last before it, B: the first after it), goes with the block.
   The rows left out keep their place without a time (`Row::unreadable`), so scan numbers do not change; they are counted (`warn.waters.damaged`) and named ("N of M scans damaged in _FUNCnnn.IDX"). Test: `waters_index_hole.rs`.
-- Left out whole, rows counted: the function with no whole row (`err.file.indexCut`), with an IDX that does not match the DAT (offsets going back or beyond 2^40, and no run of rows that fits; `err.file.indexCut`) or with
+- Left out whole, rows counted: the function with no whole row (`err.file.indexCut`), with an IDX that does not match the DAT (offsets going back or beyond 2^40 and no run of rows that fits, or all zeros next to data; `err.file.indexCut`) or with
   a missing IDX next to a DAT with data (`err.file.folderIncomplete`); an index that cannot be counted gives "at least 1". Functions with data beyond the list of `_FUNCTNS.INF` stay out with their rows
   (`err.file.functionsCut`).
 - `_HEADER.TXT` empty or cut inside a `$$ Cal` row: a scan function with data and without a whole `Cal Function` row stays out (`err.file.headerCut`), never with uncalibrated m/z, unless every one of its scans is stored
