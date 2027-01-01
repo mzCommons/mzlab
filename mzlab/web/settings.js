@@ -227,8 +227,8 @@ function uipOpen(btn) {
     if (typeof renderFileList === "function" && E.files.length) renderFileList();
     if (typeof redrawAll === "function") redrawAll();
   };
-  on("#uip-ppm", "change", e => { uipDo(() => { UIP.hrPpm = Math.min(50, Math.max(1, numIt(e.target.value) || 5)); }); e.target.value = UIP.hrPpm; hrChanged(); });
-  on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(numIt(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
+  on("#uip-ppm", "change", e => { uipDo(() => { UIP.hrPpm = Math.min(50, Math.max(1, CAMPI.num(e.target.value) || 5)); }); e.target.value = UIP.hrPpm; hrChanged(); });
+  on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(CAMPI.num(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
   on("#uip-reset", "click", () => { uipRestore(); d.remove(); uipOpen(btn); });
   on("#uip-wipe", "click", () => QQRESET.forgetAll());
   const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
