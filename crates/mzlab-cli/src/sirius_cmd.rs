@@ -10,7 +10,7 @@ pub const HELP: &str = "mzlab-cli sirius: hands spectra to the SIRIUS 6 that is 
 usage: mzlab-cli sirius status [--port N] [--json] [--out PATH]
        mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N] [--json] [--out PATH]
 
-  FILE           the .ms file `spectrum export --format sirius` or the export of a feature table writes; - reads it from the standard input
+  send FILE      the .ms file `spectrum export --format sirius` or the export of a feature table writes; - reads it from the standard input
   --name NAME    the project of SIRIUS (letters, digits, _ and -); without it the only one open, else the project mzLab, which is made when missing
   --dry-run      list the compounds that would be sent and contact nothing
   --port N       the port of the service; without it the one SIRIUS writes in .sirius/sirius-6.port of the home folder
@@ -64,7 +64,16 @@ fn a_bad_name(project: Option<&str>) -> bool {
     project.is_some_and(|p| !super::delivery::plain(p))
 }
 
+/// `--help` of one verb shows its own form and options, not those of the other.
+fn verb_help(verb: &str, args: &[String]) -> Option<Outcome> {
+    let text = || crate::cmd::verb_help::of(HELP, &format!("sirius {verb}"));
+    crate::cmd::wants_help(args).then(|| Outcome::ok(format!("{}\n", text()).into_bytes()))
+}
+
 pub fn status(args: Vec<String>) -> Outcome {
+    if let Some(o) = verb_help("status", &args) {
+        return o;
+    }
     let q = match ask(args) {
         Ok(q) => q,
         Err(o) => return o,
@@ -80,6 +89,9 @@ pub fn status(args: Vec<String>) -> Outcome {
 }
 
 pub fn send(args: Vec<String>) -> Outcome {
+    if let Some(o) = verb_help("send", &args) {
+        return o;
+    }
     let q = match ask(args) {
         Ok(q) => q,
         Err(o) => return o,
