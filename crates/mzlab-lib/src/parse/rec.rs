@@ -292,13 +292,7 @@ pub(super) fn ri_of(
     if c.get(&[K::ColumnName]).is_some_and(is_polar_column) {
         return None;
     }
-    let raw = c.get(&[
-        K::Ri,
-        K::RetentionIndex,
-        K::Kovats,
-        K::KovatsRi,
-        K::KovatsRetentionIndex,
-    ])?;
+    let raw = stated_index(c)?;
     let of = |col: &str| {
         raw.split_whitespace().find_map(|t| {
             let (k, v) = t.split_once('=')?;
@@ -308,6 +302,27 @@ pub(super) fn ri_of(
     let chosen = of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw);
     let v = parse_float_noted(chosen, mode, ev, stats);
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
+}
+
+/// The retention index field of a record, as written.
+fn stated_index(c: &Rec) -> Option<&str> {
+    c.get(&[
+        K::Ri,
+        K::RetentionIndex,
+        K::Kovats,
+        K::KovatsRi,
+        K::KovatsRetentionIndex,
+    ])
+}
+
+/// An index above zero on any column, polar ones too: only GC has one, so it says what the record is even when the index cannot be compared.
+fn has_index(c: &Rec, mode: CommaMode) -> bool {
+    stated_index(c).is_some_and(|raw| {
+        raw.split_whitespace().any(|t| {
+            let v = parse_float_with(t.rsplit('=').next().unwrap_or(t), mode).0;
+            v > 0.0 && v < 20_000.0
+        })
+    })
 }
 
 /// The record says its compound has no retention time (`RETENTIONTIME: -1`): an index next to it is an estimate, not a measure. Most records of the MS-DIAL
@@ -350,19 +365,35 @@ fn is_polar_column(name: &str) -> bool {
 }
 
 /// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «EI+», «GC-EI», «electron ionization»): the word EI by itself.
+/// A record with no ionisation field can say it in its comments, as MoNA does: `"ionization=Electron Impact (EI)"`.
 pub(super) fn is_ei(c: &Rec) -> bool {
-    c.get(&[
+    let names_ei = |v: &str| {
+        v.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| w == "ei")
+    };
+    let field = c.get(&[
         K::Ionization,
         K::IonizationType,
         K::Ionisation,
         K::SpectrumType,
-    ])
-    .is_some_and(|v| {
+    ]);
+    if field.is_some_and(|v| {
         let v = v.to_ascii_lowercase();
-        v.contains("electron")
-            || v.split(|c: char| !c.is_ascii_alphanumeric())
-                .any(|w| w == "ei")
-    })
+        v.contains("electron") || names_ei(&v)
+    }) {
+        return true;
+    }
+    if c.has(K::Ionization) || c.has(K::IonizationType) || c.has(K::Ionisation) {
+        return false;
+    }
+    let comments = c.get(&[K::Comments]).unwrap_or("").to_ascii_lowercase();
+    comments
+        .split_once("\"ionization=")
+        .and_then(|(_, rest)| rest.split('"').next())
+        .is_some_and(|v| {
+            // «electron capture» is another source, its spectra do not compare with EI ones
+            v.contains("electron impact") || v.contains("electron ioni") || names_ei(v)
+        })
 }
 
 /// An EI record that does not name its ionisation, as the GC-MS programs export it (NIST MSP, AMDIS `.msl`): a catalogue field of those layouts (`MW`,
@@ -450,7 +481,8 @@ pub(super) fn finish(
     );
     let ri = stated_ri.filter(|_| !never_timed(c, mode));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
-    let none_ok = ei || stated_ri.is_some();
+    let indexed = has_index(c, mode);
+    let none_ok = ei || indexed;
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
     let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
@@ -506,7 +538,7 @@ pub(super) fn finish(
         meta,
         rt,
         ri,
-        ei: ei || (prec == 0.0 && stated_ri.is_some()),
+        ei: ei || (prec == 0.0 && indexed),
         isolation: scan_range(c.get(&[K::IsolationWindow]), c.get(&[K::ScanWindow])),
     })
 }
