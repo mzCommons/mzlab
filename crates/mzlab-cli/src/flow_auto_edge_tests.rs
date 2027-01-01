@@ -239,7 +239,17 @@ fn a_library_that_no_step_reads_is_said_with_the_reason() {
         if res == "lr" && acq != "mrm" {
             let group = &a.groups[0];
             assert_eq!(group.preset, "q1");
-            assert!(group.problems.is_empty());
+            assert!(
+                group.problems.is_empty(),
+                "{acq} {library} {:?}",
+                group.problems
+            );
+            if let Some(level) = group.plan.steps.iter().find(|s| s.step == "annot.level") {
+                assert!(level
+                    .params
+                    .iter()
+                    .any(|(k, v)| k == "resolution" && v.str() == Some("unit")));
+            }
             for step in ["table.match", "annot.level", "export.annotations"] {
                 assert_eq!(
                     group.plan.steps.iter().any(|s| s.step == step),
