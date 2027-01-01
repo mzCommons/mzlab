@@ -30,6 +30,21 @@
     ],
     "seen": 1798801216
   },
+  "CI-PREBUILT-WASM-SPLIT": {
+    "branch": "claude/project-thread-fymnbm",
+    "created": 1798801695,
+    "expires": 1798808895,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      ".github/workflows/test.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_prebuilt.py",
+      "tools/ci_prebuilt.py"
+    ],
+    "seen": 1798801695
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
