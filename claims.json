@@ -64,6 +64,29 @@
     ],
     "seen": 1798802013
   },
+  "MEM-FEAT-PROFILE": {
+    "branch": "claude/features-swath-memory",
+    "created": 1798802540,
+    "expires": 1798809740,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/src/entry_heap.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/room.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/idxwalk.rs",
+      "crates/mzlab-feat/src/series.rs",
+      "crates/mzlab-feat/src/series_both.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs",
+      "crates/mzlab-ops/src/run/feat/run/par.rs",
+      "docs/agenti/wiff-index-size.md"
+    ],
+    "seen": 1798802540
+  },
   "MSN-JUNK-VALUES": {
     "branch": "claude/msn-junk-values",
     "checkout": "1c594ecee7f34916b1f4026defb4690c",
