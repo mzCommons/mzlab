@@ -65,7 +65,7 @@
 
   /** features.mrm @param {any} x @param {any} spec @param {any} inst */
   const mrm = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), path = J().DIR + spec.key + ".mzfeat", said = await J().sha(spec.key + "\n2");      // 2: the tables of 1.5.0 named the temporary mzML
+    const j = J().job(spec), p = await kit().getPool(), path = J().DIR + spec.key + ".mzfeat", said = await J().sha(spec.key + "\n2");      // 2: an older table of a vendor file named the temporary mzML
     // the warnings are written last: a table without them is one whose page closed in between, and it is made again
     const hit = await J().has(p, path) ? await J().recall(p, said, inst.id) : null;
     if (hit) { note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }

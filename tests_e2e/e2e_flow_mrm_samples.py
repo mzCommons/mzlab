@@ -1,5 +1,5 @@
 """The Flow of a vendor MRM file with several samples on the built site (tools/wiff_metodo_condiviso.py, three samples, no laboratory data): every sample reaches the
-results. The table of `features.mrm` records the dataset of the sample list, not the mzML written for the run: in 1.5.0 it recorded the latter, and the page left
+results. The table of `features.mrm` records the dataset of the sample list, not the mzML written for the run: it once recorded the latter, and the page left
 the samples out one after the other (#10874). Builds the site and the .wasm of mzFinder (needs cargo and wasm-bindgen: SKIP without). Run from the repo root:
 python3 tests_e2e/e2e_flow_mrm_samples.py"""
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
