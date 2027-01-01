@@ -52,36 +52,6 @@
     ],
     "seen": 1798788980
   },
-  "CHANGELOG-FRAGMENTS": {
-    "branch": "claude/project-thread-7mbn9g",
-    "checkout": "09a651069f2f4dc4bf9ddd8f4704aa58",
-    "created": 1798788396,
-    "expires": 1798795596,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".claude/skills/release/SKILL.md",
-      ".github/pull_request_template.md",
-      ".github/workflows/pr-issue-link.yml",
-      "AGENTS.md",
-      "CHANGELOG.md",
-      "docs/agenti/release.md",
-      "docs/release/CHECKLIST-TEMPLATE.md",
-      "docs/release/changelog.d/README.md",
-      "tests/test_changelog_prs.py",
-      "tests/test_pr_issue_link.py",
-      "tools/changelog_fragment.py",
-      "tools/changelog_prs.py",
-      "tools/ci_solo_doc.py",
-      "tools/gate_release.py",
-      "tools/pr_issue_link.py",
-      "tools/pr_queue.py",
-      "tools/pre_pr.py",
-      "tools/release_auto.py",
-      "tools/release_bump.py"
-    ],
-    "seen": 1798788396
-  },
   "CHROM-TRACE-KEYS": {
     "branch": "codex/chrom-keys-10576",
     "checkout": "f3ff37395c244316861b2cd37823d7d7",
