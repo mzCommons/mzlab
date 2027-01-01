@@ -5,6 +5,8 @@ use super::{data_dir, open, smoke, NATIVE};
 
 #[path = "export_saved_app.rs"]
 pub mod export_saved_app;
+#[path = "flow_migration.rs"]
+mod flow_migration;
 use mzlab_desktop::libraries;
 use mzlab_desktop::links;
 use mzlab_desktop::update;
@@ -63,8 +65,17 @@ fn folders(app: &App) {
             .set_convert_folder(cache.join("mzml"));
         // the last results: of this user alone, and there after a restart of the computer. They were in the system temp folder, shared and cleared
         let flow = cache.join("flow");
-        if !flow.exists() && std::fs::create_dir_all(&cache).is_ok() {
-            let _ = std::fs::rename(std::env::temp_dir().join("mzlab-flow"), &flow);
+        let old = std::env::temp_dir().join("mzlab-flow");
+        if let Err(e) = flow_migration::migrate(&old, &cache) {
+            use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+            app.dialog()
+                .message(format!(
+                    "mzLab could not move your previous Flow results. Copy them from {} before temporary files are cleared. {e}",
+                    old.display()
+                ))
+                .title("mzLab")
+                .kind(MessageDialogKind::Warning)
+                .show(|_| {});
         }
         app.state::<Arc<State>>().set_flow_folder(flow);
     }
