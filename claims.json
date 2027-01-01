@@ -1,1 +1,24 @@
-{}
+{
+  "ION-SOURCE-10915": {
+    "branch": "claude/project-thread-fd3qqs",
+    "created": 1798838678,
+    "expires": 1798853078,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/ei.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/older.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/src/wiff/source.rs",
+      "crates/mzlab-core/src/wiff/unindexed.rs",
+      "crates/mzlab-lettori/src/bruker/header.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/inf_tests.rs",
+      "mzlab/reader/profile.py"
+    ],
+    "seen": 1798838678
+  }
+}
