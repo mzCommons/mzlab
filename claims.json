@@ -1,1 +1,18 @@
-{}
+{
+  "FTAB-NEG-POL": {
+    "branch": "claude/project-thread-95unum",
+    "created": 1798833854,
+    "expires": 1798848254,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_row_axis_tests.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "crates/mzlab-ops/src/run/table/iso.rs",
+      "crates/mzlab-ops/src/run/table/pol.rs",
+      "flow/lazy/flow-views-features.js",
+      "tests/flow_feat_view.js"
+    ],
+    "seen": 1798833854
+  }
+}
