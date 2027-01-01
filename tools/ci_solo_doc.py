@@ -15,7 +15,7 @@ ALLOWED = [re.compile(p) for p in (
     r"\.claude/.+",
 )]
 # the tests that read documents: forbidden names, version/CHANGELOG consistency, release gate, i18n catalogs, rules guards, and the selection tests themselves
-PYTEST = ["test_esempi_anonimi", "test_versione", "test_cancello_rilascio", "test_i18n", "test_guardie_regole", "test_ci_solo_doc", "test_manual"]
+PYTEST = ["test_esempi_anonimi", "test_versione", "test_cancello_rilascio", "test_changelog_prs", "test_i18n", "test_guardie_regole", "test_ci_solo_doc", "test_manual"]
 
 
 def solo(files: list[str]) -> bool:

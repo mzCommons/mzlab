@@ -419,3 +419,18 @@ fn fastflight_opens_the_matching_traces_and_calibration_once() {
         [at("Spot.FFC"), at("Spot.mzcal")]
     );
 }
+
+#[test]
+fn a_bruker_data_file_alone_opens_from_the_command_line() {
+    use mzlab_desktop::opening::plan_from_args;
+    let t = tempfile::tempdir().unwrap();
+    let at = |n: &str| t.path().join(n);
+    std::fs::write(at("S1.yep"), b"Yellop1.1 invented").unwrap();
+    std::fs::write(at("S2.baf"), [0, 0, 0, 0, 9, 0, 160, 191, 0, 0]).unwrap();
+    std::fs::write(at("notes.yep"), b"some other file").unwrap();
+    let args = ["S1.yep", "S2.baf", "notes.yep", "gone.yep"];
+    assert_eq!(
+        plan_from_args(&args, Some(t.path())).files,
+        [at("S1.yep"), at("S2.baf")]
+    );
+}

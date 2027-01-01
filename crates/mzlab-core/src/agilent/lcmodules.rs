@@ -13,11 +13,12 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
             .filter(|r| r.kind == pump && r.table.as_deref() == Some("Timetable"))
             .collect();
     let last = rows.iter().filter_map(|r| r.row).max();
-    let cell = |row: usize, name: &str| {
+    let setting = |row: usize, name: &str| {
         rows.iter()
             .find(|r| r.row == Some(row) && r.name == name)
-            .and_then(|r| r.value.as_deref())
+            .copied()
     };
+    let cell = |row, name| setting(row, name).and_then(|r| r.value.as_deref());
     let mut points: Vec<Point> = Vec::new();
     for row in 0..=last.unwrap_or(0).min(100_000) {
         let Some(t) = cell(row, "Time").and_then(whole) else {
@@ -26,7 +27,7 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
         let mut p = Point {
             t,
             pct: CHANNELS.map(|c| cell(row, c).and_then(whole)),
-            flow: cell(row, "Flow").and_then(whole),
+            flow: setting(row, "Flow").and_then(flow_of),
         };
         if let (Some(f), Some(text)) = (cell(row, "Function"), cell(row, "Parameter")) {
             if f.contains("Solvent Composition") {
@@ -35,7 +36,10 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
                     lead(v)
                 });
             } else if f == "Change Flow" {
-                p.flow = text.split_once(':').and_then(|(_, v)| lead(v));
+                p.flow = text.split_once(':').and_then(|(_, v)| {
+                    let unit = v.split_whitespace().nth(1).unwrap_or("");
+                    Some(lead(v)? / per_ml(unit))
+                });
             }
         }
         if p.pct[1].is_none() && p.flow.is_none() {
@@ -91,8 +95,26 @@ struct Point {
     flow: Option<f64>,
 }
 
+/// How many of a flow unit make one mL/min: a capillary pump writes µL/min (either micro sign) and a nano pump nL/min.
+fn per_ml(unit: &str) -> f64 {
+    let unit = unit.trim();
+    if unit.starts_with("nL") {
+        1e6
+    } else if unit.starts_with(['µ', 'μ', 'u']) {
+        1e3
+    } else {
+        1.0
+    }
+}
+
+/// The flow of a setting, in mL/min.
+fn flow_of(r: &Rc) -> Option<f64> {
+    let v = r.value.as_deref().and_then(whole)?;
+    Some(v / per_ml(r.unit.as_deref().unwrap_or("")))
+}
+
 fn pump_flow(m: &LcMethod, pump: &str) -> Option<f64> {
-    m.rc_param(pump, "Flow")?.value.as_deref().and_then(whole)
+    m.rc_param(pump, "Flow").and_then(flow_of)
 }
 
 /// The rows of the `Solvent Composition` table of a pump, one per channel: each cell by its column name.

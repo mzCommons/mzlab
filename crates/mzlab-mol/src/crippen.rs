@@ -83,7 +83,8 @@ fn hydrogen(c: &Ctx, p: usize) -> Ty {
     }
     if s == "O" && !c.ar[p] {
         let Some(&j) = c.singles(p).first().or(c.arom_nb(p).first()) else {
-            return HS;
+            // a bare O with two or more bonds (water, hydronium) gives its H the alcohol type; the H of hydroxide and of the OH radical keeps the general one
+            return if c.x(p) >= 2 { H2 } else { HS };
         };
         if (c.is_c(j) && c.x(j) == 4) || (c.ar[j] && c.sym(j) == "C") {
             return H2;
