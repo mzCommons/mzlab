@@ -153,21 +153,6 @@
     ],
     "seen": 1798813828
   },
-  "STARTUP-FIRST-FILE": {
-    "branch": "claude/project-thread-sy96kz",
-    "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
-    "created": 1798813180,
-    "expires": 1798827580,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-hidden.md",
-      "mzlab/web/liste.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_waits_for_files.py"
-    ],
-    "seen": 1798813180
-  },
   "UI-SAMPLE-OVERFLOW": {
     "branch": "claude/project-thread-daeswu",
     "checkout": "223176deee1c4c678096675f93666bd0",
