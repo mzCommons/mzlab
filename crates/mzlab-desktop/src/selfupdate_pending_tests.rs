@@ -93,3 +93,13 @@ fn downloads_that_did_not_end_are_dropped_and_whole_ones_stay() {
     assert!(!root(d.path()).join("3.0.0.part").exists());
     assert!(take(d.path(), "2.0.0", |_| true).is_some());
 }
+
+#[test]
+fn a_failure_for_lack_of_space_is_told_apart() {
+    let full = io::Error::from_raw_os_error(if cfg!(windows) { 112 } else { 28 });
+    assert!(disk_full(&format!("copy of this version: {full}")));
+    assert!(disk_full("dpkg: error: No space left on device"));
+    let other = io::Error::from_raw_os_error(if cfg!(windows) { 5 } else { 13 });
+    assert!(!disk_full(&format!("copy of this version: {other}")));
+    assert!(!disk_full("error decoding response body"));
+}
