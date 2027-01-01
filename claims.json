@@ -113,24 +113,6 @@
     ],
     "seen": 1798775651
   },
-  "THERMO-ZERO-TRAILER": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798773948,
-    "expires": 1798795548,
-    "lease": 21600,
-    "owner": "thermo-thread",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/damage.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-lettori/tests/thermo_blank_trailer.rs",
-      "crates/vendor/opentfraw/src/generic_data.rs",
-      "crates/vendor/opentfraw/src/reader.rs",
-      "crates/vendor/opentfraw/src/reader/blank.rs",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798773948
-  },
   "WIFF-COPY-QUOTA": {
     "branch": "claude/wiff-copy-quota",
     "checkout": "df4df795583e4296b9de227f59f4237a",
