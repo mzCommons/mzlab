@@ -517,3 +517,28 @@ mod course;
 
 #[path = "flow_auto_profile_tests.rs"]
 mod profiles;
+
+#[test]
+fn unresolved_tp_names_the_selector_in_text_and_json() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let args = vec![
+        file.to_string_lossy().into_owned(),
+        "--tp".into(),
+        "x".into(),
+        "--dry-run".into(),
+    ];
+    let text = super::run(args.clone());
+    assert_eq!(text.code, crate::exit::SELECTOR);
+    assert!(text
+        .stderr
+        .contains("--tp 'x' is not a recognized molecule"));
+    let mut json = vec!["flow".into(), "auto".into()];
+    json.extend(args);
+    json.push("--json".into());
+    let result = crate::execute(&json);
+    assert_eq!(result.code, crate::exit::SELECTOR);
+    let body = String::from_utf8(result.stdout).unwrap();
+    assert!(body.contains("err.run.selector"));
+    assert!(body.contains("\"message\":\"--tp 'x' is not a recognized molecule"));
+}

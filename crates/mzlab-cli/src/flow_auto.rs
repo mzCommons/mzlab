@@ -261,6 +261,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_)))
     {
         o.code = crate::exit::SELECTOR;
+        let query = a.opts.tp.as_ref().map_or("", |tp| tp.query.as_str());
+        let reason = match &auto.tp {
+            Some(Parent::Ambiguous(_)) => "matches multiple molecules. Choose a specific record",
+            Some(Parent::Impossible(_)) => "is not a valid molecular formula. Check the formula",
+            _ => "is not a recognized molecule. Check the name, formula or SMILES",
+        };
+        o.stderr = format!("--tp '{query}' {reason}.");
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
         o = crate::flow_json::refused(o, auto.groups.iter(), &crate::flow::steps());
     }
