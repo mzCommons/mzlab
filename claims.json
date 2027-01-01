@@ -43,19 +43,6 @@
     ],
     "seen": 1798772276
   },
-  "C-UI-10401": {
-    "branch": "codex/draw-search-10401",
-    "checkout": "fed8c565539b4b45b29e9d4bae1f7470",
-    "created": 1798772932,
-    "expires": 1798787332,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_draw_palette_live.py"
-    ],
-    "seen": 1798772932
-  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "checkout": "a8d29adb9770401e82e62713b585dbc1",
