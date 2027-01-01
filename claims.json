@@ -169,6 +169,17 @@
     ],
     "seen": 1798809982
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/compare-expected-150",
+    "created": 1798810193,
+    "expires": 1798813793,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tools/release_compare_expected.json"
+    ],
+    "seen": 1798810193
+  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "created": 1798807115,
