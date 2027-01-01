@@ -63,30 +63,6 @@
     ],
     "seen": 1798776439
   },
-  "EI-GC-RECORDS": {
-    "branch": "claude/project-thread-vrn05e",
-    "checkout": "0ae5df17395e459297b9476efed0e97c",
-    "created": 1798773188,
-    "expires": 1798787588,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/specific.rs",
-      "crates/mzlab-lib/src/parse.rs",
-      "crates/mzlab-lib/src/parse/ei.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/tests/damaged_search.rs",
-      "crates/mzlab-lib/tests/ei_own_library.rs",
-      "crates/mzlab-lib/tests/parse_source_fields.rs",
-      "docs/agenti/ei-search-tab.md",
-      "docs/agenti/libraries.md",
-      "tools/librerie_ei.py"
-    ],
-    "seen": 1798773188
-  },
   "MZML-CONTROLLER-UV-3": {
     "branch": "claude/mzml-controller-uv-10434",
     "checkout": "4a52aa867861452582c823f342a0981e",
