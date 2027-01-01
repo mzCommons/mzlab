@@ -88,6 +88,7 @@
   },
   "SAMPLE-TABLE-TYPING": {
     "branch": "claude/project-thread-cqfpvx",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798821734,
     "expires": 1798832534,
     "lease": 10800,
