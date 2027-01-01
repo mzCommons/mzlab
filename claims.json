@@ -152,6 +152,7 @@
   },
   "WATERS-UNIFI-WEAK-POINTS": {
     "branch": "claude/project-thread-y7g24y",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798778012,
     "expires": 1798792412,
     "lease": 14400,
