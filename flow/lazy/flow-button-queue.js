@@ -156,7 +156,7 @@
       const one = jobs[k];
       if (Q.stopped && one.state === "waiting") one.state = "cancelled";
       if (one.state === "waiting") await start(Q, one, k);
-      // The desktop adapter and a failed first plan may not call beforeReplace.
+      // A failed first plan does not call beforeReplace.
       if (!k && !Q.cleared && (one.result || jobs.length > 1 || Q.adding)) await U.clearCompared(F);
       if (k === jobs.length - 1) {
         add.disabled = add.disabled || Q.stopped;

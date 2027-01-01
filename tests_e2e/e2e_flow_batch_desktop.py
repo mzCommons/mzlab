@@ -1,4 +1,4 @@
-"""Desktop Flow stage readers expire even when native IPC is delayed."""
+"""Desktop Flow stage readers expire even when native IPC is delayed; the earlier queue is cleared before the saved batch is replaced."""
 # covers: flow/lazy/flow-batch-desktop.js
 from pathlib import Path
 
@@ -77,6 +77,25 @@ CHECK = """async cancel => {
   return {valid, stale, expired, unchanged: final.json === '{"groups":[]}'};
 }"""
 
+# `beforeReplace` of a new study runs before the engine is asked to start; a study added to a queue (`run`) replaces nothing
+ORDER = """async () => {
+  window.setTimeout = () => 0;
+  window.events = [];
+  const seen = [], post = FLOW.desktopPost, orders = [];
+  FLOW.desktopPost = async (op, body) => { seen.push(op); return post(op, body); };
+  for (const run of ["", "queue-1"]) {
+    seen.length = 0;
+    window.started = Promise.withResolvers();
+    window.finished = Promise.withResolvers();
+    const job = FLOW.batch.start({files: []}, {run, beforeReplace: async () => { seen.push("beforeReplace"); }});
+    await started.promise;
+    orders.push(seen.join(" "));
+    finished.resolve('{"groups":[]}');
+    await job;
+  }
+  return orders;
+}"""
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch()
     for cancel in (False, True):
@@ -86,4 +105,9 @@ with sync_playwright() as playwright:
         checks = page.evaluate(CHECK, cancel)
         assert all(checks.values()), (cancel, checks)
         page.close()
+    page = browser.new_page()
+    page.evaluate(SETUP)
+    page.add_script_tag(path=ROOT / "flow/lazy/flow-batch-desktop.js")
+    orders = page.evaluate(ORDER)
+    assert orders == ["beforeReplace flow/batch/start", "flow/batch/start"], orders
     browser.close()

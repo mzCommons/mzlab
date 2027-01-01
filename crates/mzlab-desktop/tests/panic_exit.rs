@@ -16,7 +16,7 @@ fn a_panic_in_a_thread_ends_the_process_with_its_message() {
         mzlab_desktop::panic_exit::install();
         // one message fixed in the code, or one built while running, which can hold a path of the user
         if std::env::var(CHILD).as_deref() == Ok("built") {
-            let path = String::from("/home/somebody/Secret run.raw");
+            let path = String::from("/srv/private-folder/Secret run.raw");
             let _ = std::thread::spawn(move || panic!("cannot read {path}")).join();
         }
         let _ = std::thread::spawn(|| panic!("on purpose")).join();
@@ -36,7 +36,7 @@ fn a_panic_in_a_thread_ends_the_process_with_its_message() {
         "{said}"
     );
     assert!(
-        !said.contains("Secret run") && !said.contains("somebody"),
+        !said.contains("Secret run") && !said.contains("private-folder"),
         "{said}"
     );
 }

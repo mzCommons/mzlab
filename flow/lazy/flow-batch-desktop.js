@@ -84,7 +84,7 @@
     }
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, run?: string, label?: string }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, run?: string, label?: string, beforeReplace?: () => Promise<void> }} [o] */
   const start = async (q, o = {}) => {
     const run = web.named(o.run || "");
     if (running) throw oops("err.cli.run.busy", { path: web.DIR });
@@ -97,6 +97,7 @@
       const steps = new Map(made.flatMap(g => (web.ownOf(q, g)?.plan || g.plan).steps.map((/** @type {any} */ s) => /** @type {[string, string]} */ ([g.id + "/" + s.id, String(s.step).split("@")[0]]))));
       const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
       b.free();
+      if (!run) await o.beforeReplace?.();      // as on the site: before the saved batch is replaced
       const follow = async () => { await tell(o, seen, ids, steps).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
       const job = call("start", { run, label: o.label || "", made: new Date().toISOString(), files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text, kind: l.kind })) });
       timer = window.setTimeout(follow, 300);
