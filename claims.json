@@ -8,6 +8,7 @@
     "owner": "Codex",
     "paths": [
       "mzlab/web/grafici.js",
+      "mzlab/web/legende.js",
       "tests_e2e/e2e_chrom_trace_keys.py"
     ],
     "seen": 1798787277
