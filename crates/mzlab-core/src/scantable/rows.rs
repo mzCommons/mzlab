@@ -507,3 +507,10 @@ mod surveys;
 mod tests_stages;
 #[cfg(test)]
 mod tests_surveys;
+
+impl super::Row {
+    /// The bounds of the isolation window and the collision energy of the scan.
+    pub fn isolation(&self) -> (Option<(f64, f64)>, Option<f64>) {
+        (self.d().iso, self.d().ce)
+    }
+}

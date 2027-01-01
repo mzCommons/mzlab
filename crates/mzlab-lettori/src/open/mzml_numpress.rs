@@ -12,8 +12,8 @@ use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Mobility, Spe
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    losses_if_cut, ChromatogramEntry, Field, FileSet, Format, Limits, Losses, Position, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO,
+    losses_if_cut, ChromatogramEntry, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
+    Sample, ScanEntry, CONTRATTO,
 };
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
@@ -27,6 +27,8 @@ use super::np_rewrite::{self, root_tag};
 #[path = "np_recognize.rs"]
 mod np_recognize;
 use np_recognize::recognize;
+#[path = "mzml_bins.rs"]
+mod mzml_bins;
 #[path = "srm_spectra.rs"]
 mod srm_spectra;
 
@@ -59,6 +61,10 @@ pub struct NumpressReader {
     groups: String,
     campioni: Vec<Sample>,
     rows: Vec<Row>,
+    /// The rows of each scan (`mzml_bins`): one row, except in a file with one spectrum per drift bin.
+    scans: Vec<(u32, u32)>,
+    /// Some scan is several rows: every scan with a mobility then keeps it point by point.
+    binned: bool,
     /// Spectra the run header declares (0: not declared), to count those a truncated file lacks.
     declared: usize,
     /// Spectra whose header states a value that is no number, or no time where the others state one (`scantable::read_written`).
@@ -89,13 +95,13 @@ impl NumpressReader {
             .ok_or_else(|| Error::new("error.badIndex").with("c", c))
     }
 
-    /// The bytes of spectrum `k`, with the terms of its param groups in place.
-    fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
-        let r = self
+    /// The bytes of row `r` of the table, with the terms of its param groups in place.
+    fn byte(&mut self, r: usize) -> Result<Vec<u8>> {
+        let row = self
             .rows
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        let (a, b) = (r.start, r.end);
+            .get(r)
+            .ok_or_else(|| Error::new("error.badIndex").with("k", r))?;
+        let (a, b) = (row.start, row.end);
         self.element(a, b)
     }
 
@@ -275,10 +281,9 @@ impl NumpressReader {
         ))
     }
 
-    /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
-    fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
-        let byte = self.byte(k)?;
-        let (spettro, mut arrays, damaged, mobility) = self.parsed(&byte)?;
+    /// The spectrum of `byte`, which belongs to scan `k`, with its extra arrays and its mobility.
+    fn readable(&self, byte: &[u8], k: usize) -> Result<(Spectrum, Vec<Extra>, Option<Mobility>)> {
+        let (spettro, arrays, damaged, mobility) = self.parsed(byte)?;
         // arrays the parser could not read (a type the file does not say, wrong lengths) are an error here, never a spectrum with no points
         // (a spectrum damaged only in its header, like an infinite time, keeps its points and is counted by the caller)
         if damaged && spettro.as_ref().is_none_or(|s| s.mz.is_empty()) {
@@ -290,8 +295,15 @@ impl NumpressReader {
                 ),
             ));
         }
-        let mut s = spettro
+        let s = spettro
             .ok_or_else(|| Error::new("err.file.xml").with("detail", "no spectrum in its bytes"))?;
+        Ok((s, arrays, mobility))
+    }
+
+    /// Scan `k`: its bytes with the numpress arrays plain, read by the engine's parser, the bins of a frame added; its extra is kept for the writer.
+    fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
+        let byte = self.head_byte(k)?;
+        let (mut s, mut arrays, mobility) = self.readable(&byte, k)?;
         // a spectrum without an id keeps the one of the index (`index={k}`), or `extra_mzml` would not find its extra
         s.index = k;
         if s.id.is_empty() {
@@ -303,12 +315,19 @@ impl NumpressReader {
             let ids = self.by_id.get_or_insert_with(|| by_id(&self.indice));
             known_parents(&mut extra.precursors, &self.indice, ids);
         }
-        #[cfg(feature = "mobility")]
-        if let Some(m) = mobility {
-            extra.frame = super::mzml_frame::take(&mut s, &mut arrays, m, &byte);
+        if self.binned {
+            // the other arrays of the bins have no one value for an added point
+            arrays.clear();
+            extra.frame = self.add_bins(k, &mut s)?;
+            drop(mobility);
+        } else {
+            #[cfg(feature = "mobility")]
+            if let Some(m) = mobility {
+                extra.frame = super::mzml_frame::take(&mut s, &mut arrays, m, &byte);
+            }
+            #[cfg(not(feature = "mobility"))]
+            drop(mobility);
         }
-        #[cfg(not(feature = "mobility"))]
-        drop(mobility);
         crate::order::sort_points(&mut s, &mut arrays);
         extra.arrays = arrays;
         *self.last.borrow_mut() = Some((k, extra));
@@ -378,7 +397,7 @@ impl Reader for NumpressReader {
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
-        let byte = self.byte(k)?;
+        let byte = self.head_byte(k)?;
         Ok(param_list(&byte)
             .into_iter()
             .map(|p| field(&p.name, p.value, p.units.as_deref(), Some(&p.acc)))
@@ -453,33 +472,14 @@ pub(crate) fn open_data(
         table.declared = table.declared.max(table.rows.len());
         *cut |= e.leave_out(&mut *data, &mut table.rows)?;
     }
-    limits.ok_entries(table.rows.len() as u64)?;
-    let mut index = Vec::with_capacity(table.rows.len());
-    for (k, r) in table.rows.iter().enumerate() {
+    for r in &table.rows {
         if r.end <= r.start || r.end > dim {
             return Err(Error::new("err.file.xml").with("detail", "spectrum out of the file"));
         }
-        let length = u32::try_from(r.end - r.start).map_err(|_| Error::memory_budget())?;
-        index.push(ScanEntry {
-            id: if r.native.is_empty() {
-                format!("index={k}")
-            } else {
-                r.native.to_string()
-            },
-            rt: r.rt,
-            livello: r.level,
-            polarita: r.polarity,
-            tic: r.tic,
-            base_peak: None,
-            filtro: r.filter.to_string(),
-            precursore: r.precursor(),
-            position: Some(Position {
-                membro: 0,
-                offset: r.start,
-                length,
-            }),
-        });
     }
+    let scans = mzml_bins::scans(&table.rows, table.no_times);
+    limits.ok_entries(scans.len() as u64)?;
+    let mut index = mzml_bins::entries(&table.rows, &scans)?;
     srm_spectra::name_them(&mut *data, dim, &mut index)?;
     let stem = name
         .rsplit_once('.')
@@ -506,6 +506,8 @@ pub(crate) fn open_data(
         untimed: table.no_times,
         optical: table.optical,
         cut,
+        binned: scans.len() < table.rows.len(),
+        scans,
         rows: table.rows,
         indice: index,
         by_id: None,

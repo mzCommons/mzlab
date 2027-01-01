@@ -55,6 +55,35 @@ async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
   if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
   return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
 }
+const MOBILITY_ARRAY = /accession="MS:(1002815|1003006|1003008|1003155|1002476|1002477|1003153|1003156|1002816|1003007|1003154|1002893)"/;
+/** what telling drift bins apart needs of one spectrum, null for one whose points carry a mobility of their own (a combined one) */
+function glance(/** @type {string} */ xml) {
+  const at = xml.indexOf("<binaryDataArrayList"), head = at < 0 ? xml : xml.slice(0, at);
+  if (at >= 0 && MOBILITY_ARRAY.test(xml.slice(at))) return null;
+  const value = (/** @type {string} */ acc) => (/value="([^"]*)"/.exec((head.split(`accession="${acc}"`)[1] || "").split(">")[0]) || ["", ""])[1];
+  const id = (/ id="([^"]*)"/.exec(head.slice(head.lastIndexOf("<spectrum "))) || ["", ""])[1];
+  return { id, time: value("MS:1000016"), key: [value("MS:1000511"), value("MS:1000016"), value("MS:1000827")].join("|"), drift: /accession="MS:(1002476|1002815)"/.test(head) };
+}
+/** the ids `function=F process=P scan=N` and `N+1` of one Waters block */
+const nextInBlock = (/** @type {string} */ a, /** @type {string} */ b) => {
+  const [x, y] = [a, b].map(id => /^(function=.*) scan=(\d+)$/.exec(id));
+  return !!x && !!y && x[1] === y[1] && +y[2] === +x[2] + 1;
+};
+/** true when two whole spectra in a row of the text are drift bins of one scan, which the module adds (the twin of mzml_bins.rs `in_head`) */
+function driftBins(/** @type {string} */ text) {
+  let before = null;
+  for (const xml of text.split("</spectrum>").slice(0, -1)) {
+    const now = glance(xml);
+    if (before && now && before.time && before.key === now.key && (before.drift && now.drift || nextInBlock(before.id, now.id))) return true;
+    before = now;
+  }
+  return false;
+}
+/** true when the text holds a single whole spectrum that the next one may be a bin of (the twin of mzml_bins.rs `may_open_a_frame`) */
+function mayOpenAFrame(/** @type {string} */ text) {
+  const parts = text.split("</spectrum>"), first = parts.length === 2 ? glance(parts[0]) : null;
+  return !!first && (first.drift || first.id.startsWith("function="));
+}
 /** true when the bytes the module looks at (`mzml_enc.rs` recognize, 64 KB) are all ASCII */
 const asciiHead = async (/** @type {Blob} */ f) => new Uint8Array(await f.slice(0, HEAD).arrayBuffer()).every(b => b < 128);
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
@@ -65,14 +94,14 @@ const LETTORI_MOD = {
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   short: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans written that are not whole, also counted by `missing`
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole, also when every scan was read
+  longSpectrum, driftBins, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole, also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, for SRM scans without their traces), "misc" for an `.xml` that is a SHRIMP run, or "" */
+  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, for SRM scans without their traces, for one spectrum per drift bin), "misc" for an `.xml` that is a SHRIMP run, or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
     if (/\.xml$/i.test(f.name || "") && !/\.mzdata\.xml$/i.test(f.name || "")) return f.slice(0, 2048).text().then(t => t.includes("<prawn_file") ? "misc" : "", () => "");
     if (!/\.mzml$/i.test(f.name || "")) return "";
@@ -85,8 +114,8 @@ const LETTORI_MOD = {
       if (enc && !/^(utf-?8|us-ascii|ascii|utf-16(le|be)?)$/i.test(enc[1]) && !(/^(iso[-_]8859-1|latin-?1|windows-1252|cp1252)$/i.test(enc[1]) && await asciiHead(f))) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
-        if (NUMPRESS.test(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
-        if (!text.includes("<mzML") || longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
+        if (NUMPRESS.test(text) || driftBins(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
+        if (!text.includes("<mzML") || (longSpectrum(text) && !mayOpenAFrame(text)) || n >= f.size || n >= HEAD_MAX) return "";
       }
     } catch (_) { return ""; }
   },
