@@ -439,6 +439,7 @@ fn a_name_with_a_comma_is_one_id_and_an_id_that_is_not_there_is_logged() {
     assert_eq!(fitted(r#"{"ids":"2,4-D"}"#).0, ["2,4-D"]);
     assert_eq!(fitted(r#"{"ids":"2,4-D; b"}"#).0, ["2,4-D", "b"]);
     assert_eq!(fitted(r#"{"ids":"a,b"}"#).0, ["a", "b"]);
+    assert_eq!(fitted(r#"{"ids":"a, 2,4-D,b"}"#).0, ["2,4-D", "a", "b"]);
     assert_eq!(fitted(r#"{"ids":"a;typo"}"#).1, ["typo"]);
     let (_, w) = kinetics_text(
         &params(r#"{"ids":"typo"}"#),

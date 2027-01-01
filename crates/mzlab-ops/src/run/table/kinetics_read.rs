@@ -58,39 +58,44 @@ fn choice(params: &[(String, Value)], name: &str, allowed: [&str; 2]) -> Result<
     }
 }
 
-fn pieces(list: &str, at: char) -> Vec<String> {
-    list.split(at)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(String::from)
-        .collect()
+/// The ids a list names. `;` always separates; a comma separates too, but not inside an id of the areas (`2,4-D` stays whole).
+fn names_in(list: &str, known: &BTreeSet<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    for part in list.split(';') {
+        let ends: Vec<usize> = part.match_indices(',').map(|m| m.0).collect();
+        let ends = [ends, vec![part.len()]].concat();
+        let (mut from, mut i) = (0, 0);
+        while i < ends.len() {
+            // the longest run of comma parts that is an id of the areas, else one part
+            let last = (i..ends.len())
+                .rev()
+                .find(|&j| known.contains(part[from..ends[j]].trim()))
+                .unwrap_or(i);
+            let name = part[from..ends[last]].trim();
+            if !name.is_empty() {
+                out.push(name.to_string());
+            }
+            (from, i) = (ends[last] + 1, last + 1);
+        }
+    }
+    out
 }
 
 impl Set {
-    /// `ids` and `products` against the ids of the areas: a name with commas (`2,4-D`) is one id when a row has it, else the
-    /// commas separate ids as the semicolons do. The ids asked for that no row has go to `absent`.
+    /// Cuts `ids` and `products` with the ids of the areas. The names that no row has go to `absent`.
     pub(super) fn resolve(&mut self, areas: &[Area]) -> Result<()> {
         let known: BTreeSet<&str> = areas.iter().map(|a| a.id.as_str()).collect();
-        let mut missing: Vec<String> = Vec::new();
         for list in [&mut self.ids, &mut self.products] {
-            let mut out = Vec::new();
-            for piece in std::mem::take(list) {
-                match known.contains(piece.as_str()) {
-                    true => out.push(piece),
-                    false => out.extend(pieces(&piece, ',')),
+            *list = names_in(&list.join(";"), &known);
+            for id in list.iter() {
+                if !known.contains(id.as_str()) && !self.absent.contains(id) {
+                    self.absent.push(id.clone());
                 }
             }
-            for id in &out {
-                if !known.contains(id.as_str()) && !missing.contains(id) {
-                    missing.push(id.clone());
-                }
-            }
-            *list = out;
         }
         if self.products.contains(&self.parent) {
             return Err(bad_param("parent", &Value::Null));
         }
-        self.absent = missing;
         Ok(())
     }
 }
@@ -101,7 +106,12 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         Some(v) => v.bool().ok_or_else(|| bad_param("use_t0", v))?,
     };
     let list = |name: &str| -> Vec<String> {
-        pieces(param(params, name).and_then(Value::str).unwrap_or(""), ';')
+        let text = param(params, name).and_then(Value::str).unwrap_or("");
+        let text = text.trim();
+        (!text.is_empty())
+            .then(|| text.to_string())
+            .into_iter()
+            .collect()
     };
     let (ids, products) = (list("ids"), list("products"));
     let parent = param(params, "parent")
@@ -110,7 +120,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         .trim()
         .to_string();
     let k1 = number(params, "k1", 0.0, 0.0)?;
-    if !products.is_empty() && (k1 <= 0.0 && parent.is_empty() || products.contains(&parent)) {
+    if !products.is_empty() && k1 <= 0.0 && parent.is_empty() {
         return Err(bad_param("parent", &Value::Null));
     }
     let boot = number(params, "boot", DEFAULT_BOOT as f64, 10.0)?;
