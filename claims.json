@@ -1,18 +1,4 @@
 {
-  "B10460": {
-    "branch": "codex/b-10460-batch-selector",
-    "checkout": "efb176b6356e49ffb665d6b4d412df09",
-    "created": 1798776964,
-    "expires": 1798791364,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_sweep.rs"
-    ],
-    "seen": 1798776964
-  },
   "B10462": {
     "branch": "codex/b-10462-unit-library",
     "checkout": "a740cdadd4744ec89c83a94886a551ac",
