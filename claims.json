@@ -118,6 +118,7 @@
   },
   "UI-SAMPLE-UNDO-TIME": {
     "branch": "codex/sample-undo-time-10377",
+    "checkout": "177e75b5ed544cb3a832ae157c04019d",
     "created": 1798771223,
     "expires": 1798785623,
     "lease": 14400,
