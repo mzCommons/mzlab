@@ -1,17 +1,4 @@
 {
-  "C-UI-10373": {
-    "branch": "codex/session-reentry-10373",
-    "checkout": "763251d095db496a8fd89bd7fbc3875f",
-    "created": 1798770920,
-    "expires": 1798785320,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/shim/session-last.js",
-      "tests_e2e/e2e_session_retry.py"
-    ],
-    "seen": 1798770920
-  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "created": 1798769894,
