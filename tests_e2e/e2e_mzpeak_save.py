@@ -3,7 +3,7 @@
 # Needs the site and the modules: tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static
 import hashlib, io, json, os, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-# covers: mzlab/web/save-mzpeak.js, mzlab/web/lettori-worker.js, mzlab/web/lettori-modulo.js, mzlab/web/conversione.js, mzlab/web/lista-file-menu.js
+# covers: mzlab/web/save-mzpeak.js, mzlab/web/rust-opfs.js, crates/mzlab-lettori-wasm/src/mzpeak_out.rs, mzlab/web/lettori-worker.js, mzlab/web/lettori-modulo.js, mzlab/web/conversione.js, mzlab/web/lista-file-menu.js
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))

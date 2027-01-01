@@ -23,6 +23,10 @@ impl std::io::Write for JsSink {
         Ok(b.len())
     }
     fn flush(&mut self) -> std::io::Result<()> {
+        // an empty piece tells the sink of the page to empty the file and start again (rust-opfs.js)
+        if self.held.is_empty() {
+            return Ok(());
+        }
         let sent = js_sys::Uint8Array::from(&self.held[..]);
         self.held.clear();
         let done = self.sink.call1(&JsValue::NULL, &sent);

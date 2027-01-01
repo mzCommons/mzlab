@@ -101,6 +101,20 @@ def test_the_same_mzml_as_the_command_line(built, tmp_path, name):
     assert (site / f"{name}.mzML").read_bytes() == want
 
 
+@pytest.mark.parametrize("flag,command,ext", [([], "mzpeak", "mzpeak"), (["--mgf"], "mgf", "mgf"), (["--mzml"], "mzml", "mzML")])
+def test_several_files_saved_one_after_the_other_open_again(built, tmp_path, flag, command, ext):
+    files, valida, zstd = built
+    names = ["synthetic", "zstd"]
+    site = tmp_path / "site"
+    site.mkdir()
+    run("node", "tests/mzpeak_write_node.js", *flag, "--zstd", zstd, valida, site, *[files / f"{n}.mzML" for n in names])
+    for n in names:
+        run(cli_bin(), "file", command, files / f"{n}.mzML", "--out", tmp_path / "cli")
+        saved = site / f"{n}.{ext}"
+        assert saved.read_bytes() == (tmp_path / "cli" / f"{n}.{ext}").read_bytes()
+        run(cli_bin(), "file", "info", saved)
+
+
 def test_without_the_decoder_the_worker_is_told(built, tmp_path):
     files, valida, _ = built
     assert '"error_key":"error.zstdModule"' in run("node", "tests/mzpeak_write_node.js", valida, tmp_path, files / "zstd.mzML")
