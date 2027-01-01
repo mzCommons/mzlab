@@ -18,54 +18,78 @@ fn narrow(x: f64) -> f32 {
     x as f32
 }
 
-/// Kept for the estimate: at most 128 profile scans, spread over the run (the list is halved whenever it is full, so it holds every 2^k-th scan).
+/// Kept for the estimate: the profile scans among at most 64 equally spaced spectra of `n`, the ones `readers_centroids::stima_profile` asks a reader
+/// for, so a file and the mzML written from it get the same parameters. When none of those is profile, the first profile scan of the file.
 struct Sample {
-    scans: Vec<(Vec<f64>, Vec<f64>)>,
-    every: usize,
+    n: usize,
+    places: usize,
     seen: usize,
+    scans: Vec<(Vec<f64>, Vec<f64>)>,
+    first: Option<mzml::Spectrum>,
     sharp: Sharp,
 }
 
 impl Sample {
-    fn push(&mut self, s: &mzml::Spectrum) {
-        if self.seen.is_multiple_of(self.every) && !s.mz.is_empty() {
-            self.sharp.add(s);
-            self.scans.push((
-                s.mz.clone(),
-                (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect(),
-            ));
-            if self.scans.len() >= 128 {
-                self.scans = self.scans.drain(..).step_by(2).collect();
-                self.every *= 2;
-            }
+    fn new(n: usize) -> Sample {
+        Sample {
+            n,
+            places: 0,
+            seen: 0,
+            scans: Vec::new(),
+            first: None,
+            sharp: Sharp::default(),
         }
+    }
+
+    fn keep(&mut self, s: &mzml::Spectrum) {
+        self.sharp.add(s);
+        let y = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+        self.scans.push((s.mz.clone(), y));
+    }
+
+    fn push(&mut self, s: &mzml::Spectrum) {
+        let m = self.n.min(64);
+        let picked = self.places < m && self.seen == self.places * self.n / m;
+        self.places += usize::from(picked);
         self.seen += 1;
+        if s.profile && picked {
+            self.keep(s);
+        } else if s.profile && self.scans.is_empty() && self.first.is_none() {
+            self.first = Some(s.clone());
+        }
     }
 }
 
-/// The estimate of the centroids from the profile scans of a stream with the header `h` (`None`: there is no profile scan) and the number of spectra.
-fn params_of<R: Read>(reader: R, h: &Header) -> Result<(Option<Estimate>, usize)> {
-    let mut sample = Sample {
-        scans: Vec::new(),
-        every: 1,
-        seen: 0,
-        sharp: Sharp::default(),
-    };
-    let mut count = 0;
-    mzml::parse(reader, |item| {
-        if let Item::Spectrum(s) = item {
-            count += 1;
-            if s.profile {
+/// The estimate of the centroids from the profile scans of the file `open()` gives, with the header `h` and `declared` spectra in its list (`None`: there is
+/// no profile scan), and the number of spectra. A list that declares another number than it holds is read again with the number it holds.
+fn params_of<R: Read>(
+    open: &mut impl FnMut() -> Result<R>,
+    h: &Header,
+    declared: usize,
+) -> Result<(Option<Estimate>, usize)> {
+    let mut read = |n: usize| -> Result<Sample> {
+        let mut sample = Sample::new(n);
+        mzml::parse(open()?, |item| {
+            if let Item::Spectrum(s) = item {
                 sample.push(&s);
             }
-        }
-    })?;
-    if sample.scans.is_empty() {
-        return Ok((None, count));
+        })?;
+        Ok(sample)
+    };
+    let mut sample = read(declared)?;
+    let count = sample.seen;
+    if count != declared {
+        sample = read(count)?;
     }
-    let n = sample.scans.len().min(64);
-    let refs: Vec<(&[f64], &[f64])> = (0..n)
-        .map(|i| &sample.scans[i * sample.scans.len() / n])
+    if sample.scans.is_empty() {
+        let Some(s) = sample.first.take() else {
+            return Ok((None, count));
+        };
+        sample.keep(&s);
+    }
+    let refs: Vec<(&[f64], &[f64])> = sample
+        .scans
+        .iter()
         .map(|(a, b)| (a.as_slice(), b.as_slice()))
         .collect();
     Ok((
@@ -95,7 +119,7 @@ impl Over {
     }
 }
 
-/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: the header, parameters and count, the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
+/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: the header, parameters and count, the spectra; once more when the spectrum list declares a wrong count); `progress(done, total)` after every few spectra, `total` = spectra of the file.
 /// Returns false when the file has no profile spectrum (nothing was written).
 pub fn mzml_to_centroids<R: Read, W: Write>(
     open: impl FnMut() -> Result<R>,
@@ -127,8 +151,9 @@ pub fn mzml_to_centroids_read<R: Read, W: Write>(
     over: Over,
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<(Option<Estimate>, Losses)> {
-    let original = header_of(&head_text(open()?)?, name);
-    let (e, count) = params_of(open()?, &original.header)?;
+    let (head, declared) = head_text(open()?)?;
+    let original = header_of(&head, name);
+    let (e, count) = params_of(&mut open, &original.header, declared)?;
     let Some(mut e) = e else {
         return Ok((None, Losses::complete(0)));
     };
