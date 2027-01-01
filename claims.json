@@ -87,6 +87,34 @@
     ],
     "seen": 1798802277
   },
+  "PARENT-CARD-ONLY": {
+    "branch": "claude/project-thread-9zc3wx",
+    "created": 1798802510,
+    "expires": 1798816910,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_biot_cmd_tests.rs",
+      "crates/mzlab-core/src/adduct_table.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/reinjection.rs",
+      "crates/mzlab-core/src/statroute.rs",
+      "crates/mzlab-feat/Cargo.toml",
+      "crates/mzlab-feat/src/chem/parent_card.rs",
+      "crates/mzlab-feat/src/stat/mod.rs",
+      "crates/mzlab-feat/tests/parent_card.rs",
+      "mzlab/web/bianco.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lr-map.js",
+      "mzlab/web/pca.js",
+      "mzlab/web/riferimento-corpo.js",
+      "mzlab/web/samples-doc.js",
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798802510
+  },
   "RT-MAP-BLIND": {
     "branch": "claude/project-thread-xilti4",
     "checkout": "c304a20848d84838aaf3c341b5bc9c4f",
