@@ -30,8 +30,8 @@ fn a_name_that_starts_like_a_formula_stays_a_standard() {
             assert_eq!(c.get("analyte").and_then(Value::str), Some("-H2O"));
             assert_eq!(num(c, "n"), 5.0, "{sign}");
             assert!((num(c, "b") - 50.0).abs() < 1e-9);
-            assert!(warn.is_empty(), "{warn:?}");
-            // the file written keeps the guard
+            assert_eq!(warn, ["warn.flow.curve.limits"]); // an exact line: its ICH limits are about zero
+                                                          // the file written keeps the guard
             assert!(
                 csv.contains(&format!("\n'-H2O,'{sign}20C_0,standard,")),
                 "{csv}"
