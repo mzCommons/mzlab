@@ -63,6 +63,7 @@
   },
   "LIB-PACK-EI-FILTER": {
     "branch": "claude/project-thread-vrn05e",
+    "checkout": "0ae5df17395e459297b9476efed0e97c",
     "created": 1798805541,
     "expires": 1798819941,
     "lease": 14400,
