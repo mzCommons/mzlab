@@ -113,6 +113,7 @@
   },
   "MZML-CONTROLLER-UV-3": {
     "branch": "claude/mzml-controller-uv-10434",
+    "checkout": "4a52aa867861452582c823f342a0981e",
     "created": 1798776684,
     "expires": 1798805484,
     "lease": 28800,
