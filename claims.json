@@ -101,23 +101,6 @@
     ],
     "seen": 1798773188
   },
-  "EI-GET-EXPORT": {
-    "branch": "claude/project-thread-5i7qzx",
-    "checkout": "9b13964bc06b4805af3da0e8044c257d",
-    "created": 1798773729,
-    "expires": 1798788129,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-cli/src/spectrum_export_tests.rs",
-      "crates/mzlab-cli/src/spectrum_peak.rs",
-      "crates/mzlab-cli/src/spectrum_window.rs",
-      "docs/schemi/spectrum-1.json"
-    ],
-    "seen": 1798773729
-  },
   "MZML-DRIFT-BINS": {
     "branch": "claude/project-thread-mww7d7",
     "created": 1798772026,
