@@ -65,18 +65,24 @@ impl MrmParams {
 /// A layer: the polarity (0 where it does not tell two channels apart) and which acquisition of the transition in its file it is.
 type LayerId = (i8, usize);
 
-/// The channels with a Q3 of each file, by layer: `out[layer][file]`, each file's transitions by Q1 then Q3. The polarity separates only the transitions
-/// the series holds in both, so a file that does not write it still meets the others.
-fn layers(files: Vec<Vec<Channel>>) -> BTreeMap<LayerId, Vec<Vec<Srm>>> {
-    let n = files.len();
+type Signs = BTreeMap<(i64, i64), (i8, bool)>;
+
+fn transition_signs(files: &[Vec<Channel>]) -> Signs {
     // the first polarity of a transition, and whether it has another one
-    let mut signs: BTreeMap<(i64, i64), (i8, bool)> = BTreeMap::new();
+    let mut signs: Signs = BTreeMap::new();
     for c in files.iter().flatten() {
         if let (Some(q3), Some(p)) = (c.q3, c.polarity) {
             let sign = signs.entry((key(c.q1), key(q3))).or_insert((p, false));
             sign.1 |= sign.0 != p;
         }
     }
+    signs
+}
+
+/// The channels with a Q3 of each file, by layer: `out[layer][file]`, each file's transitions by Q1 then Q3. The polarity separates only the transitions
+/// the series holds in both, so a file that does not write it still meets the others.
+fn layers(files: Vec<Vec<Channel>>, signs: &Signs) -> BTreeMap<LayerId, Vec<Vec<Srm>>> {
+    let n = files.len();
     let mut out: BTreeMap<LayerId, Vec<Vec<Srm>>> = BTreeMap::new();
     for (k, channels) in files.into_iter().enumerate() {
         let mut seen: BTreeMap<(i64, i64, i8), usize> = BTreeMap::new();
@@ -201,13 +207,27 @@ pub fn mrm_table_of(
     }
     let mut r = recipe(&p);
     r.detect.polarity = polarity_of(&read);
-    let layers = layers(read);
+    let signs = transition_signs(&read);
+    let layers = layers(read, &signs);
     if layers.keys().any(|l| l.1 > 0) {
         warnings.push(WARN_REPEATED.to_string());
     }
     let mut t = Aligned::with_capacity(inputs.len(), 0);
-    for l in layers.values() {
-        t.append(&layer_table(l, &cut, &p));
+    for (&(sign, _), l) in &layers {
+        let mut layer = layer_table(l, &cut, &p);
+        layer.transition_polarity = layer
+            .mz
+            .iter()
+            .zip(&layer.q3)
+            .map(|(&q1, &q3)| {
+                if sign != 0 {
+                    sign
+                } else {
+                    signs.get(&(key(q1), key(q3))).map_or(0, |s| s.0)
+                }
+            })
+            .collect();
+        t.append(&layer);
     }
     t.sort_rows();
     let o = Origin {

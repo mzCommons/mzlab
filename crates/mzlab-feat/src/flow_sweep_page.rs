@@ -17,20 +17,30 @@ pub fn points_json(points: &[Point]) -> String {
         o.num(p.area.unwrap_or(f64::NAN));
         o.raw(if p.ms2 { ",true," } else { ",false," });
         o.str(&p.name).raw(",").str(&p.role).raw(",");
-        o.str(&p.formula).raw("]");
+        o.str(&p.formula);
+        if p.q3.is_some() && p.polarity != 0 {
+            o.raw(",").num(f64::from(p.polarity));
+        }
+        o.raw("]");
     }
     o.raw("]");
     o.0
 }
 
 fn point(v: &Value) -> Option<Point> {
-    let [mz, q3, rt, area, ms2, name, role, formula] = v.arr() else {
+    let [mz, q3, rt, area, ms2, name, role, formula, rest @ ..] = v.arr() else {
         return None;
     };
     let word = |v: &Value| v.str().map(String::from);
     Some(Point {
         mz: mz.f64()?,
         q3: q3.f64(),
+        polarity: match rest {
+            [] => 0,
+            [sign] if sign.f64()? == 1.0 => 1,
+            [sign] if sign.f64()? == -1.0 => -1,
+            _ => return None,
+        },
         rt: rt.f64()?,
         area: area.f64(),
         ms2: ms2.bool()?,

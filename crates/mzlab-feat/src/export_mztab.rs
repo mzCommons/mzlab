@@ -98,6 +98,23 @@ fn study_variables(c: &Ctx) -> Vec<(String, Vec<usize>)> {
     v
 }
 
+fn scan_signs(c: &Ctx, file: usize) -> Vec<i8> {
+    let t = c.table;
+    let mut signs = Vec::new();
+    for (r, &sign) in t.transition_polarity.iter().enumerate() {
+        if sign != 0
+            && t.state[t.cell(r, file)] != crate::aligned::CELL_ABSENT
+            && !signs.contains(&sign)
+        {
+            signs.push(sign);
+        }
+    }
+    if signs.is_empty() {
+        signs.push(c.polarity);
+    }
+    signs
+}
+
 fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&Evidence>) {
     let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
     m("mzTab-version", "2.0.0-M".into());
@@ -130,11 +147,6 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&
     for (i, name) in measures.iter().enumerate() {
         m(&format!("id_confidence_measure[{}]", i + 1), measure(name));
     }
-    let polarity = if c.polarity < 0 {
-        "[MS, MS:1000129, negative scan, ]"
-    } else {
-        "[MS, MS:1000130, positive scan, ]"
-    };
     for (i, s) in c.samples.iter().enumerate() {
         let n = i + 1;
         m(&format!("ms_run[{n}]-location"), location(&s.file));
@@ -147,7 +159,17 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&
                 format!("[MS, MS:{id} nativeID format, ]"),
             );
         }
-        m(&format!("ms_run[{n}]-scan_polarity[1]"), polarity.into());
+        for (j, sign) in scan_signs(c, i).into_iter().enumerate() {
+            let polarity = if sign < 0 {
+                "[MS, MS:1000129, negative scan, ]"
+            } else {
+                "[MS, MS:1000130, positive scan, ]"
+            };
+            m(
+                &format!("ms_run[{n}]-scan_polarity[{}]", j + 1),
+                polarity.into(),
+            );
+        }
         m(&format!("assay[{n}]"), format!("assay_{n}"));
         m(&format!("assay[{n}]-ms_run_ref"), format!("ms_run[{n}]"));
     }
@@ -390,6 +412,9 @@ fn features<const E: bool>(body: &Body<E>, out: &mut String, emit: &mut dyn FnMu
     if body.states {
         head.extend((1..=c.samples.len()).map(|n| format!("opt_assay[{n}]_cell_state")));
     }
+    if !t.q3.is_empty() {
+        head.extend(["opt_global_q3", "opt_global_polarity"].map(String::from));
+    }
     line(out, &head);
     let mut v = Vec::new();
     for (i, &r) in body.rows.iter().enumerate() {
@@ -411,6 +436,12 @@ fn features<const E: bool>(body: &Body<E>, out: &mut String, emit: &mut dyn FnMu
         body.fill(r, &mut v);
         write_areas(out, &v);
         write_states(body, out, r);
+        if let Some(&q3) = t.q3.get(r) {
+            out.push('\t');
+            write_fix(out, q3, 5);
+            out.push('\t');
+            out.push_str(c.transition_polarity(r).unwrap_or(NULL));
+        }
         out.push('\n');
         flush(out, emit);
     }

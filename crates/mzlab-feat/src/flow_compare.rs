@@ -19,6 +19,8 @@ use mzlab_core::statistics::StatErr;
 pub(crate) struct Loaded {
     pub(crate) ids: Vec<String>,
     pub(crate) mz: Vec<f64>,
+    pub(crate) q3: Vec<f64>,
+    pub(crate) polarity: Vec<i8>,
     pub(crate) rt: Vec<f64>,
     pub(crate) matrix: Vec<Vec<f64>>,
     /// The names the selectors see (no `.mzML`).
@@ -141,6 +143,8 @@ pub(crate) fn load(
             by_name: None,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
+            q3: t.q3.clone(),
+            polarity: t.transition_polarity.clone(),
             rt: t.rt.clone(),
             matrix: (0..t.len())
                 .map(|r| used.iter().map(|&f| cell(r, f)).collect())
@@ -191,6 +195,8 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
         unscaled: Vec::new(),
         by_name: None,
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
+        q3: Vec::new(),
+        polarity: Vec::new(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
         matrix: matrix.collect(),

@@ -432,6 +432,9 @@ fn write_table_recipe<W: WriteAt>(
     if !t.q3.is_empty() {
         cols.push(("q3", Col::F64(&t.q3)));
     }
+    if !t.transition_polarity.is_empty() {
+        cols.push(("transition_polarity", Col::I8(&t.transition_polarity)));
+    }
     push_f32(&mut cols, "left", &t.left);
     push_f32(&mut cols, "snr", &t.snr);
     if !t.band.is_empty() {

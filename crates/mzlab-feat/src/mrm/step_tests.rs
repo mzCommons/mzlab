@@ -104,6 +104,7 @@ fn a_transition_a_file_does_not_have_is_an_absent_cell() {
         (310.2, 5.0, vec![CELL_DETECTED, CELL_ABSENT]),
     ];
     assert_eq!(rows(&t), want);
+    assert_eq!(t.transition_polarity, [0, 0]);
     assert_eq!((t.area[3], t.q3.as_slice()), (0.0, &[100.1, 120.3][..]));
     assert_eq!(made, run(&files, &[]).unwrap(), "the same bytes again");
 }
@@ -193,9 +194,15 @@ fn the_polarity_splits_only_the_transitions_acquired_in_both() {
         rows(&table(&made)),
         vec![(300.1, 3.0, vec![CELL_DETECTED; 2])]
     );
+    assert_eq!(table(&made).transition_polarity, [1]);
     let made = run(&[("p.mzML", one(pos)), ("n.mzML", one(neg))], &[]).unwrap();
     assert!(made.warnings.is_empty());
-    let mut states: Vec<_> = rows(&table(&made)).into_iter().map(|r| r.2).collect();
+    let t = table(&made);
+    let mut states: Vec<_> = rows(&t).into_iter().map(|r| r.2).collect();
+    assert_eq!(t.transition_polarity.len(), states.len());
+    for (cells, &sign) in states.iter().zip(&t.transition_polarity) {
+        assert_eq!(sign, if cells[0] == CELL_DETECTED { 1 } else { -1 });
+    }
     states.sort();
     assert_eq!(
         states,
@@ -207,6 +214,7 @@ fn the_polarity_splits_only_the_transitions_acquired_in_both() {
     // a series in one polarity says it in its recipe
     let made = run(&[("n.mzML", one(neg))], &[]).unwrap();
     let text = String::from_utf8_lossy(&made.table).into_owned();
+    assert_eq!(table(&made).transition_polarity, [-1]);
     assert_eq!(crate::recipe::polarity_text(&text), Some(-1));
 }
 
@@ -286,4 +294,50 @@ fn a_file_in_fractions_of_a_count_has_the_peaks_of_the_same_file_in_counts() {
     }
     let min_height = 1.0;
     assert_eq!(detect(&of(1e-6), &MrmParams { min_height, ..p }).len(), 0);
+}
+
+#[test]
+fn exported_rows_distinguish_products_and_scan_polarities() {
+    let mass = |id: &str, key: &str| {
+        id.split_whitespace()
+            .find_map(|s| s.strip_prefix(key))
+            .unwrap()
+            .parse::<f64>()
+            .unwrap()
+    };
+    let q1 = mass(A, "Q1=");
+    let (a, b) = (mass(A, "Q3="), mass(B, "Q3="));
+    let ids = [(a, "positive"), (a, "negative"), (b, "positive")];
+    let names = ids.map(|(q, p)| format!("SRM SIC Q1={q1} Q3={q} polarity={p}"));
+    let traces = names
+        .iter()
+        .zip(ids)
+        .map(|(id, (q, _))| srm(id, q1, q, &[(3.0, 9e3)]))
+        .collect::<Vec<_>>();
+    let t = table(&run(&[("mixed.mzML", mzml(&traces))], &[]).unwrap());
+    let samples = crate::samples::propose(&[("mixed.mzML".into(), String::new())]);
+    let ctx = crate::export::Ctx {
+        table: &t,
+        samples: &samples,
+        view: None,
+        table_sha256: "",
+        polarity: 1,
+    };
+    let csv = crate::export::csv_full(&ctx, false);
+    assert!(csv.starts_with("id,mz,q3,polarity,rt,"));
+    let rows = csv
+        .lines()
+        .skip(1)
+        .map(|s| s.split(',').collect::<Vec<_>>())
+        .collect::<Vec<_>>();
+    assert_eq!(rows.len(), ids.len());
+    for (product, sign) in ids {
+        assert!(rows.iter().any(|r| r[1].parse::<f64>() == Ok(q1)
+            && r[2].parse::<f64>() == Ok(product)
+            && r[3] == sign));
+    }
+    let sheet = crate::export::csv_semicolon(&ctx);
+    assert!(sheet.contains("q3;polarity;"));
+    assert!(sheet.contains(";negative;"));
+    assert!(sheet.contains(";positive;"));
 }

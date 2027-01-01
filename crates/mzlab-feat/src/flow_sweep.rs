@@ -9,6 +9,7 @@ use mzlab_core::sortc;
 pub struct Point {
     pub mz: f64,
     pub q3: Option<f64>,
+    pub polarity: i8,
     pub rt: f64,
     pub name: String,
     pub role: String,
@@ -47,6 +48,7 @@ impl Default for Near {
 struct Feature {
     mz: f64,
     q3: Option<f64>,
+    polarity: i8,
     rt: f64,
     rows: Vec<Option<usize>>,
 }
@@ -79,7 +81,7 @@ fn pairs(known: &[Feature], table: &[Point], unit: bool, near: Near) -> Vec<(usi
                 (Some(a), Some(b)) => (a - b).abs() <= near.da,
                 (a, b) => a.is_none() && b.is_none(),
             };
-            if drt <= near.rt && same_q3 {
+            if drt <= near.rt && same_q3 && p.polarity == f.polarity {
                 let (dm, dt) = ((p.mz - f.mz) / tol, drt / near.rt);
                 found.push((dm * dm + dt * dt, k, i));
             }
@@ -115,6 +117,7 @@ pub fn compare(tables: &[Option<Vec<Point>>], unit: bool, near: Near) -> Compare
             features.push(Feature {
                 mz: p.mz,
                 q3: p.q3,
+                polarity: p.polarity,
                 rt: p.rt,
                 rows,
             });
@@ -194,6 +197,7 @@ impl Compared<'_> {
         c.word("mz");
         if q3 {
             c.word("q3");
+            c.word("polarity");
         }
         for h in ["rt", "name", "formula", "role", "found_in"] {
             c.word(h);
@@ -212,6 +216,11 @@ impl Compared<'_> {
             c.num(Some(f.mz), 5);
             if q3 {
                 c.num(f.q3, 5);
+                c.word(match f.polarity {
+                    1 => "positive",
+                    -1 => "negative",
+                    _ => "",
+                });
             }
             c.num(Some(f.rt), 4);
             let first = |of: fn(&Point) -> &str| {
