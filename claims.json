@@ -61,6 +61,20 @@
     ],
     "seen": 1798812358
   },
+  "MZML-CODED-LOCK": {
+    "branch": "claude/mzml-coded-lock",
+    "created": 1798813755,
+    "expires": 1798828155,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_xic_direct.rs",
+      "crates/mzlab-core/src/mzidx_par/threads.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs"
+    ],
+    "seen": 1798813755
+  },
   "PEPTIDE-CSV-RESPONSE": {
     "branch": "codex/peptide-csv-10753",
     "checkout": "f03c226efdb748f897e3f744a4edb0bc",
