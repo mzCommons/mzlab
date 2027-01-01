@@ -95,6 +95,11 @@ try:
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 10", timeout=60000)
             assert count("a.isotope === 13") == 10
         step("a pasted molfile with two M  ISO lines keeps all ten labels", pasted)
+        NAMED = "CC(=O)Oc1ccccc1C(=O)O aspirin\n[Na+].[Cl-] salt\nCCO\tethanol\n"     # a .smi file: a name after each SMILES
+        def named_dropped():
+            clear(); pg.evaluate("async t => { await TPDraw.files([new File([t], 'three.smi')]); }", NAMED)
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 18", timeout=60000)
+        step("a dropped .smi with a name after each SMILES draws all three structures", named_dropped)
 finally:
     r.close()
 r.report()
