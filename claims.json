@@ -107,6 +107,7 @@
   },
   "SAMPLE-COLUMNS-RETURN": {
     "branch": "codex/sample-columns-10533",
+    "checkout": "1660bbac31d04d98994a80a77540f23b",
     "created": 1798783494,
     "expires": 1798797894,
     "lease": 14400,
