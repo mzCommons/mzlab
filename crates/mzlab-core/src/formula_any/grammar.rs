@@ -202,14 +202,40 @@ pub fn parse_adduct(t: &str) -> Option<Adduct> {
 /// A free adduct as atoms: molecules of M, the atoms added (negative when removed) and the charge.
 pub type AdductAtoms = (u64, Vec<(String, i64)>, i8);
 
-/// The free adduct `t` as atoms. `None` for what `parse_adduct` refuses, for
-/// isotope labels, and for an added group that leaves an odd-electron ion («[M+FA]-» is a radical anion, but some programs mean formate by it).
+/// The charge one term of an adduct brings as an ion; 0 for a neutral molecule, and for a name not listed here.
+fn term_charge(name: &str) -> i64 {
+    match name {
+        "H" | "D" | "Li" | "Na" | "K" | "Cs" | "Rb" | "Ag" | "NH4" | "CH3" => 1,
+        "Ca" | "Mg" | "Zn" => 2,
+        "F" | "Cl" | "Br" | "I" | "HCOO" | "CHO2" | "CH3COO" | "C2H3O2" | "OAc" | "CF3COO"
+        | "C2F3O2" | "NO3" | "HSO4" => -1,
+        _ => 0,
+    }
+}
+
+/// A count written before a name: `None` when it is not in its usual form («1H», «05H»).
+fn usual_count(s: &str) -> Option<(u64, &str)> {
+    match digits(s) {
+        Some((n, rest)) => {
+            (n > 1 && s.strip_suffix(rest) == Some(&n.to_string())).then_some((n, rest))
+        }
+        None => Some((1, s)),
+    }
+}
+
+/// The free adduct `t` as atoms. `None` for what `parse_adduct` refuses, for isotope labels, for counts not in their usual form, and when the ions among the
+/// terms do not add up to the charge («[M+5H]5-»; «[M+FA]-» is a radical anion by the notation, but some programs mean formate by it).
 pub fn adduct_atoms(t: &str) -> Option<AdductAtoms> {
     let a = parse_adduct(t)?;
-    let inner = &t[1..t.rfind(']')?];
-    let mut rest = digits(inner).map_or(inner, |d| d.1).strip_prefix('M')?;
+    let close = t.rfind(']')?;
+    // the charge in its usual form: «+», «2+», not «1+»
+    let tail = &t[close + 1..];
+    if tail.len() > 1 && usual_count(tail).is_none() {
+        return None;
+    }
+    let mut rest = usual_count(&t[1..close])?.1.strip_prefix('M')?;
     let mut atoms: Vec<(String, i64)> = Vec::new();
-    let mut added = false;
+    let mut charge = 0i64;
     while !rest.is_empty() {
         let sign = match rest.as_bytes()[0] {
             b'+' => 1,
@@ -217,32 +243,20 @@ pub fn adduct_atoms(t: &str) -> Option<AdductAtoms> {
             _ => return None,
         };
         let end = rest[1..].find(['+', '-']).map_or(rest.len(), |i| i + 1);
-        let term = &rest[1..end];
-        let (times, name) = digits(term).unwrap_or((1, term));
+        let (times, name) = usual_count(&rest[1..end])?;
+        let times = i64::try_from(times).ok()?.checked_mul(sign)?;
+        charge = charge.checked_add(times.checked_mul(term_charge(name))?)?;
         let name = SOLVENTS.iter().find(|s| s.0 == name).map_or(name, |s| s.1);
         for (el, n) in parse_formula_any(name).ok()? {
-            let n = i64::try_from(n.checked_mul(times)?)
-                .ok()?
-                .checked_mul(sign)?;
+            let n = i64::try_from(n).ok()?.checked_mul(times)?;
             match atoms.iter_mut().find(|x| x.0 == el) {
                 Some(x) => x.1 = x.1.checked_add(n)?,
                 None => atoms.push((el, n)),
             }
         }
-        added |= sign > 0;
         rest = &rest[end..];
     }
-    // atoms of odd valence (an odd number of electrons) plus the charge: even for a closed-shell ion of a closed-shell M
-    let odd = atoms
-        .iter()
-        .filter(|x| {
-            matches!(
-                x.0.trim_start_matches(|c: char| c.is_ascii_digit()),
-                "H" | "D" | "Li" | "Na" | "K" | "F" | "Cl" | "Br" | "I" | "N" | "P" | "B" | "Al"
-            )
-        })
-        .fold(i64::from(a.z), |s, x| s.wrapping_add(x.1));
-    (!added || odd % 2 == 0).then_some((a.k, atoms, a.z))
+    (charge == i64::from(a.z)).then_some((a.k, atoms, a.z))
 }
 
 /// `formula [free adduct]` as one text without spaces: the formula and its adduct. `None` when the text holds no free adduct.
