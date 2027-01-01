@@ -115,7 +115,13 @@ const KMD = (() => {
       const ur = e.target.closest("#kmd-units tbody tr");
       if (ur) { openUnit(box, ur.dataset.unit, +ur.dataset.first); return; }
       const sr = e.target.closest("#kmd-series tbody tr");
-      if (sr && res) { selSer = selSer === +sr.dataset.s ? null : +sr.dataset.s; paintRes(box); return; }
+      if (sr && res) {
+        const series = +sr.dataset.s, focused = document.activeElement === sr;
+        selSer = selSer === series ? null : series;
+        paintRes(box);
+        if (focused) box.querySelector(`#kmd-series tr[data-s="${series}"]`)?.focus();
+        return;
+      }
       const el = e.target.closest("#kmd-tab tbody tr, #kmd-plot g[data-i]");
       if (el && res) selectRow(+el.dataset.i, box);
     };
