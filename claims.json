@@ -41,6 +41,29 @@
     ],
     "seen": 1798793145
   },
+  "EI-RI-ALKANES": {
+    "branch": "claude/ri-alkanes",
+    "created": 1798794352,
+    "expires": 1798801552,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/browser.js",
+      "mzlab/web/ident-ei.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/lang/en/channels.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/rust-bridge-info.js",
+      "mzlab/web/rust-bridge.js",
+      "mzlab/web/rust-manions.js",
+      "mzlab/web/rust-worker.js",
+      "tests_e2e/e2e_ident_ei.py"
+    ],
+    "seen": 1798794352
+  },
   "ISSUES-10539-10579": {
     "branch": "claude/project-thread-2jdrpi",
     "checkout": "ef2855662fed408f8c388869ee119767",
