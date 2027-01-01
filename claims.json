@@ -122,6 +122,19 @@
     ],
     "seen": 1798775189
   },
+  "PROV-XIC-TOL": {
+    "branch": "claude/project-thread-t8pkdo",
+    "created": 1798776476,
+    "expires": 1798787276,
+    "lease": 10800,
+    "owner": "claude-t8pkdo",
+    "paths": [
+      "mzlab/web/panel-names.js",
+      "mzlab/web/provenienza.js",
+      "tests_e2e/e2e_provenienza.py"
+    ],
+    "seen": 1798776476
+  },
   "REPORT-SPLIT-SIZE": {
     "branch": "codex/report-split-size",
     "checkout": "6a9458db5cec4d54a0b96baf8d6bb7e8",
