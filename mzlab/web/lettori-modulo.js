@@ -55,14 +55,22 @@ async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
   if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
   return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
 }
-const MOBILITY_ARRAY = /accession="MS:(1002815|1003006|1003008|1003155|1002476|1002477|1003153|1003156|1002816|1003007|1003154|1002893)"/;
+const MOBILITY_ARRAY = /^MS:(1002815|1003006|1003008|1003155|1002476|1002477|1003153|1003156|1002816|1003007|1003154|1002893)$/;
+/** the start tags of a piece of XML with their attributes: read, not searched, so any order, either quote and spaces around `=` are the same (the twin of `tag_di`) */
+const xmlTags = (/** @type {string} */ xml) => (xml.match(/<[A-Za-z](?:[^<>"']|"[^"]*"|'[^']*')*>/g) || []).map(tag => {
+  const attr = /** @type {Record<string, string>} */ ({});
+  for (const m of tag.matchAll(/\s([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attr[m[1]] = m[2] ?? m[3];
+  return { name: tag.slice(1).split(/[\s/>]/)[0], attr };
+});
 /** what telling drift bins apart needs of one spectrum, null for one whose points carry a mobility of their own (a combined one) */
 function glance(/** @type {string} */ xml) {
   const at = xml.indexOf("<binaryDataArrayList"), head = at < 0 ? xml : xml.slice(0, at);
-  if (at >= 0 && MOBILITY_ARRAY.test(xml.slice(at))) return null;
-  const value = (/** @type {string} */ acc) => (/value="([^"]*)"/.exec((head.split(`accession="${acc}"`)[1] || "").split(">")[0]) || ["", ""])[1];
-  const tag = (head.match(/<spectrum\s[^>]*/g) || []).pop() || "", id = (/\sid="([^"]*)"/.exec(tag) || ["", ""])[1];      // the id may come first or after `index`
-  return { id, time: value("MS:1000016"), key: [value("MS:1000511"), value("MS:1000016"), value("MS:1000827")].join("|"), drift: /accession="MS:(1002476|1002815)"/.test(head) };
+  if (at >= 0 && xmlTags(xml.slice(at)).some(t => MOBILITY_ARRAY.test(t.attr.accession || ""))) return null;
+  const tags = xmlTags(head);
+  const own = tags.slice(Math.max(0, tags.map(t => t.name).lastIndexOf("spectrum")));      // the first part of a file holds its header too
+  const found = (/** @type {string} */ acc) => own.find(t => t.attr.accession === acc);
+  const value = (/** @type {string} */ acc) => found(acc)?.attr.value || "";
+  return { id: own[0]?.attr.id || "", time: value("MS:1000016"), key: [value("MS:1000511"), value("MS:1000016"), value("MS:1000827")].join("|"), drift: !!(found("MS:1002476") || found("MS:1002815")) };
 }
 /** the ids `function=F process=P scan=N` and `N+1` of one Waters block */
 const nextInBlock = (/** @type {string} */ a, /** @type {string} */ b) => {

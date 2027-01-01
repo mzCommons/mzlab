@@ -2,6 +2,7 @@
 //! quadrupole position: the bins of one frame and one precursor window are one scan, as the readers of the makers' files and the combined mzML give it.
 //! Read bin by bin, every chromatogram is a comb and every area wrong.
 use super::super::mzml_extra::param_list;
+use super::super::mzml_header::tag_di;
 use super::{field, NumpressReader};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{mobility_of, Spectrum};
@@ -304,51 +305,36 @@ impl Points {
 }
 
 /// What the head of a file says of one spectrum, as far as telling bins apart needs.
-struct Glance<'a> {
-    id: &'a str,
-    level: &'a str,
-    time: &'a str,
-    target: &'a str,
+struct Glance {
+    id: String,
+    level: String,
+    time: String,
+    target: String,
     drift: bool,
 }
 
-/// The value of the attribute `value` of the first tag of `text` that has `mark`.
-fn value_of<'a>(text: &'a str, mark: &str) -> &'a str {
-    let tag = text.split_once(mark).map_or("", |x| x.1);
-    let tag = tag.split('>').next().unwrap_or("");
-    let value = tag.split_once("value=\"").map_or("", |x| x.1);
-    value.split('"').next().unwrap_or("")
-}
-
-/// The spectrum `xml` (up to before its closing tag), `None` for one whose points carry a mobility of their own: a combined one.
-fn glance(xml: &str) -> Option<Glance<'_>> {
-    let (head, arrays) = xml.split_once("<binaryDataArrayList").unwrap_or((xml, ""));
-    let named = |t: &str, acc: &str| t.contains(&format!("accession=\"{acc}\""));
-    let mut accessions = arrays.split("accession=\"").skip(1);
-    if accessions.any(|t| t.split('"').next().and_then(mobility_of).is_some()) {
+/// The spectrum `xml` (up to before its closing tag), `None` for one whose points carry a mobility of their own: a combined one. The tags are read, not
+/// searched: attributes come in any order, with either quote and with spaces around `=`.
+fn glance(xml: &str) -> Option<Glance> {
+    let (head, arrays) = xml.split_at(xml.find("<binaryDataArrayList").unwrap_or(xml.len()));
+    if tag_di(arrays)
+        .iter()
+        .any(|t| mobility_of(t.get("accession")).is_some())
+    {
         return None;
     }
-    // the id may come first or after `index`, on one line or more
-    let after = |(i, m): (usize, &str)| head.get(i + m.len()..);
-    let tag = head
-        .rmatch_indices("<spectrum")
-        .filter_map(after)
-        .find(|t| t.starts_with(|c: char| c.is_ascii_whitespace()))
-        .unwrap_or("");
-    let id = tag
-        .match_indices("id=\"")
-        .find(|&(i, _)| {
-            tag.get(..i)
-                .is_some_and(|b| b.ends_with(|c: char| c.is_ascii_whitespace()))
-        })
-        .and_then(|(i, m)| tag.get(i + m.len()..))
-        .unwrap_or("");
+    let tags = tag_di(head);
+    // the first part of a file holds its header too: the spectrum starts at its own tag
+    let from = tags.iter().rposition(|t| t.name == "spectrum").unwrap_or(0);
+    let own = tags.get(from..).unwrap_or_default();
+    let found = |acc: &str| own.iter().find(|t| t.get("accession") == acc);
+    let value = |acc: &str| found(acc).map_or("", |t| t.get("value")).to_string();
     Some(Glance {
-        id: id.split('"').next().unwrap_or(""),
-        level: value_of(head, "accession=\"MS:1000511\""),
-        time: value_of(head, "accession=\"MS:1000016\""),
-        target: value_of(head, "accession=\"MS:1000827\""),
-        drift: named(head, "MS:1002476") || named(head, "MS:1002815"),
+        id: own.first().map_or("", |t| t.get("id")).to_string(),
+        level: value("MS:1000511"),
+        time: value("MS:1000016"),
+        target: value("MS:1000827"),
+        drift: found("MS:1002476").or(found("MS:1002815")).is_some(),
     })
 }
 
@@ -374,8 +360,8 @@ pub(super) fn in_head(text: &str) -> bool {
         let now = glance(xml);
         let bins = before.as_ref().zip(now.as_ref()).is_some_and(|(a, b)| {
             !a.time.is_empty()
-                && (a.level, a.time, a.target) == (b.level, b.time, b.target)
-                && (a.drift && b.drift || next_in_block(a.id, b.id))
+                && (&a.level, &a.time, &a.target) == (&b.level, &b.time, &b.target)
+                && (a.drift && b.drift || next_in_block(&a.id, &b.id))
         });
         if bins {
             return true;

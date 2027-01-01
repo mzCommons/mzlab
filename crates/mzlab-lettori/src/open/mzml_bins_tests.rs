@@ -56,3 +56,34 @@ fn the_bins_of_a_scan_add_up_and_keep_their_drift() {
     assert_eq!(frame.mz, [100.0, 200.0, 300.0, 300.0]);
     assert_eq!(frame.mobility.wide(), [2.0, 2.2, 2.0, 2.2]);
 }
+
+#[test]
+fn the_head_is_read_in_any_order_of_the_attributes() {
+    let bins = spectrum(0, 1, "1.5", Some("2.0"), None) + &spectrum(1, 1, "1.5", Some("2.2"), None);
+    let value_first = |t: &str| {
+        t.split("<cvParam ")
+            .map(|p| match p.split_once("\" value=\"") {
+                Some((acc, rest)) if acc.starts_with("accession=\"") => {
+                    let (v, after) = rest.split_once('"').unwrap();
+                    format!("value=\"{v}\" {acc}\"{after}")
+                }
+                _ => p.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join("<cvParam ")
+    };
+    let first = value_first(&bins);
+    assert!(first.contains("value=\"1.5\" accession=\"MS:1000016\""));
+    for text in [
+        first.clone(),
+        first.replace('"', "'"),
+        first.replace("=\"", " = \""),
+        bins.replace(" value=", "\n\tvalue =\n"),
+    ] {
+        assert!(in_head(&text), "{text}");
+    }
+    // and a time of its own is seen in any order too
+    let times =
+        spectrum(0, 1, "1.5", Some("2.0"), None) + &spectrum(5, 1, "1.6", Some("2.2"), None);
+    assert!(!in_head(&value_first(&times)));
+}
