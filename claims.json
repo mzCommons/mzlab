@@ -1,6 +1,7 @@
 {
   "C-UI-10787": {
     "branch": "codex/pick-folder-10787",
+    "checkout": "5ba1a5c01bcc4956813d727e1e4c2aed",
     "created": 1798817045,
     "expires": 1798831445,
     "lease": 14400,
