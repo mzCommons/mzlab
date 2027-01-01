@@ -25,6 +25,7 @@
   },
   "DRAW-STEREO-SAVE": {
     "branch": "claude/project-thread-pvz8nv",
+    "checkout": "2941d7b112c54c0d8dea5feb0cbcaef7",
     "created": 1798784278,
     "expires": 1798798678,
     "lease": 14400,
