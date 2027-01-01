@@ -87,30 +87,6 @@
     ],
     "seen": 1798796956
   },
-  "FORMULA-PLAUSIBILITY": {
-    "branch": "claude/formula-plausibility",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798799015,
-    "expires": 1798827815,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/ion_composition_cmd.rs",
-      "crates/mzlab-core/src/composition.rs",
-      "crates/mzlab-core/src/composition/plausibility_tests.rs",
-      "crates/mzlab-core/src/composition/score.rs",
-      "crates/mzlab-core/src/composition/write.rs",
-      "docs/schemi/composition-1.json",
-      "mzlab/chem/composition.py",
-      "mzlab/web/composizione.js",
-      "mzlab/web/lang/en/comp.js",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "tests/golden/ref/composizione.json",
-      "tests/golden/ref/composizione_rotta.json",
-      "tests/test_isoscore.py"
-    ],
-    "seen": 1798799015
-  },
   "LR-META-ROLES": {
     "branch": "claude/project-thread-0samwa",
     "checkout": "875ad507020a45bc853919401d59d56f",
