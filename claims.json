@@ -245,6 +245,7 @@
   },
   "UI-SAMPLE-OVERFLOW-10451": {
     "branch": "codex/sample-overflow-10451",
+    "checkout": "71d7e5ba2c6b48b3939d2eeb54af9962",
     "created": 1798800152,
     "expires": 1798814552,
     "lease": 14400,
