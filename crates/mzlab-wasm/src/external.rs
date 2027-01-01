@@ -28,6 +28,10 @@ pub trait Module {
     fn samples(&mut self) -> Result<String>;
     /// The index of sample `c` (`transport::encode_index`).
     fn index(&mut self, c: usize) -> Result<Vec<u8>>;
+    /// `index` less the TIC of the product scans (`Reader::index_rows`); a module without it answers the whole index.
+    fn index_rows(&mut self, c: usize) -> Result<Vec<u8>> {
+        self.index(c)
+    }
     /// Scan `k` of sample `c` (`transport::encode_scansione`).
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>>;
     /// Scan `k` of sample `c` decoded: from the block of `scan`, unless the module hands its columns over apart (`JsModule`).
@@ -351,6 +355,8 @@ pub struct ExternalReader<M: Module> {
     samples: Vec<Sample>,
     not_carried: &'static [(&'static str, &'static str)],
     indexes: HashMap<usize, Vec<ScanEntry>>,
+    // the rows asked before the scans were decoded, without the TIC of the product scans; `indexes` is then asked again
+    rows: HashMap<usize, Vec<ScanEntry>>,
 }
 
 impl<M: Module> ExternalReader<M> {
@@ -369,6 +375,7 @@ impl<M: Module> ExternalReader<M> {
             samples,
             not_carried: Replies::not_carried(&answer)?,
             indexes: HashMap::new(),
+            rows: HashMap::new(),
         })
     }
 }
@@ -376,8 +383,7 @@ impl<M: Module> ExternalReader<M> {
 impl<M: Module> ExternalReader<M> {
     /// The scan with the id and the filter of its row of the index; the filter of an Agilent SIM scan also names its ions, as its linked reader writes it.
     fn named(&mut self, c: usize, k: usize, s: Spectrum) -> Result<Spectrum> {
-        self.index(c)?;
-        let mut s = ScanReplies::scan(s, self.indexes.get(&c).and_then(|v| v.get(k)));
+        let mut s = ScanReplies::scan(s, self.index_rows(c)?.get(k));
         if self.format == Format::AgilentD {
             s.filter = mzlab_core::readers::filter_with_ions(&s.filter, &s.mz);
         }
@@ -398,6 +404,21 @@ impl<M: Module> Reader for ExternalReader<M> {
             self.indexes.insert(c, r);
         }
         Ok(self.indexes.get(&c).map_or(&[][..], Vec::as_slice))
+    }
+    /// A timsTOF module decodes every MS2 frame for the TIC of `index`: its rows alone are asked until someone reads that column.
+    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> {
+        let sums = matches!(self.format, Format::Altro("bruker-tdf" | "bruker-tsf"));
+        if !sums || self.indexes.contains_key(&c) {
+            return self.index(c);
+        }
+        if !self.rows.contains_key(&c) {
+            let r = Replies::index(&self.m.index_rows(c)?)?;
+            self.rows.insert(c, r);
+        }
+        Ok(self.rows.get(&c).map_or(&[][..], Vec::as_slice))
+    }
+    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
+        self.index_rows(c)
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = self.m.scan_spectrum(c, k)?;

@@ -350,6 +350,12 @@ pub fn protocol() -> u32 {
 pub fn index(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.index(h, c as usize))
 }
+/// `index` less the TIC of the product scans (`Reader::index_rows`): no timsTOF frame is decoded for its sum before the scans are read.
+#[cfg(feature = "bruker")]
+#[wasm_bindgen]
+pub fn index_rows(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
+    with_sessions(|s| s.index_rows(h, c as usize))
+}
 /// A scan as one `Uint8Array` (`mzlab_core::transport::encode_scansione`).
 #[wasm_bindgen]
 pub fn scan(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
