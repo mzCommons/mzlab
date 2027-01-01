@@ -46,18 +46,6 @@
     ],
     "seen": 1798830624
   },
-  "BRUKER-NAME-MASS-WARN": {
-    "branch": "claude/project-thread-ho4gu8",
-    "checkout": "f906abfe46904cb3b45b5c249be91268",
-    "created": 1798828014,
-    "expires": 1798838814,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/namemz.rs"
-    ],
-    "seen": 1798828014
-  },
   "FEAT-DRIFT-JOIN-CI": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "1ef8e0ae42a74a6c909b3f07a6cdb098",
