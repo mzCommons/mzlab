@@ -215,23 +215,6 @@
     ],
     "seen": 1798792913
   },
-  "TRACE-UNSORTED-RT": {
-    "branch": "claude/trace-time-order-10619",
-    "checkout": "a8d29adb9770401e82e62713b585dbc1",
-    "created": 1798794017,
-    "expires": 1798804817,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/routes.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/routes/chrom.rs",
-      "crates/mzlab-core/src/routes_sweep.rs",
-      "crates/mzlab-core/src/routes_xicbin.rs",
-      "crates/mzlab-core/src/trace_order.rs"
-    ],
-    "seen": 1798794017
-  },
   "UI-ADDUCT-FOCUS": {
     "branch": "codex/adduct-table-focus",
     "checkout": "24a72c473f984f7c839e7d34c5449356",
