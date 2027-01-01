@@ -218,6 +218,19 @@
     ],
     "seen": 1798800420
   },
+  "SPECTRUM-SCAN-LOCK-EMPTY": {
+    "branch": "claude/waters-spectrum-scan",
+    "created": 1798800919,
+    "expires": 1798815319,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_cmd.rs",
+      "crates/mzlab-cli/src/spectrum_pick.rs",
+      "crates/mzlab-cli/src/spectrum_pick_tests.rs"
+    ],
+    "seen": 1798800919
+  },
   "UI-SAMPLE-OVERFLOW-10451": {
     "branch": "codex/sample-overflow-10451",
     "checkout": "71d7e5ba2c6b48b3939d2eeb54af9962",
