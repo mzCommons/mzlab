@@ -19,6 +19,9 @@ fn name_of(code: u16) -> &'static str {
         0x3e => "Collision Energy",
         0x4c => "Pusher Frequency",
         0x4d => "Set Mass",
+        0x67 => "Use temp correction",
+        0x68 => "Temperature correction",
+        0x69 => "Temperature coefficient",
         _ => "",
     }
 }
@@ -38,6 +41,8 @@ pub(super) struct Table {
     data: Vec<u8>,
     /// The two columns of the stage say more than 0: an imaging run. Every `.STS` has them, 0 in both without a stage.
     moved: bool,
+    /// A scan asks for the temperature correction (`temperature.rs`).
+    pub(super) warm: bool,
 }
 
 /// The columns of the place of the stage at each scan, in mm.
@@ -85,9 +90,11 @@ impl Table {
             rec,
             data: b[start..start + nrec * rec].to_vec(),
             moved: false,
+            warm: false,
         };
         let away = |v: Option<f64>| v.is_some_and(|v| v.is_finite() && v != 0.0);
         t.moved = STAGE.iter().any(|n| (0..nrec).any(|k| away(t.value(n, k))));
+        t.warm = (0..nrec).any(|k| away(t.value("Use temp correction", k)));
         Some(t)
     }
 
@@ -101,8 +108,13 @@ impl Table {
 
     /// Whether the places of the stage of an imaging run stop before the last of its `n` scans.
     pub(super) fn stage_cut(&self, n: usize) -> bool {
-        let blank = |r: Option<&[u8]>| r.is_none_or(|r| r.iter().all(|b| *b == 0));
-        self.moved && n > 0 && blank(self.data.get((n - 1) * self.rec..n * self.rec))
+        self.moved && n > 0 && self.blank(n - 1)
+    }
+
+    /// Whether record `k` is not in the table or holds only zeros.
+    pub(super) fn blank(&self, k: usize) -> bool {
+        let r = self.data.get(k * self.rec..(k + 1) * self.rec);
+        r.is_none_or(|r| r.iter().all(|b| *b == 0))
     }
 
     /// Where the stage was at scan `k` of an imaging run (DESI), in mm.

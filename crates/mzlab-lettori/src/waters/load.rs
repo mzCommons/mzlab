@@ -44,6 +44,11 @@ pub(super) struct Fun {
 }
 
 impl Fun {
+    /// Whether the scans of this scanning function may ask for the temperature correction.
+    pub(super) fn scanning_warm(&self) -> bool {
+        self.cod.is_some() && self.sts.as_ref().is_some_and(|t| t.warm)
+    }
+
     /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
     pub(super) fn decoded(&self) -> bool {
         if self.f.mirato() {
