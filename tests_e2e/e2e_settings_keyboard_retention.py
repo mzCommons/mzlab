@@ -21,5 +21,14 @@ with sync_playwright() as pw:
             expect(page.locator("#uipset")).to_have_count(0)
         # Calling top() or using a pointer here would prune the stack and hide the leak.
         assert page.evaluate("CLOSABLE.open.every(v => v.el.id !== 'uipset')")
+        # Desktop update checks remove the panel directly. The next press must reopen it.
+        panel = page.locator("#uipset")
+        opener.press("Enter")
+        panel.evaluate("el => el.remove()")
+        opener.press("Enter")
+        expect(panel).to_be_visible()
+        opener.press("Enter")
+        expect(panel).to_have_count(0)
+        assert page.evaluate("CLOSABLE.open.every(v => v.el.id !== 'uipset')")
     finally:
         run.close()

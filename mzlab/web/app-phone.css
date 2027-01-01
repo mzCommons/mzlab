@@ -27,9 +27,10 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
 @media (orientation:landscape) and (min-width:600px) and (max-width:760px){
   /* Keep the full Files label but give its unused reserved space to the toolbar.
      Four 44px targets plus three gaps fit before the strip wraps. */
-  html.phone-device header #sb-toggle{min-inline-size:120px!important;padding-inline:4px}
+  html.phone-device header #sb-toggle{min-inline-size:100px!important;padding-inline:4px}
   html.phone-device:not(.phone) header{column-gap:2px}
   html.phone-device header #nav{margin-inline-start:0;gap:1px;padding-inline:2px}
+  html.phone-device header #nav button{padding-inline:2px}
   html.phone-device header .hq{margin-inline-end:0}
   html.phone-device:not(.phone) header #stbar{flex-basis:185px;min-width:185px}
   html.phone-device #pbar{gap:4px}

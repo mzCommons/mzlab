@@ -165,7 +165,8 @@ function aiAppsRow(T, esc) {
 }
 /** @type {(() => void) | null} */ let uipDismiss = null;
 function uipOpen(btn) {
-  if (uipDismiss) { uipDismiss(); return; }
+  // Desktop actions can remove the panel directly. Only a live panel makes this a toggle.
+  if (uipDismiss) { const open = Q("#uipset"); uipDismiss(); if (open) return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
   const mem = window.MZLAB_RUST && window.MZLAB_RUST.budgetRow && uipAdminOn() ? window.MZLAB_RUST.budgetRow() : null;      // memory budget of the engine: only a read-only record, in the administrator's diagnostics
   const files = typeof E !== "undefined" && E.files ? E.files : [], hr = files.some(f => window.HR && HR.isHr(f)), a11y = QA11Y.read();

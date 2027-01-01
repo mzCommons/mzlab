@@ -35,11 +35,36 @@ function legPlace(/** @type {any} */ p, /** @type {HTMLElement} */ el) {
   let best = cand[0];
   for (const c of cand) if (c[2] < best[2]) best = c;
   set(best[0], best[1]);
+  if (p.type === "mrm") legClearBars(p);
   if (best[2] <= LEGENDE_INK || p._legPad) return false;
   // no free corner: room above the data, once per view
   p._legPad = Math.min(0.4, (h + 12) / Math.max(60, H - M.t - M.b));
   return true;
 }
+// A manual integration keeps the panel header and toolbars pinned while the plot scrolls.
+function legClearBars(/** @type {any} */ p) {
+  const el = p.leg, cv = p.cv;
+  if (!el?.offsetHeight || !cv) return;
+  const rect = cv.getBoundingClientRect();
+  if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+  const top = el.offsetTop - cv.offsetTop;
+  const edge = Math.max(p.el.querySelector(".hd")?.getBoundingClientRect().bottom || 0,
+    document.getElementById("pbar")?.getBoundingClientRect().bottom || 0);
+  const y = Math.ceil(edge - rect.top + 5), h = el.offsetHeight, w = el.offsetWidth;
+  const move = y > top && y + h <= cv.offsetHeight - M.b - 5 &&
+    legInk(p, el.offsetLeft - cv.offsetLeft, y, w, h) <= LEGENDE_INK;
+  el.style.translate = move ? "0 " + (y - top) + "px" : "";
+}
+let legScrollPending = false;
+document.addEventListener("scroll", () => {
+  if (legScrollPending || !E.panels.some(p => p.type === "mrm")) return;
+  legScrollPending = true;
+  FRAME.next(() => {
+    legScrollPending = false;
+    for (const p of E.panels) if (p.type === "mrm") legClearBars(p);
+  });
+}, { passive: true });
+
 /** The list `lst` of the chip of legend `L` opens on the side that has room inside the PLOT AREA of the canvas (never over the header, the axis labels or the readout), is as tall and as wide as that room and scrolls. */
 function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {HTMLElement} */ lst) {
   const C = p.cv.getBoundingClientRect(), B = L.getBoundingClientRect(), g = 4;
