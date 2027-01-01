@@ -24,5 +24,18 @@
       "crates/mzlab-feat/src/flow_screen_suspects/source.rs"
     ],
     "seen": 1798797955
+  },
+  "FEAT-STRONG-ROW": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798799462,
+    "expires": 1798813862,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/tests/famalign.rs",
+      "docs/agenti/mzfeat.md"
+    ],
+    "seen": 1798799462
   }
 }
