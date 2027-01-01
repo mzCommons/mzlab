@@ -13,19 +13,6 @@
     ],
     "seen": 1798814483
   },
-  "B710E": {
-    "branch": "codex/b-export-class-id",
-    "checkout": "81852597b45b4de69934867ceec10b92",
-    "created": 1798814460,
-    "expires": 1798828860,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-export.js",
-      "tests_e2e/e2e_flow_export_names.py"
-    ],
-    "seen": 1798814460
-  },
   "DDA-TRAP-DIA": {
     "branch": "claude/project-thread-fd3qqs",
     "checkout": "8b2d3a27ff754134873db48c95fdea5e",
