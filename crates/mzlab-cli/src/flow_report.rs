@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{run_report_build, Output};
-use mzlab_core::json::{parse, Value};
+use mzlab_core::json::{parse, parse_members, Value};
 use mzlab_feat::methods::sheets::{methods_tables, methods_workbook};
 
 use crate::Outcome;
@@ -18,10 +18,18 @@ fn io(path: &Path) -> impl Fn(std::io::Error) -> Error + '_ {
     move |e| crate::error_text::file_error(path.display(), &e)
 }
 
-/// The `run-report/2` text of the folder: `prov.json` and every `.json` file beside it.
+/// The `run-report/2` text of the folder: `prov.json` and the JSON outputs of this run.
 pub fn report(dir: &Path) -> Result<String> {
     let prov_path = dir.join("prov.json");
     let prov = std::fs::read(&prov_path).map_err(io(&prov_path))?;
+    let prov = parse(&prov)?;
+    let current: std::collections::BTreeSet<_> = prov
+        .get("entity")
+        .map_or(&[][..], Value::entries)
+        .iter()
+        .filter(|(id, _)| !id.starts_with("file:"))
+        .filter_map(|(_, entity)| entity.get("label")?.str())
+        .collect();
     let mut names: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(io(dir))?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -46,9 +54,15 @@ pub fn report(dir: &Path) -> Result<String> {
     }
     let outputs: Vec<Output> = kept
         .iter()
+        // A table report can be saved beside the run without a provenance label.
+        .filter(|(name, bytes)| {
+            current.contains(name.as_str())
+                || parse_members(bytes, &["schema"])
+                    .is_ok_and(|v| v.get("schema").and_then(Value::str) == Some("report/2"))
+        })
         .map(|(n, b)| Output { name: n, bytes: b })
         .collect();
-    Ok(run_report_build(&parse(&prov)?, &outputs)?.json())
+    Ok(run_report_build(&prov, &outputs)?.json())
 }
 
 /// The `flow-reports/1` of a request, or the one already saved in the file. A request says so in its `schema`: `--inputs` is not needed for it.
