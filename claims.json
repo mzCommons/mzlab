@@ -140,6 +140,7 @@
   },
   "SETTINGS-EXPONENT": {
     "branch": "codex/settings-exponent",
+    "checkout": "b2cf5181f5ca4568b5c7e53c9f7123fe",
     "created": 1798791637,
     "expires": 1798806037,
     "lease": 14400,
