@@ -22,6 +22,7 @@
   },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
+    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
     "created": 1798813269,
     "expires": 1798827669,
     "lease": 14400,
