@@ -118,6 +118,7 @@
   },
   "TIMS-BBCID-PRECURSOR": {
     "branch": "claude/project-thread-6mka31",
+    "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
     "created": 1798779118,
     "expires": 1798793518,
     "lease": 14400,
