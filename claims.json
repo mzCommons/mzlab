@@ -167,6 +167,7 @@
   },
   "SPEC-PRECURSOR": {
     "branch": "claude/spectrum-precursor",
+    "checkout": "df4df795583e4296b9de227f59f4237a",
     "created": 1798784613,
     "expires": 1798799013,
     "lease": 14400,
