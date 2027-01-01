@@ -196,26 +196,6 @@
     ],
     "seen": 1798779948
   },
-  "PANEL-STAT-FILES": {
-    "branch": "claude/project-thread-8728w1",
-    "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
-    "created": 1798775189,
-    "expires": 1798803989,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/hr/series.md",
-      "mzlab/web/bianco.js",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/pca.js",
-      "mzlab/web/riferimento-corpo.js",
-      "mzlab/web/tabella.js",
-      "tests_e2e/e2e_statistica.py"
-    ],
-    "seen": 1798775189
-  },
   "UPLOAD-ROWS-BATCH": {
     "branch": "codex/upload-rows-batch",
     "checkout": "82f5769a4bd242b493e8ea1d698c6682",
