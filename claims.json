@@ -196,6 +196,24 @@
     ],
     "seen": 1798795852
   },
+  "THERMO-10546-2": {
+    "branch": "claude/project-thread-d7zva2",
+    "created": 1798796684,
+    "expires": 1798811084,
+    "lease": 14400,
+    "owner": "claude-thermo",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader/zoom.rs",
+      "crates/vendor/opentfraw/src/mzml.rs",
+      "crates/vendor/opentfraw/src/reaction.rs",
+      "crates/vendor/opentfraw/src/reader.rs",
+      "crates/vendor/opentfraw/src/scan_event.rs",
+      "crates/vendor/opentfraw/src/scan_filter.rs"
+    ],
+    "seen": 1798796684
+  },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/waters-sonar-window",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
