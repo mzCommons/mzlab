@@ -371,7 +371,6 @@ I18N.add("en", {
   "feat.src.file": "imported table",
   "feat.src.mzfinder": "Tabui table",
   "feat.unmatched": "Left out, no column in the table: {list}.",
-  "feat.reinjected": "Left out, re-injections of a sample already counted: {list}.",
   "feat.col.det": "With area",
   "feat.more": "…and {n} more features.",
   "feat.row.aria": "Show the time profile of the ion m/z {mz}, RT {rt}",

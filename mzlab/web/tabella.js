@@ -63,22 +63,6 @@ const featurePreview = (() => {
   return { summary, sort };
 })();
 
-/** the columns the statistics use, with their roles and areas: a re-injection is not a replicate (the rule of `table.pca`, asked to the engine);
- *  `again` names the files left out for that
- * @param {Bag[]} all the files of the columns @param {(names: string[]) => number[][]} areas */
-async function statColumns(all, areas) {
-  let out = new Set();
-  if (all.some((/** @type {Bag} */ f) => f.cx?.reinjection)) {
-    const j = await fetch("api/stat/injections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ samples: SAMPLES_DOC.doc(all).samples }) }).then(r => r.json());
-    if (j.error) throw I18N.err(j);
-    out = new Set(j.left_out);
-  }
-  const kept = all.filter((/** @type {Bag} */ _, /** @type {number} */ i) => !out.has(i));
-  return { files: kept, roles: kept.map((/** @type {Bag} */ f) => SAMPLES.roleOf(f)), matrix: areas(kept.map((/** @type {Bag} */ f) => f.file)),
-    again: all.filter((/** @type {Bag} */ _, /** @type {number} */ i) => out.has(i)).map((/** @type {Bag} */ f) => f.file) };
-}
-const againHtml = (/** @type {string[]} */ l) => (l.length ? `<p class="sm">${I18N.t("feat.reinjected", { list: EH(l.join(", ")) })}</p>` : "");
-
 const TABELLA = (() => {
   const MAX_LIST = 300;                                        // ions of a typed list (each costs one XIC per file)
   /** @param {string} k @param {Bag} [p] */
@@ -222,7 +206,7 @@ const TABELLA = (() => {
     box.onkeydown = (/** @type {Bag} */ e) => { const tr = e.target.closest && e.target.closest("#feat-tab tbody tr"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tr.click(); } };
   }
   if (typeof STAT !== "undefined") STAT.add({ id: "features", title: "feat.title", hr: true, visible: () => true, mount });
-  return { parseList, parseTable, toMatrix, baseName, fromList, fromText, fromMzFinder, mount, matrix, roles, fileObjs, files, leftOut, leftOutHtml, used: () => statColumns(fileObjs(), (/** @type {string[]} */ names) => (tb ? toMatrix(tb.features, names) : [])), againHtml, get table() { return tb; } };
+  return { parseList, parseTable, toMatrix, baseName, fromList, fromText, fromMzFinder, mount, matrix, roles, fileObjs, files, leftOut, leftOutHtml, get table() { return tb; } };
 })();
 if (typeof window !== "undefined") window.TABELLA = TABELLA;
 if (typeof module !== "undefined") module.exports = TABELLA;

@@ -22,7 +22,7 @@ pub use kmd::{
 use crate::samples::Sample;
 use mzlab_core::design::{Design, DesignComparison};
 use mzlab_core::error::{Error, Result};
-use mzlab_core::samples::{vial_injections, Injection};
+use mzlab_core::samples::{injections, Injection};
 
 pub const SCHEMA: &str = "stat/1";
 
@@ -52,18 +52,15 @@ impl Layout {
 
 /// What each file is to its sample (`samples::injections`: same type, condition and sample ID). A QC or a blank counts once per injection.
 pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
-    let files: Vec<_> = samples
+    let keys: Vec<_> = samples
         .iter()
         .map(|s| {
-            (
-                s.kind.as_str(),
-                s.group.as_str(),
-                s.sample_id.as_str(),
-                s.reinjection,
-            )
+            let vial = matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration");
+            let key = (s.kind.as_str(), s.group.as_str(), s.sample_id.as_str());
+            (s.reinjection && vial, Some(key).filter(|k| !k.2.is_empty()))
         })
         .collect();
-    vial_injections(&files)
+    injections(&keys)
 }
 
 /// The layout of a design: conditions by name, sample files by their group, blanks by their type; the reference of the design. A re-injection is not a

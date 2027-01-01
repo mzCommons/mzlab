@@ -1,11 +1,9 @@
-//! The POST routes `api/stat/profile`, `api/stat/blank`, `api/stat/reference` and `api/stat/pca` (`_p_stat_*` of `mzlab/api.py`), and
-//! `api/stat/injections`: the body is the JSON the page sends, the answer the JSON of Python, an error the JSON of `api._fail`
-//! (`{error, error_key, params}`).
+//! The POST routes `api/stat/profile`, `api/stat/blank`, `api/stat/reference` and `api/stat/pca` (`_p_stat_*` of `mzlab/api.py`): the body
+//! is the JSON the page sends, the answer the JSON of Python, an error the JSON of `api._fail` (`{error, error_key, params}`).
 
 use crate::json::{parse, Value};
 use crate::jsonb::{text, write, Obj};
 use crate::pca::{pca_analysis, PcaOpts};
-use crate::samples::{vial_injections, Injection};
 use crate::statistics::{bad, user, blank_filter, blank_value, clean_matrix, time_profile, StatErr, R};
 use crate::statref::{identity_links, reference_difference, RefIn, RefOpts, FLOOR};
 
@@ -83,28 +81,6 @@ fn floats(b: &Value, k: &str) -> R<Vec<f64>> {
     b.get(k).map_or(&[][..], Value::arr).iter().map(|v| v.f64().map_or_else(|| bad("a number was expected"), Ok)).collect()
 }
 
-/// `{samples: [{kind, group, sample_id, reinjection}]}`, one per column of the table -> `{left_out: [column]}`: the re-injections that are not
-/// replicates, as `table.pca` leaves them out.
-fn injections(b: &Value) -> R<Value> {
-    let files: Vec<_> = b
-        .get("samples")
-        .map_or(&[][..], Value::arr)
-        .iter()
-        .map(|s| {
-            let word = |k| s.get(k).and_then(Value::str).unwrap_or("");
-            let again = s.get("reinjection").and_then(Value::bool) == Some(true);
-            (word("kind"), word("group"), word("sample_id"), again)
-        })
-        .collect();
-    let left = vial_injections(&files)
-        .iter()
-        .enumerate()
-        .filter(|(_, i)| **i != Injection::Own)
-        .map(|(column, _)| Value::Num(column as f64))
-        .collect();
-    Ok(Value::Obj(vec![("left_out".to_string(), Value::Arr(left))]))
-}
-
 fn profile(b: &Value) -> R<Value> {
     let istd = b.get("istd").filter(|v| !v.is_null());
     time_profile(b.get("points").map_or(&[][..], Value::arr), &string(b, "metric", "area")?, istd)
@@ -175,7 +151,6 @@ pub fn stat_route(path: &str, body: &str) -> Option<Result<String, String>> {
         return Some(crate::kendrick::kendrick_route(body));
     }
     let run: fn(&Value) -> R<Value> = match p {
-        "api/stat/injections" => injections,
         "api/stat/profile" => profile,
         "api/stat/blank" => blank,
         "api/stat/reference" => reference,

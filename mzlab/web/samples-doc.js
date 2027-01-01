@@ -22,7 +22,6 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     for (const key of ["sample_id", "experiment_id", "condition_id", "reactor_id", "phase_id", "injection_id", "channel_id", "sub_sample", "polarity", "group", "missing", "provenance"]) {
       if (e[key] != null) ids[key] = e[key];
     }
-    if (e.reinjection === true) ids.reinjection = true;          // `false` is the default of samples/1: nothing to carry
     return ids;
   }
   /** the samples/1 role of a file: the one set, else the one the name suggests (QC, dark), else the base type */
