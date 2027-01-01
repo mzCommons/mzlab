@@ -85,12 +85,12 @@ fn decisions(proposals: &str, uses: &[RoleWordUse]) -> String {
     out
 }
 
-/// One warning for each standard whose name gives a concentration in a unit that is not converted: it stays empty, never a bare number.
-fn unknown_units(cs: &[samples::Sample]) -> String {
+/// One warning for each standard whose name gives a concentration that cannot be read: it stays empty, never a guessed number.
+fn unread_levels(cs: &[samples::Sample]) -> String {
     cs.iter()
         .filter(|c| matches!(c.kind.as_str(), "std" | "calibration") && c.conc.is_none() && unit_not_known(&c.file))
         .map(|c| {
-            format!("warning: {}: the concentration in the name has a unit mzLab does not convert, so it is left empty; write it in the table\n", c.file)
+            format!("warning: {}: the concentration in the name has a unit mzLab does not convert, or can be read in two ways, so it is left empty; write it in the table\n", c.file)
         })
         .collect()
 }
@@ -194,7 +194,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         return o;
     }
     // the short marks that could be a role (`dk`, a lone `d`) are listed as evidence, never applied
-    o.stderr = unknown_units(&cs)
+    o.stderr = unread_levels(&cs)
         + &decisions(&samples::proposals_json(&props), &uses)
         + &samples::short_tokens_lines(&samples::short_tokens_of(&props));
     o

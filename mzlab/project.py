@@ -75,18 +75,21 @@ def series_conc(names: list[str]) -> list[float | None]:
 
 
 def _std_number(low: str) -> tuple[float, bool] | None:
-    """(number after the standard word, a unit that is not converted follows it or the number after it: 'std_10nM', 'std_1_10nM')."""
+    """(number after the standard word, whether it cannot be read: a unit that is not converted follows it or the number after it,
+    'std_10nM', 'std_1_10nM'; or it has two readings, a leading zero 'std_05' or one or two digits after '_' 'std_12_5')."""
     m = re.search(_STD + r"[_\-\s]*(" + _NUM + r")(?!\d)", low)
     if not m:
         return None
     rest = low[m.end():]
     second = re.match(r"[_\-\s]*" + _NUM, rest)
-    return _num(m.group(3)), bool(re.match(_FOREIGN, rest) or second and re.match(_FOREIGN, rest[second.end():]))
+    foreign = re.match(_FOREIGN, rest) or second and re.match(_FOREIGN, rest[second.end():])
+    two = re.match(r"0\d", m.group(3)) or m.group(3).isdigit() and re.match(r"_\d{1,2}(?![^\W_])", rest)
+    return _num(m.group(3)), bool(foreign or two)
 
 
 def guess_conc(name: str) -> tuple[float, str | None] | None:
     """(value, unit key of UNITS_MGL) read from a file name such as 'std_0.5ppm', 'STD10mgL', '5_ug-L'; the unit is None
-    when only a number follows a standard word ('std_5'). None when no concentration is written, or its unit is not converted."""
+    when only a number follows a standard word ('std_5'). None when no concentration is written, its unit is not converted or it has two readings."""
     low = _folded(name)
     c = _conc_with_unit(low)
     if c:
@@ -96,7 +99,7 @@ def guess_conc(name: str) -> tuple[float, str | None] | None:
 
 
 def unit_not_known(name: str) -> bool:
-    """The name of a standard gives a concentration in a unit that is not converted ('std_10nM')."""
+    """The name of a standard gives a concentration that cannot be read ('std_10nM', 'std_05', 'std_12_5')."""
     low = _folded(name)
     n = _std_number(low)
     return _conc_with_unit(low) is None and n is not None and n[1]
