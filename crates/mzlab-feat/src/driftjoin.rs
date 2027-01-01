@@ -1,6 +1,7 @@
 //! One compound whose RT drifted between files is cut in two rows (`join_gap`). Two rows of one m/z that no file detects both are joined after
 //! the gap filling, unless the trace of some file shows two apexes between them: then they are two compounds and stay two rows.
 
+use crate::recipe::Recipe;
 use crate::sortc;
 use crate::table::{Aligned, CELL_DETECTED};
 
@@ -12,7 +13,7 @@ const APEX_SHARE: f64 = 0.1;
 /// Rows (a, b) of one m/z (within `ppm`), at most `gap` minutes apart, that no file detects both. Read from m/z, RT and cell states only, so
 /// that the filling of one file and the join find the same pairs.
 pub(crate) fn pairs(al: &Aligned, gap: f64, ppm: f64) -> Vec<(u32, u32)> {
-    if !(gap > 0.0) || !al.q3.is_empty() {
+    if gap.is_nan() || gap <= 0.0 || !al.q3.is_empty() {
         return Vec::new();
     }
     let nf = al.n_files;
@@ -64,6 +65,16 @@ pub(crate) fn two_apexes(y: &[f64], floor: f64) -> bool {
         }
     }
     apexes + usize::from(rising && high >= least) >= 2
+}
+
+/// `join` with the gap of the recipe, only where the filling read the traces between the two rows.
+pub(crate) fn join_filled(al: &mut Aligned, r: &Recipe) {
+    if r.fill_gaps
+        && r.peak_finder.is_none()
+        && let Some(gap) = r.align.ion.join_gap
+    {
+        join(al, gap, r.align.ion.ppm);
+    }
 }
 
 /// Joins the pairs that no file showed as two apexes (`al.apart`), the closest first; returns how many rows went.

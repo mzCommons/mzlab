@@ -469,12 +469,7 @@ pub(crate) fn before_fill<R: ReadAt>(
 
 /// What `finish` does once the cells are filled.
 pub(crate) fn after_fill(table: &mut Aligned, r: &Recipe, one_pol: bool) {
-    // only where the filling read the traces between the two rows
-    if r.fill_gaps && r.peak_finder.is_none() {
-        if let Some(gap) = r.align.ion.join_gap {
-            crate::driftjoin::join(table, gap, r.align.ion.ppm);
-        }
-    }
+    crate::driftjoin::join_filled(table, r);
     crate::lrscreen_dedup::merge(table, r, one_pol);
     table.sort_rows();
 }
