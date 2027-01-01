@@ -149,10 +149,15 @@ pub fn set_defaults(text: &str, desktop: Option<&str>, mimes: &[&str]) -> String
 
 /// The first program of `mime` in the `[Default Applications]` section.
 pub fn default_of(text: &str, mime: &str) -> Option<String> {
-    first_of(text, "Default Applications", mime)
+    first_of(text, "Default Applications", mime, |_| true)
 }
 
-fn first_of(text: &str, section: &str, mime: &str) -> Option<String> {
+fn first_of(
+    text: &str,
+    section: &str,
+    mime: &str,
+    accept: impl Fn(&str) -> bool,
+) -> Option<String> {
     let mut inside = false;
     for line in text.lines() {
         if let Some(s) = section_of(line) {
@@ -166,7 +171,7 @@ fn first_of(text: &str, section: &str, mime: &str) -> Option<String> {
             return v
                 .split(';')
                 .map(str::trim)
-                .find(|x| !x.is_empty())
+                .find(|x| !x.is_empty() && accept(x))
                 .map(str::to_string);
         }
     }
@@ -239,16 +244,16 @@ fn installed(d: &Dirs, desktop: &str) -> Option<String> {
 /// The program that opens `mime`, as the desktop decides it: the first choice written in a list and still installed, else the first program that claims the type.
 fn program_of(d: &Dirs, mime: &str) -> Option<String> {
     let read = |p: PathBuf| std::fs::read_to_string(p).ok();
-    let there = |n: &String| installed(d, n).is_some();
+    let there = |n: &str| installed(d, n).is_some();
     let lists =
         std::iter::once(d.mimeapps()).chain(applications(d).map(|f| f.join("mimeapps.list")));
     let chosen = lists
         .filter_map(read)
-        .find_map(|t| default_of(&t, mime).filter(there));
+        .find_map(|t| first_of(&t, "Default Applications", mime, there));
     chosen.or_else(|| {
         applications(d)
             .filter_map(|f| read(f.join("mimeinfo.cache")))
-            .find_map(|t| first_of(&t, "MIME Cache", mime).filter(there))
+            .find_map(|t| first_of(&t, "MIME Cache", mime, there))
     })
 }
 
