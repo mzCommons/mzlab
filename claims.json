@@ -200,19 +200,6 @@
     ],
     "seen": 1798792646
   },
-  "SCIEX-VARIANT-PARSE": {
-    "branch": "claude/sciex-variant-parse",
-    "checkout": "9fe02356440d4cb1aebe8f09bb8831a7",
-    "created": 1798792899,
-    "expires": 1798807299,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/shell.js",
-      "tests/wiff_pair_node.cjs"
-    ],
-    "seen": 1798792899
-  },
   "STAT-FOCUS-VIEW": {
     "branch": "codex/stat-focus-10637",
     "checkout": "792a43304f2c4f1d905c7b194ed92620",
