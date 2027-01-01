@@ -194,7 +194,6 @@ fn a_unit_resolution_group_gets_the_weak_dig_apart_and_mrm_gets_no_chain() {
 
 #[test]
 fn kinetics_need_confirmed_roles_and_more_than_one_time() {
-    // one file: never
     let one = run(
         &[f("s_30min.mzML", "dda", "hr", 1)],
         TpRequest {
@@ -222,14 +221,10 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
     assert_eq!(ok.groups[0].tp.as_ref().unwrap().kinetics, "ready");
     for (plan, confirmed) in [(&un, false), (&ok, true)] {
         let rows = mzlab_core::samples::from_json(plan.groups[0].samples_json.as_bytes()).unwrap();
-        for row in rows {
-            assert_eq!(
-                row.time_confirmed,
-                confirmed && row.time_min.is_some(),
-                "{}",
-                row.file
-            );
-        }
+        assert!(!rows.is_empty());
+        assert!(rows
+            .iter()
+            .all(|r| r.time_confirmed == (confirmed && r.time_min.is_some())));
     }
     let judged = ["tpk", "tpo", "tpe"];
     assert!(judged.iter().all(|i| steps_of(&ok).iter().any(|s| s == i)));
