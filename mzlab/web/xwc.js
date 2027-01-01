@@ -53,12 +53,37 @@ export async function press(p, add) {
   return band(p, a, b, f.k, add);
 }
 
-/** The series of the extra bands of an XWC panel (`p.xw`), one per file and band, after the panel's own. @param {any} p @param {any[]} fl */
+/** A file can have a coarser wavelength grid than another. Keep the requested keys for saved windows.
+ * @param {any} p @param {any[]} fl */
 export async function series(p, fl) {
-  const out = await Promise.all((p.xw || []).flatMap((/** @type {number[]} */ b, /** @type {number} */ i) => fl.map(f => getChrom(f.k, "pda", p.flv ?? f.lv, b[0], b[1], null, p.filt, p.ptol).then((/** @type {any} */ d) => ({
-    x: d.rt, y: d.y, color: PAL[(i + 1) % PAL.length], dash: [], w: fwidth(f), name: `${f.label} · ${b[0]}–${b[1]} nm`, k: f.k, key: `c|${f.k}|pda|${b[0]}-${b[1]}`, ion: `${b[0]}–${b[1]} nm`, time: f.time
-  })))));
+  const bands = [[p.mz0, p.mz1], ...(p.xw || [])];
+  const out = await Promise.all(bands.flatMap((b, i) => fl.map(async f => {
+    const d = await getChrom(f.k, "pda", p.flv ?? f.lv, b[0], b[1], null, p.filt, p.ptol);
+    const lo = d.nm0 ?? b[0], hi = d.nm1 ?? b[1] ?? lo;
+    const nm = lo === hi ? String(lo) : `${lo}–${hi}`;
+    return {
+      x: d.rt, y: d.y, color: i ? PAL[i % PAL.length] : f.color, dash: [], w: fwidth(f), k: f.k, time: f.time,
+      key: `c|${f.k}|pda` + (i ? `|${b[0]}-${b[1]}` : ""), ion: i ? `${b[0]}–${b[1]} nm` : "XWC",
+      name: `${f.label} · ${nm} nm`, tid_label: `${nm} nm`, xwcLabel: T("panel.title.pda", { nm }),
+      primaryNm: i ? undefined : nm
+    };
+  })));
   return out.filter(s => s.x.length);
+}
+
+/** Refresh the header after drawing, without replacing the focused controls. @param {any} p */
+export function refresh(p) {
+  const button = p.el?.querySelector('.ctl [data-o="kind"] .can-bt');
+  if (button) {
+    const v = TITOLI.di({ ...p, title: "" });
+    button.textContent = v;
+    button.closest("button")?.setAttribute("aria-label", T("canali.kind.aria", { v }));
+  }
+  const title = p.el?.querySelector(".ttl");
+  if (title) {
+    title.textContent = TITOLI.di(p);
+    title.title = [title.textContent, title.dataset.tip].filter(Boolean).join("\n");
+  }
 }
 
 // ---------------------------------------------------------------- the popover: λ and bandwidth; Enter opens (Shift+Enter: one more trace), Esc closes

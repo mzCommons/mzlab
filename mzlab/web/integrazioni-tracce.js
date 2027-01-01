@@ -33,7 +33,7 @@ function build() {
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
       if (!e) { e = { i: files.size, name: f.file || "", source: G.MZLAB_LR?.sourceOf?.(f.file || "") || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
-      const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
+      const panel = ptitle(p.title), label = String(s.xwcLabel || it.ion || it.name || ""), tk = JSON.stringify([panel, it.key, s.xwcLabel]);
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: CANALI.areaUnitOf(p, s) === "counts x s" ? "" : CANALI.areaUnitOf(p, s), s }); }
       wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
