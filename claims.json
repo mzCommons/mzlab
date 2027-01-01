@@ -70,6 +70,7 @@
   },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
+    "checkout": "1744b92893c540189b4c30b40e5abefc",
     "created": 1798823389,
     "expires": 1798837789,
     "lease": 14400,
