@@ -204,6 +204,7 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
     zeros[1].time_min = Some(Some(0.0));
     let same = run(&zeros, confirmed.clone());
     for a in [&one, &same] {
+        assert!(!steps_of(a).contains(&"tpk".to_string()));
         assert_eq!(a.groups[0].tp.as_ref().unwrap().kinetics, "no_times");
     }
     // times in the names but not confirmed: no step
@@ -218,14 +219,10 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
     assert_eq!(ok.groups[0].tp.as_ref().unwrap().kinetics, "ready");
     for (plan, confirmed) in [(&un, false), (&ok, true)] {
         let rows = mzlab_core::samples::from_json(plan.groups[0].samples_json.as_bytes()).unwrap();
-        for row in rows {
-            assert_eq!(
-                row.time_confirmed,
-                confirmed && row.time_min.is_some(),
-                "{}",
-                row.file
-            );
-        }
+        assert!(!rows.is_empty());
+        assert!(rows
+            .iter()
+            .all(|r| r.time_confirmed == (confirmed && r.time_min.is_some())));
     }
     let judged = ["tpk", "tpo", "tpe"];
     assert!(judged.iter().all(|i| steps_of(&ok).iter().any(|s| s == i)));
