@@ -137,7 +137,7 @@ impl State {
         let q = || Query::parse(s("query"));
         match op {
             "lr_boot" => {
-                let list = self.visible_list()?;
+                let list = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?;       // every stored file: one with an index built ahead may be back from the last session
                 let mut rows = Vec::new();
                 for (name, e, changed) in list {
                     rows.push(self.boot_row(eng, &name, &e, changed)?);

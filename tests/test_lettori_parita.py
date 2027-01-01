@@ -252,9 +252,9 @@ def test_waters_index_marks_equal_the_cli(tools, line):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-@pytest.mark.parametrize("writer, said", [("write_lockmass", b"lock mass correction"), ("write_sir", b"SIC 163")])
+@pytest.mark.parametrize("writer, said", [("write_lockmass", b"lock mass correction"), ("write_sir", b"SIC 163"), ("write_temperature", b"temperature correction")])
 def test_waters_lock_mass_and_sir_equal_the_cli(tools, writer, said):
-    """Continuum scans stored as measured with their lock spray reference, and a SIR function (`waters_sintetico`): both faces write them alike, byte for byte."""
+    """Continuum scans stored as measured with their lock spray reference, a SIR function and a run asking for the temperature correction (`waters_sintetico`): both faces write them alike, byte for byte."""
     import waters_sintetico
     ds = getattr(waters_sintetico, writer)(tools["tmp"] / f"in_waters_{writer}")
     cli, wasm = da_cli(tools, f"waters_{writer}", ds), da_wasm(tools, "waters", ds)
@@ -292,9 +292,9 @@ def test_waters_function_without_its_dat_equals_the_cli(tools):
 def _waters_damaged(ds, part):
     """One part of the folder of the index marks damaged, the rest whole; returns the spectra the reader keeps and the cause conversion/1 names."""
     if part == "record":
-        # scan 2 of function 1 (24-byte scans): an intensity word without its leading bit
+        # scan 2 of function 1 (24-byte scans): an intensity word with an exponent and without its leading bit
         b = bytearray((ds / "_FUNC001.DAT").read_bytes())
-        b[24:28] = (1).to_bytes(4, "little")
+        b[24:28] = ((1 << 22) | 1).to_bytes(4, "little")
         (ds / "_FUNC001.DAT").write_bytes(bytes(b))
         return 39, b"warn.waters.damaged"
     if part == "index":

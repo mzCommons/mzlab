@@ -16,7 +16,7 @@ const PROV = (() => {
   const ofScan = p => {
     /** @type {Record<string, string>} */
     const o = {}, j = p._scan, d = p._a && p._a.data || [], avg = p.avg && p.avg.length > 1;
-    const precs = [...new Set(d.map(/** @param {any} x */ x => x.prec).filter(/** @param {any} v */ v => v > 0))], f = E.files[p.k];
+    const precs = [...new Set(d.map(/** @param {any} x */ x => x.ion ?? x.prec).filter(/** @param {any} v */ v => v > 0))], f = E.files[p.k];
     const prec = !avg && j && j.prec > 0 ? j.prec : precs.length === 1 ? precs[0] : p.prec > 0 && !p.all ? p.prec : null;
     if (prec != null) o.precursor = String(+(+prec).toFixed(4));
     if (j && !avg) {

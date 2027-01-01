@@ -1,6 +1,6 @@
 //! The total UV trace of an mzML that holds the spectra of a diode array and no chromatogram of them (msconvert writes none): a row of the chromatogram
 //! list, made by the index from the optical spectra, whose points are the sum of each spectrum over its wavelengths. The routes read it as any other trace.
-use super::{find, find_tag, part, text, Chrom, Mzml};
+use super::{find, find_tag, part, text, Chrom, Mzml, Writer};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 
@@ -11,18 +11,25 @@ const ID: &str = "TWC (sum of the UV spectra)";
 const HEADER: u64 = 64 << 10;
 
 impl Chrom {
-    /// The row of the optical spectra at `spans`, after the chromatograms `list` of the file; `None` without spectra or when the file has a UV trace of its own.
-    pub(crate) fn of_uv_spectra(list: &[Chrom], spans: &[(u64, u64)]) -> Option<Chrom> {
+    /// The row of the optical spectra at `spans`, after the chromatograms `list` of the file written by `writer`; `None` without spectra or when the file has
+    /// a UV trace of its own. The numbered channels of a converted Thermo run are not one.
+    pub(crate) fn of_uv_spectra(
+        list: &[Chrom],
+        spans: &[(u64, u64)],
+        writer: Writer,
+    ) -> Option<Chrom> {
         let (first, last) = (spans.first()?, spans.last()?);
-        list.iter().all(|c| c.kind != "pda").then(|| Chrom {
-            index: list.len(),
-            id: ID.into(),
-            start: first.0,
-            end: last.1,
-            kind: "pda".into(),
-            n: i64::try_from(spans.len()).ok(),
-            ..Default::default()
-        })
+        list.iter()
+            .all(|c| c.kind != "pda" || writer.single_channel(c))
+            .then(|| Chrom {
+                index: list.len(),
+                id: ID.into(),
+                start: first.0,
+                end: last.1,
+                kind: "pda".into(),
+                n: i64::try_from(spans.len()).ok(),
+                ..Default::default()
+            })
     }
 
     /// Whether the row stands for the optical spectra: the file has no chromatogram there.
@@ -71,6 +78,14 @@ impl<R: ReadAt> Mzml<R> {
             }
             len *= 2;
         }
+    }
+
+    /// Whether the spectra of the row `c` are detector counts of an unknown scale, so no absorbance unit can be named.
+    pub fn uv_counts(&mut self, c: &Chrom) -> Result<bool> {
+        let block = self.first_spectrum(c)?;
+        let groups = self.groups_of(&block)?;
+        let writer = self.writer()?;
+        Ok(crate::spechead::parse(&text(&block), &groups).is_some_and(|h| writer.uv_of(&h).1))
     }
 
     fn uv_time(&mut self, block: &[u8]) -> Result<f64> {

@@ -105,6 +105,12 @@ fn uv_answer(s: &mut Sample, id: &str, thin: Cap, win: Option<(f64, f64)>) -> Re
                 "mAU".into()
             }
         });
+    let y_unit = if id.starts_with("uv:") && unknown_uv(s)? {
+        crate::said::uv_counts(true);
+        "counts".into()
+    } else {
+        y_unit
+    };
     let cap = thin
         .n()
         .map(|n| format!(",\"max_points_per_extreme\":{n}"))
@@ -115,6 +121,14 @@ fn uv_answer(s: &mut Sample, id: &str, thin: Cap, win: Option<(f64, f64)>) -> Re
         evidence: family_ev("mzml:uv-analog", id, &cap),
         schema: "trace/1",
     })
+}
+
+/// Whether the optical spectra of the file are counts of a scale it does not give.
+fn unknown_uv(s: &mut Sample) -> Result<bool> {
+    match s.chroms.iter().find(|c| c.sums_spectra()) {
+        Some(c) => s.mzml.uv_counts(c),
+        None => Ok(false),
+    }
 }
 
 /// mzML uses detector counts when the source declared no specific unit.

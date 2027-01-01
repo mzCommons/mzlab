@@ -32,7 +32,7 @@ document.addEventListener("samples", () => { sampleRevision++; });
 
 /** The rows of a CSV of the engine (quotes as written by `Out` and the curve), without the `'` it puts before a name that starts like a formula. */
 function csvRows(text) {
-  const plain = v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v;
+  const plain = v => /^'+[=+\-@\t\r]/.test(v) ? v.slice(1) : v;
   const out = []; let row = [], cur = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];

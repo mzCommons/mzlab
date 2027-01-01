@@ -1,4 +1,5 @@
-//! Tells an mzML with numpress or zstd arrays, which the engine refuses, or with SRM scans alone, whose traces it does not build, from any other (`mzml_numpress::ENTRY`).
+//! Tells an mzML with numpress or zstd arrays, which the engine refuses, with SRM scans alone, whose traces it does not build, or with one spectrum per drift
+//! bin, which it does not add, from any other (`mzml_numpress::ENTRY`).
 use super::srm_spectra;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress::ACCESSIONS;
@@ -21,7 +22,8 @@ pub(super) fn recognize(fs: &mut FileSet) -> Fiducia {
     loop {
         let head = fs.testa(i, n);
         let text = String::from_utf8_lossy(&head);
-        if ha_numpress(&text) {
+        // the engine reads such bins one by one: the module adds them
+        if ha_numpress(&text) || super::mzml_bins::in_head(&text) {
             return if text.contains("<mzML") {
                 Fiducia::Si
             } else {
@@ -31,7 +33,8 @@ pub(super) fn recognize(fs: &mut FileSet) -> Fiducia {
         if n == HEAD && text.contains("<mzML") && srm_spectra::alone(fs, i, &text) {
             return Fiducia::Si;
         }
-        if !text.contains("<mzML") || long_spectrum(&text) || (n as u64) >= dim || n >= MAX_HEAD {
+        let decided = long_spectrum(&text) && !super::mzml_bins::may_open_a_frame(&text);
+        if !text.contains("<mzML") || decided || (n as u64) >= dim || n >= MAX_HEAD {
             return Fiducia::No;
         }
         n = (n * 2).min(MAX_HEAD);

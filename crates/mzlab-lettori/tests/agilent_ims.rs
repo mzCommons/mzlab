@@ -61,7 +61,7 @@ fn a_frame_is_one_spectrum_with_the_mean_calibration_of_the_run() {
     let of = |k: usize| (ix[k].rt, ix[k].livello, ix[k].precursore, ix[k].polarita);
     assert_eq!(ix.len(), 4);
     assert_eq!(of(0), (0.5, 1, None, -1));
-    assert_eq!(of(1), (0.6, 2, None, -1));
+    assert_eq!(of(1), (0.6, 2, Some((mz(0) + mz(POINTS)) / 2.0), -1));
     assert_eq!(of(3), (0.8, 2, Some(400.0), -1));
     for (k, f) in frames().iter().enumerate() {
         let s = l.scan(0, k).unwrap();
@@ -117,6 +117,39 @@ fn every_point_carries_the_drift_time_of_its_bin() {
 }
 
 #[test]
+fn an_all_ions_frame_has_the_window_of_the_whole_range() {
+    let (text, _) = written(&mut *open(&folder(&frames(), 1)));
+    let all: Vec<&str> = text.split("<spectrum ").skip(1).collect();
+    let value = |s: &str, name: &str| -> f64 {
+        let tail = s
+            .split_once(&format!("name=\"{name}\" value=\""))
+            .unwrap()
+            .1;
+        tail.split_once('"').unwrap().0.parse().unwrap()
+    };
+    let (lo, hi) = (mz(0), mz(POINTS));
+    assert!(close(
+        value(all[1], "isolation window target m/z"),
+        (lo + hi) / 2.0
+    ));
+    for name in [
+        "isolation window lower offset",
+        "isolation window upper offset",
+    ] {
+        assert!(close(value(all[1], name), (hi - lo) / 2.0), "{name}");
+    }
+    assert!(all[1].contains("MS:1000422") && !all[1].contains("<selectedIon"));
+    // a selective method isolates an ion: a frame of it that names none gets no window
+    let mut m = folder(&frames(), 1);
+    let xml = part(&mut m, "IMSFrameMeth.xml");
+    let selective = String::from_utf8_lossy(xml).replace("<FragOpMode>8<", "<FragOpMode>2<");
+    *xml = selective.into_bytes();
+    let mut l = open(&m);
+    assert_eq!(l.index(0).unwrap()[1].precursore, None);
+    assert_eq!(written(&mut *l).0.matches("<precursorList").count(), 1);
+}
+
+#[test]
 fn the_isolated_ion_has_its_window_and_energy() {
     let (text, _) = written(&mut *open(&folder(&frames(), 1)));
     let last = text.rsplit("<spectrum ").next().unwrap();
@@ -131,7 +164,7 @@ fn the_isolated_ion_has_its_window_and_energy() {
             "{name}"
         );
     }
-    assert_eq!(text.matches("<precursorList").count(), 1);
+    assert_eq!(text.matches("<precursorList").count(), 2);
 }
 
 #[test]

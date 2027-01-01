@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
+use mzlab_core::mzmlwrite::xml_id;
+
 use super::head::{esc, param_xml};
 use super::names;
 use super::spectra::num;
@@ -95,7 +97,11 @@ impl Scans {
         for &r in rows {
             xml.push_str("<scan");
             if let Some(c) = self.config[r] {
-                let _ = write!(xml, " instrumentConfigurationRef=\"{c}\"");
+                let _ = write!(
+                    xml,
+                    " instrumentConfigurationRef=\"{}\"",
+                    xml_id(&c.to_string())
+                );
             }
             let _ = write!(xml, " spectrumRef=\"{}\">", esc(id));
             xml.push_str(&self.own[r]);

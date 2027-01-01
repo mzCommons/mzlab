@@ -51,6 +51,7 @@ fn run(
     all: &[One],
     forms: &dyn Fn(&One) -> Vec<(String, f64)>,
     ms2: &dyn Fn(usize, &One) -> Shown,
+    profile: bool,
 ) -> Vec<u8> {
     let mut survey = vec![];
     let mut picked = vec![];
@@ -96,8 +97,12 @@ fn run(
             }
         }
         crate::sortc::slice_by(&mut peaks, |a, b| a.0.total_cmp(&b.0));
+        if profile {
+            peaks = profiled(&peaks);
+        }
         let one = Spectrum {
             level: 1,
+            profile,
             rt,
             filter: "FTMS + p NSI Full ms [300.00-1500.00]".into(),
             ..Default::default()
@@ -123,12 +128,34 @@ fn run(
     w.finish().unwrap()
 }
 
+/// The points an instrument would store for these peaks: each one a Gaussian 20 ppm wide at half height.
+fn profiled(peaks: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    const STEP: f64 = 0.002;
+    let mut grid = std::collections::BTreeMap::new();
+    for &(mz, y) in peaks {
+        let sigma = mz * 20e-6 / 2.355;
+        let reach = (4.0 * sigma / STEP).ceil() as i64;
+        let middle = (mz / STEP).round() as i64;
+        for k in middle - reach..=middle + reach {
+            let x = (k as f64 * STEP - mz) / sigma;
+            *grid.entry(k).or_insert(0.0) += y * libm::exp(-x * x / 2.0);
+        }
+    }
+    grid.into_iter()
+        .map(|(k, y)| (k as f64 * STEP, y))
+        .collect()
+}
+
 fn tagged(o: &One) -> String {
     format!("[TMT6plex]-{}[TMT6plex]", o.text)
 }
 
 /// A run of a TMT mixture, `level` times as strong; every tenth peptide was isolated with twice as much of another one.
 fn mixture(all: &[One], level: f64) -> Vec<u8> {
+    mixture_as(all, level, false)
+}
+
+fn mixture_as(all: &[One], level: f64, profile: bool) -> Vec<u8> {
     let reporters = |k: usize, o: &One| {
         let one = |(c, mz): (usize, &f64)| {
             let mut y = channel(o.protein, c) * o.response * level;
@@ -150,7 +177,7 @@ fn mixture(all: &[One], level: f64) -> Vec<u8> {
                 .collect(),
         }
     };
-    run(all, &|o| vec![(tagged(o), 1.0)], &reporters)
+    run(all, &|o| vec![(tagged(o), 1.0)], &reporters, profile)
 }
 
 fn study(q: &[(&str, &str)], runs: &[Vec<u8>]) -> crate::error::Result<Results> {
@@ -213,6 +240,24 @@ fn reporters_give_the_amounts_of_the_channels_back() {
 }
 
 #[test]
+fn a_profile_survey_scan_gives_the_purity_of_its_peaks() {
+    let all = peptides();
+    let q = [("protq", "0.1"), ("label", "tmt6"), ("normalize", "none")];
+    let purities = |profile: bool| {
+        let d = answer(&q, &[mixture_as(&all, 1.0, profile)]);
+        let ions = at(&d, "ions").arr();
+        let of = ions.iter().flat_map(|i| numbers(at(i, "purity")));
+        of.map(|v| v.unwrap()).collect::<Vec<f64>>()
+    };
+    let (sticks, shapes) = (purities(false), purities(true));
+    assert_eq!(sticks.len(), shapes.len());
+    assert!(!sticks.is_empty());
+    for (a, b) in sticks.iter().zip(&shapes) {
+        assert!((a - b).abs() < 0.03, "{a} {b}");
+    }
+}
+
+#[test]
 fn two_mixtures_meet_at_their_bridge() {
     let all = peptides();
     let runs = [mixture(&all, 1.0), mixture(&all, 7.0)];
@@ -259,7 +304,7 @@ fn pairs() -> Vec<u8> {
         },
         more: vec![],
     };
-    run(&peptides(), &forms, &ms2)
+    run(&peptides(), &forms, &ms2, false)
 }
 
 #[test]

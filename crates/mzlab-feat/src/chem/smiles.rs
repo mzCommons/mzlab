@@ -279,7 +279,8 @@ pub(super) fn fill(raw: &[RawAtom], bonds: &[Bond], by_charge: bool) -> Vec<Atom
                 let plus = by_charge && r.charge == 1;
                 let ring_electron = match r.el.as_str() {
                     "C" => true,
-                    "N" => used[i] < 3.0 || plus,
+                    // with four bonds (`n(=O)`, an N-oxide) it has its ring double bond too
+                    "N" => used[i] < 3.0 || used[i] >= 4.0 || plus,
                     "O" | "S" => plus && used[i] < 3.0,
                     _ => false,
                 };

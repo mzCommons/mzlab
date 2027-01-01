@@ -24,12 +24,21 @@
     for (const s of sets) { const d = s.d, y = d.y0 || d.y, [i0, i1] = p.zoom && !whole ? spanOf(d.mz, a.x0, a.x1) : [0, y.length]; for (let j = i0; j < i1; j++) if (y[j] > t) t = y[j]; }
     return (a._ptop = t);
   }
+  /** The precursor of each series as the file writes it, in `x.ion`: the menu keeps one decimal, and Δm/z, the neutral loss, the formulas and the library search are taken
+   * from this one, as `spectrum export` writes it. null: the scans drawn state none, or several. @param {any} p @param {any[]} data */
+  const precursors = (p, data) => Promise.all(p.level >= 2 ? data.map(async x => {
+    const d = x.d, own = d.ion ?? d.scan?.ion ?? d.prec ?? d.scan?.prec;
+    x.ion = own > 0 ? own : await import("./workflow-files.js").then(m => m.sharedPrecursor(p, x, !(window.HR && HR.isHr(x.f, 2)))).catch(() => null);
+  }) : []);
   /** m/z minus precursor (the Δm/z column) @param {number} m @param {number} prec */
   const dmz = (m, prec) => m - prec;
   /** precursor minus m/z (the neutral loss column) @param {number} m @param {number} prec */
   const nl = (m, prec) => prec - m;
   /** the precursor of a peak of an MS² or MSn spectrum, else 0 @param {any} p @param {any} b */
-  const precOf = (p, b) => (p.level >= 2 ? (b.prec > 0 ? b.prec : p.prec > 0 ? p.prec : 0) : 0);
+  const precOf = (p, b) => {
+    const menu = p.level < 2 ? 0 : b.prec > 0 ? b.prec : p.prec > 0 ? p.prec : 0;      // no precursor chosen: no shift, as before
+    return menu && (p._a.data.find((/** @type {any} */ x) => x.f === b.f && x.prec === b.prec)?.ion || menu);
+  };
   /** the second intensity of the box, in the other unit than the first line @param {any} p @param {any} b */
   const relOf = (p, b) => ` <span class="sm">(${I18N.num((b.y0 ?? b.y) / top(p) * 100, 1)} %)</span>`;
 
@@ -187,5 +196,5 @@
     for (const t of ["blur", "pointerdown"]) cv.addEventListener(t, () => { if (p._pk) { p._pk = null; hideHover(p); live.textContent = ""; } });
   }
 
-  /** @type {any} */ (window).PEAKINFO = { hover, pinned, tol, top, dmz, nl, relOf, extra, stick, toggle, click, attach, stepMz };
+  /** @type {any} */ (window).PEAKINFO = { hover, pinned, tol, top, dmz, nl, precursors, relOf, extra, stick, toggle, click, attach, stepMz };
 })();

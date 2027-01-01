@@ -198,7 +198,7 @@ fn the_damaged_headers_of_a_read_come_back_from_the_cache_sidecar() {
         (64, HEADER_DAMAGED)
     );
     let n = crate::partial_read::count();
-    restore(back, "a.raw");
+    restore(back, "a.raw", false);
     let said = since(n).pop().unwrap().message;
     assert_eq!(said, lost.report(std::path::Path::new("a.raw")).unwrap());
     assert!(said.ends_with("damaged headers: 64"), "{said}");

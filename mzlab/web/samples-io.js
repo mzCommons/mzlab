@@ -164,9 +164,7 @@ window.SAMPLE_IO = (() => {
     NB.sampleEx = all;
     if (c.cells.length || c.added.length) NB.sampleCols = { ...state(), custom: c.columns, on: c.on };
     if (typeof nbSave === "function") nbSave();
-    const n = SAMPLES.apply(c.entries);
-    if (typeof renderFiles === "function") renderFiles();
-    return n;
+    return OPENNOW.follow(() => SAMPLES.apply(c.entries));
   }
 
   /** a cell of the loading table was typed by hand: the record of what a table said of it goes */

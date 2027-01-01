@@ -235,6 +235,41 @@ fn a_missing_header_says_the_m_z_are_uncalibrated() {
             .any(|x| x.ends_with("_HEADER.TXT missing: m/z without the calibration polynomial")),
         "{n:?}"
     );
+    // wrong m/z are a partial read (exit 3, said by the page), with every scan there
+    let lost = l.losses(0).unwrap();
+    assert_eq!(
+        (lost.lost(), lost.cause, lost.partial()),
+        (0, "warn.waters.noCalibration", true)
+    );
+    // the m/z cause wins over a cut DAT, and the scan lost is still counted
+    let mut f: Vec<_> = folder_file()
+        .into_iter()
+        .filter(|x| x.0 != "_HEADER.TXT")
+        .collect();
+    let dat = f.iter().find(|x| x.0 == "_FUNC001.DAT").unwrap().1.clone();
+    replace(&mut f, "_FUNC001.DAT", dat[..dat.len() - 8].to_vec());
+    let lost = open(f).losses(0).unwrap();
+    assert_eq!((lost.lost(), lost.cause), (1, "warn.waters.noCalibration"));
     let mut l = open(folder_file());
     assert!(notices(&mut l).iter().all(|x| !x.contains("_HEADER.TXT")));
+    assert!(!l.losses(0).unwrap().partial());
+}
+
+#[test]
+fn a_header_without_the_line_is_a_loss_only_when_the_run_was_calibrated() {
+    let with_header = |text: &str| {
+        let mut f = folder_file();
+        replace(&mut f, "_HEADER.TXT", text.as_bytes().to_vec());
+        open(f).losses(0).unwrap()
+    };
+    // cut at the end of a line: the calibration has a date, its line is gone
+    let cut = with_header("$$ Acquired Name: SYN_001\r\n$$ Cal Date: 04/30/22\r\n");
+    assert_eq!(
+        (cut.cause, cut.partial()),
+        ("warn.waters.noCalibration", true)
+    );
+    // an instrument never calibrated: empty date and coefficients, no line, nothing lost
+    let never =
+        with_header("$$ Acquired Name: SYN_001\r\n$$ Cal MS1 Static: ,T0\r\n$$ Cal Date: \r\n");
+    assert!(!never.partial(), "{never:?}");
 }

@@ -264,14 +264,14 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     if(signal&&signal.aborted){unpre(e);CONVROWS.finish(e.row,"cancel");continue}
     const want=/** @type {number[] | null} */ (pick&&pick.picks?pick.picks.get(e.row)||null:null),partial=!!want&&want.length<(pick.total.get(e.row)||0);
     if(pick&&(pick.cancelled||(want&&!want.length))){unpre(e);CONVROWS.drop(e.row);continue}      // a deliberate cancel is no news: no notice
-    // a cache hit comes before anything is read; else the engine parses the pair while the module probes it, and a «variant» pair drops the parse: its samples are read through the module (`mod`)
+    // a cache hit comes before anything is read; else the module probes the pair first: a «variant» one (every TOF) is read through it (`mod`) and the engine never parses it (a whole parse held the worker 4 s)
     try{const mem=members(e),M0=window.LETTORI_MOD;let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
       // the Centroid box of the sample dialog (off unless ticked, remembered for the session): ticked samples are centroided by the engine (`centroidato`), the others kept as profile; the note says which, with the scan count
       const cenOn=!!(pick&&pick.centroid!=null?pick.centroid:/** @type {any} */ (window).MZLAB_WIFF_CENTROID);
       const cenOf=(/** @type {string} */ nm,/** @type {{ why?: string, scans?: number }} */ x)=>{const c=cenOn&&x.why!=="empty"&&x.why!=="refused";if(c)(res.notes=res.notes||[]).push(T("note.wiff.centroided",{name:nm,scans:x.scans||0}));return c};
       let hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit&&hit.some((/** @type {any} */ x)=>!!(x.mzlabNat&&x.mzlabNat.centroid)!==cenOn))hit=null;      // the copy in the list was made with the other choice: open it again
       if(hit){NATIVO.cachedRows(hit);unpre(e);CONVROWS.drop(e.row);continue}      // the same pair again: its samples are in the list with their index, nothing is copied or read again (the copies the dialog made ahead go)
-      const probing=M0&&window.LETTORI_FAM.sciex.sonda;if(probing)parsed().catch(()=>{});const pr=probing?await M0.probe("sciex",mem).catch(()=>null):null;      // an engine error counts only when the module does not take the pair
+      const pr=M0&&window.LETTORI_FAM.sciex.sonda?await M0.probe("sciex",mem).catch(()=>null):null;      // an engine error counts only when the module does not take the pair
       if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}],said=(/** @type {number} */ id)=>pick&&pick.names&&(pick.names.get(e.row)||[]).find((/** @type {{ id: number }} */ s)=>s.id===id);await named(e,cs,want);await unpre(e,false);cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name,cs.length>1?LB.get(e.row+"#"+x.id):null);taken.push(nm);res.files.push(pr.samples.length?NATIVO.sample(nm,e.nkey,mem,i,x.id,cenOf(nm,said(x.id)||x),x.size,"sciex"):M0.stand(nm,mem,i,"sciex",x.size,e.wiff.name))});CONVROWS.drop(e.row);continue}      // no sample listed: the module cannot open the pair, its conversion tells why
       const pj=await parsed(),s=pj.samples,key=e.nkey;
       // the .wiff.scan holds sections the .wiff index does not list (copied during the acquisition): ONE calm note for the pair, the sections are samples of the list
@@ -468,8 +468,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   if(window.MZLAB_BROWSER&&files.length>1)await Promise.all(files.map(one));else for(const f of files)await one(f);
   FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep)}
 // a reloaded session: its files are already open, but the rows of the sample table (ST.files) are rebuilt from the engine's state, as for a first load;
-// they take the roles and times of the open files and ask no proposal from the names, which OPENNOW.sync would write over the saved ones
-function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);const open=openRows();for(const f of ST.files){f.prop=1;const g=open.get(f.name);if(g){RUOLI.setRole(f,SAMPLES.kindOf(g));f.ser=g.cx?.series??f.ser;if(RUOLI.timed(f))f.time=g.time??null}}
+// they take the roles, times and concentrations of the open files and ask no proposal from the names, which OPENNOW.sync would write over the saved ones
+function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);for(const f of ST.files)f.prop=1;pullOpen();
   // a file the notebook does not name was still loading when the page went away: it opens as on a first load (more than 50: a large folder, unticked as after «Choose»); one the student removed stays unticked
   const late=ST.files.filter((/** @type {FileRiga} */ f)=>f.kind in GORD&&!OPENNOW.isOpen(f.name));late.forEach((/** @type {FileRiga} */ f)=>{if(nbNamed.has(f.name))f.use=false});
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));

@@ -28,6 +28,10 @@ fn the_formula_of_a_smiles() {
         ("CC(C)Cc1ccc(cc1)C(C)C(=O)O", "C13H18O2"),
         ("c1ccncc1", "C5H5N"),
         ("c1cc[nH]c1", "C4H5N"),
+        // N-oxides written with a pentavalent N, as RDKit reads them
+        ("O=n1ccccc1", "C5H5NO"),
+        ("O=n1cccc2ccccc12", "C9H7NO"),
+        ("Nc1cc(N2CCCCC2)nc(N)n1=O", "C9H15N5O"),
         ("c1ccoc1", "C4H4O"),
         ("C#N", "CHN"),
         ("ClC(Cl)(Cl)Cl", "CCl4"),
