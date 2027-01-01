@@ -89,6 +89,7 @@
   },
   "PARENT-CARD-ONLY": {
     "branch": "claude/project-thread-9zc3wx",
+    "checkout": "e9e0633887ca468cac3194bc799a1ecb",
     "created": 1798802510,
     "expires": 1798816910,
     "lease": 14400,
