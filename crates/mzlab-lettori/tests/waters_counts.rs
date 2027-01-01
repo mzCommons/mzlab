@@ -272,4 +272,17 @@ fn a_header_without_the_line_is_a_loss_only_when_the_run_was_calibrated() {
     let never =
         with_header("$$ Acquired Name: SYN_001\r\n$$ Cal MS1 Static: ,T0\r\n$$ Cal Date: \r\n");
     assert!(!never.partial(), "{never:?}");
+    // a line that is there but broken (cut with its end kept, or under zero bytes) calibrates nothing
+    for broken in [
+        "$$ Cal Function 1: 0.5,1.0\r\n",
+        "$$ Cal Function 1: 0.5,1.\0\0\0\0\r\n",
+        "$$ Cal Fun\0\0\0\0\r\n",
+    ] {
+        let lost = with_header(&format!("$$ Acquired Name: SYN_001\r\n{broken}"));
+        assert_eq!(
+            (lost.cause, lost.partial()),
+            ("warn.waters.noCalibration", true),
+            "{broken:?}"
+        );
+    }
 }

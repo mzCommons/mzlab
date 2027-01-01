@@ -43,6 +43,8 @@ pub(super) struct WatersHeader {
     pub(super) tarature: BTreeMap<u32, Calibration>,
     /// The functions with a `Cal Modification` line that cannot be read: their m/z would be wrong, so they have no entry in `tarature` and are left out.
     pub(super) unread: Vec<u32>,
+    /// The file holds zero bytes, which MassLynx never writes: calibration lines may be lost under them.
+    pub(super) zeroed: bool,
 }
 
 impl WatersHeader {
@@ -57,6 +59,7 @@ impl WatersHeader {
 
 pub(super) fn file_header(t: &str) -> WatersHeader {
     let mut h = WatersHeader::default();
+    h.zeroed = t.contains('\0');
     // lists, and no `remove` from the map: a run has few functions, and more kinds of map are 8 KB of the module
     let mut first: Vec<(u32, Calibration)> = Vec::new();
     let mut later: Vec<(u32, Option<Calibration>)> = Vec::new();

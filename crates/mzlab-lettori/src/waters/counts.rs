@@ -3,6 +3,7 @@
 //! missing `_HEADER.TXT`.
 //! Nothing is guessed: the notice names what is absent. `losses` counts the scans of the index that are not read, with the key of the cause (`Reader::losses`).
 
+use super::dat::Calibration;
 use super::inf::{Extern, WatersHeader};
 use super::load::Fun;
 use super::reader::WatersReader;
@@ -137,7 +138,8 @@ fn was_calibrated(header: &WatersHeader) -> bool {
         v.split(',')
             .any(|c| c.trim().parse::<f64>().is_ok_and(|x| x != 0.0))
     };
-    header.get("Cal Date").is_some()
+    header.zeroed
+        || header.get("Cal Date").is_some()
         || header
             .entries
             .iter()
@@ -147,12 +149,15 @@ fn was_calibrated(header: &WatersHeader) -> bool {
             .any(|k| header.get(k).is_some_and(coefficient))
 }
 
-/// Function `f` has scans stored as measured, and no `Cal Function` line to calibrate them with.
+/// Function `f` has scans stored as measured, and no whole `Cal Function` line to calibrate them with.
 fn lacks_line(f: &Fun, header: Option<&WatersHeader>) -> bool {
     let line = format!("Cal Function {}", f.f.indice);
     f.cod.is_some()
         && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
-        && header.and_then(|h| h.get(&line)).is_none()
+        && header
+            .and_then(|h| h.get(&line))
+            .and_then(Calibration::from_text)
+            .is_none()
 }
 
 /// The scanning functions without their line in `header`: MassLynx writes one for each function, so the header was cut at the end of a line.
