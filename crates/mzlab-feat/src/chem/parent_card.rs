@@ -336,6 +336,8 @@ fn adducts_isotopes(
                 }
             ),
         ));
+        // an adduct given by hand that cannot form is refused, not written on the card
+        ion_counts(formula, ion)?;
         o.raw(",\"adduct\":").str(ion);
         o.raw(",\"adducts\":");
         leading = adducts_out(o, formula)?;
@@ -417,6 +419,10 @@ fn adducts_out(o: &mut Out, formula: &str) -> Result<Vec<String>> {
             ) else {
                 continue;
             };
+            // an adduct that removes an atom the molecule does not have ([M-H]- of C6Cl6) cannot form
+            if ion_counts(formula, n).is_err() {
+                continue;
+            }
             o.raw(if first {
                 "{\"adduct\":"
             } else {
