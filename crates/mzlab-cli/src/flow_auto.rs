@@ -13,7 +13,7 @@ use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
-fn selector_error(parent: Option<&Parent>, opts: &Options) -> Option<String> {
+pub(crate) fn selector_error(parent: Option<&Parent>, opts: &Options) -> Option<String> {
     let reason = match parent? {
         Parent::Ambiguous(_) => "matches multiple molecules. Choose a specific record",
         Parent::Impossible(_) => "is not a valid molecular formula. Check the formula",
@@ -324,3 +324,31 @@ mod tests;
 #[cfg(test)]
 #[path = "flow_auto_tp_tests.rs"]
 mod tp_tests;
+
+#[test]
+fn unresolved_tp_preserves_batch_and_sweep_reports() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/groups/Air_t0_r1.mzML");
+    for command in ["batch", "sweep"] {
+        let mut args = vec![
+            "flow",
+            command,
+            file.to_str().unwrap(),
+            "--out",
+            "unused",
+            "--tp",
+            "x",
+            "--dry-run",
+            "--json",
+        ];
+        if command == "sweep" {
+            args.extend(["--vary", "gap.rt_tol=0.1,0.3"]);
+        }
+        let result = crate::execute(&args.into_iter().map(String::from).collect::<Vec<_>>());
+        assert_eq!(result.code, crate::exit::SELECTOR);
+        let body = String::from_utf8(result.stdout).unwrap();
+        assert!(body.contains("err.run.selector"));
+        assert!(body.contains("\"message\":\"--tp 'x' is not a recognized molecule"));
+        assert!(body.contains(&format!("\"report\":{{\"schema\":\"flow{command}/1\"")));
+    }
+}
