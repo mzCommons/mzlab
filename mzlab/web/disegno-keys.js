@@ -22,7 +22,7 @@ export function mountKeys(d, removePicked, menu) {
   }, true);
   // Keys do not bubble out of the editor. Only pass on a search shortcut the editor left unused.
   d.defaultView?.addEventListener("keydown", ev => {
-    if (ev.defaultPrevented || ev.isComposing || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || ev.key.toLowerCase() !== "k") return;
+    if (ev.defaultPrevented || ev.isComposing || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || (ev.key || "").toLowerCase() !== "k") return;
     const search = new KeyboardEvent("keydown", { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, cancelable: true });
     if (!document.dispatchEvent(search)) ev.preventDefault();
   });
