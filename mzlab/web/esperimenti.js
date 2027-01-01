@@ -25,6 +25,7 @@ const ESP = (() => {
     "lc-full": { channel: "tic", lente: true },
     "lc-ms2-targeted": { channel: "ms2", lente: true },
     "lc-dda": { channel: "ms1", lente: true },
+    "lc-dia": { channel: "ms1", lente: true },
     "lc-mrm": { channel: "srm", lente: true },
     "lc-sim": { channel: "sim", lente: true },
     "msn-infusion": { channel: "profondo", lente: false },
