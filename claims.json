@@ -125,5 +125,23 @@
       "tools/genera_sospetti.py"
     ],
     "seen": 1798779948
+  },
+  "SHIMADZU-QTOF-EDGES": {
+    "branch": "claude/project-thread-w8unfw",
+    "created": 1798782348,
+    "expires": 1798789548,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/mrm.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/points.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "docs/agenti/shimadzu-qtof.md",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798782348
   }
 }
