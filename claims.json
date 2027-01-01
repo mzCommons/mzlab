@@ -75,6 +75,7 @@
   },
   "PANEL-STAT-REINJ": {
     "branch": "claude/project-thread-8728w1",
+    "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
     "created": 1798785713,
     "expires": 1798814513,
     "lease": 28800,
