@@ -32,6 +32,21 @@
     ],
     "seen": 1798816076
   },
+  "B10776": {
+    "branch": "codex/b-10776-flow-focus",
+    "created": 1798817690,
+    "expires": 1798832090,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-course.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button.js",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_flow_trend_point.py"
+    ],
+    "seen": 1798817690
+  },
   "B710P": {
     "branch": "codex/b-10549-peaks",
     "checkout": "f9ce3af2fbcc4299ab7ee704dd156d39",
