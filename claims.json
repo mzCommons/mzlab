@@ -45,6 +45,7 @@
   },
   "FEAT-DIMER-REVERT": {
     "branch": "claude/project-thread-7rt0oi",
+    "checkout": "dc22a3eb31ff45faae18f2fe04fa0cbe",
     "created": 1798795202,
     "expires": 1798809602,
     "lease": 14400,
