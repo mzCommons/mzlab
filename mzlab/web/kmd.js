@@ -41,7 +41,17 @@ const KMD_HELPERS = (() => {
     }
     if (window.PROFILO && r.rt != null) PROFILO.show(r.mz, r.rt);
   }
-  return { validPin, pinNote, xlsx, form, unitField, ask, openIon };
+  function onKeyDown(e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest?.("#kmd-tab tbody tr, #kmd-series tbody tr, #kmd-units tbody tr, #kmd-plot g[data-i]");
+    if (!el) return;
+    e.preventDefault();
+    const series = el.closest("#kmd-series") && el.dataset.s;
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // Filtering replaces the series table, including the active row.
+    if (series != null) e.currentTarget.querySelector(`#kmd-series tr[data-s="${series}"]`)?.focus();
+  }
+  return { validPin, pinNote, xlsx, form, unitField, ask, openIon, onKeyDown };
 })();
 const KMD = (() => {
   const KEY = NOMI.KEY("kmd"), t = (k, p) => I18N.t(k, p), eh = s => EH(s == null ? "" : s);
@@ -115,18 +125,12 @@ const KMD = (() => {
       const ur = e.target.closest("#kmd-units tbody tr");
       if (ur) { openUnit(box, ur.dataset.unit, +ur.dataset.first); return; }
       const sr = e.target.closest("#kmd-series tbody tr");
-      if (sr && res) {
-        const series = +sr.dataset.s, focused = document.activeElement === sr;
-        selSer = selSer === series ? null : series;
-        paintRes(box);
-        if (focused) box.querySelector(`#kmd-series tr[data-s="${series}"]`)?.focus();
-        return;
-      }
+      if (sr && res) { selSer = selSer === +sr.dataset.s ? null : +sr.dataset.s; paintRes(box); return; }
       const el = e.target.closest("#kmd-tab tbody tr, #kmd-plot g[data-i]");
       if (el && res) selectRow(+el.dataset.i, box);
     };
     KMDCLOUD.bind(box, () => res, i => selectRow(i, box), activePin);          // the dense plot: nearest ion on click and hover
-    box.onkeydown = e => { const el = e.target.closest && e.target.closest("#kmd-tab tbody tr, #kmd-series tbody tr, #kmd-units tbody tr, #kmd-plot g[data-i]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); el.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
+    box.onkeydown = KMD_HELPERS.onKeyDown;
   }
   if (typeof STAT !== "undefined") STAT.add({ id: "kmd", title: "kmd.title", hr: true, visible: () => true, mount });
   return { mount, compute, setUnit: id => setUnit(id), setPin, plotTable: () => KMDVIEW.plotTable(res), selectRow, get result() { return res; }, get units() { return all; }, get params() { return st; }, get pin() { return pin; } };
