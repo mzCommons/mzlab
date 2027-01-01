@@ -60,8 +60,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
-- **Damaged Agilent folders**: a hole in a mass calibration file could move masses by some ppm, and junk over a scan record could leave an empty spectrum, without a warning. Both are now detected and said (#10432).
-- **All Ions runs with ion mobility (Agilent 6560)**: the fragmented frames now carry an isolation window over the whole mass range and their collision energy, as the All Ions runs without mobility do. Before, they were MS2 spectra with no precursor in the mzML (#10387).
 - A timsTOF run with broadband or in-source CID was listed as PRM, with the placeholder mass of the file as precursor. It is now all-ion fragmentation: the window is the scan range and no ion is selected (#10469).
 - **Desktop app, "Reopen last session"**: the mzML files of the folder shown on the start page are listed again. Before, mzLab left them out and said they were not there (#10441).
 - **Replicate numbers and matrix are the same in the page, the app and the command line** (#10341). A number written in a name (`rep2`, `(2)`) stays, and the other files of its set take numbers no file of the set uses, so the set no longer shows two files as 2. The page now also reads the matrix from the names, as `mzlab-cli sample table` does.
