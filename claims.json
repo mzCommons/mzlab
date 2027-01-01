@@ -63,6 +63,20 @@
     ],
     "seen": 1798834415
   },
+  "FLOW-STALE-ROLES": {
+    "branch": "claude/flow-stale-roles-note",
+    "created": 1798837225,
+    "expires": 1798851625,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button.js",
+      "mzlab/web/lang/contesto/flow-roles.json",
+      "mzlab/web/lang/en/flow-roles.js",
+      "tests_e2e/e2e_flow_roles.py"
+    ],
+    "seen": 1798837225
+  },
   "STARTUP-FIRST-FILE-6": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
