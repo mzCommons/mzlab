@@ -19,6 +19,25 @@ fn rows(d: &Path) -> Vec<String> {
 }
 
 #[test]
+fn a_folder_that_is_itself_a_run_is_listed_as_that_run() {
+    let d = tree(&[
+        "batch.D/Alpha.D/AcqData/MSScan.bin",
+        "batch.D/Bravo.raw/_FUNC001.DAT",
+    ]);
+    for (name, kind) in [("Alpha.D", "d"), ("Bravo.raw", "waters-raw")] {
+        assert_eq!(
+            rows(&d.path().join("batch.D").join(name)),
+            [format!(".:data:{kind}")]
+        );
+    }
+    // a folder of runs named like one lists the runs
+    assert_eq!(
+        rows(&d.path().join("batch.D")),
+        ["Alpha.D:data:d", "Bravo.raw:data:waters-raw"]
+    );
+}
+
+#[test]
 fn kinds() {
     assert_eq!(kind_of("A.MZML"), Some("data"));
     assert_eq!(kind_of("s.wiff.scan"), Some("scan"));

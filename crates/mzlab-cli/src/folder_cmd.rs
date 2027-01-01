@@ -279,8 +279,12 @@ fn walk(
     }
 }
 
-/// Path order, except for sibling runs ordered by an Agilent batch log.
+/// Path order, except for sibling runs ordered by an Agilent batch log. A folder that is itself a run is that one run (`picked_item`),
+/// for `file list` and for the app.
 pub fn list(root: &Path) -> Vec<Item> {
+    if let Some(run) = picked_item(root) {
+        return vec![run];
+    }
     let mut out = Vec::new();
     let mut logs = Vec::new();
     walk(root, "", 0, &mut out, &mut logs);

@@ -8,9 +8,7 @@ pub use mzlab_cli::folder_cmd::Item;
 
 /// The rows of the list as the page reads them (`folder/1` items).
 pub fn list(root: &Path) -> Vec<serde_json::Value> {
-    mzlab_cli::folder_cmd::picked_item(root)
-        .map(|item| vec![item])
-        .unwrap_or_else(|| mzlab_cli::folder_cmd::list(root))
+    mzlab_cli::folder_cmd::list(root)
         .iter()
         .filter_map(|i| serde_json::from_str(&i.to_json()).ok())
         .collect()
