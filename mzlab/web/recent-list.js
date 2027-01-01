@@ -3,7 +3,7 @@
 // the number of files, the parent folder's name and a `missing` flag; a click asks it to open the entry again and the files arrive as the stubs of the dialog.
 // Page only, loaded by desktop-shim.js inside the app; the site keeps its files in the browser and has no such list.
 
-/** @typedef {{ i: number, name: string, n: number, parent: string, folders?: number, kind: "file" | "folder", opened: number, missing: boolean }} RecentView */
+/** @typedef {{ i: number, token?: string, name: string, n: number, parent: string, folders?: number, kind: "file" | "folder", opened: number, missing: boolean }} RecentView */
 
 const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (window).I18N.t(k, p);
 
@@ -26,9 +26,10 @@ export function mount(tau, toFile, give) {
   /** the place `r` has in the engine's list now: opening an entry moves it to the top, so the place it was drawn with can belong to another one. @param {RecentView} r */
   const place = async r => {
     const now = /** @type {RecentView[]} */ (await tau.core.invoke("recent_list")), key = (/** @type {RecentView} */ x) => JSON.stringify([x.name, x.n, x.parent, x.folders, x.kind, x.opened]);
-    const x = now.find(y => key(y) === key(r));
-    if (!x) throw new Error("no such entry");
-    return x.i;
+    // Older engines expose labels only. Never guess between indistinguishable entries.
+    const matches = now.filter(y => r.token ? y.token === r.token : key(y) === key(r));
+    if (matches.length !== 1) throw new Error("no unique entry");
+    return matches[0].i;
   };
   /** @returns {Promise<RecentView[]>} */
   const read = async () => { try { return await tau.core.invoke("recent_list"); } catch (_) { return []; } };
@@ -50,7 +51,7 @@ export function mount(tau, toFile, give) {
     bar.openMenu(box, [...list.map(r => ({
       label: label(r), title: new Date(r.opened * 1000).toLocaleDateString(), dis: r.missing ? t("recent.missing") : "",
       fn: async () => {
-        try { give((await tau.core.invoke("recent_open", { i: await place(r) })).map(toFile)); } catch (_) { /** @type {any} */ (window).toast(t("recent.failed", { name: label(r) })); }
+        try { give((await tau.core.invoke("recent_open", { i: await place(r), token: r.token })).map(toFile)); } catch (_) { /** @type {any} */ (window).toast(t("recent.failed", { name: label(r) })); }
         await draw();
       }
     })), { sep: true }, { label: t("recent.clear"), fn: async () => { await tau.core.invoke("recent_clear"); await draw(); } }]);

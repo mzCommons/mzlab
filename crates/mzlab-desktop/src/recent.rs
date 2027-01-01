@@ -32,6 +32,8 @@ pub struct Entry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct View {
     pub i: usize,
+    /// Opaque identity for this app run, independent of the position and display label.
+    pub token: String,
     /// The file name, or `N files from <folder>` (`n` > 1: the page builds the words from `name`, `n` and `parent`).
     pub name: String,
     pub n: usize,
@@ -52,6 +54,14 @@ fn last(p: &Path) -> String {
     p.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| p.to_string_lossy().into_owned())
+}
+
+// Keep paths private. The same process key is used after each reload of recent.json.
+fn token(paths: &[PathBuf]) -> String {
+    use std::hash::{BuildHasher, RandomState};
+    use std::sync::LazyLock;
+    static KEY: LazyLock<RandomState> = LazyLock::new(RandomState::new);
+    format!("{:016x}", KEY.hash_one(paths))
 }
 
 impl Recent {
@@ -115,6 +125,7 @@ impl Recent {
                 };
                 View {
                     i,
+                    token: token(&e.paths),
                     name,
                     n: e.paths.len(),
                     parent,
@@ -135,6 +146,12 @@ impl Recent {
     /// The paths of entry `i`, to open them again.
     pub fn paths(&self, i: usize) -> Option<&[PathBuf]> {
         self.list.get(i).map(|e| e.paths.as_slice())
+    }
+
+    /// A second opening can reorder the list between the page lookup and the command.
+    pub fn selected(&self, i: usize, expected: Option<&str>) -> Option<&[PathBuf]> {
+        self.paths(i)
+            .filter(|paths| expected.is_none_or(|id| token(paths) == id))
     }
 
     pub fn clear(&mut self) {

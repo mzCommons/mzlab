@@ -90,3 +90,20 @@ fn a_damaged_or_absent_file_is_an_empty_list() {
     assert!(Recent::load(&dir).is_empty());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn identical_labels_in_the_same_second_keep_distinct_identities() {
+    let mut r = Recent::default();
+    let a = p("/a/data/run.mzML");
+    let b = p("/b/data/run.mzML");
+    r.add(vec![a.clone()], Kind::File, 1);
+    r.add(vec![b.clone()], Kind::File, 1);
+    let v = r.view(&|_| true);
+    assert_ne!(v[0].token, v[1].token);
+    let id = Some(v[1].token.as_str());
+    assert_eq!(r.selected(1, id).unwrap(), std::slice::from_ref(&a));
+    r.add(vec![a.clone()], Kind::File, 2);
+    assert!(r.selected(1, id).is_none());
+    assert_eq!(r.selected(0, id).unwrap(), &[a]);
+    assert_eq!(r.selected(1, None).unwrap(), &[b]);
+}

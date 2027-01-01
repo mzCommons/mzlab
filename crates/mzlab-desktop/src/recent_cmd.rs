@@ -74,14 +74,18 @@ pub(crate) async fn recent_list(app: AppHandle) -> Result<Vec<View>, String> {
 
 /// Opens entry `i` again: its files get their numbers like a file of the dialog. A path that is gone is an error the page shows in the entry.
 #[tauri::command]
-pub(crate) async fn recent_open(app: AppHandle, i: usize) -> Result<Vec<PickedFile>, String> {
-    blocking(move || open_entry(&app, i)).await?
+pub(crate) async fn recent_open(
+    app: AppHandle,
+    i: usize,
+    token: Option<String>,
+) -> Result<Vec<PickedFile>, String> {
+    blocking(move || open_entry(&app, i, token.as_deref())).await?
 }
 
-fn open_entry(app: &AppHandle, i: usize) -> Result<Vec<PickedFile>, String> {
+fn open_entry(app: &AppHandle, i: usize, token: Option<&str>) -> Result<Vec<PickedFile>, String> {
     let d = dir(app).ok_or("no data folder")?;
     let r = Recent::load(&d);
-    let paths = r.paths(i).ok_or("no such entry")?.to_vec();
+    let paths = r.selected(i, token).ok_or("no such entry")?.to_vec();
     if paths.iter().any(|p| !p.exists()) {
         return Err("missing".into());
     }
@@ -98,7 +102,7 @@ fn open_entry(app: &AppHandle, i: usize) -> Result<Vec<PickedFile>, String> {
 /// File > Open Recent: the files go to the page like a drop (`recent-opened`, `recent-list.js`).
 pub(crate) fn open_from_menu(app: &AppHandle, i: usize) {
     let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || match open_entry(&app, i) {
+    tauri::async_runtime::spawn_blocking(move || match open_entry(&app, i, None) {
         Ok(files) => {
             let _ = app.emit_to("main", "recent-opened", files);
         }
