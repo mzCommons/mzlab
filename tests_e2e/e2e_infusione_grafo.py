@@ -24,7 +24,15 @@ STAND_IN = """(fx) => {
   window.fetch = (u, init) => {
     const s = String(u), url = new URL(s, location.href), q = url.searchParams, path = url.pathname.replace(/^.*\\/api\\//, "api/");
     if (path.startsWith("api/msn_grafo") || path.startsWith("api/msnlib") || path.startsWith("api/molecules")) window.__REQ.push([path, s, init && init.body ? String(init.body) : ""]);
-    if (path === "api/msn_grafo/export") return Promise.resolve(new Response(`export ${q.get("format")} clean=${q.get("clean")} node=${q.get("node")}\\nmz,rel,formula,ppm\\n244.06035,100,C13H10NO4,-0.35\\n`));
+    if (path === "api/msn_grafo/export") {
+      if (window.badExport) return Promise.resolve(new Response(window.badExport.text, {status: window.badExport.status}));
+      const fmt = q.get("format"), title = `export ${fmt} clean=${q.get("clean")} node=${q.get("node")}`;
+      return Promise.resolve(new Response({
+        csv: `tree,level,node\\n1,2,${title}\\n`,
+        mgf: `BEGIN IONS\\nTITLE=${title}\\nEND IONS\\n`,
+        msp: `Name: ${title}\\nNum Peaks: 0\\n`
+      }[fmt]));
+    }
     if (path === "api/msn_grafo") {
       const j = JSON.parse(JSON.stringify(fx));
       if (!q.get("formula")) { j.ion = null; j.nodes.forEach(n => { n.formula = null; }); }
@@ -220,6 +228,35 @@ try:
             v = pg.evaluate("axe.run('#ig-wrap, #ig-bar2, #ig-node', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' '))]))")
             assert not v, v
         step("axe-core: the graph, the view bar and the node panel have no violation (when axe is installed)", axe)
+        def invalid_exports():
+            downloads = []
+            def record(d): downloads.append(d)
+            pg.on("download", record)
+            pg.evaluate("navigator.clipboard.writeText('keep')")
+            def told(text):
+                pg.evaluate("document.querySelector('#qnote')?.remove()")
+                pg.click("#ig-exp [data-a=dl]")
+                wait_for_js(pg, f"document.querySelector('#qnote')?.textContent === {json.dumps(text)}", timeout=3000)
+            try:
+                pg.select_option("#ig-scope", "all")
+                for fmt, status, text in [("csv", 200, "<html>Unavailable</html>"), ("mgf", 206, "BEGIN IONS\nEND IONS"), ("msp", 200, "")]:
+                    pg.select_option("#ig-fmt", fmt)
+                    pg.evaluate("v => { window.badExport = v; }", {"status": status, "text": text})
+                    for action in ("dl", "copy"):
+                        pg.evaluate("document.querySelector('#qnote')?.remove()")
+                        pg.click(f"#ig-exp [data-a={action}]")
+                        wait_for_js(pg, "document.querySelector('#qnote')?.textContent === 'Could not export the spectra. Try again.'", timeout=3000)
+                pg.click(".ig-node[data-id=n2]")
+                pg.select_option("#ig-scope", "n2")
+                pg.select_option("#ig-fmt", "mgf")
+                pg.evaluate("window.badExport = {status: 200, text: ''}")
+                told('This ion has no spectrum of its own. Choose "Whole tree".')
+                assert pg.evaluate("navigator.clipboard.readText()") == "keep"
+                assert not downloads, downloads
+            finally:
+                pg.evaluate("delete window.badExport")
+                pg.remove_listener("download", record)
+        step("invalid graph exports leave downloads and the clipboard alone", invalid_exports)
         def exports():
             pg.click(".ig-node[data-id=n2]")
             got = []

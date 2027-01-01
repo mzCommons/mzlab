@@ -8,9 +8,23 @@ const MIME = { csv: "text/csv", mgf: "text/plain", msp: "text/plain" };
 
 /** The text of an export from the engine. @returns {Promise<string>} */
 export async function exportText(/** @type {number} */ k, /** @type {"csv" | "mgf" | "msp"} */ fmt, /** @type {boolean} */ clean, /** @type {string} */ node) {
-  const r = await fetch(`api/msn_grafo/export?format=${fmt}&clean=${clean ? 1 : 0}&node=${encodeURIComponent(node)}&${query(k)}`);
-  const t = await r.text();
-  if (t.startsWith("{") && /^\{\s*"error"/.test(t)) throw I18N.err(JSON.parse(t));
+  const failed = () => new Error(I18N.t("msngrafo.exportFailed"));
+  let r, t;
+  try {
+    r = await fetch(`api/msn_grafo/export?format=${fmt}&clean=${clean ? 1 : 0}&node=${encodeURIComponent(node)}&${query(k)}`);
+    t = await r.text();
+  } catch { throw failed(); }
+  if (t.trimStart().startsWith("{")) {
+    let error;
+    try { error = JSON.parse(t); } catch { throw failed(); }
+    if (error.error || error.error_key) throw I18N.err(error);
+  }
+  const valid = fmt === "csv" ? t.startsWith("tree,level,") :
+    fmt === "mgf" ? t.startsWith("BEGIN IONS") && t.trimEnd().endsWith("END IONS") :
+      t.startsWith("Name: ") && t.includes("\nNum Peaks:");
+  // an ion that was never isolated has no spectrum of its own: the engine answers an empty text, which a retry does not change
+  if (r.status === 200 && t === "" && node !== "all") throw new Error(I18N.t("msngrafo.exportNone"));
+  if (r.status !== 200 || !valid) throw failed();
   return t;
 }
 
