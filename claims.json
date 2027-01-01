@@ -1,1 +1,16 @@
-{}
+{
+  "APP-REOPEN-WARM": {
+    "branch": "claude/project-thread-jffnti",
+    "created": 1798775622,
+    "expires": 1798790022,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/src/rpc_warm.rs",
+      "crates/mzlab-desktop/tests/rpc.rs"
+    ],
+    "seen": 1798775622
+  }
+}
