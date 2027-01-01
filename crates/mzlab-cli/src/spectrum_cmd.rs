@@ -283,7 +283,7 @@ fn get_one(
     );
     let facts = window::facts(s, level, sid, (lo, hi));
     Ok((
-        doc(s, level, &facts, &pts, &scan, &pairs, &text, &tail)?,
+        doc(s, (level, &facts), &pts, &scan, &pairs, &text, &tail)?,
         notes,
     ))
 }
@@ -329,8 +329,7 @@ fn extra_arrays(s: &mut Sample, sid: Option<usize>, plain: bool) -> Result<Strin
 /// The `spectrum/1` document: the points, and as evidence the rest of the route's answer (mode, scans averaged, first and last scan, merge).
 fn doc(
     s: &Sample,
-    level: u8,
-    facts: &str,
+    (level, facts): (u8, &str),
     pts: &[(&str, &str)],
     resolved: &str,
     pairs: &[(&str, String)],
