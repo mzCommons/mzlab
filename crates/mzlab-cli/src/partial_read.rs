@@ -37,6 +37,7 @@ pub(crate) struct Partial {
 thread_local! {
     static SEEN: RefCell<Vec<Partial>> = const { RefCell::new(Vec::new()) };
     static COLUMN: RefCell<Option<String>> = const { RefCell::new(None) };
+    static TOLD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// `f` with the lines of a read in part naming the file `column`: a file that has the name of an earlier one is told apart by its folder, as in the
@@ -46,6 +47,21 @@ pub(crate) fn as_column<T>(column: Option<&str>, f: impl FnOnce() -> T) -> T {
     let made = f();
     COLUMN.with(|c| *c.borrow_mut() = before);
     made
+}
+
+/// `f` as a job of a run, on whatever thread it is: its lines name the file `column`, and those in `told` (said before the run) are not said again.
+pub(crate) fn in_job<T>(column: &str, told: &[String], f: impl FnOnce() -> T) -> T {
+    let before = TOLD.with(|t| t.replace(told.to_vec()));
+    let made = as_column(Some(column), f);
+    TOLD.with(|t| *t.borrow_mut() = before);
+    made
+}
+
+/// Says the line of a read in part, unless the run this job belongs to has said it.
+pub(crate) fn say_once(message: &str) {
+    if !TOLD.with(|t| t.borrow().iter().any(|m| m == message)) {
+        crate::said::say(message);
+    }
 }
 
 /// The name a line of a read in part gives the file `name`.

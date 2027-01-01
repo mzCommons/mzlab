@@ -149,23 +149,26 @@ fn a_flow_that_centroids_a_cut_mzml_says_it_and_records_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `flow batch` reads every file before its steps run: a step that centroids a cut mzML does not say the line again, on the first run and on the next,
-/// and each of two files of one name is named as its column.
+/// `flow batch` reads every file before its steps run: a step that centroids a cut mzML, or indexes a cut file of centroids handed on, does not say
+/// the line again, on the first run and on the next, and each of two files of one name is named as its column.
 #[test]
 fn a_flow_batch_says_each_cut_file_once_by_the_name_of_its_column() {
     let dir = fixture("batch");
     std::fs::create_dir_all(dir.join("d2")).unwrap();
-    std::fs::copy(dir.join("p.mzML"), dir.join("d2/p.mzML")).unwrap();
-    for run in 0..2 {
-        let o = cli(
-            &["flow", "batch", "p.mzML", "d2/p.mzML", "--out", "b"],
-            &dir,
-        );
-        let err = String::from_utf8_lossy(&o.stderr);
-        assert_eq!(o.status.code(), Some(0), "run {run}: {err}");
-        for name in ["p.mzML", "p (d2).mzML"] {
-            let line = format!("warn.file.truncated: {name}:");
-            assert_eq!(err.matches(&line).count(), 1, "run {run} {name}: {err}");
+    // `p` has profile scans, `c` is of centroids
+    for (file, twin) in [("p.mzML", "p (d2).mzML"), ("c.mzML", "c (d2).mzML")] {
+        std::fs::copy(dir.join(file), dir.join("d2").join(file)).unwrap();
+        let other = format!("d2/{file}");
+        let out = format!("of {file}");
+        for run in 0..2 {
+            let o = cli(&["flow", "batch", file, &other, "--out", &out], &dir);
+            let err = String::from_utf8_lossy(&o.stderr);
+            assert_eq!(o.status.code(), Some(0), "{file} run {run}: {err}");
+            for name in [file, twin] {
+                let line = format!("warn.file.truncated: {name}:");
+                assert_eq!(err.matches(&line).count(), 1, "{file} run {run}: {err}");
+            }
+            assert_eq!(err.matches("warn.file.truncated").count(), 2, "{err}");
         }
     }
     let _ = std::fs::remove_dir_all(&dir);

@@ -52,11 +52,13 @@ pub struct Writer {
 }
 
 impl Writer {
-    /// The writer is the software of `softwareList` and the vendor the format of a `sourceFile`, each from its `cvParam` or param group: a term in a
-    /// comment or anywhere else says nothing.
+    /// The writer is the software of `softwareList` and the vendor the format of a `sourceFile`, each from its `cvParam` (`softwareParam` in mzML 1.0) or
+    /// param group, whose list may come after the reference: a term in a comment or anywhere else says nothing.
     pub fn of(head: &str) -> Writer {
         let mut w = Writer::default();
         let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+        // the param groups an element refers to, resolved once every group has been read
+        let mut refs: Vec<(&str, String)> = Vec::new();
         // the element whose terms are read now: "software", "sourceFile" or "referenceableParamGroup"
         let mut inside = "";
         for item in tags::items(head) {
@@ -70,7 +72,7 @@ impl Writer {
                     }
                 }
                 ("software" | "sourceFile" | "referenceableParamGroup", Kind::Close) => inside = "",
-                ("cvParam", _) => {
+                ("cvParam" | "softwareParam", _) => {
                     let Some(acc) = t.get("accession") else {
                         continue;
                     };
@@ -82,12 +84,14 @@ impl Writer {
                     }
                 }
                 ("referenceableParamGroupRef", _) => {
-                    let id = t.get("ref").unwrap_or_default();
-                    for (_, terms) in groups.iter().filter(|(g, _)| g == id) {
-                        terms.iter().for_each(|acc| w.term(inside, acc));
-                    }
+                    refs.push((inside, t.get("ref").unwrap_or_default().to_string()));
                 }
                 _ => {}
+            }
+        }
+        for (element, id) in refs {
+            for (_, terms) in groups.iter().filter(|(g, _)| *g == id) {
+                terms.iter().for_each(|acc| w.term(element, acc));
             }
         }
         w

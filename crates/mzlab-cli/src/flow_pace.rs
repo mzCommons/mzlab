@@ -274,7 +274,7 @@ fn index_steady(
         if losses.cause != SPECTRUM_DAMAGED
             && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");
@@ -306,11 +306,11 @@ fn index_steady(
         if losses.cause == SPECTRUM_DAMAGED
             && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
         } else if let Some(message) =
             losses.width_notice(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
         }
         losses
     } else {
