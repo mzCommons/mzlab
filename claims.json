@@ -111,6 +111,18 @@
     ],
     "seen": 1798775189
   },
+  "SAMPLE-CONC-REOPEN": {
+    "branch": "claude/sample-table-conc",
+    "created": 1798778996,
+    "expires": 1798793396,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_samples_sync.py"
+    ],
+    "seen": 1798778996
+  },
   "WATERS-NO-CAL-SILENT": {
     "branch": "claude/project-thread-f255kn",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
