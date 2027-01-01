@@ -60,6 +60,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- Bruker: a timsTOF TSF run with MS/MS opens several times faster; each profile is decoded once and zstd data with long runs decode faster.
 - **Desktop app, "Reopen last session"**: the mzML files of the folder shown on the start page are listed again. Before, mzLab left them out and said they were not there (#10441).
 - **Replicate numbers and matrix are the same in the page, the app and the command line** (#10341). A number written in a name (`rep2`, `(2)`) stays, and the other files of its set take numbers no file of the set uses, so the set no longer shows two files as 2. The page now also reads the matrix from the names, as `mzlab-cli sample table` does.
 - **Flow with two experiments at the same times** draws one curve for each experiment, in the table, in the card and on the page of a compound, and never one mean of both. Point at a time to see each replicate. In the sample table of Data the "Size" column is no longer cut at 1280 px, and tablets show more of the table (#9063).
