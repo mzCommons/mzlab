@@ -132,6 +132,25 @@
     ],
     "seen": 1798772026
   },
+  "PANEL-STAT-FILES": {
+    "branch": "claude/project-thread-8728w1",
+    "created": 1798774440,
+    "expires": 1798803240,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/bianco.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/pca.js",
+      "mzlab/web/riferimento-corpo.js",
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798774440
+  },
   "THERMO-ZERO-TRAILER": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
