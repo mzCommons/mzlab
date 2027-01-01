@@ -13,21 +13,6 @@
     ],
     "seen": 1798821661
   },
-  "C-UI-10820": {
-    "branch": "codex/app-10820",
-    "checkout": "314fb46ec2df42e88cf7edfbcff8b9d6",
-    "created": 1798821391,
-    "expires": 1798835791,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/fetch_net.rs",
-      "crates/mzlab-desktop/src/public_cmd.rs",
-      "mzlab/web/public-link.js",
-      "tests_e2e/e2e_public_link.py"
-    ],
-    "seen": 1798821391
-  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
