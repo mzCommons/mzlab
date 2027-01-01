@@ -151,6 +151,7 @@
   },
   "STD-NAME-2": {
     "branch": "claude/std-name-decimal",
+    "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
     "created": 1798804459,
     "expires": 1798811659,
     "lease": 7200,
