@@ -24,9 +24,38 @@ try:
             assert pg.evaluate("atob(__casc.last.sampled).length === __casc.last.nrt")
             wait_for_js(pg, INK + " > 200")
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
+        status = pg.locator("dialog.casc .casc-msg")
+        found = status.inner_text()
+        def rejected():
+            downloads = []
+            def record(d): downloads.append(d)
+            pg.on("download", record)
+            pg.evaluate("""() => {
+                const send = window.fetch;
+                window.fetch = (url, opts) => url === "api/cascade_figure"
+                    ? Promise.resolve(new Response(window.reply.body, {status: window.reply.code}))
+                    : send(url, opts);
+                window.restoreFetch = () => { window.fetch = send; };
+            }""")
+            try:
+                svg = '<svg xmlns="http://www.w3.org/2000/svg">'
+                for code, body in [(200, "<html>Unavailable</html>"), (206, svg + "</svg>"), (200, svg)]:
+                    pg.evaluate("""reply => {
+                        window.reply = reply;
+                        document.querySelector("dialog.casc .casc-msg").textContent = "";
+                    }""", {"code": code, "body": body})
+                    pg.click("dialog.casc [data-c=svg]")
+                    wait_for_js(pg, "document.querySelector('dialog.casc .casc-msg').textContent !== ''", timeout=3000)
+                    assert status.inner_text() == "The image could not be saved."
+                    assert not downloads, (code, body)
+            finally:
+                pg.evaluate("restoreFetch()")
+                pg.remove_listener("download", record)
+        step("SVG rejects HTML, partial replies and malformed XML", rejected)
         def figure():
             with pg.expect_download() as dl:
                 pg.click("dialog.casc [data-c=svg]")
+            assert status.inner_text() == found
             path = dl.value.path(); text = open(path, encoding="utf-8").read()
             n = pg.evaluate("window.__casc.last.channels.length")
             assert dl.value.suggested_filename.endswith("_cascade.svg"), dl.value.suggested_filename
