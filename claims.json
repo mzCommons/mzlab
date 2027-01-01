@@ -43,24 +43,5 @@
       "crates/mzlab-feat/src/flow_screen_suspects/evidence.rs"
     ],
     "seen": 1798816125
-  },
-  "DDA-TRAP-DIA": {
-    "branch": "claude/project-thread-fd3qqs",
-    "checkout": "8b2d3a27ff754134873db48c95fdea5e",
-    "created": 1798815204,
-    "expires": 1798844004,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "crates/mzlab-core/src/scanname.rs",
-      "crates/mzlab-core/src/scanname/tests.rs",
-      "crates/mzlab-lettori/src/brukeryep/reader.rs",
-      "crates/mzlab-lettori/tests/bruker_yep.rs",
-      "docs/agenti/bruker-yep.md",
-      "mzlab/explore.py"
-    ],
-    "seen": 1798815204
   }
 }
