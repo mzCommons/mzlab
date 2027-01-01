@@ -35,6 +35,7 @@
   },
   "DEPS-ZBUS-0101": {
     "branch": "claude/project-thread-3kexne",
+    "checkout": "fd0ab5bc5d3740aba91ac1b9e128edf0",
     "created": 1798771887,
     "expires": 1798786287,
     "lease": 14400,
