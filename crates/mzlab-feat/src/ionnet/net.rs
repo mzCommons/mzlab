@@ -70,6 +70,29 @@ impl Masses {
     }
 }
 
+fn ion_note(t: &Aligned, p: &Params, c: &Cand) -> String {
+    let (x, y) = (p.ions[c.ia].name, p.ions[c.ib].name);
+    let mut note = format!("{x} {y} dm={:.4}", t.mz[c.b] - t.mz[c.a]);
+    if matches!((x, y), ("[M+H]+", "[M+NH4]+") | ("[M+NH4]+", "[M+H]+")) {
+        note.push_str(" (also fits NH3 loss)");
+    }
+    note
+}
+
+// Without a measured charge, accept a multiple-charge anchor only when its
+// profile correlates across files and it dominates in a shared detection.
+fn supported(t: &Aligned, row: usize, other: usize, r: f64, ion: Ion, charge: i8) -> bool {
+    ion.z.unsigned_abs() == 1
+        || charge != 0
+        || (r.is_finite()
+            && (0..t.n_files).any(|f| {
+                let h = t.height[other * t.n_files + f];
+                super::pairs::measured(t, other * t.n_files + f)
+                    && super::pairs::measured(t, row * t.n_files + f)
+                    && t.height[row * t.n_files + f] >= h
+            }))
+}
+
 fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8]) -> Vec<Cand> {
     let mut out = Vec::new();
     for c in corr.iter().filter(|c| iso[c.a] == 0 && iso[c.b] == 0) {
@@ -85,7 +108,10 @@ fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8])
                 .enumerate()
                 .filter(|(_, y)| fits(y, charge[c.b]))
             {
-                if same_neutral(t, p, (c.a, ia), (c.b, ib)) {
+                if same_neutral(t, p, (c.a, ia), (c.b, ib))
+                    && supported(t, c.a, c.b, c.r, p.ions[ia], charge[c.a])
+                    && supported(t, c.b, c.a, c.r, p.ions[ib], charge[c.b])
+                {
                     out.push(Cand {
                         a: c.a,
                         b: c.b,
@@ -97,6 +123,21 @@ fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8])
             }
         }
     }
+    // A secondary pair can extend an anchored neutral, but a homolog
+    // spacing alone must not create one. Match both row and species.
+    let ni = p.ions.len();
+    let primary = |i: usize| {
+        matches!(
+            p.ions[i].name,
+            "[M+H]+" | "[M-H]-" | "[M+Na]+" | "[M+2H]2+" | "[M-2H]2-"
+        )
+    };
+    let mut anchored = vec![false; t.len() * ni];
+    for c in &out {
+        anchored[c.a * ni + c.ia] |= primary(c.ib);
+        anchored[c.b * ni + c.ib] |= primary(c.ia);
+    }
+    out.retain(|c| anchored[c.a * ni + c.ia] || anchored[c.b * ni + c.ib]);
     out
 }
 
@@ -137,7 +178,7 @@ pub fn identities(
         ion[c.b] = Some(c.ib);
         neutral[c.a] = x.neutral(t.mz[c.a]);
         neutral[c.b] = y.neutral(t.mz[c.b]);
-        let note = format!("{} {} dm={:.4}", x.name, y.name, t.mz[c.b] - t.mz[c.a]);
+        let note = ion_note(t, p, c);
         edges.push(Edge {
             a: c.a,
             b: c.b,
@@ -212,7 +253,7 @@ fn tie_edges(
         ion[c.b] = Some(c.ib);
         neutral[c.a] = x.neutral(t.mz[c.a]);
         neutral[c.b] = y.neutral(t.mz[c.b]);
-        let mut note = format!("{} {} dm={:.4}", x.name, y.name, t.mz[c.b] - t.mz[c.a]);
+        let mut note = ion_note(t, p, c);
         if !others.is_empty() {
             note.push_str(&format!(" (tie, also fits: {})", others.join("; ")));
         }
