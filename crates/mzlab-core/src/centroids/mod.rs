@@ -16,6 +16,7 @@ mod head;
 mod index;
 mod note;
 mod params;
+mod room;
 mod shoulder;
 mod smooth;
 
@@ -54,6 +55,7 @@ pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
 pub use note::Note;
 pub(crate) use params::estimate_run;
 pub use params::{estimate, Estimate};
+pub use room::after_large_build;
 
 /// How the intensities of the file are made: whole multiples of one unit (detector counts) or continuous values.
 #[derive(Clone, Copy, Debug, PartialEq)]

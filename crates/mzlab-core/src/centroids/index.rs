@@ -279,6 +279,8 @@ pub(super) fn centroid_index_by<R: ReadAt>(
     for (si, _) in &holders {
         counts.push(index.peak_counts(*si)?);
     }
+    let points: usize = counts.iter().flatten().sum();
+    let room = super::room::room(points as u64 * 16);
     let scans = index.scans.clone();
     let mut held = Batch::default();
     let Some(mut e) = estimated(index, over, &places, &holders, &counts, &mut held)? else {
@@ -309,8 +311,12 @@ pub(super) fn centroid_index_by<R: ReadAt>(
         .collect();
     e.merged = flagged.0;
     e.saturated = flagged.1;
+    let mut made = index_of(index, &spectra)?;
+    // the room is given back when this index is dropped
+    let bytes = std::mem::replace(&mut made.r, Box::new(Vec::new()));
+    made.r = Box::new(super::room::Held(bytes, room));
     Ok(Some(Centroided {
-        index: index_of(index, &spectra)?,
+        index: made,
         estimate: e,
         flagged,
     }))
