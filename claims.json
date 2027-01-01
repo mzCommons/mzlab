@@ -188,6 +188,7 @@
   },
   "SCIEX-VARIANT-PARSE": {
     "branch": "claude/sciex-variant-parse",
+    "checkout": "9fe02356440d4cb1aebe8f09bb8831a7",
     "created": 1798792899,
     "expires": 1798807299,
     "lease": 14400,
