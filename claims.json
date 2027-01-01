@@ -1,1 +1,18 @@
-{}
+{
+  "SAMPLE-EXPORT-APOSTROPHE": {
+    "branch": "claude/project-thread-lhk7n2",
+    "created": 1798767703,
+    "expires": 1798782103,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/samples_export.rs",
+      "crates/mzlab-cli/src/samples_export_tests.rs",
+      "crates/mzlab-core/src/csv_safe.rs",
+      "crates/mzlab-core/src/csv_safe_tests.rs",
+      "mzlab/web/integrazioni-campione.js",
+      "mzlab/web/quancurve.js"
+    ],
+    "seen": 1798767703
+  }
+}
