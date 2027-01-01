@@ -44,6 +44,34 @@
     ],
     "seen": 1798796124
   },
+  "ISSUES-10644-10424-10362": {
+    "branch": "claude/project-thread-9zc3wx",
+    "created": 1798796542,
+    "expires": 1798810942,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/adduct_table.rs",
+      "crates/mzlab-core/src/kendrick.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/reinjection.rs",
+      "crates/mzlab-core/src/statroute.rs",
+      "crates/mzlab-core/tests/kendrick_parity.rs",
+      "crates/mzlab-feat/src/chem/parent_card.rs",
+      "crates/mzlab-feat/src/stat/mod.rs",
+      "crates/mzlab-feat/tests/parent_card.rs",
+      "mzlab/web/bianco.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lr-map.js",
+      "mzlab/web/pca.js",
+      "mzlab/web/riferimento-corpo.js",
+      "mzlab/web/samples-doc.js",
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798796542
+  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
