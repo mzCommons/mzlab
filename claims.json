@@ -1,4 +1,15 @@
 {
+  "CURVE-LOD-FIX": {
+    "branch": "claude/curve-lod-weighted",
+    "created": 1798803332,
+    "expires": 1798810532,
+    "lease": 7200,
+    "owner": "claude-curve",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/sheet_forms_tests.rs"
+    ],
+    "seen": 1798803332
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
