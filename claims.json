@@ -124,6 +124,29 @@
     ],
     "seen": 1798804331
   },
+  "MSN-JUNK-VALUES": {
+    "branch": "claude/msn-junk-values",
+    "created": 1798804789,
+    "expires": 1798811989,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/msn_lib_tests.rs",
+      "crates/mzlab-cli/src/msn_rules.rs",
+      "crates/mzlab-cli/src/msn_rules/tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/msngraph/library.rs",
+      "crates/mzlab-core/src/msngraph/merge.rs",
+      "crates/mzlab-core/src/msngraph/tests_formulas.rs",
+      "docs/agenti/rust-routes.md",
+      "docs/manual/cli/ref-msn.md",
+      "docs/schemi/msn-graph-1.json",
+      "mzlab/web/infusione-grafo-stato.js",
+      "mzlab/web/lang/contesto/more-press-xic.json",
+      "mzlab/web/lang/en/more-press-xic.js"
+    ],
+    "seen": 1798804789
+  },
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "30af168e591940a79c426057a3761680",
