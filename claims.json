@@ -1,26 +1,4 @@
 {
-  "10662": {
-    "branch": "claude/project-thread-egn9c0",
-    "checkout": "c91e039227af405e8783a0917f13a7a5",
-    "created": 1798822303,
-    "expires": 1798836703,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session.rs",
-      "docs/agenti/bruker.md",
-      "docs/agenti/index-helpers.md",
-      "mzlab/web/idx-aiuti.js",
-      "mzlab/web/idx-aiuto.js",
-      "mzlab/web/idx-scansioni.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/rust-nativo.js",
-      "tests_e2e/e2e_bruker_index_helpers.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798822303
-  },
   "10791": {
     "branch": "claude/project-thread-9rq2i9",
     "checkout": "703346cec9ed44f5945b509808aa3a09",
