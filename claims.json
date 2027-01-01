@@ -33,6 +33,7 @@
   },
   "FEAT-DRIFT-JOIN-CI": {
     "branch": "claude/project-thread-1qloze",
+    "checkout": "1ef8e0ae42a74a6c909b3f07a6cdb098",
     "created": 1798830291,
     "expires": 1798844691,
     "lease": 14400,
