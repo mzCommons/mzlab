@@ -1,17 +1,4 @@
 {
-  "B10573": {
-    "branch": "codex/b-10573-current",
-    "checkout": "b5346fee8e28430cbdbc80deec71a495",
-    "created": 1798788807,
-    "expires": 1798803207,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_report.rs",
-      "crates/mzlab-cli/src/flow_report_tests.rs"
-    ],
-    "seen": 1798788807
-  },
   "B10574": {
     "branch": "codex/b-10574-download",
     "checkout": "1db855193d404558a780b63a5f251813",
