@@ -136,19 +136,6 @@
     ],
     "seen": 1798776476
   },
-  "REPORT-SPLIT-SIZE": {
-    "branch": "codex/report-split-size",
-    "checkout": "6a9458db5cec4d54a0b96baf8d6bb7e8",
-    "created": 1798775526,
-    "expires": 1798789926,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/rapporto-corpo.js",
-      "tests_e2e/e2e_report_study.py"
-    ],
-    "seen": 1798775526
-  },
   "SAMPLE-IMPORT-HEADERS": {
     "branch": "claude/sample-table-stale-10363",
     "checkout": "102270818d1a488eb34ded4dd4653602",
