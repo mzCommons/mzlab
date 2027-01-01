@@ -5,7 +5,7 @@ use mzlab_core::flow::auto::Facts;
 use mzlab_core::flow::plan_json;
 
 /// The whole plan as `flow auto --tp` writes it, read back as JSON: the parameters of the replicate rule are strings in it.
-fn tpq_params(files: &[&str]) -> Option<mzlab_core::json::Value> {
+fn tpq_step(files: &[&str]) -> Option<mzlab_core::json::Value> {
     let facts: Vec<Facts> = files.iter().map(|n| f(n, "dda", "hr", 1)).collect();
     let a = run(&facts, ethanol());
     let plan = mzlab_core::json::parse(plan_json(&a.groups[0].plan).as_bytes())
@@ -13,8 +13,7 @@ fn tpq_params(files: &[&str]) -> Option<mzlab_core::json::Value> {
     let steps = plan.get("steps")?.arr().to_vec();
     steps
         .iter()
-        .find(|s| s.get("id").and_then(|v| v.str()) == Some("tpq"))?
-        .get("params")
+        .find(|s| s.get("id").and_then(|v| v.str()) == Some("tpq"))
         .cloned()
 }
 
@@ -35,7 +34,9 @@ fn the_plan_with_replicates_is_valid_json_with_the_lists_of_files() {
             "dosed_1.*,dosed_2.*,dosed_3.*",
         ),
     ] {
-        let p = tpq_params(&files).expect("params of tpq");
+        let step = tpq_step(&files).expect("tpq");
+        let p = step.get("params").expect("params of tpq");
+        assert!(p.get("da").is_none());
         let text = |k: &str| p.get(k).and_then(|v| v.str()).map(String::from);
         assert_eq!(
             p.get("replicates").and_then(|v| v.bool()),
@@ -53,7 +54,7 @@ fn the_plan_with_replicates_is_valid_json_with_the_lists_of_files() {
             "{files:?}"
         );
     }
-    // one file per point: the rule is not planned and the step keeps its one parameter
-    let p = tpq_params(&["blank_1.mzML", "s_30min_1.mzML", "s_60min_1.mzML"]).unwrap();
-    assert!(p.get("replicates").is_none());
+    // one file per point: neither a replicate rule nor a fixed XIC window
+    let p = tpq_step(&["blank_1.mzML", "s_30min_1.mzML", "s_60min_1.mzML"]).unwrap();
+    assert!(p.get("params").is_none());
 }

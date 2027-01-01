@@ -140,7 +140,7 @@ fn polymer_steps(
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[("da", HR_DA.to_string())],
+        &[],
     );
     step(
         o,

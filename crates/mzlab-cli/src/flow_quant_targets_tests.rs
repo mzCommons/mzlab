@@ -187,3 +187,35 @@ fn every_precursor_spelling_requires_matching_ms2_in_the_cli_and_flow() {
     }
     std::fs::remove_dir_all(d).unwrap();
 }
+
+pub(crate) fn check_windows(quant: &mzlab_core::flow::Instance) {
+    use mzlab_core::{idxread::Index, json::Value};
+    use mzlab_feat::quant_targets::Params;
+    let centre = sample()[0].0;
+    let (mz, y): (Vec<_>, Vec<_>) = (-10..=10)
+        .map(|k| {
+            let x = f64::from(k) / 6.0;
+            (
+                centre * (1.0 + x * 40e-6),
+                1000.0 * (-4.0 * std::f64::consts::LN_2 * x * x).exp(),
+            )
+        })
+        .unzip();
+    let bytes = index_bytes(common_quant::mzml_of(&vec![(mz, y); 10]));
+    let n = bytes.len() as u64;
+    let mut idx = Index::open(bytes, n).unwrap();
+    let desc = crate::flow_quant_targets::quant_targets_step();
+    let resolved = mzlab_core::flow::canonical(quant, &desc).unwrap();
+    let auto = Params::of(&resolved.params).unwrap();
+    assert!(auto.da_auto);
+    let fixed = Params::of(&[("da".into(), Value::Num(0.01))]).unwrap();
+    for (profile, expected) in [(false, 5.0), (true, 40.0)] {
+        for scan in std::sync::Arc::make_mut(&mut idx.scans) {
+            scan.an = Some("TOFMS".into());
+            scan.profile = profile;
+        }
+        let file = auto.for_file(&mut idx).unwrap();
+        assert!((file.half(centre, false) / centre * 1e6 - expected).abs() < 0.1);
+        assert_eq!(fixed.for_file(&mut idx).unwrap().half(centre, false), 0.01);
+    }
+}

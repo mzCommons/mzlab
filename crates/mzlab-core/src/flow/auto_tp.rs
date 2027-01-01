@@ -280,8 +280,7 @@ fn generate_params(
     params
 }
 
-/// Da on each side of an m/z for the targets made of a high-resolution table and for their areas: the 0.5 Da the steps start from belongs to unit
-/// resolution, and here it would join neighbouring ions and sum the background of a whole mass into the area.
+/// The union tolerance groups candidate targets. Integration uses the window of each file.
 const HR_DA: f64 = 0.01;
 /// Formulas one generation of `tp.generate` keeps when the request gives no cap: 200 (measured on the development studies, #10032: 56 of the 61 known products
 /// the rules can reach instead of 38 at 100, with the rows shown unchanged and the time of the 13-file series within +10 %; 300 costs +17 % in time).
@@ -351,7 +350,7 @@ fn hr_steps(
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[&[("da", HR_DA.to_string())][..], &rep[..]].concat(),
+        &rep,
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
