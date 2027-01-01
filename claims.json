@@ -12,6 +12,25 @@
     ],
     "seen": 1798808901
   },
+  "CONV-RECORD-LATE-LOSS": {
+    "branch": "claude/conv-record-late-loss",
+    "created": 1798810410,
+    "expires": 1798821210,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-core/src/readers_mzml.rs",
+      "crates/mzlab-core/src/readers_mzml/whole.rs",
+      "crates/mzlab-desktop/src/rpc_nat.rs",
+      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
+      "crates/mzlab-lettori/tests/conversion_record_late_loss.rs",
+      "crates/mzlab-wasm/src/io_js.rs",
+      "crates/mzlab-wasm/src/natives.rs",
+      "mzlab/web/rust-opfs.js"
+    ],
+    "seen": 1798810410
+  },
   "EI-RI-ALKANES": {
     "branch": "claude/ri-alkanes",
     "checkout": "9b13964bc06b4805af3da0e8044c257d",
