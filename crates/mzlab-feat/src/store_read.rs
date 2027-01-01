@@ -373,10 +373,9 @@ fn table_from(r: &mut AnySource<'_>, size: u64) -> Result<(Aligned, Value)> {
             IsoBlock::default()
         },
     };
-    if !t.valid_transition_polarity() {
-        return Err(bad());
-    }
-    Ok((t, o.meta))
+    t.valid_transition_polarity()
+        .then_some((t, o.meta))
+        .ok_or_else(bad)
 }
 
 /// What the meta of a `.mzfeat` or `.mzfeatf` says about its origin: inputs, how they were acquired and the SHA-256 of the samples.

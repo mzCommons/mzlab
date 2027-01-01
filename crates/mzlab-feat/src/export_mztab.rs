@@ -98,6 +98,14 @@ fn study_variables(c: &Ctx) -> Vec<(String, Vec<usize>)> {
     v
 }
 
+fn scan_label(sign: i8) -> &'static str {
+    if sign < 0 {
+        "[MS, MS:1000129, negative scan, ]"
+    } else {
+        "[MS, MS:1000130, positive scan, ]"
+    }
+}
+
 fn scan_signs(c: &Ctx, file: usize) -> Vec<i8> {
     let t = c.table;
     let mut signs = Vec::new();
@@ -160,11 +168,7 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&
             );
         }
         for (j, sign) in scan_signs(c, i).into_iter().enumerate() {
-            let polarity = if sign < 0 {
-                "[MS, MS:1000129, negative scan, ]"
-            } else {
-                "[MS, MS:1000130, positive scan, ]"
-            };
+            let polarity = scan_label(sign);
             m(
                 &format!("ms_run[{n}]-scan_polarity[{}]", j + 1),
                 polarity.into(),
