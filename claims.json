@@ -76,19 +76,6 @@
     ],
     "seen": 1798812358
   },
-  "MZML-TIC-TIME-ORDER": {
-    "branch": "claude/mzml-tic-time-order",
-    "checkout": "836d8bab333c42c7b45b7f44a8a23cbe",
-    "created": 1798813858,
-    "expires": 1798828258,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/exchange/run.rs",
-      "crates/mzlab-lettori/tests/peak_text_mgf.rs"
-    ],
-    "seen": 1798813858
-  },
   "NIGHT-STABLE": {
     "branch": "claude/back-to-main-150",
     "checkout": "157403ae8cd3466081fab9dabbaca598",
