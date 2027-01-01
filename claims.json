@@ -97,22 +97,6 @@
     ],
     "seen": 1798826426
   },
-  "SWITCH-INTERRUPTED-SESSION": {
-    "branch": "claude/project-thread-7oa5ws",
-    "checkout": "517a37f3665045eb96a0d3517f6a207b",
-    "created": 1798825085,
-    "expires": 1798832285,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/open-now.js",
-      "mzlab/web/shell.js",
-      "tests/test_restore_rows.py",
-      "tests_e2e/e2e_session_files.py"
-    ],
-    "seen": 1798825085
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
