@@ -1,4 +1,27 @@
 {
+  "BRUKER-TSF-PROFILE-LOST-SILENT": {
+    "branch": "claude/tsf-profile-lost",
+    "created": 1798781267,
+    "expires": 1798810067,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/shown.rs",
+      "crates/mzlab-core/src/readers/tests.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/bruker/tsf.rs",
+      "crates/mzlab-lettori/src/bruker/tsf_tests.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "crates/mzlab-wasm/src/external_tests.rs",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lr.js"
+    ],
+    "seen": 1798781267
+  },
   "CHROM-EMPTY-ENTER": {
     "branch": "codex/empty-chart-enter",
     "checkout": "061113f5cebb4fa2ac4412c1f8747883",
