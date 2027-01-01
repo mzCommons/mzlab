@@ -98,6 +98,20 @@
     ],
     "seen": 1798775526
   },
+  "SHIMADZU-QTOF-EDGES": {
+    "branch": "claude/project-thread-w8unfw",
+    "created": 1798775651,
+    "expires": 1798797251,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/mrm.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/points.rs",
+      "docs/agenti/shimadzu-qtof.md",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798775651
+  },
   "THERMO-ZERO-TRAILER": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
