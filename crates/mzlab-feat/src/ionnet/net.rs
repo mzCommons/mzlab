@@ -93,6 +93,13 @@ fn supported(t: &Aligned, row: usize, other: usize, r: f64, ion: Ion, charge: i8
             }))
 }
 
+fn primary(p: &Params, i: usize) -> bool {
+    matches!(
+        p.ions[i].name,
+        "[M+H]+" | "[M-H]-" | "[M+Na]+" | "[M+2H]2+" | "[M-2H]2-"
+    )
+}
+
 fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8]) -> Vec<Cand> {
     let mut out = Vec::new();
     for c in corr.iter().filter(|c| iso[c.a] == 0 && iso[c.b] == 0) {
@@ -126,16 +133,10 @@ fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8])
     // A secondary pair can extend an anchored neutral, but a homolog
     // spacing alone must not create one. Match both row and species.
     let ni = p.ions.len();
-    let primary = |i: usize| {
-        matches!(
-            p.ions[i].name,
-            "[M+H]+" | "[M-H]-" | "[M+Na]+" | "[M+2H]2+" | "[M-2H]2-"
-        )
-    };
     let mut anchored = vec![false; t.len() * ni];
     for c in &out {
-        anchored[c.a * ni + c.ia] |= primary(c.ib);
-        anchored[c.b * ni + c.ib] |= primary(c.ia);
+        anchored[c.a * ni + c.ia] |= primary(p, c.ib);
+        anchored[c.b * ni + c.ib] |= primary(p, c.ia);
     }
     out.retain(|c| anchored[c.a * ni + c.ia] || anchored[c.b * ni + c.ib]);
     out
@@ -188,7 +189,41 @@ pub fn identities(
         });
     }
     tie_edges(t, p, charge, &cands, &support, &mut edges, ion, neutral);
+    retain_anchored(p, &mut edges, ion, neutral);
     edges
+}
+
+// A primary candidate may have won a different assignment. Only surviving
+// ion edges connect rows of the same neutral, not correlation or isotope edges.
+fn retain_anchored(
+    p: &Params,
+    edges: &mut Vec<Edge>,
+    ion: &mut [Option<usize>],
+    neutral: &mut [f64],
+) {
+    if edges.is_empty() {
+        return;
+    }
+    let mut groups = Union::new(ion.len());
+    for e in edges.iter() {
+        groups.join(e.a, e.b);
+    }
+    let mut anchored = vec![false; ion.len()];
+    for (row, &species) in ion.iter().enumerate() {
+        if species.is_some_and(|i| primary(p, i)) {
+            anchored[groups.root(row)] = true;
+        }
+    }
+    edges.retain(|e| {
+        if anchored[groups.root(e.a)] {
+            return true;
+        }
+        for row in [e.a, e.b] {
+            ion[row] = None;
+            neutral[row] = f64::NAN;
+        }
+        false
+    });
 }
 
 /// A pair whose readings all lost the per-row vote (a monomer and its dimer: `[M+H]+`/`[2M+H]+` and `[M+2H]2+`/`[M+H]+` fit the same masses, each

@@ -1,4 +1,4 @@
-//! Co-eluting synthetic pairs with the same abundance profile across files.
+//! Co-eluting synthetic ions with the same abundance profile across files.
 //! Vary the adducts and measured charge while keeping correlation unambiguous.
 
 use mzlab_feat::ionnet::{group, params_of, EdgeKind, Grouping, Params};
@@ -9,11 +9,22 @@ fn pair(names: [&str; 2], polarity: i8, charges: [i8; 2]) -> (Params, Grouping) 
 }
 fn sample(names: [&str; 2], polarity: i8, charges: [i8; 2], files: usize) -> (Params, Grouping) {
     let p = params_of(&[], polarity).unwrap().0;
-    // Invented neutral C19H32O6.
-    let mass = 19.0 * 12.0 + 32.0 * 1.007_825 + 6.0 * 15.994_915;
+    let g = profile(&p, names.map(|name| (name, MASS)), charges, files);
+    (p, g)
+}
+
+// Invented neutral C19H32O6.
+const MASS: f64 = 19.0 * 12.0 + 32.0 * 1.007_825 + 6.0 * 15.994_915;
+
+fn profile<const N: usize>(
+    p: &Params,
+    rows: [(&str, f64); N],
+    charges: [i8; N],
+    files: usize,
+) -> Grouping {
     let levels = [1.0e5, 3.0e5, 2.0e5, 5.0e5];
-    let mut t = Aligned::with_capacity(files, 2);
-    for name in names {
+    let mut t = Aligned::with_capacity(files, N);
+    for (name, mass) in rows {
         let scale = if name == "[M+2H]2+" { 0.001 } else { 1.0 };
         let ion = p.ions.iter().find(|i| i.name == name).unwrap();
         t.mz.push((mass + ion.shift) / f64::from(ion.z.unsigned_abs()));
@@ -28,9 +39,9 @@ fn sample(names: [&str; 2], polarity: i8, charges: [i8; 2], files: usize) -> (Pa
         }
     }
     t.meta.charge = charges.to_vec();
-    let g = group(&t, &p);
+    let g = group(&t, p);
     assert_eq!(g.corr_group[0], g.corr_group[1]);
-    (p, g)
+    g
 }
 
 fn assert_unnamed(g: &Grouping) {
@@ -86,4 +97,29 @@ fn single_file_has_no_profile_to_support_a_multiple_charge() {
     let (p, g) = sample(names, 1, [0, 0], 1);
     assert_named(&p, &g, names);
     assert!(g.edges[0].note.contains("NH3"));
+}
+
+#[test]
+fn secondary_pair_loses_its_names_when_the_primary_votes_for_another_mass() {
+    let p = params_of(&[], -1).unwrap().0;
+    let shift = |name: &str| p.ions.iter().find(|i| i.name == name).unwrap().shift;
+    // Row 2 is both deprotonated MASS and the formate adduct of the smaller neutral.
+    let smaller = MASS + shift("[M-H]-") - shift("[M+HCOO]-");
+    let rows = [
+        ("[M+HCOO]-", MASS),
+        ("[M+CH3COO]-", MASS),
+        ("[M-H]-", MASS),
+        ("[M-H]-", smaller),
+        ("[M+Cl]-", smaller),
+        ("[M+CH3COO]-", smaller),
+    ];
+    let g = profile(&p, rows, [0; 6], 4);
+    assert_eq!(g.ion[2].map(|i| p.ions[i].name), Some("[M+HCOO]-"));
+    assert_eq!(g.ion[3].map(|i| p.ions[i].name), Some("[M-H]-"));
+    assert_eq!(g.ion[..2], [None, None]);
+    assert!(g.neutral[..2].iter().all(|m| m.is_nan()));
+    assert!(g
+        .edges
+        .iter()
+        .all(|e| e.kind != EdgeKind::Ion || (e.a >= 2 && e.b >= 2)));
 }
