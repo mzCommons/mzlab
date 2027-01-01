@@ -1,6 +1,7 @@
 {
   "APP-UPDATE-FULL-DISK": {
     "branch": "claude/project-thread-9z0tdv",
+    "checkout": "1f88cb96b6ce4ee084f5cb9213220f44",
     "created": 1798793505,
     "expires": 1798807905,
     "lease": 14400,
