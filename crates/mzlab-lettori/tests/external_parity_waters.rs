@@ -33,6 +33,9 @@ impl Module for ViaSession {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
+    fn missing(&mut self, c: usize) -> Result<u32> { Ok(self.s.missing(self.h, c)? as u32) }
+    fn declared(&mut self, c: usize) -> Result<Option<u32>> { Ok(Some(self.s.declared(self.h, c)? as u32)) }
+    fn cause(&mut self, c: usize) -> Result<String> { self.s.cause(self.h, c) }
 }
 
 fn open() -> Box<dyn Reader> {
@@ -58,6 +61,24 @@ fn the_order_of_the_members_does_not_change_the_mzml() {
         "more than one member"
     );
     assert!(a == b, "the mzML depends on the order of the members");
+}
+
+/// A folder without its calibration is a partial read in the site as in the app: same cause, same counts, same read report.
+#[test]
+fn a_folder_without_its_header_is_said_the_same_through_the_session() {
+    let bare = || {
+        let mut set = common_waters::synthetic_set();
+        set.members.retain(|m| !m.name.ends_with("_HEADER.TXT"));
+        mzlab_lettori::open_bare(set, &Limits::sito()).unwrap_or_else(|e| panic!("{}", e.key))
+    };
+    let mut direct = bare();
+    let mut s = Sessions::default();
+    let h = s.insert(bare());
+    let mut ext = ExternalReader::new(ViaSession { s, h }).unwrap();
+    let (a, d) = (ext.losses(0).unwrap(), direct.losses(0).unwrap());
+    assert_eq!(d.cause, "warn.waters.noCalibration");
+    assert!(d.partial());
+    assert_eq!(a, d);
 }
 
 #[test]

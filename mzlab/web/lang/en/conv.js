@@ -80,6 +80,7 @@ I18N.add("en", {
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
   "conv.row.textCopy": "the copy is damaged: it was made in text mode, which adds a byte before every line feed. mzLab takes those bytes away while it reads, so all the values are the original ones. The file on the disk does not change: copy it again in binary mode to use it in other programs",
   "conv.row.massCal": "a part of the mass calibration (MSMassCal.bin or DefaultMassCal.xml) is lost: the m/z are computed with what is left and can be wrong; all the scans are read",
+  "conv.row.watersCalibration": "the mass calibration of this .raw folder is missing (_HEADER.TXT): the m/z are wrong, possibly by more than 1 Da; copy the whole folder again",
   "conv.row.settingsCut": "the file with the settings or the list of the scans is cut short: level, polarity, times, collision energies or names may be missing; all the scans are read",
   "conv.row.trailerLost": "the end of the .raw is lost: the selected ion, charge and other values of the scan trailer are missing, so MS2 show the isolation target or no precursor; all the scans are read",
   "conv.row.noIndex": "the index of the .raw is lost: only the points of each scan are read, without retention times, MS levels, polarity, precursors or other detector traces",

@@ -5,6 +5,7 @@
 
 use super::inf::{Extern, WatersHeader};
 use super::load::Fun;
+use super::reader::WatersReader;
 use mzlab_core::readers::{Losses, MEMBER_MISSING, RECORD_WIDTH, TRUNCATED, WATERS_DAMAGED};
 
 const KEY: &str = "meta.notDecoded";
@@ -19,11 +20,20 @@ fn holes(f: &Fun) -> usize {
     f.righe.iter().filter(|r| r.hole()).count()
 }
 
+/// The account of sample `c`: the scans not read (`tally`), and what is said of the ones that are read: a settings file cut short, no calibration.
+pub(super) fn losses(l: &WatersReader, c: usize, n: usize, damaged: usize) -> Losses {
+    let cut = l.ext.cut || l.funs.iter().any(|f| f.side_lost);
+    let header = l.c.search("_HEADER.TXT").map(|_| &l.testata);
+    tally(&l.funs, c, n, damaged)
+        .with_settings_cut(cut)
+        .with_no_calibration(no_calibration(&l.funs, header))
+}
+
 /// The scans of sample `c` the index lists and the `n` read: past the end of a DAT cut short, of a function without its DAT, of one whose record
 /// width is not decoded, and the `damaged` ones (scans with a record no acquisition writes, functions past a cut `_FUNCTNS.INF`) with the rows of a
 /// damaged block of an index, of the functions left out whole and the damaged scans of the channels. The cause is the one of the most scans (the first of that order on a tie).
 /// The scans of a SIR/MRM function make chromatograms, not spectra: a folder without mass spectra counts them as cycles, read ones included.
-pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses {
+fn tally(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses {
     if c != 0 {
         return Losses::complete(n);
     }
@@ -115,12 +125,41 @@ fn channel_notes(f: &Fun) -> Vec<String> {
     v
 }
 
+/// Whether the run has lost the calibration of a function read as spectra: no `_HEADER.TXT`, or one of a calibrated run without that function's line.
+/// An instrument never calibrated writes a header with no `Cal Function` line, no `Cal Date` and no coefficient: nothing is lost there.
+fn no_calibration(funs: &[Fun], header: Option<&WatersHeader>) -> bool {
+    header.is_none_or(was_calibrated) && funs.iter().any(|f| lacks_line(f, header))
+}
+
+/// Whether `header` says the instrument was calibrated.
+fn was_calibrated(header: &WatersHeader) -> bool {
+    let coefficient = |v: &str| {
+        v.split(',')
+            .any(|c| c.trim().parse::<f64>().is_ok_and(|x| x != 0.0))
+    };
+    header.get("Cal Date").is_some()
+        || header
+            .entries
+            .iter()
+            .any(|(k, _)| k.starts_with("Cal Function"))
+        || ["Cal MS1 Static", "Cal MS2 Static"]
+            .iter()
+            .any(|k| header.get(k).is_some_and(coefficient))
+}
+
+/// Function `f` has scans stored as measured, and no `Cal Function` line to calibrate them with.
+fn lacks_line(f: &Fun, header: Option<&WatersHeader>) -> bool {
+    let line = format!("Cal Function {}", f.f.indice);
+    f.cod.is_some()
+        && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
+        && header.and_then(|h| h.get(&line)).is_none()
+}
+
 /// The scanning functions without their line in `header`: MassLynx writes one for each function, so the header was cut at the end of a line.
 fn uncalibrated(funs: &[Fun], header: &WatersHeader) -> Vec<String> {
-    let raw = |f: &&Fun| f.cod.is_some() && f.righe.iter().any(|r| r.count > 0 && !r.calibrated());
-    let lines = funs.iter().filter(raw).map(|f| f.f.indice);
-    lines
-        .filter(|k| header.get(&format!("Cal Function {k}")).is_none())
+    funs.iter()
+        .filter(|f| lacks_line(f, Some(header)))
+        .map(|f| f.f.indice)
         .map(|k| {
             format!("function {k}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial")
         })

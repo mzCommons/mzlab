@@ -55,7 +55,12 @@ impl Losses {
         let declared = declared.max(read);
         Losses {
             declared,
-            cause: if read < declared { cause } else { "" },
+            // wrong m/z are told with every item there: the record beside a cache entry is read back through here
+            cause: if read < declared || cause == Self::WATERS_NO_CALIBRATION {
+                cause
+            } else {
+                ""
+            },
             ..Self::complete(read)
         }
     }
@@ -143,15 +148,6 @@ impl Losses {
                 self.cause
             },
             ..self
-        }
-    }
-    /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
-    /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
-    pub fn with_lost_recalibration(self, lost: bool) -> Losses {
-        if lost {
-            self.with_other_mz(BRUKER_RECALIBRATION)
-        } else {
-            self
         }
     }
     /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
@@ -451,6 +447,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         CHECKSUM,
         RECORD_WIDTH,
         WATERS_DAMAGED,
+        Losses::WATERS_NO_CALIBRATION,
         AGILENT_DAMAGED,
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,
