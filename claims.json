@@ -137,20 +137,6 @@
     ],
     "seen": 1798788470
   },
-  "SHIM-GARBLED-TIME-RUN": {
-    "branch": "claude/project-thread-w8unfw",
-    "checkout": "b977284706444e56b3cc3ff8f98c551e",
-    "created": 1798788319,
-    "expires": 1798799119,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798788319
-  },
   "SPECTRUM-BG-TAKEN-TWICE": {
     "branch": "claude/bg-taken-once",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
