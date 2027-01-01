@@ -229,6 +229,30 @@
     ],
     "seen": 1798796684
   },
+  "WARN-TEXT": {
+    "branch": "claude/project-thread-vi82g6",
+    "created": 1798797503,
+    "expires": 1798811903,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/channels_tests.rs",
+      "crates/mzlab-cli/src/error_text.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-core/src/ole/mini_tests.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-lettori/src/refusal.rs",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/rapporto-corpo.js",
+      "tests_e2e/e2e_cut_copy.py"
+    ],
+    "seen": 1798797503
+  },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/waters-sonar-window",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
