@@ -311,7 +311,7 @@ const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type =
 async function drawLines(p) {
   let ticket = p._chromDraw = {}, all;  // invalidate the previous preview before the first await
   const DC = (/** @type {any} */ (window).DECIMA ||= await import("./decima.js"));       // loaded once; later drawings do not wait for the module system
-  for (;;) { all = await seriesOf(p); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s))); if (ticket === p._chromDraw) break; ticket = p._chromDraw; }      // drawn again meanwhile (another file, another ion): a late answer never paints the old one. The first drawing of a panel waits a moment for the peak labels (drawn once)
+  for (;;) { all = await seriesOf(p); if (p.kind === "pda") await (window.UVSPEC ||= await import("./uv-spettro.js")).loadUvUnits(all.map(s => s.k)); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s))); if (ticket === p._chromDraw) break; ticket = p._chromDraw; }      // drawn again meanwhile (another file, another ion): a late answer never paints the old one. The first drawing of a panel waits a moment for the peak labels (drawn once)
   if (p._a?.chromFigure) p._a.chromFigure = null;  // a superseded request can still reach the canvas
   const { g, W, H } = setup(p.cv), sr = all.filter(s => !isHid(p, s));
   if (!sr.length) {
@@ -348,7 +348,7 @@ async function drawLines(p) {
   const yfull = [ymin, ymaxAuto];
   if (yzf) { ymin = p.zoomY[0]; ymax = p.zoomY[1]; }
   const lo10 = Math.pow(10, Math.max(0, Math.floor(Math.log10(ymax)) - 4));
-  const reading = CANALI.valueLabel(sr), signalTitle = p.kind === "pda" && p.type === "chrom" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : CANALI.yTitleI(sr);
+  const reading = CANALI.valueLabel(sr), signalTitle = p.kind === "pda" && p.type === "chrom" ? window.UVSPEC.uvAxis(sr.map(s => s.k)) : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : CANALI.yTitleI(sr);
   const yt = nrm ? I18N.t("axis.relative") : stk ? (p.norm100 ? I18N.t("axis.rowsRel") : I18N.t("axis.rows")) : logy ? I18N.t("axis.logSuffix", { base: signalTitle }) : signalTitle;
   // waterfall: the traces are ordered by time (the first one in front), each moved up and a little to the right; the room is taken from the axes
   const pw0 = W - M.l - M.r, ph0 = H - M.t - M.b;
