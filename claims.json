@@ -1,1 +1,14 @@
-{}
+{
+  "BACK-WORK-FOCUS": {
+    "branch": "codex/back-work-focus",
+    "created": 1798786522,
+    "expires": 1798800922,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "tests_e2e/e2e_back_work_focus.py"
+    ],
+    "seen": 1798786522
+  }
+}
