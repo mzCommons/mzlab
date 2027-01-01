@@ -1,5 +1,5 @@
 """Keyboard navigation through three synthetic compounds in the Flow side card."""
-# covers: flow/lazy/flow-button-split.js
+# covers: flow/lazy/flow-button-split.js, flow/lazy/flow-button-tp.js
 from e2e_flow_button import BATCH, NO_APP, TABLE, expect, sync_playwright
 from e2e_flow_button_reports import serve_reports
 
@@ -36,6 +36,7 @@ def check(browser, desktop, width, height):
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     serve_reports(page, [], errors, "")
     page.route("**/api/session", lambda route: route.fulfill(json={}))
+    page.route("**/api/metodo?*", lambda route: route.fulfill(json={}))       # no method in the invented file
     table = TABLE.replace("length:101", "length:3")
     page.route("**/table.js", lambda route: route.fulfill(body=table, content_type="text/javascript"))
     # The two-generation product has a reaction path as well as a net formula change.

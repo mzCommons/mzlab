@@ -3,32 +3,59 @@
 use std::collections::BTreeSet;
 
 use super::out::obj;
-use super::{phase, study};
+use super::{phase, rest, study};
 use crate::error::Result;
+use crate::samples::columns::infer;
 use crate::samples::csv::bad;
 use crate::samples::csv_fields::Cells;
 use crate::samples::{Column, Table};
 
 /// The columns of the table that are read besides the names of `field_of`.
-pub(super) struct Read<'a> {
-    pub(super) columns: Vec<(usize, &'a Column)>,
+pub(super) struct Read {
+    pub(super) columns: Vec<(usize, Column)>,
     pub(super) clocks: phase::Columns,
     pub(super) studied: study::Columns,
+    pub(super) rest: rest::Columns,
 }
 
-pub(super) fn read<'a>(
-    table: &'a Table,
-    head: &Cells,
+/// The declared column a header names: by its name, or as `name (unit)`.
+fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
+    let h = header.trim();
+    table.column(h).or_else(|| {
+        table.columns.iter().find(|c| {
+            c.unit.as_ref().is_some_and(|u| {
+                h.strip_prefix(c.name.as_str())
+                    .is_some_and(|rest| rest == format!(" ({u})"))
+            })
+        })
+    })
+}
+
+/// A new free column for an unknown header, typed by the values under it. The header is its name: no unit is read out of it.
+fn new_column(name: &str, recs: &[Cells], i: usize) -> Column {
+    let values: Vec<Option<&str>> = recs[1..]
+        .iter()
+        .map(|r| r.get(i).map(|c| crate::csv_safe::strip_guard(c.0.trim())))
+        .collect();
+    Column::new(name, infer(&values))
+}
+
+pub(super) fn read(
+    table: &mut Table,
+    recs: &[Cells],
     fields: &[Option<&'static str>],
+    add: bool,
     log: &mut Vec<String>,
     mappings: &mut Vec<String>,
-) -> Result<Read<'a>> {
+) -> Result<Read> {
+    let head = &recs[0];
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let identity = [at("file"), at("sha256"), at("sub_sample")];
     let named = [at("sample_id"), at("kind"), at("blank_kind"), at("group")];
     let mut columns = Vec::new();
     let mut clocks = phase::Columns::default();
     let mut studied = study::Columns::default();
+    let mut rest = rest::Columns::default();
     let mut seen = BTreeSet::new();
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
@@ -40,10 +67,10 @@ pub(super) fn read<'a>(
             return Err(bad(1, h));
         }
         if fields[i].is_none()
-            && let Some(column) = table.column(h.trim())
+            && let Some(column) = column_of(table, h)
         {
             mappings.push(mapping(h, &column.name, column.kind.name()));
-            columns.push((i, column));
+            columns.push((i, column.clone()));
             continue;
         }
         let clock = match fields[i] {
@@ -58,6 +85,13 @@ pub(super) fn read<'a>(
             mappings.push(mapping(h, fields[i].unwrap(), "identity"));
         } else if named.contains(&Some(i)) {
             mappings.push(mapping(h, fields[i].unwrap(), "field"));
+        } else if let Some(field) = rest.take(i, h) {
+            mappings.push(mapping(h, field, "field"));
+        } else if add && fields[i].is_none() {
+            let column = new_column(h.trim(), recs, i);
+            mappings.push(mapping(h, &column.name, column.kind.name()));
+            table.columns.push(column.clone());
+            columns.push((i, column));
         } else {
             mappings.push(mapping(h, "", "ignored"));
             log.push(obj(&[
@@ -73,6 +107,7 @@ pub(super) fn read<'a>(
         columns,
         clocks,
         studied,
+        rest,
     })
 }
 

@@ -34,7 +34,8 @@ def test_cli_table_readers_accept_utf16_bom(tmp_path: Path):
     ref_s = subprocess.run([str(CLI), "sample", "import", str(sv["utf8"]), str(MRM), "--json"], capture_output=True, text=True, check=False)
     for k, p in sv.items():
         r = subprocess.run([str(CLI), "sample", "import", str(p), str(MRM), "--json"], capture_output=True, text=True, check=False)
-        assert (r.returncode, r.stdout) == (ref_s.returncode, ref_s.stdout), k
+        # each value keeps the name of its table as provenance, the only difference between the variants
+        assert (r.returncode, r.stdout.replace(p.name, sv["utf8"].name)) == (ref_s.returncode, ref_s.stdout), k
     # Invalid UTF-16 encoding must exit 3 (documented CSV error)
     bad = tmp_path / "bad_u16.tsv"
     bad.write_bytes(b"\xff\xfeA")

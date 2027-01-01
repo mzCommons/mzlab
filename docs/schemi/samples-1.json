@@ -258,6 +258,16 @@
      "note": {
       "type": "string"
      },
+     "missing": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "fields stated missing, with the word of the table (NA, n.d., missing) by field name; a missing field has no value, so computations skip it; absent = none"
+     },
+     "provenance": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "where a value was taken from, by field name (a table and its row, or what the `provenance` cell of a table says); absent = none said"
+     },
      "compound": {
       "type": "string"
      }

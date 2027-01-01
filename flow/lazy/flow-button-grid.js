@@ -78,19 +78,20 @@
   }
 
   /** While `box` is open, Escape closes it and gives the focus to its button, and a press outside closes it. On the document: a mouse press on a summary gives it no focus in
-   * WebKit, so a key never reaches the box. @param {HTMLDetailsElement} box @param {HTMLElement} sum */
+   * WebKit, so a key never reaches the box. It listens from the press on the button: `toggle` comes a task after the menu is open, and an Escape in between was lost. @param {HTMLDetailsElement} box @param {HTMLElement} sum */
   function popup(box, sum) {
     const listen = (/** @type {boolean} */ on) => { for (const [type, fn] of /** @type {[string, (e: any) => void][]} */ ([["keydown", key], ["pointerdown", away]])) document[on ? "addEventListener" : "removeEventListener"](type, fn, true); };
     // a menu that a redraw took off the page while open: it has nothing to close
     const gone = () => { if (!box.isConnected) listen(false); return !box.isConnected; };
     const key = (/** @type {KeyboardEvent} */ e) => {
-      if (gone() || e.key !== "Escape" || e.isComposing) return;
+      if (gone() || !box.open || e.key !== "Escape" || e.isComposing) return;
       e.preventDefault();
       e.stopPropagation();
       box.open = false;
       sum.focus();
     };
     const away = (/** @type {PointerEvent} */ e) => { if (!gone() && !e.composedPath().includes(box)) box.open = false; };
+    sum.addEventListener("click", () => listen(true));
     box.addEventListener("toggle", () => {
       listen(box.open && box.isConnected);
       if (box.open && G.PLACE) G.PLACE.fit(sum.nextElementSibling);

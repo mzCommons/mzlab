@@ -1,0 +1,16 @@
+{
+  "meta.import.bad": "Import refused, nothing was changed. {row} is the row of the table (the header is row 1), {column} the name of the column.",
+  "meta.preview.add": "Checkbox of the import preview that adds the table's unknown columns. {list} = column names.",
+  "meta.preview.cols": "Line of the import preview. {list} = each column of the table and what it is read as.",
+  "meta.preview.dup": "Line of the import preview. {file} = file name, {rows} = row numbers that name it, {kept} = the row used.",
+  "meta.preview.dup.differ": "Line of the import preview. {file} = file name, {rows} = row numbers that name it with different values, {kept} = the row used.",
+  "meta.preview.ignored": "A column of the table that is not imported. {name} = its header.",
+  "meta.preview.more": "Last line of a long list. {n} = entries not shown.",
+  "meta.preview.role": "Line of the import preview. {row} = row number, {value} = the word the table gives as the role.",
+  "meta.preview.sum": "First line of the import preview. {m} = rows that match a file, {n} = rows of the table, {c} = files whose values change.",
+  "meta.import.width": "Import refused. {row} is the one-based data row number, excluding comments and the header.",
+  "meta.imported": "Message after importing the metadata table. {n} = files updated.",
+  "meta.imported.bare": "Added to the message after importing the metadata table when some concentrations had no unit. {unit} = the unit mzLab gave them, for example mg/L.",
+  "meta.imported.skip": "Added to the message after importing the metadata table. {list} = file name and the value that was not understood, for example \"std1.mzML: 10 nM\"; that value did not change the file.",
+  "meta.unknown": "Rows of the imported table with no matching open file. {list} = names separated by commas."
+}

@@ -61,8 +61,9 @@ try:
             assert "-1" not in str(got["X_t005min.mzML"]) and got["X_t005min.mzML"][2] == 5, got
             ent = {x["file"]: x for x in pg.evaluate("SAMPLES_DOC.session(E.files.filter(f => !f.gone))")}
             assert ent["X_t000min.mzML"]["kind"] == "sample" and ent["X_blank.mzML"]["blank_kind"] is None and ent["X_dark-adsorption.mzML"]["time_min"] == -15, ent
-            assert pg.evaluate("SAMPLES.rows().find(r => r.filename === 'X_blank.mzML').sub") is None
-            assert "blank_type" not in pg.evaluate("SAMPLES.COLS"), "the TSV has no blank_type column"
+            table = pg.evaluate("loadScript('samples-io.js').then(() => SAMPLE_IO.text(SAMPLES.files()))").splitlines()
+            head = next(l for l in table if not l.startswith("#")).split("\t")
+            assert "blank_type" not in head and "blank_kind" not in head, "the old subtype of the blank is not written"
         step("a project with t0, blank:solvent and a positive dark time opens as sample at 0, blank and negative dark", old_documents)
         def saved_units():
             read = "SAMPLES_DOC.doc(E.files).samples.find(s => s.file === 'X_t060min.mzML')"

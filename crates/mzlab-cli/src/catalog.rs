@@ -224,6 +224,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--from-sirius", "ask the open SIRIUS"),
     ("--kind", "which file"),
     ("--tsv", "tsv"),
+    ("--csv", "CSV, not TSV"),
     ("--annot", "annot.level output"),
     ("--hits", "library hits"),
     ("--template", "one-step plan"),

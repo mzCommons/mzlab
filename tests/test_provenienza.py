@@ -65,7 +65,9 @@ def test_one_helper_and_the_engine_writes_the_line():
 
 
 def test_own_imports_skip_the_provenance_line():
-    assert 'startsWith("#")' in (WEB / "samples.js").read_text(encoding="utf-8")
+    # the sample table is read in Rust, which drops the `#` lines: tested by `a_provenance_line_of_an_export_is_skipped` (samples/table_tests.rs)
+    rust = WEB.parent.parent / "crates" / "mzlab-core" / "src" / "samples" / "import_text.rs"
+    assert "starts_with('#')" in rust.read_text(encoding="utf-8")
     # the CSV of a list is read in Rust, where the `#` provenance line is skipped: tested by `wrong_rows_carry_their_file_line` (crates/mzlab-core/src/reflist/tests.rs)
 
 

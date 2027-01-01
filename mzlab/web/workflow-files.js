@@ -33,7 +33,11 @@ async function scanRecord(p, item, data) {
 // the operation `samples` (schema samples/1, the canonical entries and their SHA-256, both from the Rust of mzlab-core): the roles and times of this moment
 async function samplesOp() {
   if (!window.SAMPLES || !window.SAMPLES_DOC) return null;
-  try { const c = await SAMPLES_DOC.canonical(SAMPLES.docNow()), d = JSON.parse(c.json); return { op: "samples", t: new Date().toISOString(), actor: "auto", source: "data", schema: d.schema, samples: d.samples, sha256: c.sha256 }; } catch (_) { return null; }
+  try {
+    await loadScript("samples-io.js");
+    const c = await SAMPLES_DOC.canonical(/** @type {any} */ (window).SAMPLE_IO.doc(SAMPLES.files())), d = JSON.parse(c.json);
+    return { op: "samples", t: new Date().toISOString(), actor: "auto", source: "data", schema: d.schema, ...(d.columns ? { columns: d.columns } : {}), samples: d.samples, sha256: c.sha256 };
+  } catch (_) { return null; }
 }
 async function exportWorkflow() {
   if (typeof E === "undefined" || !E.files || !E.files.filter(f => !f.gone).length) {
@@ -57,7 +61,14 @@ async function restoreSamples(/** @type {any} */ wf, /** @type {any[]} */ needed
   if (!window.SAMPLES || !window.SAMPLES_DOC) return;
   try {
     const ops = (Array.isArray(wf.operations) ? wf.operations : []).filter((/** @type {any} */ o) => o && o.op === "samples" && o.schema === "samples/1" && Array.isArray(o.samples));
-    if (ops.length) SAMPLES.importDoc({ samples: ops[ops.length - 1].samples });
+    if (ops.length) {
+      const saved = ops[ops.length - 1];
+      SAMPLES.importDoc({ samples: saved.samples });
+      // the columns of the loading table and what they hold
+      await loadScript("samples-io.js");
+      const io = /** @type {any} */ (window).SAMPLE_IO, open = SAMPLES.files();
+      io.apply(io.changes(await io.current(open), saved, open));
+    }
   } catch (_) { /* the roles of the old shape below still apply */ }
   SAMPLES.importState(needed.map(nf => ({ name: nf.name, role: nf.role || (p.qaqc && p.qaqc.roles && p.qaqc.roles[nf.name]), concentration: nf.concentration, conc_unit: nf.conc_unit, replicate: nf.replicate })).filter(x => x.role || x.replicate || x.concentration != null));
 }

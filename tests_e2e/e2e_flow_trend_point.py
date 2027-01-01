@@ -224,6 +224,8 @@ def check_two(browser):
         expect(dialog.locator(".flow-one .flow-keys").filter(has_text="ExpA")).to_contain_text(name)
     settled_chart(page)
     chart.scroll_into_view_if_needed()
+    # the scroll event comes a frame later and closes the values of a point: let it pass before the focus shows them
+    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
     chart.focus()
     chart.press("Home")
     for text in ["ExpA: 0 h · Area 4", "a0.mzML · 4", "ExpB: 0 h · Area 40", "b0.mzML · 40"]:

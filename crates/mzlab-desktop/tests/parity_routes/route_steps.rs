@@ -285,6 +285,15 @@ pub fn sample_steps() -> Vec<Value> {
         step(json!({"text": "file\na\n"})),
         step(json!({"files": files})),
     ]);
+    // a missing value, a new column and a replicate label, then the table that the answer exports
+    let noted = json!({"files": files, "name": "notes.csv", "add_columns": true,
+        "text": "file,time,concentration,operator,replicate\nMQ_blk.mzML,NA,0,invented,A\n"});
+    let filled: Value = serde_json::from_str(
+        &mzlab_core::samples::route_all("import", &noted.to_string()).unwrap(),
+    )
+    .unwrap();
+    steps.push(step(noted));
+    steps.push(json!({"op": "lr_samples", "cop": "export", "body": json!({"samples": filled["samples"]}).to_string()}));
     // the metadata table of Flow over the open files: matches by name and stem, hours, a file that is not open, a table with no file column
     let open: Value = serde_json::from_str(
         &mzlab_core::samples::route_all("propose", &json!({"files": files}).to_string()).unwrap(),
@@ -317,12 +326,12 @@ pub fn sample_steps() -> Vec<Value> {
     steps
 }
 
-/// The import steps are not vacuous: four of the six give a `sample-import/1` (the other two are the same refusal in the app and the .wasm).
+/// The import steps are not vacuous: five of the seven give a `sample-import/1` (the other two are the same refusal in the app and the .wasm).
 pub fn check_import_answers(plan: &[Value], wasm: &[Value]) {
     let n = plan.iter().zip(wasm).filter(|(s, _)| s["cop"] == "import").filter(|(_, w)| {
         matches!(super::from_wasm(w), super::Got::Text(t) if t.contains("\"schema\":\"sample-import/1\""))
     });
-    assert_eq!(n.count(), 4);
+    assert_eq!(n.count(), 5);
 }
 
 /// One line of the operation log with its actor (`oplog/2`, `api/oplog`): the three actors, details with numbers to canonicalise, and the refusals.

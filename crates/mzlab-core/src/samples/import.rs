@@ -7,21 +7,33 @@ use super::csv_fields::read_fields;
 use super::json::role_alias;
 use super::order::{base, stem};
 use super::{
-    files_of, propose, table_from_value, table_to_json, Cell, Column, ColumnType, Sample, Table,
+    files_of, marks, propose, table_from_value, table_to_json, Cell, Column, ColumnType, Sample,
+    Table,
 };
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
 use header::Read;
+use lay::apply;
 use out::{list, obj, quoted};
 
 #[path = "import_header.rs"]
 mod header;
+#[path = "import_apply.rs"]
+mod lay;
 #[path = "import_out.rs"]
 mod out;
 #[path = "import_phase.rs"]
 mod phase;
+#[path = "import_rest.rs"]
+mod rest;
 #[path = "import_study.rs"]
 mod study;
+#[path = "import_text.rs"]
+mod text;
+pub(crate) use text::COLUMNS_LINE;
+
+/// The free column of a replicate written as a label instead of a number.
+const REPLICATE_GROUP: &str = "replicate_group";
 
 pub const SCHEMA: &str = "sample-import/1";
 
@@ -35,6 +47,9 @@ struct Row {
     role: String,
     group: String,
     extra: Vec<(String, Cell)>,
+    /// Free columns the row states missing, with the word it used.
+    missing: Vec<(String, String)>,
+    rest: rest::Given,
     phase: phase::Given,
     study: study::Given,
 }
@@ -92,16 +107,21 @@ fn candidates(key: &str, files: &[String]) -> (&'static str, Vec<usize>) {
 /// explicit text, just as in the samples table CSV reader.
 fn extras(
     cells: &super::csv_fields::Cells,
-    columns: &[(usize, &Column)],
+    columns: &[(usize, Column)],
     row: usize,
+    missing: &mut Vec<(String, String)>,
 ) -> Result<Vec<(String, Cell)>> {
     let mut values = Vec::new();
-    for &(i, column) in columns {
-        let Some((raw, quoted)) = cells.get(i) else {
+    for (i, column) in columns {
+        let Some((raw, quoted)) = cells.get(*i) else {
             continue;
         };
         let text = crate::csv_safe::strip_guard(raw);
         if text.is_empty() && !quoted {
+            continue;
+        }
+        if matches!(column.kind, ColumnType::Number | ColumnType::Date) && marks::is_missing(text) {
+            missing.push((column.name.clone(), text.to_string()));
             continue;
         }
         let invalid = || super::csv::bad(row, &column.name);
@@ -157,23 +177,25 @@ fn import_role(word: &str, subtype: &str, row: usize) -> Result<String> {
     }
 }
 
-/// Reads the rows and logs the columns that are not used.
+/// Reads the rows and logs the columns that are not used; the columns the table declares or adds are added to `table`.
 fn read_rows(
-    table: &Table,
+    table: &mut Table,
     text: &str,
     sep: Option<char>,
+    add: bool,
     log: &mut Vec<String>,
     mappings: &mut Vec<String>,
 ) -> Result<Vec<Row>> {
-    let text = crate::csv_safe::past_sep(text);
+    let (text, declared) = text::split(text)?;
+    for column in declared {
+        if table.column(&column.name).is_none() {
+            table.columns.push(column);
+        }
+    }
+    let text = crate::csv_safe::past_sep(&text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
-    // `sample_type` is the name of the role in the web export of the sample table
-    let named = |h: &str| match h.trim().eq_ignore_ascii_case("sample_type") {
-        true => Some("kind"),
-        false => field_of(h),
-    };
-    let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| named(h)).collect();
+    let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
     let (hash, sub, blank) = (at("sha256"), at("sub_sample"), at("blank_kind"));
@@ -184,8 +206,9 @@ fn read_rows(
         columns,
         clocks,
         studied,
-    } = header::read(table, head, &fields, log, mappings)?;
-    recs[1..]
+        rest,
+    } = header::read(table, &recs, &fields, add, log, mappings)?;
+    let rows: Result<Vec<Row>> = recs[1..]
         .iter()
         .enumerate()
         .filter(|(_, r)| r.iter().any(|c| !c.0.trim().is_empty()))
@@ -194,8 +217,11 @@ fn read_rows(
                 return Err(super::csv::bad(k + 2, ""));
             }
             header::one_role(r, &fields, k + 2)?;
+            let mut missing = Vec::new();
             Ok(Row {
-                extra: extras(r, &columns, k + 2)?,
+                extra: extras(r, &columns, k + 2, &mut missing)?,
+                missing,
+                rest: rest::read(r, &rest, k + 2)?,
                 phase: phase::read(r, &clocks, k + 2)?,
                 study: study::read(r, &studied, k + 2)?,
                 n: k + 2,
@@ -210,56 +236,14 @@ fn read_rows(
                 group: cell(r, group).into(),
             })
         })
-        .collect()
-}
-
-/// Lays the row `r` over the sample `s`, logging each value it changes; false when the role word is not a role.
-fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
-    let file = s.file.clone();
-    let mut change = |what: &str, from: &str, to: &str| {
-        if from != to {
-            log.push(obj(&[
-                ("what", what.into()),
-                ("row", r.n.to_string()),
-                ("file", file.clone()),
-                ("from", from.into()),
-                ("to", to.into()),
-            ]));
-        }
-    };
-    if !r.name.is_empty() {
-        change("sample_name", &s.sample_id, &r.name);
-        s.sample_id = r.name.clone();
+        .collect();
+    let rows = rows?;
+    if rows.iter().any(|r| r.study.label().is_some()) && table.column(REPLICATE_GROUP).is_none() {
+        table
+            .columns
+            .push(Column::new(REPLICATE_GROUP, ColumnType::Text));
     }
-    if !r.group.is_empty() {
-        change("group", &s.group, &r.group);
-        s.group = r.group.clone();
-    }
-    for (name, value) in &r.extra {
-        let before = s.extra_of(name).map_or_else(String::new, display);
-        change(&format!("extra:{name}"), &before, &display(value));
-        s.set_extra(name, value.clone());
-    }
-    phase::apply(s, &r.phase, &mut change);
-    study::apply(s, &r.study, &mut change);
-    if r.role.is_empty() {
-        return true;
-    }
-    let Some((kind, blank)) = role_of(&r.role) else {
-        return false;
-    };
-    if kind == "blank" && s.kind == "blank" && blank.is_none() {
-        return true;
-    }
-    let label = |role: &str, subtype: Option<&str>| match subtype {
-        Some(b) => format!("{role}/{b}"),
-        None => role.to_string(),
-    };
-    let before = label(&s.kind, s.blank_kind.as_deref());
-    change("role", &before, &label(kind, blank));
-    s.kind = kind.into();
-    s.blank_kind = blank.map(String::from);
-    true
+    Ok(rows)
 }
 
 /// Rows matched to files: for each file the rows (indices) that name it, and the rows that name none or several.
@@ -344,6 +328,7 @@ fn settle(
     table: &mut Table,
     rows: &[Row],
     by_file: &[Vec<usize>],
+    name: &str,
     log: &mut Vec<String>,
 ) -> Settled {
     let mut st = Settled::default();
@@ -355,7 +340,9 @@ fn settle(
             let key = |k: usize| (&rows[k].name, &rows[k].role, &rows[k].group, &rows[k].extra);
             let differ = ks.iter().any(|&k| {
                 let (a, b) = (&rows[k], &rows[first]);
-                key(k) != key(first) || a.phase != b.phase || a.study != b.study
+                key(k) != key(first)
+                    || (a.phase != b.phase || a.study != b.study)
+                    || (a.missing != b.missing || a.rest != b.rest)
             });
             st.conflict |= differ;
             let nums: Vec<String> = ks.iter().map(|&k| rows[k].n.to_string()).collect();
@@ -374,7 +361,8 @@ fn settle(
                 ("to", kept),
             ]));
         }
-        if !apply(&mut table.samples[i], &rows[first], log) {
+        let source = format!("{name} row {}", rows[first].n);
+        if !apply(&mut table.samples[i], &rows[first], &source, log) {
             st.unknown.push(obj(&[
                 ("row", rows[first].n.to_string()),
                 ("file", file),
@@ -413,8 +401,8 @@ fn base_table(v: &Value, input: &str) -> Result<Table> {
     }
 }
 
-/// `{"text", "separator"?, "files": [{"name","sha256"?}] | "samples": <samples/1>}` -> `sample-import/1`: the samples with the rows laid over them and the report
-/// (`status` complete | partial, `rows`, `matched`, `unmatched_rows`, `unmatched_files`, `duplicates`, `unknown_roles`, `shared_names`, `choices`).
+/// `{"text", "separator"?, "name"?, "add_columns"?, "files": [{"name","sha256"?}] | "samples": <samples/1>}` -> `sample-import/1`: the samples with the rows laid
+/// over them and the report (`name` of the table goes in the provenance; `add_columns` makes a free column of each unknown header; `added_columns`, `status` complete | partial, `rows`, `matched`, `unmatched_rows`, `unmatched_files`, `duplicates`, `unknown_roles`, `shared_names`, `choices`).
 pub fn import(input: &str) -> Result<String> {
     let v = parse(input.as_bytes())?;
     let text = v
@@ -425,10 +413,18 @@ pub fn import(input: &str) -> Result<String> {
     let mut table = base_table(&v, input)?;
     let mut log = Vec::new();
     let mut mappings = Vec::new();
-    let rows = read_rows(&table, text, sep, &mut log, &mut mappings)?;
+    let add = v.get("add_columns").and_then(Value::bool) == Some(true);
+    let known = table.columns.len();
+    let rows = read_rows(&mut table, text, sep, add, &mut log, &mut mappings)?;
+    let added: Vec<String> = table.columns[known..]
+        .iter()
+        .map(|c| c.name.clone())
+        .collect();
+    // where the values came from: the name of the table when the caller gives it
+    let name = v.get("name").and_then(Value::str).unwrap_or("table");
     let names: Vec<String> = table.samples.iter().map(|s| s.file.clone()).collect();
     let (by_file, unmatched) = match_rows(&table.samples, &rows, &names, &mut log);
-    let st = settle(&mut table, &rows, &by_file, &mut log);
+    let st = settle(&mut table, &rows, &by_file, name, &mut log);
     let kept: Vec<_> = (by_file.iter().enumerate())
         .filter_map(|(i, ks)| Some((i, &rows[*ks.first()?].study)))
         .collect();
@@ -439,7 +435,11 @@ pub fn import(input: &str) -> Result<String> {
         .collect();
     let complete = unmatched.is_empty() && free.is_empty() && !st.conflict && st.unknown.is_empty();
     let mut o = Out::default();
-    o.raw("{\"report\":{\"choices\":").raw(&list(&log));
+    o.raw("{\"report\":{");
+    if !added.is_empty() {
+        o.raw("\"added_columns\":").raw(&quoted(&added)).raw(",");
+    }
+    o.raw("\"choices\":").raw(&list(&log));
     o.raw(",\"columns\":").raw(&list(&mappings));
     o.raw(",\"duplicates\":").raw(&list(&st.duplicates));
     o.raw(",\"matched\":").int(st.matched as i64);

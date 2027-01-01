@@ -7,6 +7,12 @@ lib.AUTO_TIMES = False
 from lib import *
 import synth
 step = steps = Steps()
+
+def table_of(pg):
+    """The sample table as the page exports it: the header and the rows by file name."""
+    text = pg.evaluate("loadScript('samples-io.js').then(() => SAMPLE_IO.text(SAMPLES.files()))")
+    lines = [l.split("\t") for l in text.split("\n") if l and not l.startswith("#")]
+    return lines[0], {r[0]: dict(zip(lines[0], r)) for r in lines[1:]}
 STAMPS = {"Alpha": "2026-03-03T10:00:00Z", "Bravo": "2026-03-01T09:00:00Z", "Charlie": None}
 tmp = Path(tempfile.mkdtemp(prefix="orig_col_"))
 paths = []
@@ -66,9 +72,7 @@ try:
             assert pg.evaluate("document.activeElement.dataset.colsort") == "acq"
         step("the sort works with the keyboard", keyboard)
         def tsv():
-            tx = pg.evaluate("COLS.tsv(SAMPLES.toTsv(SAMPLES.rows(), 'min'))")
-            row = [l for l in tx.split("\n") if l.startswith("Alpha.mzML")][0]
-            assert "2026-03-03T10:00:00Z" in row, row
+            assert table_of(pg)[1]["Alpha.mzML"]["acquired"] == "2026-03-03T10:00:00Z"
         step("the TSV carries the date of the file", tsv)
         def replaced():
             """Another file with the name of one that left: the cell shows the date of the new one, and the request that fails first is made again."""
@@ -83,7 +87,7 @@ try:
             pg.wait_for_function("E.files.some(f => f.file === 'Alpha.mzML' && !f.gone) && window.failed === 1", timeout=60000)
             lib.show_table(pg); pg.evaluate("renderFiles()")
             pg.wait_for_function("c => /2026-04-04 12:30/.test(document.querySelector(c)?.value)", arg=c, timeout=30000)
-            assert "2026-04-04T12:30:00Z" in pg.evaluate("COLS.tsv(SAMPLES.toTsv(SAMPLES.rows(), 'min'))"), "the table export carries the new date"
+            assert table_of(pg)[1]["Alpha.mzML"]["acquired"] == "2026-04-04T12:30:00Z", "the table export carries the new date"
         step("a file that takes the name of another shows its own date, also after a failed read", replaced)
         def late():
             """The answer for a file that left comes after the one for the file that took its name: it changes nothing."""

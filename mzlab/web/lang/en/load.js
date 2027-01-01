@@ -196,6 +196,8 @@ I18N.add("en", {
   "load.cols.type": "Type",
   "load.cols.type.text": "Text",
   "load.cols.type.number": "Number",
+  "load.cols.type.date": "Date",
+  "load.cols.type.category": "Category",
   "load.cols.unit": "Unit (optional)",
   "load.cols.add": "Add column",
   "load.cols.close": "Close",

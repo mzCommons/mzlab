@@ -13,21 +13,24 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli sample import: a table of file name -> sample name, role and group laid over the samples of a set of files (sample-import/1).
 
-usage: mzlab-cli sample import META.csv (FILE|DIR)... [--samples SAMPLES.json] [--out SAMPLES.json] [--dry-run] [--json]
+usage: mzlab-cli sample import META.csv (FILE|DIR)... [--samples SAMPLES.json] [--add-columns] [--out SAMPLES.json] [--dry-run] [--json]
 
   META.csv       CSV, TSV or semicolons (detected); columns `file` (the key; also `name`, `file_name`), `sample` (`sample_name`: the sample name), `role` (dark, blank, std, wash, QC, ...)
                  and `group`, plus typed columns declared in --samples; for photocatalysis also `phase` (initial, adsorption, adsorbed, light, parallel_dark, blank;
                  writing it confirms it), `reactor`, `adsorption_time` and `irradiation_time` with `..._unit` (s, min, h, d), or `adsorption_min` and `irradiation_min`; also the columns of the web export of the table:
-                 `sample_type` (as `role`), `time` with `time_unit` (min when none) or `time_min`, `concentration` with `concentration_unit`, `replicate`, `time_confirmed` (yes, no; a written time is confirmed). Unquoted empty cells preserve existing values. Other columns are ignored and logged
+                 `sample_type` (as `role`), `time` with `time_unit` (min when none) or `time_min`, `concentration` with `concentration_unit`, `replicate`, `time_confirmed` (yes, no; a written time is confirmed). Unquoted empty cells preserve existing values. A missing value is written `NA` (also N/A, NaN, n.a., n.d., nd, missing) in a number,
+                 date, time or concentration cell: the value goes and `missing` keeps the word. A replicate that is not a number goes to the column `replicate_group`. Every other
+                 field `sample export` writes is read too, `NAME (UNIT)` names the declared column of that unit. Other columns are ignored and logged
   FILE|DIR       the real files, named by their file name and hashed (SHA-256); a DIR gives the mzML, mzXML, .wiff, .raw, .d and similar files in it, sorted. The roles and times
                  the names propose (`sample table`) are the start and the rows overwrite them
   --samples S    start from this samples/1 instead of FILE|DIR (its files are the ones the rows are matched to)
   --out PATH     also write the samples/1 there, whole or not at all (temporary file, then rename); not with --dry-run, and never a path that is also META.csv, --samples or a FILE
+  --add-columns  make a free column of each unknown header (number when every value is one, else text) in place of ignoring it
   --dry-run      report only: the sample-import/1 document on stdout, nothing written
   --json         the sample-import/1 document on stdout ({report, samples, schema}); without it the samples/1 alone, so `> samples.json` works as with `sample table`
 A row is a record of the CSV (the header is row 1; empty lines are not counted). It is matched to a file by exact name, then by case, then without the extension; two files for one key is `ambiguous` and nothing is guessed. `wash` is a blank of kind wash.
 Stderr: one line per finding (`unmatched row`, `unmatched file`, `duplicate`, `unknown role`) with its evidence and one `auto:` line per automatic choice (a match that was not exact, the first of
-duplicate rows, a role or name changed, with the value before and after). Nothing is refused for a finding: the user edits the CSV or the samples/1 and runs it again.
+duplicate rows, a role or name changed, with the value before and after). Each value the table changes has its `provenance` (`META.csv row 3`). Nothing is refused for a finding: the user edits the CSV or the samples/1 and runs it again.
 Exit codes: 0 every row matched and every file has one; 1 findings (the documents are still written); 2 usage (also --out naming an input); 3 the CSV or the samples file is not valid; 4 a file missing or unreadable; 6 --out cannot be written.";
 
 fn text(path: &str) -> Result<String, Outcome> {
@@ -233,9 +236,23 @@ pub(crate) fn engine(e: &Error) -> Outcome {
 }
 
 /// The request of the engine: the CSV text plus the `samples/1` document or the files (name and hash) it goes over.
-fn request(csv: &str, samples: Option<&str>, paths: &[String]) -> Result<String, Outcome> {
+fn request(
+    csv: &str,
+    name: &str,
+    add: bool,
+    samples: Option<&str>,
+    paths: &[String],
+) -> Result<String, Outcome> {
     let mut body = mzlab_core::json::Out::default();
     body.raw("{\"text\":").str(csv);
+    // the name of the table is what the provenance of a value says
+    let file = Path::new(name)
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    body.raw(",\"name\":").str(&file);
+    if add {
+        body.raw(",\"add_columns\":true");
+    }
     match samples {
         Some(s) => {
             let t = text(s)?;
@@ -279,7 +296,11 @@ type Parsed = (String, Vec<String>, Option<String>, Option<String>);
 
 fn arguments(args: Vec<String>, dry: bool) -> Result<Parsed, Outcome> {
     let rest: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
-    let p = match crate::extract::parse(rest, &["--samples", "--out"], &["--dry-run"]) {
+    let p = match crate::extract::parse(
+        rest,
+        &["--samples", "--out"],
+        &["--dry-run", "--add-columns"],
+    ) {
         Ok(Some(p)) => p,
         Ok(None) => return Err(Outcome::ok(format!("{HELP}\n").into_bytes())),
         Err(e) => return Err(Outcome::fail(&e)),
@@ -322,12 +343,13 @@ fn answer(body: &str) -> Result<(String, Value, String), Outcome> {
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let dry = args.iter().any(|a| a == "--dry-run");
+    let add = args.iter().any(|a| a == "--add-columns");
     let (meta, paths, samples, out) = match arguments(args, dry) {
         Ok(p) => p,
         Err(o) => return o,
     };
     let done = text(&meta)
-        .and_then(|csv| request(&csv, samples.as_deref(), &paths))
+        .and_then(|csv| request(&csv, &meta, add, samples.as_deref(), &paths))
         .and_then(|b| answer(&b));
     let (doc, report, samples_json) = match done {
         Ok(d) => d,
