@@ -155,5 +155,16 @@
       "tests_e2e/e2e_view_layout.py"
     ],
     "seen": 1798823389
+  },
+  "YEP-LONE-FILE": {
+    "branch": "claude/project-thread-6mxgsu",
+    "created": 1798825699,
+    "expires": 1798840099,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/lib.rs"
+    ],
+    "seen": 1798825699
   }
 }
