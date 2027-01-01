@@ -25,5 +25,23 @@
       "tests_e2e/e2e_flow_export_names.py"
     ],
     "seen": 1798814460
+  },
+  "DDA-TRAP-DIA": {
+    "branch": "claude/project-thread-fd3qqs",
+    "created": 1798815204,
+    "expires": 1798844004,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "crates/mzlab-core/src/scanname.rs",
+      "crates/mzlab-core/src/scanname/tests.rs",
+      "crates/mzlab-lettori/src/brukeryep/reader.rs",
+      "crates/mzlab-lettori/tests/bruker_yep.rs",
+      "docs/agenti/bruker-yep.md",
+      "mzlab/explore.py"
+    ],
+    "seen": 1798815204
   }
 }
