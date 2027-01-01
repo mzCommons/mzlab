@@ -141,6 +141,30 @@ try:
             assert v["v"] == 6 and "molecules" in v["stores"] and v["n"] == 2, v
         step("after a reload the molecules are still there (IndexedDB version 6, store molecules)", persists)
 
+        def failed_exports():
+            # A server error page or a range response must never become the user's archive.
+            saved = pg.evaluate("""async () => {
+              const send = window.fetch, save = window.saveBlob, results = [];
+              let downloads = 0;
+              window.saveBlob = () => { downloads++; };
+              try {
+                for (const format of ["csv", "json"]) {
+                  for (const status of [200, 206, 503]) {
+                    window.fetch = (url, opts) => url === "api/molecules/to_" + format
+                      ? Promise.resolve(new Response("<html>Unavailable</html>", {status, headers: {"Content-Type": "text/html"}}))
+                      : send(url, opts);
+                    const message = document.querySelector("#mol-st");
+                    message.textContent = "";
+                    await document.querySelector("#mol-" + format).onclick();
+                    results.push([downloads, message.textContent]);
+                  }
+                }
+              } finally { window.fetch = send; window.saveBlob = save; }
+              return results;
+            }""")
+            assert saved == [[0, "The molecules cannot be saved."]] * 6, saved
+        step("failed CSV and JSON exports report the error without saving a file", failed_exports)
+
         def exports():
             with pg.expect_download() as d: pg.click("#mol-csv")
             path = d.value.path(); text = open(path, encoding="utf-8").read()
