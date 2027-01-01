@@ -105,6 +105,21 @@
     ],
     "seen": 1798785800
   },
+  "RAW-MS2-XIC-TOL-KEY": {
+    "branch": "claude/project-thread-mww7d7",
+    "created": 1798788014,
+    "expires": 1798802414,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawms2/xic.rs",
+      "crates/mzlab-core/src/rawms2_tests.rs",
+      "crates/mzlab-core/src/rawxic_json.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/raw-ms2-1.json"
+    ],
+    "seen": 1798788014
+  },
   "SPECTRUM-BG-TAKEN-TWICE": {
     "branch": "claude/bg-taken-once",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
