@@ -224,7 +224,11 @@ fn an_index_of_zeros_alone_is_not_a_function_without_data() {
         let r = read(holed(&both, 0, SCANS * size, 0));
         assert!(r.scans.is_empty(), "wide {wide}");
         is_part(&r, &read(both), "zeros alone");
-        assert_eq!(r.traces.len(), 3, "the TIC and the two channels of function 2");
+        assert_eq!(
+            r.traces.len(),
+            3,
+            "the TIC and the two channels of function 2"
+        );
         assert!(r.losses.lost() >= SCANS, "{}", r.losses.lost());
         assert!(r.method.contains("does not match"), "{}", r.method);
         let alone = holed(&folder(wide, Some(0)), 0, SCANS * size, 0);
