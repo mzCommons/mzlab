@@ -155,5 +155,19 @@
       "tests_e2e/e2e_sample_undo_time.py"
     ],
     "seen": 1798771223
+  },
+  "WATERS-TEMP-CORRECTION": {
+    "branch": "claude/project-thread-y7g24y",
+    "created": 1798771391,
+    "expires": 1798792991,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters",
+      "crates/mzlab-lettori/tests/waters_temperature.rs",
+      "docs/agenti/waters.md",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798771391
   }
 }
