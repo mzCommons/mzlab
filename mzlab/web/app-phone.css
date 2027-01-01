@@ -32,7 +32,9 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
 #phone .pho{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 #phone .pho:focus-visible,#phinfo:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #phinfo{display:none}
-html.phone header{flex-wrap:nowrap;transition:transform .2s}html.phone header.away{transform:translateY(-110%)}
+html.phone header{flex-wrap:nowrap}
+@media(prefers-reduced-motion:no-preference){html.phone header{transition:transform .2s}}
+html.phone header.away{transform:translateY(-110%)}
 html.phone header>:not(#nav):not(#phinfo){display:none!important}
 html.phone #nav button{display:none!important}
 .sito-noflow #flow-advanced{display:none}
