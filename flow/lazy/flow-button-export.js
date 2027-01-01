@@ -64,7 +64,7 @@
     const stem = stemOf(f.name), end = f.name.slice(stem.length + 1), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end.toLowerCase() === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     const classes = /\.classes\.(samples|features)\.csv$/.exec(f.name)?.[1];
-    if (classes) {
+    if (!step && classes) {
       const per = classes === "samples", to = as.replace(/-[^-]*\.classes\.(samples|features)$/, "") + "-classes-" + (per ? "files" : "features") + ".csv";
       return line(button(I18N.t(per ? "flow.export.classes.files" : "flow.export.classes.features"), () => save(to, f.text)), I18N.t(per ? "flow.export.classes.files.why" : "flow.export.classes.features.why"));
     }

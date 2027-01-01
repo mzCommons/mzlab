@@ -12,6 +12,7 @@ I18N.add("en", {
   "selfupdate.off.readonly": "This copy is on a disk that cannot be written: move it to another folder and it will update by itself.",
   "selfupdate.off.package": "It has no package for this kind of installation.",
   "selfupdate.auto.left": "{n} s",
+  "selfupdate.full": "There is not enough free disk space for the new version. Nothing was changed: free some space, then try again.",
   "update.ready.auto": "The update is ready: mzLab restarts by itself.",
   "update.ready.click": "The update is ready to install.",
   "update.ready.jobs": "mzLab restarts when the work in progress ends.",

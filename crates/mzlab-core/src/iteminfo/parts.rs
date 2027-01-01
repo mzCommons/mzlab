@@ -1,7 +1,6 @@
 //! The experiments of a mixed file (`file_parts`): survey, product ions, MRM, the special scan types, the fixed losses and the polarities, each an item
 //! of its own with a tag (`name#tag`) and a name.
 
-use crate::acquisition::in_srm_trace;
 use crate::idxread::Scan;
 use crate::json::round;
 
@@ -139,12 +138,9 @@ fn push_kind(
 
 /// The experiments of a mixed file (survey + product ions, MRM + EPI, positive + negative), or empty when the file has only one.
 pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
-    // the SRM scans of a run with SRM traces are the MRM part, not product ions
-    let own = |s: &&Scan| !in_srm_trace(s, has_srm);
     let pols: Vec<i8> = {
         let mut v: Vec<i8> = scans
             .iter()
-            .filter(own)
             .map(|s| s.polarity)
             .filter(|p| *p == 1 || *p == -1)
             .collect();
@@ -157,7 +153,7 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
     for (mode, name, level2) in [("ms1", "MS1", false), ("ms2", "MS2", true)] {
         let sel: Vec<&Scan> = scans
             .iter()
-            .filter(|s| (s.level >= 2) == level2 && (level2 || s.level == 1) && own(s))
+            .filter(|s| (s.level >= 2) == level2 && (level2 || s.level == 1))
             .collect();
         if sel.is_empty() {
             continue;

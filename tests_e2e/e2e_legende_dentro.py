@@ -25,7 +25,24 @@ try:
                     pg.evaluate("() => { const g = document.querySelector('input.gall'); if (g && !g.checked) g.click(); }"); wait_for_js(pg, "E.files.length >= %d && E.files.every(f => f.vis)" % N); frames(pg)
                     if ph: pg.evaluate("(h) => { const q = stackOrder().find(x => x.type === 'chrom'); q.el.style.height = h + 'px'; q.el.style.flex = 'none'; draw(q); }", ph); frames(pg)
                     pg.evaluate("() => { const c = document.querySelector('.pnl.chrom .lgc'); if (c) c.click(); }"); frames(pg)
-                    res = pg.evaluate(BOX); r.b.close()
+                    res = pg.evaluate(BOX)
+                    if N == 20 and touch:
+                        chip = pg.locator(".pnl.chrom .lgc").first
+                        chip.focus()
+                        pg.keyboard.press("Tab")
+                        assert pg.evaluate("!!document.activeElement.closest('.lgl')"), "scrolling list did not receive focus"
+                        pg.keyboard.press("Escape")
+                        frames(pg)
+                        assert chip.get_attribute("aria-expanded") == "false"
+                        assert chip.evaluate("el => el === document.activeElement"), "Escape lost focus"
+                        pg.keyboard.press("Enter")
+                        pg.keyboard.press("Shift+Tab")
+                        outside = pg.evaluate_handle("document.activeElement")
+                        pg.keyboard.press("Escape")
+                        frames(pg)
+                        assert chip.get_attribute("aria-expanded") == "false"
+                        assert outside.evaluate("el => el === document.activeElement"), "Escape moved outside focus"
+                    r.b.close()
                     assert res, "no chromatogram"
                     assert res["n"] == 0 or res["n"] >= min(N, 3), res
                     assert not res["out"], res["out"]

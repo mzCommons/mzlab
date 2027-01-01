@@ -131,6 +131,39 @@ try:
         def no_download():
             assert pg.evaluate(f"!{tool(pg, S1, 'tabp')}.closest('#pbar').querySelector('a[download]') && !{S1}.el.querySelector('a[download]')"), "no download link in the bar or the header"
         step("no download in the table", no_download)
+        def short_panel():
+            page = r.page(p, has_touch=True)
+            try:
+                stage(page, [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_MS2-t15")])
+                page.click("text=Load data"); ready(page); open_kind(page, "ms2")
+                wait_for_js(page, f"!!{S2}?._a?.data[0]?.d.mz.length")
+                for width, height in ((820, 1180), (1180, 820)):
+                    page.set_viewport_size({"width": width, "height": height})
+                    page.evaluate(f"{S2}.el.scrollIntoView({{block:'center'}})")
+                    frames(page, 6)
+                    tabp(page, S2)
+                    pop = page.locator(".tp-pop")
+                    pop.wait_for()
+                    # Scroll on the padding, outside the nested list and settings scrollers.
+                    pop.hover(position={"x": 5, "y": 10})
+                    page.mouse.wheel(0, 500)
+                    footer_visible = """[...document.querySelectorAll('.tp-pop .tp-ft button')].every(button => {
+                        const b = button.getBoundingClientRect();
+                        return button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+                    })"""
+                    wait_for_js(page, footer_visible, 4000)
+                    pop.locator('[data-f=no]').tap()
+                    assert not pop.count() and page.evaluate("document.activeElement.dataset.a === 'tabp'")
+                    tabp(page, S2)
+                    pop.locator(".tp-sc").focus()
+                    page.keyboard.press("Tab")
+                    assert page.evaluate("document.activeElement.dataset.f === 'copy'")
+                    wait_for_js(page, footer_visible, 4000)
+                    page.keyboard.press("Escape")
+                    assert not pop.count() and page.evaluate("document.activeElement.dataset.a === 'tabp'")
+            finally:
+                page.close()
+        step("Short touch panels: scroll to the footer and close in both orientations", short_panel)
         def english():
             pe = r.page(p); pe.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pe, "!!document.querySelector('#pick')", 30000)
             stage(pe, [mz("B_FullMass-t0"), mz("B_MS2-t15")]); pe.click("text=Load data"); ready(pe); open_kind(pe, "ms2")

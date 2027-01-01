@@ -26,7 +26,7 @@
 .flow-setup .flow-pick{position:relative;display:flex;align-items:flex-end;min-width:0;padding:.55rem .65rem}
 .flow-setup .flow-pick>*{pointer-events:auto}
 #flow-review .flow-setup .flow-pick select{width:100%;min-height:34px}
-.flow-setup .flow-pick input{position:absolute;top:.6rem;inset-inline-end:.65rem;width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.flow-setup .flow-pick input{position:absolute;top:.6rem;inset-inline-end:.65rem;width:24px;height:24px;margin:0;accent-color:var(--accent)}
 #flow-review .flow-setup>:is(.flow-panel,.flow-preview):not([hidden]){display:block;margin:0 0 .75rem;padding:.8rem 1rem;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 #flow-review .flow-setup>.flow-panel:not([hidden]){border-top-color:var(--accent)}
 #flow-review .flow-setup h3{margin:0 0 .5rem;font-size:1rem}
