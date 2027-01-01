@@ -63,23 +63,6 @@
     ],
     "seen": 1798834415
   },
-  "SCREEN-SALT-PARENT": {
-    "branch": "claude/project-thread-a51bvq",
-    "checkout": "a51be5853bdf4455bc65157095fa13ef",
-    "created": 1798835768,
-    "expires": 1798850168,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_screen_suspects/columns.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/salt.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
-      "crates/mzlab-feat/src/normative/pack.rs"
-    ],
-    "seen": 1798835768
-  },
   "STARTUP-FIRST-FILE-6": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
