@@ -8,8 +8,8 @@ use mzlab_core::budget::MemBudget;
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::ionnet::{group, group_text, params_of, EdgeKind, Grouping, Params};
 use mzlab_feat::recipe::Recipe;
-use mzlab_feat::table::RowQ;
 use mzlab_feat::store::{write_table, Origin};
+use mzlab_feat::table::RowQ;
 use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
 const FILES: usize = 8;
