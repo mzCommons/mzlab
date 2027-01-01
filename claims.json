@@ -49,6 +49,28 @@
     ],
     "seen": 1798814336
   },
+  "DIA-MS2-TRACE-COMB": {
+    "branch": "claude/project-thread-n972cv",
+    "created": 1798817751,
+    "expires": 1798832151,
+    "lease": 14400,
+    "owner": "claude-dia-data",
+    "paths": [
+      "crates/mzlab-core/src/idxcycle.rs",
+      "crates/mzlab-core/src/idxcycle_tests.rs",
+      "crates/mzlab-core/src/idxsample.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/readerxic.rs",
+      "crates/mzlab-core/src/routes/chrom.rs",
+      "crates/mzlab-core/src/routes/nearest_scan.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/specpeak.rs",
+      "crates/mzlab-core/tests/reader_xic.rs",
+      "docs/agenti/faims.md",
+      "docs/agenti/xic-before-index.md"
+    ],
+    "seen": 1798817751
+  },
   "FEAT-FAMILY-APART": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
