@@ -41,20 +41,6 @@
     ],
     "seen": 1798833077
   },
-  "DRAW-SMI-NAMES": {
-    "branch": "claude/draw-smi-names-1798824518",
-    "checkout": "079558f594b449ad810f5c3a4fff201d",
-    "created": 1798832445,
-    "expires": 1798846845,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-cerca.js",
-      "tests_e2e/e2e_disegno_chimica.py",
-      "tests_e2e/e2e_draw_input.py"
-    ],
-    "seen": 1798832445
-  },
   "E2E-FIRST-PAINT-RELOAD": {
     "branch": "claude/project-thread-7oa5ws",
     "checkout": "517a37f3665045eb96a0d3517f6a207b",
