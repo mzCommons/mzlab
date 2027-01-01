@@ -19,15 +19,16 @@ function current(p, s) {
     p._a.figureToken === p._tok && E.files[s.file.k] === s.file;
 }
 
-/** @param {Bag} s @param {Bag} peak */
-function compatible(s, peak) {
-  const z = s.result.precursor.charge, observed = s.charges?.[peak.i];
+/** @param {Bag} s @param {Bag} peak @param {Bag} candidate */
+function compatible(s, peak, candidate) {
+  // A singly charged precursor omits the redundant charge on its fragments.
+  const z = candidate.charge ?? s.result.precursor.charge, observed = s.charges?.[peak.i];
   return Number.isInteger(z) && z !== 0 && (!observed || Math.abs(observed) === Math.abs(z));
 }
 
 /** @param {Bag} s @param {Bag} peak */
 function single(s, peak) {
-  return peak?.status === "ok" && !peak.truncated && peak.cands.length === 1 && compatible(s, peak);
+  return peak?.status === "ok" && !peak.truncated && peak.cands.length === 1 && compatible(s, peak, peak.cands[0]);
 }
 
 /** @param {Bag} candidate */
@@ -182,20 +183,31 @@ function clear(p, s) {
 
 /** @param {Bag} s */
 function table(s) {
-  const rows = [];
+  const rows = [], mda = s.settings.unit === "mda";
   for (const q of s.result.peaks) {
     if (q.status !== "ok") continue;
-    const valid = compatible(s, q);
-    const status = T(!valid ? "ctx.ms2.charge" : q.truncated ? "ctx.ms2.truncated" :
-      q.cands.length > 1 ? "ctx.ms2.ambiguous" : "ctx.ms2.unique");
-    for (const c of q.cands) rows.push([String(q.mz), c.formula, String(c.err_ppm), valid ? loss(c) : "", status]);
+    for (const c of q.cands) {
+      const valid = compatible(s, q, c);
+      const status = T(!valid ? "ctx.ms2.charge" : q.truncated ? "ctx.ms2.truncated" :
+        q.cands.length > 1 ? "ctx.ms2.ambiguous" : "ctx.ms2.unique");
+      const error = mda ? I18N.num(c.err_mda, 2) : I18N.num(c.err_ppm, 1);
+      rows.push([I18N.num(q.mz, s.dec), c.formula, String(c.charge ?? s.result.precursor.charge), error, valid ? loss(c) : "", status]);
+    }
   }
   TDATI.table({ title: T("ctx.ms2.title"), note: hypothesis(s) + " · " + reference(s),
-    head: ["m/z", T("ctx.ms2.candidate"), T("ctx.ms2.error"), T("ctx.ms2.loss"), T("ctx.ms2.status")], rows });
+    head: ["m/z", T("ctx.ms2.candidate"), T("tabp.c.z"), T("msngrafo.col.err") + (mda ? " (mDa)" : " (ppm)"),
+      T("ctx.ms2.loss"), T("ctx.ms2.status")], rows });
 }
 
 /** @param {Pannello} p @param {Bag} s */
-function edit(p, s, fromPrecursor = false) {
+async function edit(p, s, fromPrecursor = false) {
+  const d = p._a.data[0].d, sid = d.scan?.sid ?? d.sid;
+  let adduct = s.settings?.adduct;
+  if (!adduct && s.file.polarity === "mixed" && sid != null) {
+    const scan = await J(`api/scaninfo?k=${s.file.k}&sid=${sid}`).catch(() => null);
+    if (!current(p, s) || document.getElementById("ms2-setup")) return;
+    if (scan?.polarity === "negative" || scan?.polarity === "positive") adduct = defAdduct([scan]);
+  }
   const dlg = document.createElement("dialog");
   dlg.id = "ms2-setup";
   dlg.setAttribute("aria-labelledby", "ms2-title");
@@ -206,7 +218,7 @@ function edit(p, s, fromPrecursor = false) {
     <strong id="ms2-title">${T("ctx.ms2.title")}</strong>
     <div class="row" style="flex-wrap:wrap">
       <label>${T("ctx.ms2.neutral")} <input name="formula" size="16" maxlength="160" required autocomplete="off" spellcheck="false" value="${opts.formula ?? match?.text ?? ""}"></label>
-      <label>${T("lib.col.adduct")} <input name="adduct" size="10" maxlength="64" required autocomplete="off" spellcheck="false" value="${opts.adduct || defAdduct([s.file])}"></label>
+      <label>${T("lib.col.adduct")} <input name="adduct" size="10" maxlength="64" required autocomplete="off" spellcheck="false" value="${adduct || defAdduct([s.file])}"></label>
     </div>
     <div class="row" style="flex-wrap:wrap">
       <label>${T("ctx.ms2.tol")} <input name="tol" type="number" step="any" min="0.000001" required style="width:7em" value="${opts.tol ?? (hr ? 5 : 300)}"></label>
