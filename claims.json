@@ -124,20 +124,6 @@
     ],
     "seen": 1798775189
   },
-  "PARENT-CARD-REFUSED": {
-    "branch": "claude/project-thread-8i6rnj",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798777349,
-    "expires": 1798806149,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_parent_cmd_tests.rs",
-      "crates/mzlab-core/src/adduct_table.rs",
-      "crates/mzlab-feat/src/chem/parent_card.rs"
-    ],
-    "seen": 1798777349
-  },
   "WATERS-NO-CAL-SILENT": {
     "branch": "claude/project-thread-f255kn",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
