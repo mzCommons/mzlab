@@ -98,6 +98,7 @@
   },
   "KMD-WINDOW-10644": {
     "branch": "claude/kmd-window-10644",
+    "checkout": "e9e0633887ca468cac3194bc799a1ecb",
     "created": 1798801629,
     "expires": 1798816029,
     "lease": 14400,
