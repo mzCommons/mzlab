@@ -60,6 +60,7 @@ I18N.add("en", {
 "flow.kin.why.noParentK": "no first-order k of the parent in this series",
 "flow.kin.note.rising": "the signal rises with time",
 "flow.kin.note.kZero": "no decay (k = 0)",
+"flow.kin.note.tooFast": "over by the second time: k is only a lower limit",
 "flow.trend.counts": "{rows} features: {rising} rising, {falling} falling, {flat} flat.",
 "flow.trend.weights": "Priority = {w_trend} x trend + {w_intensity} x intensity + {w_level} x level; a line is fitted from {min_fit} points.",
 "flow.trend.rows": "Features: {shown} of {total} rows",

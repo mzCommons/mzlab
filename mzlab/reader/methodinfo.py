@@ -196,7 +196,17 @@ def _older(ole: Ole, exp: str) -> dict | None:
         if f"{exp}MassRange{k}/MassRange" not in ole.streams:
             break
         ces |= {round(v, 2) for n, v in _table(ole, f"{exp}MassRange{k}/CompoundDepParams/") if n == "CE"}
-    return {"kind": "scan", "range": _tof_range(ole, exp) if code in (8, 9) else None, "ce": sorted(ces)}
+    return {"kind": "scan", "range": _tof_range(ole, exp) if code in (8, 9) else _older_window(ole, exp), "ce": sorted(ces)}
+
+
+def _older_window(ole: Ole, exp: str) -> list[float] | None:
+    """First start to last stop of the 72-byte `MassRange{k}/MassRange` streams (f64 at +36 and +44); relative offsets give none."""
+    names = (f"{exp}MassRange{k}/MassRange" for k in itertools.count())
+    streams = [ole.read(n) for n in itertools.takewhile(lambda n: n in ole.streams, names)]
+    if not streams or len(streams[0]) != 72 or len(streams[-1]) != 72:
+        return None
+    a, b = struct.unpack_from("<d", streams[0], 36)[0], struct.unpack_from("<d", streams[-1], 44)[0]
+    return [round(a, 2), round(b, 2)] if 10 <= a < b <= 3000 else None
 
 
 def _table(ole: Ole, folder: str) -> list[tuple[str, float]]:
