@@ -1,4 +1,5 @@
 {
+  "flow.roles.stale": "Shown above the results of Flow when the role, time, concentration or replicate of a file of the run was changed in the sample table after the run.",
   "flow.roles.role": "Accessible name of the role menu of a file in the Files step of Flow; {file} = file name.",
   "flow.roles.time": "Accessible name of the box with the sampling time of a file; {file} = file name.",
   "flow.roles.min": "Unit after the box of the time: minutes.",

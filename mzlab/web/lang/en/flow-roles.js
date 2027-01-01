@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "flow.roles.stale": "The sample table changed after this run. Press New run to update the results.",
   "flow.roles.role": "Role of {file}",
   "flow.roles.time": "Time of {file}, in minutes",
   "flow.roles.min": "min",

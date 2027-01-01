@@ -1,7 +1,7 @@
 """The roles and the times of the files in the Files step of Flow (#7755), with the real engine: a series C0, C2, C5 is read from the names; without a file to compare with
 the page says so before Start and gives the role with one menu; what is changed there is in the sample table of Data, and a time written in the table reaches the plan.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_roles.py"""
-# covers: flow/lazy/flow-button-files.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-roles.js, flow/lazy/flow-web-batch.js, mzlab/web/ruoli-carica.js, mzlab/web/ruoli-celle.js
+# covers: flow/lazy/flow-button.js, flow/lazy/flow-button-files.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-roles.js, flow/lazy/flow-web-batch.js, mzlab/web/ruoli-carica.js, mzlab/web/ruoli-celle.js
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -114,6 +114,11 @@ try:
             got = pg.evaluate("""async () => { let d = await navigator.storage.getDirectory(); for (const s of ['mzlab', 'flow', 'batch', 'g1']) d = await d.getDirectoryHandle(s);
               const h = await d.getFileHandle('samples.json'); return JSON.parse(await (await h.getFile()).text()).samples.map(s => [s.file, s.kind, s.time_min ?? null]); }""")
             assert ["Lamp_b.mzML", "sample", 7.5] in got, got
+            # a role changed after the run: the results say that they are not up to date, until the table is as it was
+            stale = pg.locator("#flow-review [role=status]", has_text="sample table changed")
+            expect(stale).to_have_count(0)
+            pg.evaluate("samplesEdit([{ file: 'Lamp_c.mzML', role: 'qc' }])"); expect(stale).to_be_visible()
+            pg.evaluate("samplesEdit([{ file: 'Lamp_c.mzML', role: 'blank' }])"); expect(stale).to_have_count(0)
             pg.context.close()
         step("without a file to compare with the page says so before Start, and one choice puts it right", missing)
 
