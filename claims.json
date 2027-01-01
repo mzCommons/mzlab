@@ -73,6 +73,7 @@
   },
   "REMOVE-ALL-PENDING": {
     "branch": "codex/remove-all-pending",
+    "checkout": "5119deff78c74151a534ce94e9a34f6d",
     "created": 1798782701,
     "expires": 1798797101,
     "lease": 14400,
