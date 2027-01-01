@@ -221,21 +221,6 @@
     ],
     "seen": 1798799380
   },
-  "SAMPLE-IMPORT-ROLE-CONFLICT": {
-    "branch": "claude/project-thread-2jdrpi",
-    "checkout": "ef2855662fed408f8c388869ee119767",
-    "created": 1798800278,
-    "expires": 1798814678,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/src/samples/import_header.rs",
-      "crates/mzlab-core/src/samples/import_web.rs",
-      "crates/mzlab-core/tests/samples3/import_web.rs"
-    ],
-    "seen": 1798800278
-  },
   "THERMO-10546-3": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
