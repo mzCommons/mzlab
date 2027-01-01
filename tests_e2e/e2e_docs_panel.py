@@ -37,6 +37,8 @@ def check_about_offline(page, home, cancel):
             };
         }""")
         page.keyboard.press("Enter")
+    while not held:         # the request is announced before its route is called
+        page.evaluate("() => new Promise(requestAnimationFrame)")
     if cancel:
         page.keyboard.press("Escape")
     held[0].abort("internetdisconnected")

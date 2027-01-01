@@ -50,6 +50,10 @@ def check_menus(page):
             expect(summary).to_be_focused()
             expect(dialog).to_be_visible()
         page.set_viewport_size({"width": 1280, "height": 800})
+        # an Escape in the same task as the press, before the page hears that the menu opened
+        summary.evaluate("s => { s.click(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); }")
+        expect(menu).to_have_js_property("open", False)
+        expect(dialog).to_be_visible()
         summary.click()
         panel.click(position={"x": 2, "y": 2})
         expect(menu).to_have_js_property("open", True)

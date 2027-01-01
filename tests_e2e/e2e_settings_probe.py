@@ -14,6 +14,7 @@ WORK_STATE = {
     " · Type": "the role of one file (sample, blank, standard): the work of this session on that file, kept with the session list",
     "Type of file ": "the same role in the QA/QC panel (samples.js): it belongs to the sample table of this session, like \" · Type\"",
     "#qq-kind": "field of the QA/QC form that adds a control ion: read when the ion is added, then the form is reset, like its name and time fields",
+    "Ions fragmented in nearby scans": "the MS2 spectrum shown now, chosen from the scans around it: it follows the open spectrum, like the row of buttons beside it",
     " · Concentration unit": "the unit of one file's concentration: the work of this session on that file",
 }
 CASES = [("LR", "FullScan-10min", "full"), ("HR", "HRMS-10min", "hr")]
