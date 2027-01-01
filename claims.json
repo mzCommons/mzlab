@@ -71,20 +71,6 @@
     ],
     "seen": 1798801888
   },
-  "C-UI-10554": {
-    "branch": "codex/c-group-c",
-    "checkout": "13be7f88aa62482aa3bd451b80da58f7",
-    "created": 1798802082,
-    "expires": 1798816482,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/flow_migration.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/tests/flow_migration.rs"
-    ],
-    "seen": 1798802082
-  },
   "CDF-NC4-FILTERS": {
     "branch": "claude/project-thread-vtqc5z",
     "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
