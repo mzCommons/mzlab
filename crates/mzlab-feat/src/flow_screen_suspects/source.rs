@@ -76,7 +76,8 @@ pub(crate) fn unsupported_charge(smiles: &str) -> bool {
     // Counterions and separate copies of the parent do not add charge to it.
     smiles.split('.').any(|ion| {
         let charge = crate::parent_formula::smiles_charge(ion);
-        charge > 1 && charge - protonated_nitrogens(ion) > 1
+        charge > 1
+            && charge - protonated_nitrogens(ion) > 1
             && crate::parent_formula::smiles_formula(ion)
                 .is_ok_and(|f| f.iter().any(|(element, _)| element == "C"))
     })
@@ -89,7 +90,8 @@ fn protonated_nitrogens(ion: &str) -> i64 {
         .filter(|(atom, _)| {
             let atom = atom.trim_start_matches(|c: char| c.is_ascii_digit());
             atom.starts_with(['N', 'n']) && atom.contains('H') && atom.contains('+')
-        }).count() as i64
+        })
+        .count() as i64
 }
 
 pub(crate) fn cation(smiles: &str) -> Option<&str> {
