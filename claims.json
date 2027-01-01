@@ -26,6 +26,7 @@
   },
   "C-UI-10398": {
     "branch": "codex/native-open-10398",
+    "checkout": "939672cda2ad4df8a076d330382f5a46",
     "created": 1798772759,
     "expires": 1798787159,
     "lease": 14400,
