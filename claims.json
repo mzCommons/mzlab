@@ -154,6 +154,7 @@
   },
   "SAVED-BROWSE-STALE": {
     "branch": "claude/project-thread-7oa5ws",
+    "checkout": "517a37f3665045eb96a0d3517f6a207b",
     "created": 1798814957,
     "expires": 1798843757,
     "lease": 28800,
