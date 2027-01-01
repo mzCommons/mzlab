@@ -3,7 +3,7 @@
 use mzlab_feat::flow_ms2::{json_params, manifest_of, Data, Source};
 use wasm_bindgen::prelude::*;
 
-/// The `.mzfeat` of `features.mrm` and its warnings over the mzML files of `manifest` (JSON `[{"name","len"}]`, in the order of the plan) that `read(k, offset, length)` gives, each read in
+/// The `.mzfeat` of `features.mrm` and its warnings over the mzML files of `manifest` (JSON `[{"name","len","sha256"?}]`, in the order of the plan; `sha256` as `mrm::manifest_shells`) that `read(k, offset, length)` gives, each read in
 /// blocks after its estimate, within `budget_mb` (0 = the default of the page). Errors are JSON `{"error_key","params"}` texts (`error.memoryBudget`, phase `read`).
 #[wasm_bindgen]
 pub fn flow_mrm(
@@ -23,7 +23,9 @@ pub fn flow_mrm(
         .zip(&mut srcs)
         .map(|(f, r)| (f.0.as_str(), Data::Blocks(&mut **r, f.1)))
         .collect();
-    let made = mzlab_feat::mrm::mrm_table(&params, &mut files, cap).map_err(crate::js_err)?;
+    let shells = mzlab_feat::mrm::manifest_shells(manifest);
+    let made =
+        mzlab_feat::mrm::mrm_table_of(&params, &mut files, &shells, cap).map_err(crate::js_err)?;
     Ok(Tabled(made))
 }
 

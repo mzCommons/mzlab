@@ -143,6 +143,21 @@ fn bytes_at(data: &mut Data, at: u64, n: u64) -> Result<String> {
     Ok(String::from_utf8_lossy(&b).into_owned())
 }
 
+/// The shells of a browser manifest: an entry with `sha256` is a maker's file written as mzML for this run, and the table records that dataset, the one its
+/// sample list names, not the bytes of the temporary mzML.
+pub fn manifest_shells(manifest: &str) -> Vec<Option<Shell>> {
+    let shell = |f: &Value| {
+        let sha = f.get("sha256").and_then(Value::str)?;
+        (!sha.is_empty()).then(|| Shell {
+            sha256: sha.to_string(),
+            cut: false,
+        })
+    };
+    mzlab_core::json::parse(manifest.as_bytes())
+        .map(|m| m.arr().iter().map(shell).collect())
+        .unwrap_or_default()
+}
+
 /// The one polarity all the transitions write, `None` when they disagree or do not write it.
 fn polarity_of(files: &[Vec<Channel>]) -> Option<i8> {
     let mut all = files.iter().flatten().filter(|c| c.q3.is_some());
