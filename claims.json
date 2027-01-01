@@ -1,6 +1,7 @@
 {
   "BRUKER-TSF-INDEX": {
     "branch": "claude/tsf-tic-local",
+    "checkout": "7d879cd5cfe64aa9b83a33472bc85a80",
     "created": 1798801888,
     "expires": 1798812688,
     "lease": 10800,
