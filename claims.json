@@ -75,26 +75,6 @@
     ],
     "seen": 1798820518
   },
-  "PROV-INTEGRATIONS-FILE": {
-    "branch": "claude/project-thread-racj5g",
-    "checkout": "8259fe5f6e9b462c8d22f90a8d15ad13",
-    "created": 1798820253,
-    "expires": 1798834653,
-    "lease": 14400,
-    "owner": "claude-prova150",
-    "paths": [
-      "docs/manual/data/integration.md",
-      "docs/manual/guides/export.md",
-      "docs/manual/start/load.md",
-      "docs/manual/start/open.md",
-      "docs/manual/start/workspace.md",
-      "mzlab/web/integrazioni-campione.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/panel-names.js",
-      "tests_e2e/e2e_manint_csv.py"
-    ],
-    "seen": 1798820253
-  },
   "SIR-TRACES": {
     "branch": "claude/waters-sir-ions",
     "created": 1798820893,
