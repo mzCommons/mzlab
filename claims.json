@@ -66,21 +66,6 @@
     ],
     "seen": 1798805902
   },
-  "PARENT-CARD-REFUSED": {
-    "branch": "claude/project-thread-8i6rnj",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798805094,
-    "expires": 1798819494,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_biot_cmd_tests.rs",
-      "crates/mzlab-cli/src/mol_parent_cmd_tests.rs",
-      "crates/mzlab-core/src/adduct_table.rs",
-      "crates/mzlab-feat/src/chem/parent_card.rs"
-    ],
-    "seen": 1798805094
-  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
