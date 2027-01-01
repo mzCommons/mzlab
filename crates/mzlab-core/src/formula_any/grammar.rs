@@ -199,9 +199,12 @@ pub fn parse_adduct(t: &str) -> Option<Adduct> {
     })
 }
 
-/// A free adduct as atoms: molecules `k` of M, the atoms it adds (negative when it removes them) and the charge. `None` for what `parse_adduct` refuses, for
+/// A free adduct as atoms: molecules of M, the atoms added (negative when removed) and the charge.
+pub type AdductAtoms = (u64, Vec<(String, i64)>, i8);
+
+/// The free adduct `t` as atoms. `None` for what `parse_adduct` refuses, for
 /// isotope labels, and for an added group that leaves an odd-electron ion («[M+FA]-» is a radical anion, but some programs mean formate by it).
-pub fn adduct_atoms(t: &str) -> Option<(u64, Vec<(String, i64)>, i8)> {
+pub fn adduct_atoms(t: &str) -> Option<AdductAtoms> {
     let a = parse_adduct(t)?;
     let inner = &t[1..t.rfind(']')?];
     let mut rest = digits(inner).map_or(inner, |d| d.1).strip_prefix('M')?;
