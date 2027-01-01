@@ -67,22 +67,6 @@ pub fn mobility_of(acc: &str) -> Option<&'static str> {
     }
 }
 
-/// The accessions `mobility_of` knows, for what looks for a mobility array in the text of a spectrum.
-pub const MOBILITY_ARRAY_ACCESSIONS: [&str; 12] = [
-    "MS:1002815",
-    "MS:1003006",
-    "MS:1003008",
-    "MS:1003155",
-    "MS:1002476",
-    "MS:1002477",
-    "MS:1003153",
-    "MS:1003156",
-    "MS:1002816",
-    "MS:1003007",
-    "MS:1003154",
-    "MS:1002893",
-];
-
 /// `mobility_of` for an array: the generic term (`MS:1003007`, which msconvert writes for a drift tube) says its kind by the unit.
 pub(crate) fn mobility_of_array(acc: &str, unit: &str) -> Option<&'static str> {
     Some(match (mobility_of(acc)?, unit) {

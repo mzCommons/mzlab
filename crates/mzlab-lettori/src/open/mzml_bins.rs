@@ -4,7 +4,7 @@
 use super::super::mzml_extra::param_list;
 use super::{field, NumpressReader};
 use mzlab_core::error::{Error, Result};
-use mzlab_core::mzml::{Spectrum, MOBILITY_ARRAY_ACCESSIONS};
+use mzlab_core::mzml::{mobility_of, Spectrum};
 use mzlab_core::mzmlwrite::{Column, Frame, SpectrumExtra, DRIFT_ARRAY};
 use mzlab_core::readers::{Field, Position, ScanEntry};
 use mzlab_core::scantable::Row;
@@ -324,7 +324,8 @@ fn value_of<'a>(text: &'a str, mark: &str) -> &'a str {
 fn glance(xml: &str) -> Option<Glance<'_>> {
     let (head, arrays) = xml.split_once("<binaryDataArrayList").unwrap_or((xml, ""));
     let named = |t: &str, acc: &str| t.contains(&format!("accession=\"{acc}\""));
-    if MOBILITY_ARRAY_ACCESSIONS.iter().any(|a| named(arrays, a)) {
+    let mut accessions = arrays.split("accession=\"").skip(1);
+    if accessions.any(|t| t.split('"').next().and_then(mobility_of).is_some()) {
         return None;
     }
     // the id may come first or after `index`, on one line or more
