@@ -1,6 +1,7 @@
 {
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
+    "checkout": "074d7b83fc8640e6ab1b78be1f331d39",
     "created": 1798808513,
     "expires": 1798815713,
     "lease": 7200,
