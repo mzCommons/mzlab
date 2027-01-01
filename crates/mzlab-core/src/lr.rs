@@ -3,7 +3,7 @@
 
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt};
-use crate::iteminfo::{file_parts, item_of, Meta, Whole};
+use crate::iteminfo::{item_of, names_earlier_parts, parts_of, Meta, Whole};
 use crate::json::{Out, Value};
 use crate::mzmlhead::Mzml;
 use crate::project::{guess_conc, guess_type, unit_not_known};
@@ -82,6 +82,26 @@ pub struct Sample {
     pub rep: Option<String>,
     /// The SHA-256 a saved work knows the file by.
     pub sha256: Option<String>,
+    /// The tags of the parts a saved work names for the file (`MS2` of `x.mzML#MS2`).
+    pub saved: Vec<String>,
+}
+
+impl Sample {
+    /// The entry the page sends (`lr_items`).
+    pub fn from_json(v: &Value) -> Sample {
+        let s = |k: &str| v.get(k).and_then(Value::str).map(String::from);
+        let tags = v.get("saved").map(Value::arr).unwrap_or_default();
+        Sample {
+            label: s("label"),
+            typ: s("type"),
+            time: v.get("time").and_then(Value::f64),
+            conc: v.get("conc").and_then(Value::f64),
+            cunit: s("cunit"),
+            rep: s("rep"),
+            sha256: s("sha256"),
+            saved: tags.iter().filter_map(|t| t.str().map(String::from)).collect(),
+        }
+    }
 }
 
 /// An item of the session: the JSON of `Item.info()` and whether its file is high resolution.
@@ -112,7 +132,8 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
         .and_then(Value::f64)
         .unwrap_or(0.0) as i64;
     let scans_end = idx.scans.last().map_or(0, |x| x.end);
-    let facts = idx.layout.clone().facts(m, scans_end, n_chrom, true)?;
+    let mut facts = idx.layout.clone().facts(m, scans_end, n_chrom, true)?;
+    facts.srm_kept = names_earlier_parts(&idx.scans, facts.srm > 0, &s.saved);
     // the file keeps the identity its saved work knows it by: the areas and the corrections in the work name it
     let known = s.sha256.clone().filter(|h| is_same(&idx.source, h));
     let sha = known.unwrap_or_else(|| {
@@ -120,7 +141,7 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
         own.unwrap_or("").to_string()
     });
     let whole = Whole::of(&idx.scans, &facts, name);
-    let mut parts = file_parts(&idx.scans, facts.srm > 0);
+    let mut parts = parts_of(&idx.scans, facts.srm > 0, facts.srm_traced(&idx.scans));
     let one = |idx: &mut Index<R>,
                file: String,
                part: Option<&crate::iteminfo::Part>|

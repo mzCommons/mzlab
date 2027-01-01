@@ -78,6 +78,7 @@ fn edited_sample() -> Sample {
         cunit: Some("ppm".into()),
         rep: Some("A".into()),
         sha256: None,
+        saved: vec![],
     }
 }
 

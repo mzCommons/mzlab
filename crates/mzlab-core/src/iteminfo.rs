@@ -2,6 +2,7 @@
 //! acquisition scheme), worked out from the scan table and the `.mzidx` alone. The few facts that only the mzML header and its chromatograms
 //! hold come in through `Facts`.
 
+use crate::acquisition::in_srm_trace;
 use crate::cespread::{cell, one_energy};
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt, Scan};
@@ -13,7 +14,8 @@ mod whole;
 pub(crate) use facts::{add_mrm, facts_with, scanless, total_alone};
 pub use facts::{facts_from, Analog, Facts};
 use parts::shifts;
-pub use parts::{file_parts, matches, part_label, Part};
+pub(crate) use parts::parts_of;
+pub use parts::{file_parts, matches, names_earlier_parts, part_label, part_of, Part};
 pub(crate) use parts::{label_of, shift_of};
 pub(crate) use whole::Whole;
 
@@ -302,13 +304,13 @@ fn write_meta(o: &mut Out, meta: &Meta) {
 /// The MSn level the page shows and the m/z range of the MS1 scans and of the product ions of an item.
 type Ranges = (Option<u8>, Option<(f64, f64)>, Option<(f64, f64)>);
 
-fn ranges<R: ReadAt>(idx: &mut Index<R>, part: Option<&Part>) -> Result<Ranges> {
+fn ranges<R: ReadAt>(idx: &mut Index<R>, part: Option<&Part>, traced: bool) -> Result<Ranges> {
     let has1 = idx.scans.iter().any(|s| matches(s, part) && s.level == 1);
     // the MSn level the page shows: MS2 when the file has it, else the first deeper level (an MS3-only file has no MS2 scans)
     let msn_level = idx
         .scans
         .iter()
-        .filter(|s| matches(s, part) && s.level >= 2)
+        .filter(|s| matches(s, part) && s.level >= 2 && !in_srm_trace(s, traced))
         .map(|s| s.level)
         .min();
     let pol = part.and_then(|p| p.pol).filter(|p| *p == 1 || *p == -1);
@@ -440,8 +442,10 @@ pub(crate) fn item_of<R: ReadAt>(
     part: Option<&Part>,
     whole: &Whole,
 ) -> Result<String> {
-    let (msn_level, r1, r2) = ranges(idx, part)?;
-    let sc: Vec<&Scan> = idx.scans.iter().filter(|s| matches(s, part)).collect();
+    let traced = facts.srm_traced(&idx.scans);
+    let (msn_level, r1, r2) = ranges(idx, part, traced)?;
+    let own = |s: &&Scan| matches(s, part) && !in_srm_trace(s, traced);
+    let sc: Vec<&Scan> = idx.scans.iter().filter(own).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
     let (mut rt_min, mut rt_max, polarity) = span(&sc, facts);
     let precs = crate::acquisition::distinct(

@@ -7,11 +7,17 @@ const BASE = { sample: "sample", t0: "sample", blank: "blank", dark: "sample", i
  *  `kind`, `time_min`, ...) gives the fields the engine knows (type, time, concentration, replicate); the labels are the ones of `labels` (`ui.files`). */
 export function sessionFiles(items, ok, labels = []) {
   const seen = new Set(), lab = new Map((Array.isArray(labels) ? labels : []).filter(x => x && x.file).map(x => [x.file, x.label]));
-  return (Array.isArray(items) ? items : []).filter(x => x && x.file)
+  const all = (Array.isArray(items) ? items : []).filter(x => x && x.file);
+  return all
     .map(x => (x.kind ? { file: x.file, label: lab.get(x.file) ?? null, type: BASE[x.kind] || "sample", time: x.time_min, conc: x.concentration, cunit: x.concentration_unit ?? "mg/L", rep: x.rep, sha256: x.sha256 } : x))
     .map(x => (String(x.file).includes("#") ? { ...x, file: String(x.file).split("#")[0], label: null } : x))
+    .map(x => ({ ...x, saved: savedParts(all, x.file) }))
     .filter(x => ok(x.file) && !seen.has(x.file) && seen.add(x.file));
 }
+
+/** The tags of the parts a saved work names for the file `name` ("x.mzML#MS2"): the engine opens it with them, even where it now reads it as one item
+ *  (a Thermo SRM run). @param {any[] | null | undefined} entries @param {string} name @returns {string[]} */
+export const savedParts = (entries, name) => (entries || []).map(e => String(e?.file || "")).filter(f => f.startsWith(name + "#")).map(f => f.slice(name.length + 1));
 
 /** Ends the removals whose page went away before the copy was freed (the 6 s of the undo, lista-file.js). Without this the next save forgets that the file was removed and the file is back.
  *  A file with a part still in the session stays, and so does one whose undo another tab still offers: that tab holds the lock `mzlab-undo:<name>`.
@@ -32,7 +38,7 @@ export async function endRemovals(nb, names, free) {
 export async function itemsOf(rpc, { file, sha256, ...sample }) {
   const made = async (/** @type {any} */ x) => JSON.parse((await rpc({ op: "lr_items", name: file, sample: x })).info);
   const out = await made({ ...sample, sha256 }), now = out[0]?.info.sha256;
-  return now && sha256 && now !== sha256 ? made({}) : out;
+  return now && sha256 && now !== sha256 ? made({ saved: sample.saved }) : out;
 }
 
 /** The items of the session in the order of `names`: the index of a file in the engine is its place in the list of the page. @param {any[]} items @param {string[]} names */

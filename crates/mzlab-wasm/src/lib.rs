@@ -217,21 +217,12 @@ impl Engine {
         read: Function,
         sample: &str,
     ) -> Result<String, JsValue> {
-        use mzlab_core::json::{self, Value};
+        use mzlab_core::json;
         let Some(r) = self.idx.get_mut(&slot) else {
             return Err(error_json(&mzlab_core::Error::new("error.badIndex")));
         };
         let v = json::parse(sample.as_bytes()).map_err(|e| error_json(&e))?;
-        let s = |k: &str| v.get(k).and_then(Value::str).map(String::from);
-        let sample = mzlab_core::lr::Sample {
-            label: s("label"),
-            typ: s("type"),
-            time: v.get("time").and_then(Value::f64),
-            conc: v.get("conc").and_then(Value::f64),
-            cunit: s("cunit"),
-            rep: s("rep"),
-            sha256: s("sha256"),
-        };
+        let sample = mzlab_core::lr::Sample::from_json(&v);
         let mut m = self.nat.mzml(slot, read, size)?;
         let items = mzlab_core::lr::open_items(&mut r.idx, &mut m, name, &sample)
             .map_err(|e| error_json(&e))?;

@@ -164,22 +164,12 @@ impl State {
                 text(json!({ "same": same }).to_string())
             }
             "lr_items" => {
-                use mzlab_core::json::Value as J;
                 let name = s("name");
                 let slot = self.open_lr(eng, name)?;
                 let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
                 let mut m = Mzml::new(rd, size);
                 let v = json::parse(p["sample"].to_string().as_bytes())?;
-                let st = |k: &str| v.get(k).and_then(J::str).map(String::from);
-                let sample = mzlab_core::lr::Sample {
-                    label: st("label"),
-                    typ: st("type"),
-                    time: v.get("time").and_then(J::f64),
-                    conc: v.get("conc").and_then(J::f64),
-                    cunit: st("cunit"),
-                    rep: st("rep"),
-                    sha256: st("sha256"),
-                };
+                let sample = mzlab_core::lr::Sample::from_json(&v);
                 let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
                 let items = mzlab_core::lr::open_items(&mut r.idx, &mut m, name, &sample)?;
                 let body: Vec<String> = items.iter().map(|i| format!("{{\"info\":{},\"hr\":{}}}", i.info, i.hr)).collect();

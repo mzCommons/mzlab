@@ -33,6 +33,15 @@ pub struct Facts {
     pub ims: Option<&'static str>,
     /// The header names an electron ionisation source (`ei.rs`).
     pub ei: bool,
+    /// A saved work names the MS2 part of before SRM scans counted as the points of their traces: the file opens with it (`lr.rs`).
+    pub srm_kept: bool,
+}
+
+impl Facts {
+    /// `acquisition::srm_traced` for this file, unless it opens with the parts of a saved work.
+    pub(crate) fn srm_traced(&self, scans: &[crate::idxread::Scan]) -> bool {
+        !self.srm_kept && crate::acquisition::srm_traced(scans, self.srm > 0)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

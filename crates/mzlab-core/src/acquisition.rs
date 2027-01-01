@@ -37,6 +37,17 @@ pub fn is_srm(s: &Scan) -> bool {
         .any(|w| w.eq_ignore_ascii_case("srm"))
 }
 
+/// The SRM scans of this run are the points of its SRM traces, not spectra of their own: the file has the traces (a Thermo .raw holds the scans and gives
+/// the traces too) and no product-ion scan of another kind.
+pub fn srm_traced(scans: &[Scan], has_srm: bool) -> bool {
+    has_srm && scans.iter().all(|s| s.level < 2 || is_srm(s))
+}
+
+/// A scan that is a point of those traces (`traced`: `srm_traced`).
+pub fn in_srm_trace(s: &Scan, traced: bool) -> bool {
+    traced && is_srm(s)
+}
+
 /// An ordinary product-ion scan: no scan type of its own and not SRM.
 pub fn is_plain(s: &Scan) -> bool {
     s.kind_name().is_none() && !is_srm(s)

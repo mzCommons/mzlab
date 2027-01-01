@@ -1,5 +1,6 @@
 //! `count_keys` (the counting of `ms2_exps`) finds its keys through a map: the same keys, counts and order as a scan of the list for each key.
 use super::*;
+use crate::acquisition::srm_traced;
 
 /// The counting `ms2_exps` did before the map (`==` on the values), kept to compare.
 fn by_scan(ms2: &[&Scan]) -> Vec<KeyCount> {
@@ -66,4 +67,45 @@ fn centroid_and_profile_events_of_a_single_quadrupole_are_two_experiments() {
     // another maker's file that changes the kind of its scans stays one experiment per polarity
     let other: Vec<Scan> = (0..9).map(|k| scan(k, "ITMS + p Full ms")).collect();
     assert_eq!(file_parts(&other, false).len(), 2);
+}
+
+#[test]
+fn the_srm_scans_of_a_run_with_srm_traces_are_no_product_ion_experiment() {
+    let scan = |filter: &str| Scan {
+        level: 2,
+        polarity: 1,
+        precursor: Some(200.0),
+        filter: filter.into(),
+        ..Scan::default()
+    };
+    let srm = scan("+ c ESI SRM ms2 200.000 [99.995-100.005]");
+    let with_traces = Facts {
+        srm: 1,
+        ..Default::default()
+    };
+    // SRM alone: no experiment beside the transitions, and the same from the chromatograms of the run
+    let alone = vec![srm.clone(); 4];
+    assert!(file_parts(&alone, true).is_empty());
+    assert_eq!(
+        Whole::of(&alone, &with_traces, "a.raw").kind(&with_traces),
+        "mrm"
+    );
+    // without the traces the scans are all there is
+    let no_traces = Facts::default();
+    assert_eq!(
+        Whole::of(&alone, &no_traces, "a.raw").kind(&no_traces),
+        "ms2"
+    );
+    // a saved work of before names the MS2 part: the file has it again, and no new work names it
+    let tags = |v: Vec<Part>| v.into_iter().map(|p| p.tag).collect::<Vec<_>>();
+    let saved = ["MS2".to_string(), "MRM".to_string()];
+    assert!(names_earlier_parts(&alone, true, &saved));
+    assert!(!names_earlier_parts(&alone, true, &[]));
+    assert_eq!(tags(parts_of(&alone, true, false)), ["MS2", "MRM"]);
+    assert_eq!(part_of(&alone, true, "MS2").map(|p| p.mode), Some("ms2"));
+    // beside a product-ion scan of its own the MS2 part stays as saved works know it
+    let mut mixed = alone;
+    mixed.push(scan("+ c ESI Full ms2 300.000 [50.000-305.000]"));
+    assert_eq!(tags(file_parts(&mixed, true)), ["MS2", "MRM"]);
+    assert!(!srm_traced(&mixed, true) && !names_earlier_parts(&mixed, true, &saved));
 }

@@ -5,7 +5,7 @@
 use crate::analog::{analog_json, detector_delay};
 use crate::error::{Error, Result};
 use crate::idxread::{Index, ReadAt, Scan};
-use crate::iteminfo::{file_parts, matches, Part};
+use crate::iteminfo::{matches, part_of, Part};
 use crate::json::{round, Out};
 use crate::mzmlhead::{Chrom, Mzml};
 use crate::routes::Routes;
@@ -16,7 +16,7 @@ use crate::wiff::dad_uv::{dad_propose_json, dad_spectrum_json, dad_wavelength_js
 
 /// The scans of the item `file` (`name` or `name#tag`): the experiment of a mixed file, else all.
 fn item_scans<'a, R: ReadAt>(idx: &'a Index<R>, chroms: &[Chrom], file: &str) -> (Option<Part>, Vec<&'a Scan>) {
-    let part = file.split_once('#').and_then(|(_, tag)| file_parts(&idx.scans, chroms.iter().any(|c| c.kind == "srm")).into_iter().find(|p| p.tag == tag));
+    let part = file.split_once('#').and_then(|(_, tag)| part_of(&idx.scans, chroms.iter().any(|c| c.kind == "srm"), tag));
     let sc = idx.scans.iter().filter(|s| matches(s, part.as_ref())).collect();
     (part, sc)
 }

@@ -79,8 +79,8 @@ impl<R: ReadAt> Index<R> {
     /// A section with no other scan, and a tag the file does not have, stay as they are. For an index just opened (nothing read from it yet).
     pub fn keep_part(&mut self, tag: &str) {
         let tag = tag.replace('_', " ");
-        let parts = crate::iteminfo::file_parts(&self.scans, true);
-        let Some(part) = parts.into_iter().find(|p| p.mode != "mrm" && p.tag == tag) else {
+        let part = crate::iteminfo::part_of(&self.scans, true, &tag);
+        let Some(part) = part.filter(|p| p.mode != "mrm") else {
             return;
         };
         let inside = |s: &Scan| crate::iteminfo::matches(s, Some(&part));

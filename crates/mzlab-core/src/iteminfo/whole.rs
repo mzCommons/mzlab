@@ -105,8 +105,20 @@ fn acq(sc1: &[&Scan], sc2: &[&Scan], why: Option<&'static str>) -> Vec<&'static 
 impl Whole {
     /// `name` = the name of the file (a part's `name#tag` says the same).
     pub fn of(scans: &[Scan], facts: &Facts, name: &str) -> Whole {
+        let traced = facts.srm_traced(scans);
+        // an SRM run and nothing else says what an mzML of its chromatograms says
+        let scans = match scans
+            .iter()
+            .all(|s| crate::acquisition::in_srm_trace(s, traced))
+        {
+            true => &[],
+            false => scans,
+        };
         let one: Vec<&Scan> = scans.iter().filter(|s| s.level == 1).collect();
-        let two: Vec<&Scan> = scans.iter().filter(|s| s.level > 1).collect();
+        let two: Vec<&Scan> = scans
+            .iter()
+            .filter(|s| s.level > 1 && !crate::acquisition::in_srm_trace(s, traced))
+            .collect();
         let (why, dda) = crate::acquisition::of_file(&one, &two);
         let (mut unit, mut mobility, mut mobs) = (None, (f64::INFINITY, f64::NEG_INFINITY), 0);
         for (v, u) in scans.iter().filter_map(Scan::mobility) {
@@ -121,7 +133,10 @@ impl Whole {
         }
         Whole {
             surveys: one.len(),
-            more: scans.len() - one.len(),
+            more: scans
+                .iter()
+                .filter(|s| s.level != 1 && !crate::acquisition::in_srm_trace(s, traced))
+                .count(),
             msn: crate::infusion::infusione(scans, facts.lc, name),
             p1: mass_profile(&one),
             p2: mass_profile(&two),

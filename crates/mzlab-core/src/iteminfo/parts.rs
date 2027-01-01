@@ -1,6 +1,7 @@
 //! The experiments of a mixed file (`file_parts`): survey, product ions, MRM, the special scan types, the fixed losses and the polarities, each an item
 //! of its own with a tag (`name#tag`) and a name.
 
+use crate::acquisition::{in_srm_trace, srm_traced};
 use crate::idxread::Scan;
 use crate::json::round;
 
@@ -138,9 +139,29 @@ fn push_kind(
 
 /// The experiments of a mixed file (survey + product ions, MRM + EPI, positive + negative), or empty when the file has only one.
 pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
+    parts_of(scans, has_srm, srm_traced(scans, has_srm))
+}
+
+/// The part `tag` of a file: of `file_parts`, else of the reading before SRM scans counted as the points of their traces, which a saved work may name.
+pub fn part_of(scans: &[Scan], has_srm: bool, tag: &str) -> Option<Part> {
+    let find = |v: Vec<Part>| v.into_iter().find(|p| p.tag == tag);
+    find(file_parts(scans, has_srm)).or_else(|| find(parts_of(scans, has_srm, false)))
+}
+
+/// Does a saved work name a part (`saved`: its tags) that only that earlier reading gives?
+pub fn names_earlier_parts(scans: &[Scan], has_srm: bool, saved: &[String]) -> bool {
+    let (now, then) = (file_parts(scans, has_srm), parts_of(scans, has_srm, false));
+    let has = |v: &[Part], t: &str| v.iter().any(|p| p.tag == t);
+    saved.iter().any(|t| !has(&now, t) && has(&then, t))
+}
+
+/// `file_parts` with the SRM scans left to the MRM part (`traced`) or read as product ions too.
+pub(crate) fn parts_of(scans: &[Scan], has_srm: bool, traced: bool) -> Vec<Part> {
+    let own = |s: &&Scan| !in_srm_trace(s, traced);
     let pols: Vec<i8> = {
         let mut v: Vec<i8> = scans
             .iter()
+            .filter(own)
             .map(|s| s.polarity)
             .filter(|p| *p == 1 || *p == -1)
             .collect();
@@ -153,7 +174,7 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
     for (mode, name, level2) in [("ms1", "MS1", false), ("ms2", "MS2", true)] {
         let sel: Vec<&Scan> = scans
             .iter()
-            .filter(|s| (s.level >= 2) == level2 && (level2 || s.level == 1))
+            .filter(|s| (s.level >= 2) == level2 && (level2 || s.level == 1) && own(s))
             .collect();
         if sel.is_empty() {
             continue;
