@@ -1,18 +1,1 @@
-{
-  "THERMO-ETHCD": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798771160,
-    "expires": 1798792760,
-    "lease": 21600,
-    "owner": "thermo-thread",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs",
-      "crates/vendor/opentfraw/src/reaction.rs",
-      "crates/vendor/opentfraw/src/scan_event.rs",
-      "crates/vendor/opentfraw/src/scan_filter.rs"
-    ],
-    "seen": 1798771160
-  }
-}
+{}
