@@ -84,5 +84,6 @@ export function bindTips(/** @type {HTMLElement} */ d) {
   // Esc puts away the tooltip and leaves the window open
   d.addEventListener("keydown", e => { if (e.key === "Escape" && on) { hide(); e.stopPropagation(); e.preventDefault(); } }, true);
   d.addEventListener("scroll", hide, true);
+  addEventListener("resize", hide);      // its place is computed once: after a change of size the row has moved, and a tooltip still waiting would open pinned over the download
   d.addEventListener("close", hide);
 }
