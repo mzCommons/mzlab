@@ -268,3 +268,17 @@ def test_worker_retains_lipid_alternatives_before_confidence_assessment():
       });
     """)
     assert got == [[not same] * 2 for *_, same in cases]
+
+
+def test_identify_all_gives_the_structure_levels_of_the_shared_cases():
+    """«Identify all» keeps the best hit and one other compound: the structure of another spectrum of the best compound must survive that cut (#10608)."""
+    shared = json.loads(Path(__file__).with_name("livelli_casi.json").read_text(encoding="utf-8"))["cases"]
+    cases = [c for c in shared if c["why"] == "no_structure" or "states" in c["name"]]
+    assert len(cases) == 5
+    worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
+    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")]
+    got = lv(helpers + """
+      const withAlt = libraryAlternatives();
+      return """ + json.dumps(cases) + """.map(k => { const b = withAlt(k.input.cands), a = L.assess({cands: [b, b.alt].filter(Boolean), nScans: 1}); return [a.proposed, a.why]; });
+    """)
+    assert got == [[c["level"], c["why"]] for c in cases], got

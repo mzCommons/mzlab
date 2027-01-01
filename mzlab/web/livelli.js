@@ -29,7 +29,7 @@ const sameConfidenceHit = (a, b) => {
   if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
   const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
 // L2a proposes a structure: the best compound (any of its spectra) states one as a key, a SMILES or a lipid shorthand name (#10608).
-const statesStructure = (best, list) => !!confidenceLipid(best) || list.some(c => (c.ik || c.smiles) && (c === best || sameConfidenceHit(best, c)));
+const statesStructure = (best, list) => !!confidenceLipid(best) || list.some(c => (c.ik || c.smiles || c.stated) && (c === best || sameConfidenceHit(best, c)));
 const LIVELLI = (() => {
   const D = (typeof window !== "undefined" ? window : globalThis).LIVELLI_DATI;
   const KEY = NOMI.KEY("lib.thresholds"), ORDER = D.levels;
