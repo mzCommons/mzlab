@@ -42,6 +42,28 @@
     ],
     "seen": 1798819237
   },
+  "CONV-RECORD-LATE-LOSS": {
+    "branch": "claude/conv-record-late-loss",
+    "created": 1798819718,
+    "expires": 1798826918,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-core/src/readers_mzml.rs",
+      "crates/mzlab-core/src/readers_mzml/whole.rs",
+      "crates/mzlab-desktop/src/rpc_nat.rs",
+      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
+      "crates/mzlab-lettori/tests/conversion_record_late_loss.rs",
+      "crates/mzlab-wasm/src/io_js.rs",
+      "crates/mzlab-wasm/src/natives.rs",
+      "mzlab/web/rust-opfs.js",
+      "tests/lettori_parita_node.js",
+      "tests/mzml_nativo_node.js",
+      "tests/mzml_scarica_node.js"
+    ],
+    "seen": 1798819718
+  },
   "DRAW-OH-RADICAL": {
     "branch": "claude/project-thread-00pnuj",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
