@@ -293,6 +293,23 @@ try:
             }""")
             assert "0.00141" in got and "0.00123–4" in got and "2 − 3·x" in got, got
         step("small limits keep their digits", digits)
+        def whole():
+            """A percentage with no decimals keeps its zeros: 100 % and 110 % do not read 1 % and 11 %."""
+            got = pg.evaluate(r"""async () => {
+                const original = window.fetch, checks = { standards: { n: 0 }, qc: [], blanks: [], recovery: [], ion_ratio: null,
+                    istd: { cv_pct: 5, lowest: { pct: 100 }, highest: { pct: 110 } } };
+                const c = { analyte: 'A', a: 0, b: 100, c: 0, n: 3, r2: 1, range: [1, 4], lod: [], loq: [], points: [], checks };
+                try {
+                    window.fetch = async (url, ...args) => url === 'api/curve' ? new Response(JSON.stringify({ calibration: JSON.stringify({ curves: [c] }), concentrations: 'sample,analyte,role\ns,A,sample' })) : original(url, ...args);
+                    document.querySelector('#qcal-dlg').close();
+                    await QUANCURVE.open(['sample,label,start_min,end_min\ns,A,1,2']);
+                    const s = document.querySelector('#qcal-dlg [data-qcal-checks] span');
+                    return [s.getAttribute('title') || s.getAttribute('data-tip'), document.querySelector('#qcal-dlg .qcal-cap').textContent];
+                } finally { window.fetch = original; }
+            }""")
+            assert "100% to 110% of the median" in got[0], got
+            assert "y = 0 + 100·x" in got[1], got
+        step("whole numbers keep their zeros", whole)
         def vertex():
             pg.evaluate(r"""async () => {
                 const original = window.fetch;
