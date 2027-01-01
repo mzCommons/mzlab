@@ -15,19 +15,5 @@
       "tests/flow_feat_view.js"
     ],
     "seen": 1798833854
-  },
-  "MSN-GRAPH-EXPORT-RESPONSE": {
-    "branch": "codex/graph-export-10793",
-    "checkout": "8e267a7415304fa9b1c64994739c1497",
-    "created": 1798834450,
-    "expires": 1798841650,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/infusione-grafo-esporta.js",
-      "mzlab/web/lang/en/graph-msn.js",
-      "tests_e2e/e2e_infusione_grafo.py"
-    ],
-    "seen": 1798834450
   }
 }
