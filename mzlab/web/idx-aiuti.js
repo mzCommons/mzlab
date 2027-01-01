@@ -11,12 +11,8 @@ const WAIT_MS = 20000;
 // a helper not ready in this time is not used
 const READY_MS = 15000;
 
-/**
- * Starts `n` helpers (n > 0) with the engine's compiled module (or null: each compiles it) and resolves once they are ready.
- * @param {number} n
- * @param {WebAssembly.Module | null} module
- */
-export async function creaAiuti(n, module) {
+/** `n` helper workers told `msg`, once they answer that they are ready (those that do not, or not in time, are ended). @param {number} n @param {object} msg */
+export async function avvia(n, msg) {
   const url = new URL("./idx-aiuto.js", import.meta.url);
   /** @type {Promise<Worker | null>[]} */ const starting = [];
   for (let i = 0; i < n; i++) {
@@ -27,10 +23,19 @@ export async function creaAiuti(n, module) {
         w.onmessage = e => { clearTimeout(t); if (e.data && e.data.ok) res(w); else { w.terminate(); res(null); } };
         w.onerror = () => { clearTimeout(t); w.terminate(); res(null); };
       }));
-      w.postMessage({ op: "module", module });
+      w.postMessage(msg);
     } catch (_) { break; }
   }
-  const workers = /** @type {Worker[]} */ ((await Promise.all(starting)).filter(Boolean));
+  return /** @type {Worker[]} */ ((await Promise.all(starting)).filter(Boolean));
+}
+
+/**
+ * Starts `n` helpers (n > 0) with the engine's compiled module (or null: each compiles it) and resolves once they are ready.
+ * @param {number} n
+ * @param {WebAssembly.Module | null} module
+ */
+export async function creaAiuti(n, module) {
+  const workers = await avvia(n, { op: "module", module });
   let dead = workers.length === 0, rounds = 0;
   /** the two calls of the builder for the jobs `op`, at most `window` of them out @param {string} op @param {number} window */
   const line = (op, window) => {

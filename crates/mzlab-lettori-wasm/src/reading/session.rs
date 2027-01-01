@@ -89,6 +89,16 @@ impl Sessions {
         self.extra_of(h, c, k, false)
     }
 
+    /// `Reader::decoded_elsewhere` of scan `k`, of which only the intensities are given.
+    #[cfg(feature = "bruker")]
+    pub fn decoded_elsewhere(&mut self, h: u32, c: usize, k: usize, y: Vec<f64>) -> Result<()> {
+        let s = Spectrum {
+            wide: Some(y),
+            ..Default::default()
+        };
+        self.reader(h)?.decoded_elsewhere(c, k, &s)
+    }
+
     /// `scan_extra` less what no row of the index reads (`Reader::row_extra`): what the engine builds the `.mzidx` from.
     pub fn row_extra(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         self.extra_of(h, c, k, true)
