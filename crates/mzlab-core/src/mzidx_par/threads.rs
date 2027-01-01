@@ -8,7 +8,8 @@ use super::{Par, RUN, SCAN_BYTES};
 use crate::error::Result;
 use crate::mzidx::First;
 use crate::mzidx_reader::{
-    add_row, chromatograms_written, cut, empty_rows, prepare, table_row, to_first, Prep, Seen,
+    add_row, chromatograms_written, closed, cut, empty_rows, prepare, table_row, to_first, Prep,
+    Seen,
 };
 use crate::mzidx_spill::Spill;
 use crate::mzml::Spectrum;
@@ -40,7 +41,7 @@ pub(crate) fn rows_before<'a>(
 ) -> Result<(Table, First<'a>)> {
     let mut before = First::new(budget, spill);
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let t = par.decoders.clamp(1, n.div_ceil(RUN).max(1));
     let mut skips = Skips::default();
     std::thread::scope(|sc| -> Result<()> {
@@ -96,7 +97,8 @@ pub(crate) fn rows_before<'a>(
         Ok(())
     })?;
     skips.end(n)?;
-    Ok((rows.finish(chromatograms_written(l, c)?, None), before))
+    let n = chromatograms_written(l, c)?;
+    Ok((closed(rows, l, c, n)?, before))
 }
 
 /// The thread of the rows: the runs of the workers taken in scan order (one from each, in turn) and their rows built; one batch sent per run.

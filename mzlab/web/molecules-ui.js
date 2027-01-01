@@ -94,8 +94,8 @@ function build() {
   q("#mol-add").onclick = () => openForm(null);
   q("#mol-imp").onclick = () => q("#mol-file").click();
   q("#mol-file").onchange = importPicked;
-  q("#mol-csv").onclick = () => download("csv");
-  q("#mol-json").onclick = () => download("json");
+  q("#mol-csv").onclick = () => guarded(() => download("csv"));
+  q("#mol-json").onclick = () => guarded(() => download("json"));
   q("#mol-cancel").onclick = backToList;
   q("#mol-conf-no").onclick = closeConfirm;
   q("#mol-form").onsubmit = (/** @type {Event} */ ev) => { ev.preventDefault(); saveForm(); };

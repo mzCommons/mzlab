@@ -45,6 +45,11 @@ export function mount(box, call) {
     el("label", {}, t("lib.find.what"), " ", q), el("label", {}, t("lib.find.in"), " ", by), go);
   box.append(el("p", { class: "sm muted", text: t("lib.find.note") }), form, out, listTools(call));
   let serial = 0;
+  window.addEventListener("mzlab-libs", () => {
+    ++serial;
+    out.replaceChildren();
+    go.removeAttribute("disabled");
+  });
   form.onsubmit = async e => {
     e.preventDefault();
     const mine = ++serial;
@@ -54,7 +59,7 @@ export function mount(box, call) {
       const r = JSON.parse((await call("find", { request: JSON.stringify({ value: q.value.trim(), by: by.value, top_n: 100 }) })).text);
       if (mine === serial) show(out, r);
     } catch (e_) { if (mine === serial) out.textContent = failure(e_); }
-    finally { go.removeAttribute("disabled"); }
+    finally { if (mine === serial) go.removeAttribute("disabled"); }
   };
 }
 

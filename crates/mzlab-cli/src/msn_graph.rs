@@ -413,7 +413,12 @@ pub fn execute(a: &Args, tmp: &Path) -> Result<String> {
     let (g, j) = a.tree(tmp)?;
     let j = with_keys(a, &g, j)?;
     if let Some((f, pulito, node)) = &a.export {
-        return Ok(esporta(&g, *f, *pulito, node.as_deref()));
+        let text = esporta(&g, *f, *pulito, node.as_deref());
+        // a CSV with nothing in it is its header alone
+        if text.lines().count() <= usize::from(*f == Format::Csv) {
+            crate::said::say("warning: no spectrum to export: check --activation and --node");
+        }
+        return Ok(text);
     }
     if let Some((node, ppm)) = &a.structures {
         return Ok(structures_text(&g, &j, &a.o, (node, *ppm))? + "\n");

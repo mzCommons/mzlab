@@ -89,10 +89,8 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
   if (j.st.lean || j.st.measured) Object.assign(rd, { lean: j.st.lean, measured: j.st.measured });
-  // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
-  const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
-  // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
-  const runs = one ? (await import("./idx-scansioni.js")).ahead(help.workers.slice(0, Math.max(1, help.workers.length - 2)), { members: j.st.members, mod: j.st.mod, files: j.files, c: j.st.c }) : null;
+  // the helpers of a big file (idxpool.js) order the rounds of the index; a single `.raw` or a timsTOF TDF run has its scans decoded ahead too, once the builder has its handles
+  const help = await helpers, runs = help?.workers.length && !writeCen ? await (await import("./idx-scansioni.js")).forBuild(help.workers, j) : null;
   if (runs) ext.decoded(runs);
   try {
     // Phase zero supplies a snapshot of the already open reader. Hold it until

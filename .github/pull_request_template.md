@@ -12,7 +12,8 @@
 - [ ] Risks: this PR does NOT touch Cargo.toml/Cargo.lock, `.github/workflows/` (except `test.yml` and `stat-ci.yml`), `.wasm` files, the CSP, `crates/mzlab-desktop/` — or I listed them below
 
 ## Changelog
-<!-- one line for users, plain English, no file names, no real data: `Added: ...`, `Changed: ...`, `Fixed: ...`, or `None` for internal work (CI, tests, docs, refactors) -->
+<!-- Do not edit CHANGELOG.md: this line is enough; a longer text goes in a file, python3 tools/changelog_fragment.py "Fixed: ...".
+     One line for users, plain English, no file names, no real data: `Added: ...`, `Changed: ...`, `Fixed: ...`, or `None` for internal work (CI, tests, docs, refactors) -->
 
 ## Risks
 <!-- empty if none -->

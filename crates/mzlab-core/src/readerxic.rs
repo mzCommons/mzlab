@@ -23,6 +23,8 @@ pub(crate) struct Facts {
     pub sim: bool,
     /// The filter: it says the voltage and the mass range of the scan (`idxcycle`).
     pub filter: String,
+    /// The isolation window of a product-ion scan.
+    pub iso: Option<(f64, f64)>,
 }
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
@@ -48,6 +50,8 @@ struct Points {
     sim: Vec<bool>,
     /// The filter (empty without a FAIMS voltage) and the polarity of each scan (`idxcycle`).
     kinds: Vec<(String, i8)>,
+    /// The isolation windows of the product-ion scans, each once.
+    windows: Vec<(f64, f64)>,
 }
 
 impl Points {
@@ -59,6 +63,13 @@ impl Points {
         self.profile += p.profile;
         self.sim.extend(p.sim);
         self.kinds.extend(p.kinds);
+        p.windows.into_iter().for_each(|w| self.see(w));
+    }
+
+    fn see(&mut self, w: (f64, f64)) {
+        if !self.windows.contains(&w) {
+            self.windows.push(w);
+        }
     }
 }
 
@@ -233,6 +244,9 @@ impl Walker {
             to.profile += usize::from(f.profile);
             to.sim.push(f.sim);
             to.kinds.push((f.filter, f.pol));
+            if let Some(w) = f.iso.filter(|_| f.level > 1) {
+                to.see(w);
+            }
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 to.wide.push(sum(&s, w, false, sorted));
@@ -340,6 +354,16 @@ impl Trace {
         crate::polturn::takes_turns(self.points().kinds.iter().map(|k| k.1))
     }
 
+    /// Whether the trace may join the scans of each DIA cycle (`Index::trace_cycles`): several windows, wide ones or many that come back (a DDA run
+    /// seldom picks a precursor a third time). Only the index knows the kind of the run, so it answers such a question.
+    pub fn needs_index(&self) -> bool {
+        let w = &self.points().windows;
+        self.level == 2
+            && w.len() > 1
+            && (w.iter().any(|w| crate::acquisition::dia_wide(w.1 - w.0))
+                || w.len() >= 8 && self.len() >= 3 * w.len())
+    }
+
     /// The cycles of the scans of the trace, when it joins them (`Index::trace_joins`).
     fn joins(&self) -> Option<Cycles> {
         let of: Vec<(&str, i8)> = (self.points().kinds.iter())
@@ -378,6 +402,12 @@ impl Trace {
     /// The answer of the worker op `natxic` (site and app, same bytes): `[state, scans read, scans of the sample]` (state 1 = whole), then for
     /// each window in the order asked `n, rt(n), y(n)` rounded as [`Trace::rounded`]. With one window it is `[state, read, total, n, rt, y]`.
     pub fn answer(&self, done: bool, total: usize) -> Vec<f64> {
+        // nothing to show before the index: as if no scan had been read
+        if self.needs_index() {
+            let mut out = vec![0.0, self.upto as f64, total as f64];
+            out.resize(3 + self.windows, 0.0);
+            return out;
+        }
         let mut out = vec![f64::from(u8::from(done)), self.upto as f64, total as f64];
         for w in 0..self.windows {
             let points = self.rounded(w);

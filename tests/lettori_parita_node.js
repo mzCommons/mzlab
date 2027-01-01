@@ -18,7 +18,8 @@ if (plan.measured) read.measured = true;      // the m/z without the lock mass c
 const parts = [];
 try {
   w.to_mzml(plan.members.map(m => m.name), sizes, read, 0, p => {
-    if (!p.length || p.length > 1024 * 1024) throw new Error("Invalid mzML block size: " + p.length);
+    if (!p.length) { parts.length = 0; return; }   // an empty piece: the writer starts the file again (rust-opfs.js rawSink)
+    if (p.length > 1024 * 1024) throw new Error("Invalid mzML block size: " + p.length);
     parts.push(Buffer.from(p));
   }, () => {});
 } catch (e) {

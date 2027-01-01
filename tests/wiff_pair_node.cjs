@@ -53,6 +53,7 @@ async function go({ files = pairFiles(), listed = [], same = [], samples = sampl
   // a variant pair is a native sample the engine reads through the module (`mod`), even when the engine's own reader fails on it: no stand, no mzML written
   r = await go({ probe: { reasons: ["variant"], samples: [{ id: 1, name: "v", size: 2 }] }, nativeError: Object.assign(new Error("x"), { json: { error: "err.file.foreign" } }) });
   assert.equal(r.calls.stand, 0); assert.equal(r.calls.retriable, 0);
+  assert.equal(r.calls.samples, 0, "a variant pair is never parsed whole: the parse would hold the engine's worker for seconds");
   assert.deepEqual(r.res.files.map(f => f.mzlabNat && f.mzlabNat.mod), ["sciex"]);
   assert.equal(r.res.errs.length, 0);
   // a variant the module lists no sample of (it cannot open the pair, a TOF): its conversion by the module tells why

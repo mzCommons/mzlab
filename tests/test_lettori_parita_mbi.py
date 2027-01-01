@@ -21,7 +21,7 @@ def test_an_mbi_equals_cli(tools, name, spectra):
     units = []
     for file in (ds, next((tools["tmp"] / f"cli_mbi_{name}").glob("*.mzML"))):
         r = run([str(tools["cli"]), "file", "items", str(file), "--no-points"])
-        assert r.returncode == (partial if file == ds else 0), r.stderr[-1500:]
+        assert r.returncode == partial, r.stderr[-1500:]  # the mzML of a run read in part says it again (`mzLab conversion/1`)
         units.append([i["info"].get("ims") for i in json.loads(r.stdout)["items"]])
     # the list says the mobility of the points for the file as for its mzML
     assert units[0] == units[1] and units[0][0] == ({"unit": "ms"} if name == "run" else None)

@@ -1,5 +1,5 @@
 //! `/api/nearest_scan?rt=T[&level=N][&filter=F][&precursor=P][&mz=M&tol=D]`: the scan nearest to a time, and for an ion of a run that switches the FAIMS
-//! voltage the scan of that cycle where the ion passes.
+//! voltage, or a fragment of a DIA run, the scan of that cycle where it is highest.
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -7,16 +7,16 @@ use crate::json::Out;
 use crate::routes::{Query, Routes};
 
 impl<R: ReadAt> Routes<R> {
-    /// In a run that switches the FAIMS voltage, the survey of the cycle of scan `id` where the ion `(m/z, half window)` is highest: it may not pass at the
-    /// voltage of the nearest scan. `id` itself in any other run, or where no survey of the cycle has the ion.
-    fn scan_of_ion(&mut self, id: usize, (mz, tol): (f64, f64)) -> Result<usize> {
-        let Some((of, _)) = self.idx.trace_joins(1, self.pol) else {
+    /// In a trace that joins the scans of each cycle (FAIMS voltages, DIA windows), the scan of the cycle of scan `id` where the ion `(m/z, half window)`
+    /// is highest: it may not be in the nearest one. `id` itself in any other trace, or where no scan of the cycle has the ion.
+    fn scan_of_ion(&mut self, id: usize, level: u8, (mz, tol): (f64, f64)) -> Result<usize> {
+        let Some((of, _)) = self.idx.trace_joins(level, self.pol) else {
             return Ok(id);
         };
-        let Some(si) = self.idx.trace_section(1, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(id);
         };
-        let (_, y) = self.xic_own(mz, tol, 1)?;
+        let (_, y) = self.xic_own(mz, tol, level)?;
         let ids = &self.idx.arrays(si)?.scan_ids;
         let Some(at) = ids.iter().position(|&i| i as usize == id) else {
             return Ok(id);
@@ -67,8 +67,8 @@ impl<R: ReadAt> Routes<R> {
         }
         let Some((_, id)) = best else { return Ok(None) };
         let ion = q.num("mz")?.zip(q.num("tol")?);
-        let id = match ion.filter(|_| fl.is_none() && level == 1) {
-            Some(ion) => self.scan_of_ion(id, ion)?,
+        let id = match ion.filter(|_| fl.is_none() && precursor.is_none()) {
+            Some(ion) => self.scan_of_ion(id, level, ion)?,
             None => id,
         };
         let s = &self.idx.scans[id];
