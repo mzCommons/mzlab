@@ -95,6 +95,22 @@
     ],
     "seen": 1798771240
   },
+  "MEM-REST": {
+    "branch": "claude/project-thread-o1dka0",
+    "created": 1798773050,
+    "expires": 1798787450,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/src/entry_heap.rs",
+      "crates/mzlab-desktop/src/busy.rs",
+      "crates/mzlab-desktop/src/heap_rest.rs",
+      "docs/agenti/memory.md"
+    ],
+    "seen": 1798773050
+  },
   "MZML-DRIFT-BINS": {
     "branch": "claude/project-thread-mww7d7",
     "created": 1798772026,
