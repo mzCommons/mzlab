@@ -14,6 +14,7 @@
   },
   "B10485": {
     "branch": "codex/b-10485-signed-zero",
+    "checkout": "8991053c0bc74165bdb795e8793f9f34",
     "created": 1798779892,
     "expires": 1798794292,
     "lease": 14400,
