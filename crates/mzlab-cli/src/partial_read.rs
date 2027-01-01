@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::path::Path;
 
+use mzlab_core::json::Value;
 use mzlab_core::readers::Losses;
 
 /// The commands that read a sample and exit 3 when it was read only in part (the answer stays whole on stdout).
@@ -229,6 +230,23 @@ pub(crate) fn heads_said(cause: &str, heads: u32) -> String {
         None if heads > 0 => format!(", {heads} with a damaged header"),
         None => String::new(),
     }
+}
+
+/// The partial read an index (`source.lost`) or a run record states as `{declared, read, cause, ...}` (`Losses::note`); `None` for any other note.
+pub(crate) fn from_note(note: &Value) -> Option<Partial> {
+    let n = |k: &str| note.get(k).and_then(Value::f64).unwrap_or(0.0);
+    let cause = note.get("cause").and_then(Value::str)?;
+    // the text of the record beside a cache entry, which reads back as the same loss
+    let record = format!(
+        "{}\n{}\n{cause}\n{} {} {} {}\n",
+        n("declared"),
+        n("read"),
+        n("traces"),
+        n("headers"),
+        n("detectors"),
+        n("members")
+    );
+    from_text(&record)?.partial
 }
 
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the

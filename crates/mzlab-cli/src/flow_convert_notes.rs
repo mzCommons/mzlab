@@ -78,21 +78,7 @@ pub(crate) fn say_reused(run: &Run) {
     {
         // `spectra.centroid` keeps the counts beside what it says of the centroids
         let note = note.get("lost").unwrap_or(note);
-        let n = |k: &str| note.get(k).and_then(Value::f64).unwrap_or(0.0);
-        let Some(cause) = note.get("cause").and_then(Value::str) else {
-            continue;
-        };
-        // the text of the record beside a cache entry, which reads back as the same loss
-        let record = format!(
-            "{}\n{}\n{cause}\n{} {} {} {}\n",
-            n("declared"),
-            n("read"),
-            n("traces"),
-            n("headers"),
-            n("detectors"),
-            n("members")
-        );
-        if let Some(p) = crate::partial_read::from_text(&record).and_then(|k| k.partial)
+        if let Some(p) = crate::partial_read::from_note(note)
             && !said.contains(&name.as_str())
         {
             said.push(name);

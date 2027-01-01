@@ -328,9 +328,28 @@ fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
     };
     let _ = std::fs::remove_file(idx);
     // a correction made in the app stays in the app: an entry holds the automatic reading
-    std::fs::copy(from, idx).is_ok()
+    let taken = std::fs::copy(from, idx).is_ok()
         && crate::functions_opt::write(idx, &[]).is_ok()
-        && keep(dir, idx, entry).is_ok()
+        && keep(dir, idx, entry).is_ok();
+    if taken {
+        say_kept(dir, path, idx, entry);
+    }
+    taken
+}
+
+/// What the app's index says of a file read in part, said by this call and written beside `entry` for the next one: no build says it here.
+fn say_kept(dir: &Path, path: &Path, idx: &Path, entry: &Path) {
+    let lost = std::fs::File::open(idx).ok().and_then(|f| {
+        let len = f.metadata().ok()?.len();
+        let ix = mzlab_core::idxread::Index::open_lean(f, len).ok()?;
+        crate::partial_read::from_note(ix.source.get("lost")?)
+    });
+    // a record that cannot be written only costs the next call a rebuild
+    let _ = record(dir, entry, &crate::partial_read::to_text(lost.as_ref()));
+    if let Some(p) = lost {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        crate::partial_read::restore(p, &name, crate::flow_pace::reads_as_mzml(path));
+    }
 }
 
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`

@@ -148,3 +148,48 @@ fn a_flow_that_centroids_a_cut_mzml_says_it_and_records_it() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An index the app kept says what its file lost (`source.lost`): `--cache` on the app's folder says it, the first call and the next.
+#[test]
+fn a_cut_mzml_is_said_through_the_index_the_app_kept() {
+    let dir = fixture("app");
+    let made = cli(&["file", "info", "c.mzML", "--cache", "made"], &dir);
+    assert_eq!(made.status.code(), Some(3), "{made:?}");
+    let index = std::fs::read_dir(dir.join("made"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|x| x == "mzidx"))
+        .unwrap();
+    // the folder as the app leaves it: the index under the name of the file, and the note of the engine that built it
+    for (folder, args, code) in [
+        ("info", &["file", "info", "c.mzML"][..], 3),
+        ("features", &["features", "c.mzML"][..], 0),
+    ] {
+        let app = dir.join(folder);
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::copy(&index, app.join("c.mzML.mzidx")).unwrap();
+        let stamp = format!(
+            "f{}-e{}-b\t0\t0\t\t\n",
+            mzlab_core::idx_newer::VERSION_MAX,
+            env!("CARGO_PKG_VERSION")
+        );
+        std::fs::write(app.join("c.mzML.keep"), stamp).unwrap();
+        for (run, how) in ["(kept by the app)", "index reused"]
+            .into_iter()
+            .enumerate()
+        {
+            let mut call = args.to_vec();
+            call.extend(["--cache", folder]);
+            let o = cli(&call, &dir);
+            let err = String::from_utf8_lossy(&o.stderr);
+            assert_eq!(o.status.code(), Some(code), "{folder} run {run}: {err}");
+            assert!(err.contains(how), "{folder} run {run}: {err}");
+            assert_eq!(
+                err.matches("warn.file.truncated: c.mzML:").count(),
+                1,
+                "{folder} run {run}: {err}"
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
