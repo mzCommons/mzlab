@@ -75,6 +75,22 @@
     ],
     "seen": 1798833546
   },
+  "STARTUP-FIRST-FILE-4": {
+    "branch": "claude/project-thread-sy96kz",
+    "created": 1798833853,
+    "expires": 1798841053,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-hidden.md",
+      "mzlab/web/liste.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_waits_for_files.py",
+      "tests_e2e/e2e_libreria_contaminanti.py"
+    ],
+    "seen": 1798833853
+  },
   "WATERS-SCAN-HELPERS": {
     "branch": "claude/project-thread-idtd4q",
     "checkout": "1a9b115243d14e868b7940e4896fe16a",
