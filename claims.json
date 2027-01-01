@@ -17,19 +17,6 @@
     ],
     "seen": 1798820189
   },
-  "CASCADE-SVG-RESPONSE": {
-    "branch": "codex/cascade-svg-10790",
-    "checkout": "ed6d21a118d0455ebcd9efd0192e3e7f",
-    "created": 1798816935,
-    "expires": 1798831335,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/mappa-cascade.js",
-      "tests_e2e/e2e_mappa_cascade_svg.py"
-    ],
-    "seen": 1798816935
-  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
