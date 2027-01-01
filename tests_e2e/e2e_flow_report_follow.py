@@ -71,7 +71,7 @@ def check_plan(area):
     assert box(area, "Questions that stay open").count() == 0
 
 
-def check_list(page, area):
+def check_list(page, area, accept):
     # only the MS2 action has a list
     save = area.get_by_role("button", name="Save inclusion list (CSV)")
     expect(save).to_have_count(1)
@@ -88,8 +88,12 @@ def check_list(page, area):
     with page.expect_download() as d:
         save.click()
     assert d.value.suggested_filename == "inclusion-msms.csv"
-    assert open(d.value.path(), encoding="utf-8").read() == LIST
-    expect(area.get_by_role("status").filter(has_text="Inclusion list saved")).to_be_visible()
+    if accept:
+        assert open(d.value.path(), encoding="utf-8").read() == LIST
+    else:
+        assert d.value.failure()
+    # The link click cannot tell the report whether the browser accepted the download.
+    expect(area.get_by_role("status").filter(has_text="Inclusion list download requested")).to_be_visible()
     asked = page.evaluate("window.asked")
     assert [a["id"] for a in asked] == ["msms"] and asked[0]["payload"] == RESULT["nodes"][0]["payload"], asked
     # a failure of the engine is said, and the button can be used again
@@ -101,15 +105,15 @@ def check_list(page, area):
     expect(save).to_be_disabled()
 
 
-def run(browser, width, height, theme, contrast, app=False):
-    page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
+def run(browser, width, height, theme, contrast, app=False, accept=True):
+    page = browser.new_page(accept_downloads=accept, viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
     errors, unexpected = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], unexpected, "")
     area = mount(page, app)
     expect(area.get_by_role("heading", name="Follow-up: Partial evidence")).to_be_visible()
     check_plan(area)
-    check_list(page, area)
+    check_list(page, area, accept)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
@@ -119,7 +123,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         for config in [(1280, 800, "light", "none"), (1440, 900, "dark", "none"), (1180, 820, "light", "active"),
-                       (820, 1180, "dark", "none"), (1280, 800, "light", "none", True)]:
+                       (820, 1180, "dark", "none"), (1280, 800, "light", "none", True),
+                       (1280, 800, "light", "none", False, False), (1280, 800, "light", "none", True, False)]:
             run(browser, *config)
             print("OK", config)
         browser.close()
