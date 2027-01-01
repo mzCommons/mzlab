@@ -340,6 +340,8 @@ impl AgilentD {
             ),
             ("ms", acquisition),
         ];
+        let gc = self.method.as_ref().map(|m| &m.gc);
+        parts.push(("gc", gc.and_then(super::gcmethod::section)));
         parts.extend(super::lcdoc::sections(self));
         parts.extend([
             ("fields", Some(V::Arr(fields(self, &ident)))),
