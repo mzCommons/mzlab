@@ -132,6 +132,25 @@
     ],
     "seen": 1798792544
   },
+  "ISSUES-10539-10579": {
+    "branch": "claude/project-thread-2jdrpi",
+    "created": 1798793672,
+    "expires": 1798808072,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/src/samples/import_header.rs",
+      "crates/mzlab-core/src/samples/import_web.rs",
+      "crates/mzlab-core/src/specdiff.rs",
+      "crates/mzlab-core/src/specpeak.rs",
+      "crates/mzlab-core/tests/samples3/import_web.rs",
+      "docs/agenti/data-channels.md",
+      "mzlab/differenza.py",
+      "tests/test_differenza.py"
+    ],
+    "seen": 1798793672
+  },
   "KIN-NA-ZERO": {
     "branch": "claude/project-thread-0samwa",
     "checkout": "875ad507020a45bc853919401d59d56f",
