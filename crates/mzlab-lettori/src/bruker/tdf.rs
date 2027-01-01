@@ -30,6 +30,8 @@ pub const CUT_BIN: &str = mzlab_core::readers::BRUKER_CUT_BIN;
 
 #[path = "extra.rs"]
 mod extra;
+#[path = "tdf_rows.rs"]
+mod rows;
 #[path = "traces.rs"]
 mod traces;
 
@@ -224,7 +226,7 @@ impl BrukerReader {
             .ok_or_else(|| no_calibration(f.id))?
             .clone();
         let (tof, y, profilo) = self.points(&d)?;
-        self.maxima[k] = Some(maximum(&y));
+        self.noted(k, &y);
         let broad = y.iter().any(|&x| x > 16_777_216.0);
         let factor = cal.factor(f.t1, f.t2);
         let mz: Vec<f64> = tof.iter().map(|&t| cal.mz(t, factor)).collect();
@@ -242,33 +244,6 @@ impl BrukerReader {
             intensity: y.iter().map(|&x| x as f32).collect(),
             wide: broad.then_some(y),
         })
-    }
-
-    /// The TIC of the spectra cut from a frame, summed from their points (a frame's own sum is in `Frames`).
-    fn complete(&mut self) -> Result<()> {
-        if self.known_tic {
-            return Ok(());
-        }
-        for k in 0..self.desc.len() {
-            if self.desc[k].livello != 1 {
-                // a frame that cannot be read leaves a 0: the error comes when the spectrum itself is asked for
-                let d = self.desc[k].clone();
-                if let Some(t) = self.sum_points(&d) {
-                    self.indice[k].tic = t;
-                }
-            }
-        }
-        self.known_tic = true;
-        Ok(())
-    }
-
-    /// The sum of the intensities of spectrum `d`; for a TDF frame straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
-    fn sum_points(&mut self, d: &Desc) -> Option<f64> {
-        if self.tsf {
-            return self.points(d).ok().map(|(_, y, _)| y.iter().sum());
-        }
-        let p = self.peaks(d.frame).ok()?;
-        Some(sum_scan(p, &d.scan))
     }
 }
 
@@ -341,10 +316,16 @@ impl Reader for BrukerReader {
         Ok(joined)
     }
 
+    #[rustfmt::skip]    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index_without_tic(c) } // no frame decoded for a sum
+
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
         self.spectrum(k)
     }
+
+    #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { self.decoder_bytes() }
+    #[rustfmt::skip]    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.bounded_scan(c, k, limit) }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.take_decoded(c, k, s) }
 
     /// Frame, scan range, isolation and collision energy of spectrum `k`.
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
