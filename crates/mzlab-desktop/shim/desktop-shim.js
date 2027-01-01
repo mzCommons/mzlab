@@ -140,7 +140,7 @@
   window.MZLAB_SAVE_MZML_DIR = (names) => T.core.invoke("save_mzml_folder", { names: names || {} });
 
   document.addEventListener("click", async e => {
-    const t = e.target.closest && e.target.closest("#drop");
+    const t = e.target.closest && e.target.closest("#drop, #pick");
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
     deliver(await T.core.invoke("pick_files", { dam: false }), "data");
