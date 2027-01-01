@@ -82,16 +82,17 @@ pub(crate) enum At {
     Window(f64, f64),
 }
 
-/// The index of the scan `at` names, `None` for a window.
+/// The index of the scan `at` names, `None` for a window. `given` says that `level` was asked for, not the default.
 pub(crate) fn scan_index(
     s: &mut Sample,
     at: &At,
     level: u8,
+    given: bool,
     chan: Option<&str>,
 ) -> Result<Option<usize>> {
     Ok(match at {
         At::Scan(no) => {
-            let i = pick::by_number(s, *no, level)?;
+            let i = pick::by_number(s, *no, level, given)?;
             Some(i)
         }
         At::Row(i) => Some(*i),
@@ -168,10 +169,11 @@ pub(crate) fn asked(
     level: Option<u8>,
     chan: Option<&str>,
 ) -> Result<Asked> {
+    let given = level.is_some();
     let (mut level, auto) = level::start(s, at, level)?;
     let mut resolved = "null".to_string();
     let mut pairs: Vec<(&str, String)> = Vec::new();
-    let sid = scan_index(s, at, level, chan)?;
+    let sid = scan_index(s, at, level, given, chan)?;
     let window = match (sid, at) {
         (Some(i), _) => {
             let sc = &s.routes.idx.scans[i];

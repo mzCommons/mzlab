@@ -222,7 +222,8 @@
 
   /** The words of a time: the mean and every replicate, of each experiment there. @param {any} p @param {string} unit @param {boolean} parent @returns {string} */
   function detail(p, unit, parent) {
-    const values = (/** @type {any} */ r) => (r.area ?? missing(r)) + (parent ? " · " + I18N.t("flow.trend.parent", { value: r.parent ?? missing(r, true) }) : "");
+    const area = (/** @type {number | null} */ v) => v == null ? null : Math.abs(v) >= 1000 ? I18N.sciE(v) : String(Number(v.toPrecision(4)));
+    const values = (/** @type {any} */ r) => (area(r.area) ?? missing(r)) + (parent ? " · " + I18N.t("flow.trend.parent", { value: area(r.parent) ?? missing(r, true) }) : "");
     const one = (/** @type {any} */ q, /** @type {string} */ name) => {
       const label = I18N.t(q.readings.length > 1 ? "flow.trend.mean" : "flow.trend.area", { value: values(q) });
       return [(name ? name + ": " : "") + q.time + " " + unit + " · " + label, ...q.readings.map((/** @type {any} */ r) => r.file + " · " + values(r))].join("\n");

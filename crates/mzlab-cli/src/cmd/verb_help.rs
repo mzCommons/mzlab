@@ -98,7 +98,7 @@ pub(crate) fn of(text: &str, path: &str) -> String {
     let form_flags = |fs: &[&Vec<String>]| -> Vec<String> {
         fs.iter()
             .flat_map(|f| f.iter())
-            .flat_map(|l| flags(l.split("   ").next().unwrap_or(l)))
+            .flat_map(|l| flags(l.trim_start().split("   ").next().unwrap_or(l)))
             .collect()
     };
     let (own, every) = (

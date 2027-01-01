@@ -48,8 +48,12 @@ fn adds_up(r: &ScanRec, y: &[f64]) -> bool {
 /// The intensities of a profile add up to its `TIC` with no rounding, as in the runs of every program but the first MassHunter ones for a TOF, whose totals are a
 /// few counts higher in half the scans: two such scans among those read to learn, and the kind is not held to this (`learn`). A profile has thousands of points,
 /// so the slack of `adds_up` would let through the junk that takes away or adds a few counts (four points of 0x00 or 0xFF in a triple quadrupole block). Half a count, and the rounding of a total written as `f32`.
-fn to_the_count(r: &ScanRec, y: &[f64]) -> bool {
-    AgilentD::is_profile(r) && (y.iter().sum::<f64>() - r.tic).abs() <= 0.5 + 6e-8 * r.tic.abs()
+/// The wide QqQ profile (`16 + 4n`) adds its total up in single precision, which is more than half a count off the exact sum in some scans.
+pub(super) fn to_the_count(r: &ScanRec, y: &[f64]) -> bool {
+    let fits = |sum: f64| (sum - r.tic).abs() <= 0.5 + 6e-8 * r.tic.abs();
+    let single = || y.iter().fold(0.0f32, |a, v| a + *v as f32);
+    AgilentD::is_profile(r)
+        && (fits(y.iter().sum()) || AgilentD::is_wide_profile(r) && fits(f64::from(single())))
 }
 
 /// The points as an m/z axis: every position above zero (`x` as stored: an m/z, or a flight time).

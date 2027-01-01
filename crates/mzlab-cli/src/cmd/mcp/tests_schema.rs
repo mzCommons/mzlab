@@ -249,3 +249,18 @@ fn a_flag_left_out_of_the_usage_line_is_explained_by_the_schema() {
     }
     assert!(left_out > 100, "{left_out}");
 }
+
+/// `msn lib add` takes the options of `msn graph` that shape its entry: an agent has to see them to use them.
+#[test]
+fn msn_lib_add_lists_the_graph_options_of_its_entry() {
+    let add = tool("msn_lib_add");
+    for name in [
+        "activation",
+        "smiles",
+        "molfile",
+        "precursor-tol",
+        "merge-energies",
+    ] {
+        flag(&add, name);
+    }
+}

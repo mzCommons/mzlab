@@ -84,6 +84,9 @@ fn the_document_of_a_real_run_says_what_the_files_say() {
                 .sum();
             assert_eq!(listed, ions, "{label}: ions of the groups");
         } else {
+            if m.mode == "SIM/Scan" {
+                assert_eq!(exps.len(), 1 + m.groups.len(), "{label}: scan and groups");
+            }
             let mz = exps[0]["mz"].as_array().unwrap();
             assert_eq!(
                 (mz[0].as_f64(), mz[1].as_f64()),

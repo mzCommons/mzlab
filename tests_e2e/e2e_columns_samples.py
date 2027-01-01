@@ -27,6 +27,15 @@ try:
         pg.wait_for_function("RUOLI.busy() === 0 && ST.files.length >= 2 && ST.files.every(f => f.prop)", timeout=30000)
         lib.show_table(pg)
         pg.wait_for_selector("#colsbtn", timeout=15000)
+        def return_focus():
+            for opener in ("#colsbtn", "#colsplus"):
+                pg.focus(opener)
+                pg.keyboard.press("Enter")
+                pg.wait_for_selector("#colsdlg[open]")
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#colsdlg", state="detached")
+                assert pg.evaluate("document.activeElement.id") == opener[1:], opener
+        step("Escape returns to the Columns or Add column button that opened the dialog", return_focus)
         def add():
             pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]")
             pg.check("#colsdlg [data-cc=dil]")
@@ -42,6 +51,8 @@ try:
             down.press("Enter")
             assert up.is_enabled() and down.is_disabled()
             pg.click("#colsclose")
+            pg.wait_for_selector("#colsdlg", state="detached")
+            assert pg.evaluate("document.activeElement.id") == "colsbtn", "toolbar focus after table redraw"
             heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
             dil = pg.evaluate("I18N.t('load.cols.p.dil')")
             assert dil in heads and "Pump (bar)" in heads, heads

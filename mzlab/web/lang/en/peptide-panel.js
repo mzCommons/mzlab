@@ -11,6 +11,7 @@ I18N.add("en", {
   "ppan.ppm": "ppm",
   "ppan.ppm.tip": "Half width of a product ion in the MS2 scans of a PRM run",
   "ppan.go": "Measure",
+  "ppan.csv.invalid": "The response was incomplete or was not a peptide CSV. Try exporting again.",
   "ppan.csv.tip": "Save every ion of every run as CSV",
   "ppan.runs": "Runs: {n} of {all}",
   "ppan.why.files": "Open the SRM or PRM runs first",

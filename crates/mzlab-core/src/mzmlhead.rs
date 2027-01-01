@@ -262,7 +262,8 @@ impl<R: ReadAt> Mzml<R> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let (t, mut y) = reading::pair_of(&chunk, c, &groups)?;
-        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) {
+        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) || c.kind == "analog"
+        {
             let unit = self.chromatogram_unit_as_written(&chunk, &groups);
             let unit = uvunit::unit_or_accession(&chunk, &groups, unit);
             if let Some((k, _)) = self.rescale(c, &unit)? {

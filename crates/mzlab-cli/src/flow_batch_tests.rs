@@ -364,3 +364,27 @@ fn a_dry_run_writes_nothing_and_names_the_budget() {
     );
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn missing_output_folder_preserves_json_usage_errors() {
+    for command in ["batch", "sweep"] {
+        let mut args = vec!["flow", command, "sample.mzML", "--dry-run"];
+        if command == "sweep" {
+            args.extend(["--vary", "gap.rt_tol=0.1,0.3"]);
+        }
+        args.extend(["--out", "--json"]);
+        let words: Vec<_> = args.into_iter().map(String::from).collect();
+        let result = crate::execute(&words);
+        assert_eq!(result.code, crate::exit::USAGE, "{command}");
+        let error = json::parse(&result.stdout).unwrap();
+        assert_eq!(
+            error.get("error_key").and_then(Value::str),
+            Some("err.cli.usage")
+        );
+        assert!(error
+            .get("message")
+            .and_then(Value::str)
+            .unwrap()
+            .contains("--out"));
+    }
+}

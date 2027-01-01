@@ -252,3 +252,53 @@ fn raw_xic_without_an_index_is_the_route_of_the_index() {
     let direct_of = |pol| direct(&switching, 0, &ms2, pol, 2, None).unwrap();
     assert!(direct_of(None).is_none() && direct_of(Some(1)).is_some());
 }
+
+/// A DIA run read before its index: the MS2 trace over all windows is one point per cycle, which only the index makes, so the scans read alone give
+/// nothing of it.
+#[test]
+fn the_ms2_trace_of_a_dia_run_waits_for_the_index() {
+    use fake_reader::Card;
+    use mzlab_core::mzml::Spectrum;
+    use mzlab_core::mzmlwrite::SpectrumExtra;
+    use mzlab_core::rawxic::{reader::direct, Ask as Question};
+    use mzlab_core::routes::Query;
+    let dia = || {
+        let cards = (0..32usize).map(|k| {
+            let centre = (k % 4).checked_sub(1).map(|w| 412.5 + 25.0 * w as f64);
+            let spettro = Spectrum {
+                index: k,
+                id: format!("scan={}", k + 1),
+                level: 1 + u8::from(centre.is_some()),
+                rt: k as f64 * 0.01,
+                polarity: 1,
+                precursor: centre,
+                mz: vec![150.0, 300.0],
+                intensity: vec![100.0, 10.0],
+                ..Default::default()
+            };
+            let extra = SpectrumExtra {
+                iso_half: centre.map(|_| 12.5),
+                ..Default::default()
+            };
+            Card { spettro, extra }
+        });
+        Finto::from_sheets(cards.collect())
+    };
+    let open = || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(dia())) };
+    for (level, answered) in [(1, true), (2, false)] {
+        let q = format!("mz=150&rt=0,1&ms_level={level}");
+        let ask = Question::of(&Query::parse(&q)).unwrap();
+        let got = direct(&open, 0, &ask, None, 2, None).unwrap();
+        assert_eq!(got.is_some(), answered, "level {level}");
+    }
+    let (mut r, mut l) = (routes(&mut dia()), dia());
+    assert_eq!(r.xic_raw(150.0, 0.1, 2).unwrap().0.len(), 8);
+    let ask = Ask {
+        windows: vec![(150.0, 0.1)],
+        level: 2,
+        pol: None,
+    };
+    let t = whole(&mut l, &ask, 5);
+    assert!(t.needs_index());
+    assert_eq!(t.answer(true, 32), [0.0, 32.0, 32.0, 0.0]);
+}

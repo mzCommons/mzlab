@@ -36,6 +36,10 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
         Ok(mzlab_core::readers_heavy::fitted(l)) // the scans its index would hold
     };
     let l = open()?;
+    // an mzML under another name (`.mzML.gz`): its lock mass is told by the index
+    if mzlab_core::mzidx_reader::is_mzml(l.format()) {
+        return Ok(None);
+    }
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
     if let Some(id) = sample {
         mzlab_core::readers::selection::resolve(&ids, &[id])?;

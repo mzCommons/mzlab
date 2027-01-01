@@ -12,6 +12,7 @@ onmessage = async ev => {
   const m = ev.data;
   // the builder starts only once its helpers say they are ready: it never yields, so a helper still loading would never answer
   if (m.op === "module") { const r = ready = (m.module ? init({ module_or_path: m.module }) : init()).then(() => true, () => false); r.then(ok => postMessage({ op: "ready", ok })); return; }
+  if (m.op === "load") { await import("./idx-scansioni.js"); postMessage({ op: "ready", ok: true }); return; }      // a decoder of scans needs no engine
   if (m.op === "scans") { await (await import("./idx-scansioni.js")).feed(m); return; }
   if (m.op !== "job" && m.op !== "round") return;
   const ok = ready ? await ready : false;

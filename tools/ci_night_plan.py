@@ -1,6 +1,6 @@
 """What notte.yml runs: the whole night, some e2e by name, or only the red tests of a past run on the current commit.
 `python3 tools/ci_night_plan.py` reads SOLO (e2e names, comma separated) and REDS_OF (a run id of notte.yml) and writes to $GITHUB_OUTPUT the matrices
-`pytest`, `browser` and `completa` (JSON, empty = the job is skipped). The reds are read from the logs of the failed jobs, so nothing has to be typed.
+`pytest`, `browser` and `completa` (JSON, empty = the job is skipped) and `compare` (the readers against the last version: every whole night, and after it was red). The reds are read from the logs of the failed jobs, so nothing has to be typed.
 A job of that run that was cancelled or stopped before its report runs whole again: its reds are not known. A run with no red job is refused (exit 1)."""
 import json
 import os
@@ -15,13 +15,14 @@ PARTS = {"ubuntu-latest": 2, "macos-latest": 6, "windows-latest": 5}          # 
 PYTEST = [("macos-latest", "3.11"), ("macos-latest", "3.14"), ("windows-latest", "3.11"), ("windows-latest", "3.14"), ("ubuntu-latest", "3.14")]      # Linux 3.11 runs in test.yml
 BROWSER = [("ubuntu-latest", "firefox"), ("macos-latest", "webkit"), ("windows-latest", "chromium")]
 E2E_PARTS = 5
+COMPARE = "readers against the last version"      # the name of the job, here and in release.yml
 STAMP = re.compile(r"^\S+Z ", re.M)          # the time GitHub writes before each line of a log
 
 
 def full() -> dict:
     return {"pytest": [{"os": o, "python": p, "part": f"{k}/{PARTS[o]}", "tests": "tests"} for o, p in PYTEST for k in range(1, PARTS[o] + 1)],
             "browser": [{"os": o, "browser": b, "only": ""} for o, b in BROWSER],
-            "completa": [{"part": f"{k}/{E2E_PARTS}", "only": ""} for k in range(1, E2E_PARTS + 1)]}
+            "completa": [{"part": f"{k}/{E2E_PARTS}", "only": ""} for k in range(1, E2E_PARTS + 1)], "compare": True}
 
 
 def named(names: str) -> dict:
@@ -55,6 +56,9 @@ def reds(jobs: list[dict], log) -> dict:
     e2e: set[str] = set()
     for j in jobs:
         if j["conclusion"] not in ("failure", "cancelled", "timed_out"):
+            continue
+        if j["name"] == COMPARE:
+            out["compare"] = True
             continue
         m = re.fullmatch(r"(pytest|browser|completa) \((.+)\)", j["name"])
         if not m:
@@ -118,7 +122,7 @@ def main() -> int:
     plan = named(solo) if solo else of_run(run) if run else full()
     if not any(plan.values()):
         raise SystemExit(f"run {run} has no red job: nothing to run again")
-    lines = [f"{k}={json.dumps({'include': v}) if v else ''}" for k, v in plan.items()]
+    lines = [f"{k}={json.dumps({'include': plan[k]}) if plan.get(k) else ''}" for k in ("pytest", "browser", "completa")] + [f"compare={'yes' if plan.get('compare') else ''}"]
     print(json.dumps(plan, indent=1))
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
