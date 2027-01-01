@@ -115,5 +115,18 @@
       "mzlab/web/lang/en/flow-kin.js"
     ],
     "seen": 1798770770
+  },
+  "UI-SAMPLE-UNDO-TIME": {
+    "branch": "codex/sample-undo-time-10377",
+    "created": 1798771223,
+    "expires": 1798785623,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/samples-table.js",
+      "mzlab/web/samples.js",
+      "tests_e2e/e2e_sample_undo_time.py"
+    ],
+    "seen": 1798771223
   }
 }
