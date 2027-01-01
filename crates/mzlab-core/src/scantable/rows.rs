@@ -277,8 +277,9 @@ impl Rows {
     pub(super) fn uv_total(
         &self,
         list: &[crate::mzmlhead::Chrom],
+        writer: crate::mzmlhead::Writer,
     ) -> Option<crate::mzmlhead::Chrom> {
-        crate::mzmlhead::Chrom::of_uv_spectra(list, &self.optical)
+        crate::mzmlhead::Chrom::of_uv_spectra(list, &self.optical, writer)
     }
 
     /// Whether the last row alone makes the file high-resolution (`Table::hr1` takes the rows of every MS1 scan).
