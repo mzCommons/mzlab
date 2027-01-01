@@ -9,7 +9,7 @@ const precTol = (lr, q) => (lr ? 0.6 : q != null && Math.abs(q * 10 - Math.round
 /** The scans a drawn spectrum was made of: the scan list `t` of its level and filter, and the rows `on` of it. */
 async function windowScans(p, item, isLr) {
   const d = item.d, lv = p.level || 1, ask = item.prec ?? p.prec, want = ask == null || ask === "" ? null : +ask, tol = precTol(isLr, want), lo = Math.min(p.r0, p.r1), hi = Math.max(p.r0, p.r1);
-  const url = `api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`, t = await memo(url, () => J(url));
+  const url = `api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`, t = await (typeof memo === "function" ? memo(url, () => J(url)) : J(url));
   const ids = d.scan?.sids ?? (d.sid != null ? [d.sid] : null);          // `sids`: a mean of chosen scans (DDA)
   const on = ids ? ids.map(s => t.sid.indexOf(s)).filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
   return !on.length || d.sid == null && on.length !== (ids ? ids.length : d.scans) ? null : { t, on, lv };          // null: another file of the overlay gave its nearest scan
