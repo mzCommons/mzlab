@@ -107,28 +107,6 @@
     ],
     "seen": 1798812358
   },
-  "DRAW-PROPS-LOST": {
-    "branch": "claude/project-thread-00pnuj",
-    "checkout": "079558f594b449ad810f5c3a4fff201d",
-    "created": 1798815507,
-    "expires": 1798837107,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/chem/structure_file.rs",
-      "crates/mzlab-feat/src/chem/structure_file_tests.rs",
-      "crates/mzlab-feat/src/chem/structure_props.rs",
-      "crates/mzlab-mol/src/crippen.rs",
-      "crates/mzlab-mol/tests/descr.rs",
-      "docs/agenti/mol.md",
-      "docs/schemi/open-1.json",
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-file.js",
-      "tests/test_molkit_wasm.py",
-      "tests_e2e/e2e_disegno_chimica.py"
-    ],
-    "seen": 1798815507
-  },
   "LIB-FOCUS-UNDER-BAR": {
     "branch": "claude/project-thread-5lxjqu",
     "checkout": "398bd063563f4b3086ab583753c0925e",
