@@ -1,6 +1,7 @@
 {
   "B10375": {
     "branch": "codex/b-10375-step-download",
+    "checkout": "290a562898004345938b943caa6ce79a",
     "created": 1798770982,
     "expires": 1798785382,
     "lease": 14400,
