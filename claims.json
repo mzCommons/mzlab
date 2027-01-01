@@ -1,20 +1,4 @@
 {
-  "10902": {
-    "branch": "claude/project-thread-9rq2i9",
-    "checkout": "703346cec9ed44f5945b509808aa3a09",
-    "created": 1798836544,
-    "expires": 1798850944,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "crates/mzlab-core/src/peakq_lrauto_json.rs",
-      "crates/mzlab-core/src/peakq_lrauto_test.rs",
-      "docs/agenti/data-integration.md",
-      "mzlab/web/integra-tutti.js"
-    ],
-    "seen": 1798836544
-  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
