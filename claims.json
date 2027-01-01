@@ -20,23 +20,6 @@
     ],
     "seen": 1798818017
   },
-  "APP-UPDATE-FULL-DISK-MSG": {
-    "branch": "claude/update-full-disk-message",
-    "checkout": "ef82aede2dba4296927f51e612a848b0",
-    "created": 1798818053,
-    "expires": 1798832453,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending_tests.rs",
-      "mzlab/web/aggiorna-app.js",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests_e2e/e2e_aggiorna.py"
-    ],
-    "seen": 1798818053
-  },
   "CASCADE-SVG-RESPONSE": {
     "branch": "codex/cascade-svg-10790",
     "checkout": "ed6d21a118d0455ebcd9efd0192e3e7f",
