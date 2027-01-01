@@ -153,3 +153,21 @@ fn a_number_shared_with_a_lock_mass_scan_gives_the_scan_of_the_sample() {
     assert_eq!((mz, row, scans), (vec![557.0], 2.0, 1.0));
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn a_number_asked_alone_gives_the_sample_scan_before_the_lock_mass_one_at_any_level() {
+    // a product ion run: the scans of the sample are MS2, the lock spray is MS1 and fires first
+    let (d, f) = file(
+        "pick_lock_ms2",
+        &[
+            ("function=3 process=0 scan=1", 1, 0.1, 556.0),
+            ("function=1 process=0 scan=1", 2, 0.2, 200.0),
+        ],
+    );
+    let (mz, row, scans, note) = get(&f, &["--scan", "1"]);
+    assert_eq!((mz, row, scans), (vec![200.0], 1.0, 1.0), "{note}");
+    // a level asked for still comes first
+    let (mz, row, _, _) = get(&f, &["--scan", "1", "--ms-level", "1"]);
+    assert_eq!((mz, row), (vec![556.0], 0.0));
+    let _ = std::fs::remove_dir_all(d);
+}

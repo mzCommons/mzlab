@@ -22,6 +22,8 @@ pub(super) struct Res {
     pub iso_t: Option<f64>,
     pub frag_t: Option<f64>,
     pub plaus: f64,
+    /// The plausibility of the composition, and the same without its fluorine (equal below three F).
+    usual: (f64, f64),
     pub total: f64,
     pub frag: Option<Frag>,
 }
@@ -55,20 +57,36 @@ fn isotopes(o: &Opts, counts: &Counts, z: i32) -> Result<Option<IsoScore>> {
     isotope_score(counts, z, &o.obs, &io).map(Some)
 }
 
-/// How usual the composition of a neutral molecule is, 0 to 1, multiplied into the score. Each P, S, Cl, Br or I atom costs 10 %; F too, when there is no
-/// more F than H (a perfluorinated chain pays nothing). N, O or those atoms above 0.8 per carbon cost more. It orders the candidates and removes none.
-fn plausibility(neutral: &Counts) -> f64 {
+/// What the fluorine of a molecule with three F or more can cost the score at most: many drugs and pesticides carry CF3 groups, and a formula of that kind
+/// that fits clearly better than the others must not lose for its F alone.
+const F_COST_MAX: f64 = 0.12;
+
+/// How usual the composition of a neutral molecule is, 0 to 1. Each P, S, Cl, Br or I atom costs 10 %; F too, when there is no more F than H (a
+/// perfluorinated chain pays nothing). N, O or those atoms above 0.8 per carbon cost more. It orders the candidates and removes none.
+/// The second number is the same without the fluorine of a molecule with three F or more (else the first one again).
+fn plausibility(neutral: &Counts) -> (f64, f64) {
     let n = |el: &str| {
         let of = neutral.iter().filter(|(e, _)| base_of(e) == el);
         of.map(|(_, k)| *k).sum::<i64>() as f64
     };
     let mut rare = n("P") + n("S") + n("Cl") + n("Br") + n("I");
-    if n("F") <= n("H") {
-        rare += n("F");
-    }
+    let fluorine = if n("F") <= n("H") { n("F") } else { 0.0 };
     let carbon = n("C").max(1.0);
     let over = |atoms: f64| (atoms / carbon - 0.8).max(0.0);
-    libm::exp(-(0.1 * rare + 0.5 * (over(n("N")) + over(n("O")) + over(rare))))
+    let (crowded_n, crowded_o) = (over(n("N")), over(n("O")));
+    let factor = |rare: f64| libm::exp(-(0.1 * rare + 0.5 * (crowded_n + crowded_o + over(rare))));
+    let full = factor(rare + fluorine);
+    let without = if n("F") >= 3.0 { factor(rare) } else { full };
+    (full, without)
+}
+
+/// The factor that multiplies a score of mass, isotopes and MS2 fragments: the plausibility, but the fluorine takes `F_COST_MAX` points off at most.
+fn applied((full, without): (f64, f64), fit: f64) -> f64 {
+    if without > full && fit > 0.0 {
+        full.max(without - F_COST_MAX / fit)
+    } else {
+        full
+    }
 }
 
 /// The result of candidate `c`, with the score of mass and isotopes; the fragments come after, for the best ones only (`rank`).
@@ -90,7 +108,9 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
     // the molecule, not the ion: without the atoms of the adduct
     let molecule =
         (!ion.add.is_empty()).then(|| named(&mut x.iter().zip(&found.added).map(|(v, d)| v - d)));
-    let plaus = plausibility(molecule.as_ref().unwrap_or(&counts));
+    let usual = plausibility(molecule.as_ref().unwrap_or(&counts));
+    let fit = combined(mass, iso_t, None, o.weights);
+    let plaus = applied(usual, fit);
     Ok(Res {
         formula: format_formula(&counts),
         neutral: molecule.as_ref().map(|m| format_formula(m)),
@@ -113,8 +133,9 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
         iso_t,
         frag_t: None,
         plaus,
+        usual,
         total: if o.scored() {
-            round(combined(mass, iso_t, None, o.weights) * plaus, 4)
+            round(fit * plaus, 4)
         } else {
             0.0
         },
@@ -150,6 +171,7 @@ pub(super) fn rank(res: &mut Vec<Res>, o: &Opts, z: i32) -> Result<usize> {
             let f = fragment_constraint(&r.formula, z, &o.frags, ppm, 50.0)?;
             r.frag_t = f.explained.map(|v| round(v, 4));
             let fit = combined(r.mass_t, r.iso_t, f.explained, o.weights);
+            r.plaus = applied(r.usual, fit);
             r.total = round(fit * r.plaus, 4);
             r.frag = Some(f);
         }

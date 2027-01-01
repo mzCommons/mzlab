@@ -64,8 +64,8 @@ fn one_header(
     extract::with_tmp("scaninfo", |tmp| {
         let mut s = extract::open_sample(file, sample, tmp)?;
         let (lv, _) = start(&mut s, at, level)?;
-        let sid =
-            scan_index(&mut s, at, lv, chan)?.ok_or_else(|| Error::new("err.scan.outside"))?;
+        let sid = scan_index(&mut s, at, lv, level.is_some(), chan)?
+            .ok_or_else(|| Error::new("err.scan.outside"))?;
         let mut raw = s.routes.scaninfo(sid, &mut s.mzml.r)?;
         let lists = PEAK_KEYS.iter().filter_map(|k| raw.rfind(k)).min();
         if let Some(at) = lists.filter(|_| !peaks) {

@@ -461,3 +461,22 @@ fn a_name_with_a_comma_is_one_id_and_an_id_that_is_not_there_is_logged() {
     .unwrap();
     assert!(t.contains("\"model\":\"formation_decay\""), "{t}");
 }
+
+#[test]
+fn unmeasured_numeric_placeholders_have_the_same_fit_as_empty_cells() {
+    let files: Vec<_> = (0..5)
+        .map(|i| (format!("A_t{}.mzML", 10 * i), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    for mode in ["skip", "zero"] {
+        let settings = params(&format!(r#"{{"missing":"{mode}"}}"#));
+        let run = |value: &str| {
+            let rows = format!("file,id,area,state\nA_t0.mzML,x,100,detected\nA_t10.mzML,x,50,detected\nA_t20.mzML,x,{value},na\nA_t30.mzML,x,13,detected\nA_t40.mzML,x,6,detected\n");
+            kinetics_text(&settings, rows.as_bytes(), samples.as_bytes(), b"").unwrap()
+        };
+        let empty = run("");
+        for value in ["0", "1000000"] {
+            assert_eq!(run(value), empty, "{mode}: {value}");
+        }
+    }
+}
