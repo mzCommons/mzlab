@@ -223,6 +223,28 @@
     ],
     "seen": 1798799147
   },
+  "RT-MAP-BLIND": {
+    "branch": "claude/project-thread-xilti4",
+    "created": 1798799380,
+    "expires": 1798813780,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/features_series.rs",
+      "crates/mzlab-cli/src/flow_run_lines.rs",
+      "crates/mzlab-cli/tests/features_rt_ref_cli.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/rtfar.rs",
+      "crates/mzlab-feat/src/rtfar/tests.rs",
+      "crates/mzlab-feat/src/rtmap.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/tests/align_wide_drift.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/mzfeat-broad.md",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1798799380
+  },
   "THERMO-10546-3": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
