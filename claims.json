@@ -141,6 +141,20 @@
     ],
     "seen": 1798815768
   },
+  "MZIDX-DOC-SPLIT": {
+    "branch": "claude/project-thread-idtd4q",
+    "created": 1798815800,
+    "expires": 1798830200,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data.md",
+      "docs/agenti/index/mzidx-site.md",
+      "docs/agenti/mzidx-site.md",
+      "docs/agenti/mzidx.md"
+    ],
+    "seen": 1798815800
+  },
   "MZML-CODED-LOCK": {
     "branch": "claude/mzml-coded-lock",
     "checkout": "df4df795583e4296b9de227f59f4237a",
