@@ -6,20 +6,26 @@
 With `--night-logs DIR` (the logs of the green or red Mac and Windows pytest jobs of a night, one file each, `gh api repos/.../actions/jobs/ID/logs`) it writes
 tools/pytest_night.txt instead: the seconds of the slowest tests each job lists at its end, per file, mean of the jobs. There every .wasm is built again, so the weights are others.
 
-A file enters the list when its mean time (setup + call + teardown, last runs) is at least `--minimum` seconds; the list is sorted slowest first.
+A file enters the list when its mean time (setup + call + teardown, last runs) is at least `--minimum` seconds and it calls cargo, or at least LONG seconds if it does not:
+tools/ci_quick_tests.py leaves the listed files out of the quick round, and a busy runner makes a short Python file look slow. A listed file stays, with its new time.
+The list is sorted slowest first. Rewrite it when the two `rest` shards of test.yml no longer end at about the same time.
 """
 from __future__ import annotations
 
 import argparse
+import importlib
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 import ci_metrics
+import ci_pytest_meta
 
 LIST = Path(__file__).with_name("pytest_lenti.txt")
 NIGHT = Path(__file__).with_name("pytest_night.txt")
+ROOT = Path(__file__).resolve().parents[1]
+LONG = 60.0     # a file without cargo this slow leaves the quick round
 SLOW_ROW = re.compile(r"(\d+\.\d+)s (?:setup|call|teardown) +(tests/[^:\s]+\.py)::")
 
 
@@ -37,6 +43,14 @@ def lenti(ev: list[dict], ultimi: int = 8, minimo: float = 5.0) -> list[tuple[st
             times[f].append(sum(phases))
     media = {f: sum(v) / len(runs) for f, v in times.items()}
     return [(f, round(s, 1)) for f, s in sorted(media.items(), key=lambda x: (-x[1], x[0])) if s >= minimo]
+
+
+def merge(measured: list[tuple[str, float]], old: list[tuple[str, float]], minimum: float, cargo) -> list[tuple[str, float]]:
+    """The new list: every file of the old one that still exists (new time where it was measured), plus the new slow ones (see the module text)."""
+    times, listed = dict(measured), dict(old)
+    rows = {f: times.get(f, s) for f, s in listed.items() if (ROOT / f).is_file()}
+    rows.update({f: s for f, s in measured if f not in listed and (ROOT / f).is_file() and s >= (minimum if cargo(ROOT / f) else LONG)})
+    return sorted(rows.items(), key=lambda x: (-x[1], x[0]))
 
 
 def night(logs: list[str], minimum: float = 60.0) -> list[tuple[str, float]]:
@@ -67,9 +81,12 @@ def main() -> int:
         NIGHT.write_text("".join(f"{f}\t{s}\n" for f, s in rows), encoding="utf-8")
         return 0
     ev = ci_metrics.read_all(a.data_file) if a.data_file else ci_metrics.branch_events()
-    listing = lenti(ev, a.last, a.minimum)
-    if not listing:
+    measured = lenti(ev, a.last, 0.0)
+    if not measured:
         sys.exit("no 3.11 run with phase data: the list is left as it is")
+    old = ci_pytest_meta.leggi(LIST.read_text(encoding="utf-8"))
+    # imported by name: a plain import would make the tests of this tool count as tests that call cargo, and leave the quick round
+    listing = merge(measured, old, a.minimum, importlib.import_module("ci_pytest_aree").calls_cargo)
     text = "".join(f"{f}\t{s}\n" for f, s in listing)
     print(text, end="")
     if a.write:
