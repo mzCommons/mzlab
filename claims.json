@@ -1,4 +1,20 @@
 {
+  "APP-OPEN-RUN-FOLDER": {
+    "branch": "codex/pick-folder-10787",
+    "created": 1798835629,
+    "expires": 1798850029,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/folder_cmd_tests.rs",
+      "crates/mzlab-desktop/src/folder.rs",
+      "docs/release/changelog.d/codex-pick-folder-10787.md",
+      "mzlab/web/cartella-puntata.js",
+      "tests/test_cartella_puntata_d.py"
+    ],
+    "seen": 1798835629
+  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "created": 1798834415,
