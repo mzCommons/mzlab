@@ -61,6 +61,7 @@
   },
   "E-GROUP-E": {
     "branch": "codex/e-group-e",
+    "checkout": "03806225bcc94618aef343b86d2fa249",
     "created": 1798799830,
     "expires": 1798814230,
     "lease": 14400,
