@@ -72,6 +72,19 @@
     ],
     "seen": 1798788762
   },
+  "SPECTRUM-HR-LINE-SPLIT": {
+    "branch": "claude/line-split",
+    "created": 1798790378,
+    "expires": 1798804778,
+    "lease": 14400,
+    "owner": "line-split",
+    "paths": [
+      "crates/mzlab-core/src/linejoin.rs",
+      "crates/mzlab-core/src/linejoin_tests.rs",
+      "mzlab/peaks.py"
+    ],
+    "seen": 1798790378
+  },
   "THERMO-FILTER-E-WIDTH": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
