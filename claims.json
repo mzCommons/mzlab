@@ -52,19 +52,6 @@
     ],
     "seen": 1798790444
   },
-  "HASH-VIEW-FALLBACK": {
-    "branch": "codex/hash-view-fallback",
-    "checkout": "00132b3fae6d41baab9324488afcc142",
-    "created": 1798789786,
-    "expires": 1798804186,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/stato.js",
-      "tests_e2e/e2e_hash_view_fallback.py"
-    ],
-    "seen": 1798789786
-  },
   "INDEX-RUN-NAMES": {
     "branch": "claude/project-thread-hjw5x3",
     "checkout": "f3acec0b8bfe4de1987b5005baf402b2",
