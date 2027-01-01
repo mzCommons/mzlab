@@ -61,6 +61,19 @@
     ],
     "seen": 1798779557
   },
+  "DOC-EXAMPLES-CHECK": {
+    "branch": "claude/project-thread-imblp5",
+    "created": 1798779743,
+    "expires": 1798794143,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "docs/agenti/for-agents.md",
+      "docs/agenti/rust-routes.md",
+      "docs/use-with-claude.md"
+    ],
+    "seen": 1798779743
+  },
   "HELP-ABOUT-RETRY": {
     "branch": "codex/help-about-retry",
     "checkout": "e0b6f7207c374cecb9b7a22c9afd3ab7",
