@@ -58,6 +58,22 @@
     ],
     "seen": 1798771240
   },
+  "MZML-DRIFT-BINS": {
+    "branch": "claude/project-thread-mww7d7",
+    "created": 1798772026,
+    "expires": 1798786426,
+    "lease": 14400,
+    "owner": "drift-bins-thread",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzml_bins.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs",
+      "crates/mzlab-lettori/src/open/np_recognize.rs",
+      "crates/mzlab-lettori/src/open/np_recognize_tests.rs",
+      "mzlab/web/lettori-modulo.js"
+    ],
+    "seen": 1798772026
+  },
   "MZML-REWRITE-ARRAYS": {
     "branch": "claude/project-thread-tg1dcn",
     "checkout": "c81eeedb35b2440daa62615f8755ff66",
