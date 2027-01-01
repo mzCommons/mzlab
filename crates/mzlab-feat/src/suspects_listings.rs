@@ -14,6 +14,8 @@ pub const FORM_NAMES: [&str; 5] = ["", "as_listed", "parent", "salt", "anion"];
 pub const BIT_GROUP: u8 = 1;
 pub const BIT_ISOMER: u8 = 2;
 pub const BIT_ANION_CAS: u8 = 4;
+/// The indexed atoms form a permanent singly charged cation.
+pub const BIT_CATION: u8 = 8;
 
 /// One law naming a row: the list (index into the manifest's `normative/1.lists`), the form, the flags and the entry (index into `Listings::entry`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +61,13 @@ impl Listings {
 
     pub fn memberships(&self, row: usize) -> &[Membership] {
         &self.members[self.member_offs[row] as usize..self.member_offs[row + 1] as usize]
+    }
+
+    /// Older packages have no charge flag and retain their neutral search.
+    pub fn is_cation(&self, row: usize) -> bool {
+        self.memberships(row)
+            .iter()
+            .any(|m| m.bits & BIT_CATION != 0)
     }
 
     /// The compact JSON object of an entry (`ref`, `name`, `cas`, `ec`, `attr`).

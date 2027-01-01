@@ -4,10 +4,12 @@
 
 use std::collections::BTreeMap;
 
+use crate::flow_screen_suspects::{cation, unsupported_charge};
 use crate::suspects::{Suspects, BIT_ANION_CAS, FLAG_LISTINGS, FORM_NAMES, SRC_NORMATIVE};
+use crate::suspects_listings::BIT_CATION;
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::{self, Out, Value};
-use mzlab_core::sortc;
+use mzlab_core::{elements, sortc};
 
 use super::csvrd::Records;
 use super::Error;
@@ -32,6 +34,7 @@ pub struct Row {
     mass: f64,
     formula: String,
     members: Vec<Member>,
+    is_cation: bool,
 }
 
 fn pad8(v: &mut Vec<u8>) {
@@ -78,7 +81,27 @@ fn valid_key14(k: &str) -> bool {
     k.len() == 14 && k.bytes().all(|b| b.is_ascii_uppercase())
 }
 
-/// The screenable rows of one list, grouped by skeleton into `rows`; returns how many screenable rows had no mass or formula (not packed).
+impl Row {
+    // A skeleton can occur in several lists, only some of which supply SMILES.
+    // Index the ion without its counterion and apply the electron shift at search time.
+    fn record_charge(&mut self, smiles: &str) {
+        if self.is_cation {
+            return;
+        }
+        if let Some(ion) = cation(smiles) {
+            self.is_cation = true;
+            if let Some(f) = crate::parent_formula::smiles_formula(ion)
+                .ok()
+                .filter(|f| !f.is_empty())
+            {
+                self.mass = elements::mass(&f);
+                self.formula = elements::fmt(&f);
+            }
+        }
+    }
+}
+
+/// The screenable rows of one list, grouped by skeleton into `rows`; returns how many screenable rows had no usable mass, formula or charge.
 fn read_list(
     text: &str,
     list: u16,
@@ -105,6 +128,7 @@ fn read_list(
         need("form")?,
         need("status")?,
     );
+    let c_smiles = col("smiles");
     for r in rec {
         let g = |i: usize| r.get(i).map(String::as_str).unwrap_or("");
         let (key, mass) = (g(c_key), g(c_mass).parse::<f64>());
@@ -115,7 +139,8 @@ fn read_list(
             skipped += 1;
             continue;
         };
-        if !valid_key14(key) || g(c_form).is_empty() {
+        let smiles = c_smiles.map_or("", g);
+        if !valid_key14(key) || g(c_form).is_empty() || unsupported_charge(smiles) {
             skipped += 1;
             continue;
         }
@@ -129,7 +154,9 @@ fn read_list(
             mass,
             formula: g(c_form).to_string(),
             members: Vec::new(),
+            is_cation: false,
         });
+        row.record_charge(smiles);
         row.members.push(Member {
             list,
             form,
@@ -159,12 +186,13 @@ fn intern(rows: &[(&String, &Row)]) -> (Vec<String>, Vec<u32>, Vec<Packed>) {
     let mut entry_ix: BTreeMap<String, u32> = BTreeMap::new();
     let (mut member_offs, mut members) = (vec![0u32], Vec::new());
     for (_, r) in rows {
+        let charge = if r.is_cation { BIT_CATION } else { 0 };
         for m in &r.members {
             let ix = *entry_ix.entry(m.entry.clone()).or_insert_with(|| {
                 entries.push(m.entry.clone());
                 entries.len() as u32 - 1
             });
-            members.push((m.list, m.form, m.bits, ix));
+            members.push((m.list, m.form, m.bits | charge, ix));
         }
         member_offs.push(members.len() as u32);
     }
@@ -293,7 +321,7 @@ fn lists_json(o: &mut Out, lists: &[&Value]) {
     o.raw("]");
 }
 
-/// Every screenable row of the lists (`(id, csv text)` in the order of the package), memberships ordered and deduplicated; the count of rows without mass or formula that are left out.
+/// Every screenable row of the lists (`(id, csv text)` in the order of the package), memberships ordered and deduplicated; the count of rows skipped for missing mass or formula or unsupported charge.
 pub fn build_rows(lists: &[(&str, &str)]) -> Result<(BTreeMap<String, Row>, usize), Error> {
     let mut rows: BTreeMap<String, Row> = BTreeMap::new();
     let mut skipped = 0;
