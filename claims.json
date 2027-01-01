@@ -1,4 +1,22 @@
 {
+  "DRAW-STEREO-SAVE": {
+    "branch": "claude/project-thread-pvz8nv",
+    "created": 1798786340,
+    "expires": 1798793540,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-mol/src/descr.rs",
+      "crates/mzlab-mol/src/layout/clean.rs",
+      "crates/mzlab-mol/src/layout/mod.rs",
+      "crates/mzlab-mol/src/molfile_stereo.rs",
+      "crates/mzlab-mol/src/molfile_write.rs",
+      "crates/mzlab-mol/tests/descr.rs",
+      "crates/mzlab-mol/tests/layout_cage.rs",
+      "tests/dati/draw_d1.json"
+    ],
+    "seen": 1798786340
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
