@@ -93,6 +93,7 @@
   },
   "LR-META-ROLES": {
     "branch": "claude/project-thread-0samwa",
+    "checkout": "875ad507020a45bc853919401d59d56f",
     "created": 1798794610,
     "expires": 1798805410,
     "lease": 10800,
