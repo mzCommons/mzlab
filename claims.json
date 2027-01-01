@@ -162,6 +162,26 @@
     ],
     "seen": 1798794801
   },
+  "TRACE-UNSORTED-RT": {
+    "branch": "claude/project-thread-pa8mjq",
+    "created": 1798795330,
+    "expires": 1798809730,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/trace_unsorted.rs",
+      "crates/mzlab-core/src/channels/routes.rs",
+      "crates/mzlab-core/src/diffroute.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-core/src/routes/chrom.rs",
+      "crates/mzlab-core/src/routes/time_order.rs",
+      "crates/mzlab-core/src/routes_sweep.rs",
+      "crates/mzlab-core/src/routes_xicbin.rs",
+      "crates/mzlab-core/src/rtref.rs",
+      "crates/mzlab-core/src/scanturn.rs"
+    ],
+    "seen": 1798795330
+  },
   "WORLD-SWITCH-REPAINT": {
     "branch": "claude/project-thread-1zwrji",
     "checkout": "06285179427e46739ae8d298d2bac8eb",
