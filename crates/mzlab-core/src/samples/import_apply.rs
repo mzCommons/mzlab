@@ -2,7 +2,6 @@
 //! as its provenance.
 
 use super::*;
-use crate::samples::csv::{fixed, FIXED};
 
 /// Lays the row `r` over the sample `s`, logging each value it changes and recording `source` (the table and row) as its provenance;
 /// false when the role word is not a role.
@@ -23,8 +22,8 @@ pub(super) fn apply(s: &mut Sample, r: &Row, source: &str, log: &mut Vec<String>
     for field in changed {
         marks::set(&mut s.provenance, &field, source);
     }
-    // The record the table carries says where its values came from before this table. It speaks for the values this row gives, and for
-    // what the sample holds nothing of: a value kept because its column is ignored, absent or empty keeps its own source.
+    // The record the table carries says where its values came from before this table. It speaks only for the values this row states:
+    // a value kept because its column is ignored, absent or empty keeps its own source, or none.
     if let Some(p) = &r.rest.provenance {
         for key in &given {
             match marks::of(p, key) {
@@ -32,19 +31,8 @@ pub(super) fn apply(s: &mut Sample, r: &Row, source: &str, log: &mut Vec<String>
                 None => marks::remove(&mut s.provenance, key),
             }
         }
-        for (key, from) in p {
-            if !given.contains(key) && marks::of(&s.provenance, key).is_none() && !holds(s, key) {
-                marks::set(&mut s.provenance, key, from);
-            }
-        }
     }
     known
-}
-
-fn holds(s: &Sample, key: &str) -> bool {
-    s.extra_of(key).is_some()
-        || marks::of(&s.missing, key).is_some()
-        || (FIXED.contains(&key) && !matches!(fixed(s, key).as_str(), "" | "false"))
 }
 
 /// `changed`: the fields whose value the row changes; `given`: every field it states, changed or not.

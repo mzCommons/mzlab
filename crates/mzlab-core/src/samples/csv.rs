@@ -21,7 +21,7 @@ pub use table::write;
 pub(super) use table::{fixed, free_cell, provenance_cell, quote};
 
 /// The fixed columns, in the order written.
-pub(super) const FIXED: [&str; 23] = [
+const FIXED: [&str; 23] = [
     "file",
     "sub_sample",
     "sha256",

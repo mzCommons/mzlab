@@ -18,6 +18,7 @@ use out::{list, obj, quoted};
 
 #[path = "import_header.rs"]
 mod header;
+pub(super) use header::FREE;
 #[path = "import_apply.rs"]
 mod lay;
 #[path = "import_out.rs"]

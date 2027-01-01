@@ -228,10 +228,90 @@ fn a_column_that_is_not_used_keeps_the_source_of_the_value() {
 
 #[test]
 fn a_column_named_like_another_with_its_unit_still_reads_back() {
-    let mut t = heated("K", 3.0, "by hand");
-    t.columns.push(Column::new("temp (K)", ColumnType::Number));
-    t.samples[0].set_extra("temp (K)", Cell::Number(4.0));
-    let text = exported(&t);
-    let done = import(&table_to_json(&t), &text).unwrap();
-    assert_eq!(table(&done), t, "{text}");
+    // `group` and `time` are fields: their bare name is not theirs, and with the unit it is the name of the other column
+    for (name, unit) in [("temp", "K"), ("group", "s"), ("time", "s")] {
+        let other = format!("{name} ({unit})");
+        let mut first = Column::new(name, ColumnType::Number);
+        first.unit = Some(unit.into());
+        let mut second = Column::new(&other, ColumnType::Number);
+        second.unit = Some("x".into());
+        let mut sample = Sample::new("a.mzML", "", 1);
+        sample.set_extra(name, Cell::Number(3.0));
+        sample.set_extra(&other, Cell::Number(4.0));
+        for plain_other in [false, true] {
+            let mut second = second.clone();
+            second.unit = second.unit.filter(|_| !plain_other);
+            let t = Table {
+                samples: vec![sample.clone()],
+                columns: vec![first.clone(), second],
+            };
+            let text = exported(&t);
+            // the target has its own group and none of the free columns
+            let mut target = Sample::new("a.mzML", "", 1);
+            target.group = "g1".into();
+            let target = Table {
+                samples: vec![target],
+                columns: Vec::new(),
+            };
+            let done = table(&import(&table_to_json(&target), &text).unwrap());
+            assert_eq!(done.samples[0].extra, t.samples[0].extra, "{text}");
+            assert_eq!(done.samples[0].group, "g1", "{text}");
+            assert_eq!(done.columns, t.columns, "{text}");
+        }
+    }
+}
+
+#[test]
+fn an_emptied_or_dropped_column_gives_no_source_to_the_value_kept() {
+    let told = [("channel_id", "c1"), ("reactor_id", "R1")];
+    let mut written = Sample::new("a.mzML", "", 1);
+    (written.channel_id, written.reactor_id) = ("c1".into(), "R1".into());
+    (written.adsorption_time, written.adsorption_time_unit) = (Some(5.0), "min".into());
+    written.provenance = (told.iter().map(|(k, _)| (*k, "old.csv row 2")))
+        .chain([("adsorption_time", "old.csv row 2")])
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    written.provenance.sort();
+    let mut typed = Sample::new("a.mzML", "", 1);
+    (typed.channel_id, typed.reactor_id) = ("c2".into(), "R2".into());
+    (typed.adsorption_time, typed.adsorption_time_unit) = (Some(9.0), "min".into());
+    let (written, typed) = (
+        Table {
+            samples: vec![written],
+            columns: Vec::new(),
+        },
+        Table {
+            samples: vec![typed],
+            columns: Vec::new(),
+        },
+    );
+    let text = exported(&written);
+    // the same table with the three columns emptied, then without them
+    let head: Vec<&str> = text.lines().next().unwrap().split('\t').collect();
+    let cleared = |h: &str| {
+        h.starts_with("channel") || h.starts_with("reactor") || h.starts_with("adsorption")
+    };
+    let rewrite = |drop: bool| {
+        let lines = text.lines().enumerate().map(|(n, line)| {
+            let cells = line.split('\t').zip(&head);
+            let cells = cells.filter(|(_, h)| !(drop && cleared(h)));
+            let cells: Vec<&str> = cells
+                .map(|(c, h)| if n > 0 && cleared(h) { "" } else { c })
+                .collect();
+            cells.join("\t") + "\n"
+        });
+        lines.collect::<String>()
+    };
+    for drop in [false, true] {
+        let table_text = rewrite(drop);
+        let done = import(&table_to_json(&typed), &table_text).unwrap();
+        let sample = &table(&done).samples[0];
+        assert_eq!(sample.channel_id, "c2", "{table_text}");
+        for key in ["channel_id", "reactor_id", "adsorption_time"] {
+            assert!(
+                sample.provenance.iter().all(|(k, _)| k != key),
+                "{key}: {table_text}"
+            );
+        }
+    }
 }

@@ -35,10 +35,14 @@ impl Targets {
     }
 }
 
-/// The declared column a header names: by its name, or as `name (unit)`.
+/// Names a free column whatever its name: `export` writes it when the name alone, or with its unit, would be read as something else.
+pub(in crate::samples) const FREE: &str = "extra:";
+
+/// The declared column a header names: by its name, as `name (unit)`, or as `extra:name`.
 fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
     let h = header.trim();
-    table.column(h).or_else(|| {
+    let free = || h.strip_prefix(FREE).and_then(|n| table.column(n));
+    table.column(h).or_else(free).or_else(|| {
         table.columns.iter().find(|c| {
             c.unit.as_ref().is_some_and(|u| {
                 h.strip_prefix(c.name.as_str())
@@ -75,6 +79,11 @@ pub(super) fn read(
     let mut rest = rest::Columns::default();
     let mut seen = BTreeSet::new();
     let mut targets = Targets::default();
+    // a column an `extra:` header names is not also the one of the bare header, which is then the field
+    let named_free: BTreeSet<&str> = (head.iter())
+        .filter(|(h, _)| table.column(h.trim()).is_none())
+        .filter_map(|(h, _)| h.trim().strip_prefix(FREE))
+        .collect();
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
             && fields[..i].contains(&fields[i])
@@ -86,6 +95,7 @@ pub(super) fn read(
         }
         if fields[i].is_none()
             && let Some(column) = column_of(table, h)
+            && (h.trim().starts_with(FREE) || !named_free.contains(column.name.as_str()))
         {
             targets.claim(true, &column.name, h)?;
             mappings.push(mapping(h, &column.name, column.kind.name()));

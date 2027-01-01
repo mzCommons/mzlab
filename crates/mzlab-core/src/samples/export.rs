@@ -2,9 +2,9 @@
 //! (`filename`, `sample_type`, ...), then every other field some file holds, then the free columns. `sample import` reads it back with nothing lost:
 //! the `#` line declares the free columns (type, unit, category values) and an unchanged table changes nothing.
 
-use super::csv::{fixed, free_cell, provenance_cell, quote, sep_of};
-use super::import::COLUMNS_LINE;
-use super::{table_from_value, Sample, Table};
+use super::csv::{field_of, fixed, free_cell, provenance_cell, quote, sep_of};
+use super::import::{COLUMNS_LINE, FREE};
+use super::{table_from_value, Column, Sample, Table};
 use crate::error::{Error, Result};
 use crate::json::{parse, Out};
 
@@ -124,6 +124,18 @@ fn declaration(t: &Table) -> String {
     j.0
 }
 
+/// The header of a free column, one `import` reads back as that column: `name (unit)`, else the name alone (the unit is on the `#` line),
+/// else `extra:name` when both would be read as something else.
+fn heading(t: &Table, c: &Column, fields: &[&str]) -> String {
+    let own = |h: &str| field_of(h).is_none() && !fields.contains(&h);
+    let with_unit = c.unit.as_ref().map(|u| format!("{} ({u})", c.name));
+    match with_unit.filter(|h| own(h) && t.column(h).is_none()) {
+        Some(h) => h,
+        None if own(&c.name) => c.name.clone(),
+        None => format!("{FREE}{}", c.name),
+    }
+}
+
 /// The table of `t`, the files in the order given.
 fn write(t: &Table, sep: char) -> String {
     let held = |column: &&str| t.samples.iter().any(|c| !value(c, column).is_empty());
@@ -135,12 +147,10 @@ fn write(t: &Table, sep: char) -> String {
     let traced = t.samples.iter().any(|c| !c.provenance.is_empty());
     let sep_s = sep.to_string();
     let mut head: Vec<String> = fields.iter().map(|f| f.to_string()).collect();
-    // `temp` in K is headed `temp (K)`, unless another column has that name: then by its name alone, the unit is on the `#` line
-    head.extend(free.iter().map(|c| {
-        let with_unit = c.unit.as_ref().map(|u| format!("{} ({u})", c.name));
-        let name = with_unit.filter(|n| t.column(n).is_none());
-        quote(name.as_ref().unwrap_or(&c.name), sep, false)
-    }));
+    head.extend(
+        free.iter()
+            .map(|c| quote(&heading(t, c, &fields), sep, false)),
+    );
     if traced {
         head.push("provenance".into());
     }
