@@ -1,30 +1,4 @@
 {
-  "10396": {
-    "branch": "claude/project-thread-3iptsr",
-    "checkout": "3b119a31bb8b457188dec347cc52a5b0",
-    "created": 1798776638,
-    "expires": 1798805438,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels_uv.rs",
-      "crates/mzlab-core/src/iteminfo/facts.rs",
-      "crates/mzlab-core/src/itemroutes.rs",
-      "crates/mzlab-core/src/mzml_dad.rs",
-      "crates/mzlab-core/src/mzml_dad_tests.rs",
-      "crates/mzlab-core/src/mzmlhead.rs",
-      "crates/mzlab-core/src/mzmlhead/reading.rs",
-      "crates/mzlab-core/src/mzmlhead/uvtrace.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit_tests.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/src/open/mzml_uv.rs",
-      "docs/agenti/dad.md"
-    ],
-    "seen": 1798776638
-  },
   "AGILENT-IMS-CCS": {
     "branch": "claude/project-thread-6mka31",
     "created": 1798777777,
