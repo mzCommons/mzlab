@@ -1,6 +1,7 @@
 {
   "BRUKER-OPEN-PARALLEL": {
     "branch": "claude/project-thread-idtd4q",
+    "checkout": "1a9b115243d14e868b7940e4896fe16a",
     "created": 1798772276,
     "expires": 1798801076,
     "lease": 28800,
