@@ -95,6 +95,23 @@
     ],
     "seen": 1798820253
   },
+  "SIR-TRACES": {
+    "branch": "claude/waters-sir-ions",
+    "created": 1798820893,
+    "expires": 1798835293,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/xms/traces.rs",
+      "crates/mzlab-lettori/tests/waters_sir.rs",
+      "crates/mzlab-lettori/tests/xms.rs",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_waters.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798820893
+  },
   "UV-DETECTOR-UNITS": {
     "branch": "claude/project-thread-f0gthr",
     "checkout": "c2a0157ab68c45f6864af842bc489fc3",
