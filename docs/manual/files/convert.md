@@ -25,6 +25,12 @@ mzLab can write an mzML again: a new index and checksum, correct counts, no repe
 - In the site and the app: "Save as mzML (reindexed)" in the menu of an mzML file in Data (right click).
 - From the command line: `mzlab-cli file mzml run.mzML --out folder`.
 
+## Save the MS/MS spectra as MGF
+
+The MS/MS spectra of a whole run can be saved as one MGF file: "MGF (MS/MS)" in the download menu of a converted file, "Save as MGF (MS/MS)" in the menu of an mzML file, or `mzlab-cli file mgf run.mzML --out folder`. A run without MS/MS spectra gives no file.
+
+The menu of a data-dependent mzML does not have the three "Save as" commands and "Validate mzML" yet. Use `mzlab-cli file mzml`, `file mgf`, `file mzpeak` and `file validate`.
+
 ## Save as mzPeak
 
 mzPeak is the new open format of HUPO-PSI, made for large files that a program reads in parts. It is still a draft: mzLab writes version 0.9, and a later version may not open the same way. Keep the original file.
