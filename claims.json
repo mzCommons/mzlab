@@ -1,4 +1,20 @@
 {
+  "CI-SITE-NATIVE-PARALLEL": {
+    "branch": "claude/project-thread-fymnbm",
+    "created": 1798804919,
+    "expires": 1798812119,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_inputs.py",
+      "tests/test_ci_prebuilt.py",
+      "tools/ci_inputs.py",
+      "tools/ci_prebuilt.py"
+    ],
+    "seen": 1798804919
+  },
   "CLI-HELP-COMPLETE": {
     "branch": "claude/project-thread-t3sg69",
     "checkout": "0dc161e350904a478c8f75c2c14c255d",
