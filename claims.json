@@ -1,18 +1,4 @@
 {
-  "FEAT-DEDUP-RENAMED": {
-    "branch": "claude/project-thread-1qloze",
-    "checkout": "00865570aaae49e7ab2db278a6af2d47",
-    "created": 1798811463,
-    "expires": 1798825863,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-feat/src/lrscreen_dedup.rs",
-      "crates/mzlab-feat/src/lrscreen_dedup_tests.rs",
-      "docs/agenti/mzfeat-lr.md"
-    ],
-    "seen": 1798811463
-  },
   "LIB-FIND-REMOVED": {
     "branch": "codex/library-find-10739",
     "checkout": "da31a483024b41d284a978983137946b",
