@@ -63,6 +63,31 @@ def residual(pg):
     assert pg.evaluate("document.querySelector('#spres-search').getAttribute('aria-disabled')") is None, "the search is offered"
     assert "Scale 1 (fitted, 2 of 2 pairs)" in pg.inner_text("#spcmp-out"), pg.inner_text("#spcmp-out")
     pg.click("#spcmp-go"); wait_for_js(pg, "document.querySelector('#spcmp-cv')", 60000)   # back to the comparison for the steps that follow
+def mirror_spacing(pg):
+    """Even a full-height B peak leaves a separate row for the corner note."""
+    original = pg.viewport_size
+    try:
+        for width in (1280, 1440):
+            pg.set_viewport_size({"width": width, "height": 900})
+            gap = pg.eval_on_selector("#spcmp-cv", """cv => {
+                const ctx = cv.getContext("2d"), draw = ctx.fillText;
+                let bottom, top;
+                ctx.fillText = function (label, x, y) {
+                    const metrics = this.measureText(label);
+                    if (label === "103" && this.textAlign === "center")
+                        bottom = y + metrics.actualBoundingBoxDescent;
+                    if (label === "Only in one spectrum")
+                        top = y - metrics.actualBoundingBoxAscent;
+                    draw.call(this, label, x, y);
+                };
+                try { window.dispatchEvent(new Event("resize")); }
+                finally { delete ctx.fillText; }
+                return top - bottom;
+            }""")
+            assert gap >= 2, (width, gap)
+    finally:
+        pg.set_viewport_size(original)
+
 def mirror(pg):
     """The canvas draws A up and B down: the two matched ions (100, 101) as joined bars of one colour, 102 only above and 103 only below in the other; the data table lists them."""
     bars = pg.evaluate("JSON.parse(document.querySelector('#spcmp-cv').dataset.bars)")
@@ -136,7 +161,7 @@ def run(port, wd, body, size=None):
             errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
     finally: r.close()
 def whole(pg):
-    card(pg); compare(pg); mirror(pg); residual(pg); parameters(pg); offsets(pg); empty(pg)
+    card(pg); compare(pg); mirror(pg); mirror_spacing(pg); residual(pg); parameters(pg); offsets(pg); empty(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "horizontal page scroll"
 step("menu → card → cosine 0.3916, A − B with its classes, matched ions with both intensities, the mirror canvas and its table, the ions of each side, the CE warning, the parameters, an m/z offset per side (fixed, auto, not found, refused), an empty window", lambda: run(8931, "/tmp/wd_spc1", whole))
 def narrow(pg):
