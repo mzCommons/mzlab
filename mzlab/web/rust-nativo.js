@@ -14,6 +14,7 @@ import { createTicNativo } from "./tic-nativo.js";
 import { createIndexAhead } from "./rust-index-ahead.js";
 
 export const MAGIC = "mzlab/nat1";
+const START = `{"mzlab":"${MAGIC}"`;                     // how every stub begins (JSON.stringify keeps the order of the keys)
 export const PREFIX = "nat~";                              // the members of a dataset in files/: nat~<key>~<path with ~ for />
 const TICK = 200;                                         // ms between two progress messages
 const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the phase numbers of build_mzidx_native -> the phases of W (nativo-fasi.js), in the order they run
@@ -24,8 +25,9 @@ const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  //
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
 export async function readStub(/** @type {Blob} */ f) {
-  if (!f || f.size > 65536 || f.size < 20) return null;
-  try { const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
+  if (!f || f.size < 20) return null;
+  // its head tells it from an mzML, not its size: a run folder of hundreds of members makes a stub of more than 64 KB
+  try { if (await f.slice(0, START.length).text() !== START) return null; const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
 }
 
 /** the file or folder the user opened: the first member, or the folder its name starts with («Example.D/AcqData/...»); the sample is listed under an mzML name */

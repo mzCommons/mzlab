@@ -5,8 +5,8 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 CODE = r"""
 import assert from "node:assert/strict";
-const stubs = { "after.mzML": { mzlab: "mzlab/nat1", id: 2, members: [{ name: "Series.wiff" }, { name: "Series.wiff.scan" }] }, "plain.mzML": null };
-const dir = { getDirectoryHandle: async () => dir, getFileHandle: async n => { if (!(n in stubs)) throw new Error("none"); const t = stubs[n] ? JSON.stringify(stubs[n]) : "<mzML/>"; return { getFile: async () => ({ size: t.length, text: async () => t }) }; } };
+const stubs = { "after.mzML": { mzlab: "mzlab/nat1", id: 2, members: [{ name: "Series.wiff" }, { name: "Series.wiff.scan" }], pad: "x".repeat(70000) }, "plain.mzML": null };      // a stub over 64 KB is still a stub
+const dir = { getDirectoryHandle: async () => dir, getFileHandle: async n => { if (!(n in stubs)) throw new Error("none"); const t = stubs[n] ? JSON.stringify(stubs[n]) : "<mzML/>"; return { getFile: async () => new Blob([t]) }; } };
 Object.defineProperty(globalThis, "navigator", { value: { storage: { getDirectory: async () => dir } }, configurable: true });
 globalThis.CONV = { meta: new Map([
   ["blank.mzML", { members: [{ name: "Series.wiff" }, { name: "Series.wiff.scan" }], c: 0, id: 1 }],
