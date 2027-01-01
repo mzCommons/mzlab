@@ -157,6 +157,29 @@
     ],
     "seen": 1798791928
   },
+  "MEM-FEAT-PROFILE": {
+    "branch": "claude/features-swath-memory",
+    "created": 1798793120,
+    "expires": 1798807520,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/src/entry_heap.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/room.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/idxwalk.rs",
+      "crates/mzlab-feat/src/series.rs",
+      "crates/mzlab-feat/src/series_both.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs",
+      "crates/mzlab-ops/src/run/feat/run/par.rs",
+      "docs/agenti/wiff-index-size.md"
+    ],
+    "seen": 1798793120
+  },
   "PIPE-QC-SAMPLE-ERROR": {
     "branch": "codex/pipe-qc-sample-10624",
     "checkout": "769633ff8b244a68a6379259a4a9d9aa",
