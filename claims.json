@@ -93,22 +93,6 @@
     ],
     "seen": 1798801888
   },
-  "CDF-NC4-FILTERS": {
-    "branch": "claude/project-thread-vtqc5z",
-    "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
-    "created": 1798801216,
-    "expires": 1798815616,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/hdf5/filter.rs",
-      "crates/mzlab-lettori/src/hdf5/object.rs",
-      "crates/mzlab-lettori/tests/andi_forms.rs",
-      "crates/mzlab-lettori/tests/data/andi/ms_nc4_filters.cdf",
-      "docs/agenti/readers-andi.md"
-    ],
-    "seen": 1798801216
-  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
