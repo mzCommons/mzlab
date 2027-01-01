@@ -56,19 +56,6 @@
     ],
     "seen": 1798817751
   },
-  "DRAW-OH-RADICAL": {
-    "branch": "claude/project-thread-00pnuj",
-    "checkout": "079558f594b449ad810f5c3a4fff201d",
-    "created": 1798818647,
-    "expires": 1798833047,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-mol/src/crippen.rs",
-      "crates/mzlab-mol/tests/descr.rs"
-    ],
-    "seen": 1798818647
-  },
   "FEAT-FAMILY-APART": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
