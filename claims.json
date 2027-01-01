@@ -119,6 +119,22 @@
     ],
     "seen": 1798774947
   },
+  "MZML-CONTROLLER-UV": {
+    "branch": "claude/mzml-controller-uv-10434",
+    "created": 1798775064,
+    "expires": 1798803864,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml_dad.rs",
+      "crates/mzlab-core/src/mzml_dad_terms_tests.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/spechead/lookup.rs",
+      "crates/mzlab-lettori/src/open/mzml_uv.rs"
+    ],
+    "seen": 1798775064
+  },
   "MZML-DRIFT-BINS": {
     "branch": "claude/project-thread-mww7d7",
     "created": 1798772026,
