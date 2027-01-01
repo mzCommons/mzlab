@@ -1,4 +1,16 @@
 {
+  "B10375": {
+    "branch": "codex/b-10375-step-download",
+    "created": 1798770982,
+    "expires": 1798785382,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-export.js",
+      "tests_e2e/e2e_flow_group_downloads.py"
+    ],
+    "seen": 1798770982
+  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "created": 1798769894,
