@@ -1,6 +1,7 @@
 {
   "APP-REOPEN-WARM": {
     "branch": "claude/project-thread-jffnti",
+    "checkout": "cd027f5dddf04dd5a63348ce8ea92356",
     "created": 1798775622,
     "expires": 1798790022,
     "lease": 14400,
