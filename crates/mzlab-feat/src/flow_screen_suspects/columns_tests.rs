@@ -89,7 +89,7 @@ fn packed_salt_matches_the_bare_ion_even_with_a_custom_neutral_adduct_list() {
     use crate::normative::pack::{build_rows, raw_of, sorted};
     use mzlab_core::{elements, json};
     let mass = |f| elements::mass(&elements::parse_formula(f).unwrap());
-    let csv=format!("inchikey_skeleton,inchikey,name,cas,formula,mono_mass,list_attribute,entry_ref,ec,form,status,smiles\nAAAAAAAAAAAAAA,,sample,,C4H12ClN,{},,one,,salt,screenable,C[N+](C)(C)C.[Cl-]\n",mass("C4H12ClN"));
+    let csv = format!("inchikey_skeleton;inchikey;name;cas;formula;mono_mass;list_attribute;entry_ref;ec;form;status;smiles\nAAAAAAAAAAAAAA;;sample;;C4H12ClN;{};;one;;salt;screenable;C[N+](C)(C)C.[Cl-]\n",mass("C4H12ClN"));
     let (rows, skipped) = build_rows(&[("SYN", &csv)]).unwrap();
     assert_eq!((rows.len(), skipped), (1, 0));
     let list = json::parse(br#"{"id":"SYN"}"#).unwrap();
