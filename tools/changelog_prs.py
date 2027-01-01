@@ -191,6 +191,14 @@ def fragment_owners(repo: str, ref: str, names) -> list[int]:
     return sorted(set(owners))
 
 
+def fetch_at(repo: str, root: Path, sha: str) -> tuple[dict, dict]:
+    """(`fetch` up to a commit of main, the changelog.d files of that commit): what `build` needs for a release from it."""
+    fragments = fragments_at(root, sha)
+    data = fetch(repo, sha)
+    data["covered"] = fragment_owners(repo, sha, fragments)
+    return data, fragments
+
+
 def unreleased(text: str) -> tuple[dict[str, list[str]], str]:
     """The bullets of `## [Unreleased]` by kind, and the CHANGELOG text with that section emptied."""
     m = re.search(r"^## \[Unreleased\][^\n]*\n(.*?)(?=^## \[)", text, re.M | re.S)

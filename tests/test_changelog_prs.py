@@ -310,3 +310,10 @@ def test_the_changelog_files_of_a_commit_are_read_with_git(tmp_path):
     git("remote", "add", "origin", str(tmp_path))
     (folder / "a.md").unlink()      # the tree of the commit counts, not the working tree
     assert changelog_prs.fragments_at(tmp_path, sha) == {"a.md": [("Added", "one. More of it.")]}
+
+
+def test_a_candidate_commit_brings_its_files_and_their_owners(monkeypatch, tmp_path):
+    monkeypatch.setattr(changelog_prs, "fragments_at", lambda root, sha: {"a.md": [("Added", "x")]})
+    monkeypatch.setattr(changelog_prs, "fetch", lambda repo, sha: {"pulls": [], "at": sha})
+    monkeypatch.setattr(changelog_prs, "fragment_owners", lambda repo, sha, names: [len(names)])
+    assert changelog_prs.fetch_at("o/r", tmp_path, "abc") == ({"pulls": [], "at": "abc", "covered": [1]}, {"a.md": [("Added", "x")]})
