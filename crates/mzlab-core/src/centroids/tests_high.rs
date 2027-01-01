@@ -1,5 +1,6 @@
-//! The width a high-resolution profile run falls back to: the three routes (index, conversion of an mzML, reader) give the same, and a run whose width is
-//! measured, or of unit resolution, keeps its estimate.
+//! The estimate of a profile run on the three routes (index, conversion of an mzML, reader): the width a high-resolution run falls back to is the same, a run
+//! whose width is measured, or of unit resolution, keeps it, a long run gives the reader and the conversion of its mzML the same estimate, and a first sample
+//! without peaks is followed by the survey scans.
 
 use super::tests::Rng;
 use super::tests_index::index_of;
@@ -179,6 +180,103 @@ fn a_run_whose_width_is_measured_keeps_its_estimate_bit_for_bit() {
             assert_eq!(format!("{:?}", e.params), format!("{:?}", before.params));
         }
     }
+}
+
+/// A run of `n` profile scans of one ion each, wider in the odd ones (the two levels of a data-dependent run), with `keep` (0: none) of the scans
+/// in front written as centroids.
+fn long(n: usize, keep: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut w = MzmlWriter::indicizzato(&mut out, &tof(), Options::default()).unwrap();
+    w.open_spectra(n).unwrap();
+    for k in 0..n {
+        let fwhm = if k % 2 == 0 { 0.01 } else { 0.016 };
+        let c = 200.05 + 0.0001 * k as f64;
+        let mz: Vec<f64> = (0..48).map(|i| c - 0.03 + f64::from(i) * 0.00125).collect();
+        let bell = |m: f64| 1e4 * (-4.0 * std::f64::consts::LN_2 * ((m - c) / fwhm).powi(2)).exp();
+        let y: Vec<f64> = mz.iter().map(|&m| bell(m) + 1.0).collect();
+        let s = Spectrum {
+            index: k,
+            id: format!("scan={}", k + 1),
+            level: 1 + (k % 2) as u8,
+            polarity: 1,
+            rt: 0.01 * k as f64,
+            profile: k >= keep,
+            mz,
+            intensity: y.iter().map(|&v| v as f32).collect(),
+            ..Spectrum::default()
+        };
+        w.spectrum(&s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    w.finish().unwrap();
+    out
+}
+
+#[test]
+fn a_long_run_gives_the_reader_and_the_conversion_the_same_estimate() {
+    let declared = long(300, 0);
+    let wrong = String::from_utf8(declared.clone())
+        .unwrap()
+        .replacen(
+            "<spectrumList count=\"300\"",
+            "<spectrumList count=\"7\"",
+            1,
+        )
+        .into_bytes();
+    for mzml in [declared, wrong, long(300, 64), long(131, 0)] {
+        let [_, converted, read] = routes(&mzml);
+        assert_eq!(
+            format!("{:?}", converted.params),
+            format!("{:?}", read.params)
+        );
+        assert_eq!(converted.peaks, read.peaks);
+    }
+}
+
+/// A data-dependent run of `n` spectra, MS1 and MS2 in turns, whose survey scans have one ion of width `fwhm` each, except every tenth spectrum, which
+/// has a flat line as every MS2 has: the first 64 equally spaced spectra hold no peak.
+fn quiet_first_sample(n: usize, fwhm: f64) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut w = MzmlWriter::indicizzato(&mut out, &tof(), Options::default()).unwrap();
+    w.open_spectra(n).unwrap();
+    for k in 0..n {
+        let c = 200.05 + 0.0001 * k as f64;
+        let mz: Vec<f64> = (0..48).map(|i| c - 0.03 + f64::from(i) * 0.00125).collect();
+        let bell = |m: f64| 1e4 * (-4.0 * std::f64::consts::LN_2 * ((m - c) / fwhm).powi(2)).exp();
+        let lone = k % 2 == 0 && k % 10 != 0;
+        let y: Vec<f64> = mz
+            .iter()
+            .map(|&m| if lone { bell(m) + 1.0 } else { 1.0 })
+            .collect();
+        let s = Spectrum {
+            index: k,
+            id: format!("scan={}", k + 1),
+            level: 1 + (k % 2) as u8,
+            polarity: 1,
+            rt: 0.01 * k as f64,
+            profile: true,
+            mz,
+            intensity: y.iter().map(|&v| v as f32).collect(),
+            ..Spectrum::default()
+        };
+        w.spectrum(&s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    w.finish().unwrap();
+    out
+}
+
+#[test]
+fn a_first_sample_without_peaks_is_followed_by_the_survey_scans_on_the_three_routes() {
+    let [index, converted, read] = routes(&quiet_first_sample(640, 0.01));
+    for e in [&index, &converted, &read] {
+        assert!(e.peaks >= 8, "{}", e.peaks);
+        assert!((e.params.w - 0.01).abs() < 0.002, "{}", e.params.w);
+    }
+    assert_eq!(
+        format!("{:?}", converted.params),
+        format!("{:?}", read.params)
+    );
 }
 
 #[test]
