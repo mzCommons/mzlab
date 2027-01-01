@@ -162,22 +162,6 @@
     ],
     "seen": 1798794801
   },
-  "UV-COUNTS-10557": {
-    "branch": "codex/uv-counts-10557",
-    "checkout": "d56edd0611ed41e89b402acd4f27f9ea",
-    "created": 1798793386,
-    "expires": 1798807786,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/canali.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/uv-spettro.js",
-      "tests_e2e/e2e_uv_counts.py"
-    ],
-    "seen": 1798793386
-  },
   "WORLD-SWITCH-REPAINT": {
     "branch": "claude/project-thread-1zwrji",
     "checkout": "06285179427e46739ae8d298d2bac8eb",
