@@ -17,6 +17,19 @@
     ],
     "seen": 1798769894
   },
+  "EI-GC-RECORDS": {
+    "branch": "claude/project-thread-vrn05e",
+    "created": 1798770391,
+    "expires": 1798784791,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/ei_own_library.rs",
+      "docs/agenti/libraries.md"
+    ],
+    "seen": 1798770391
+  },
   "MZML-REWRITE-ARRAYS": {
     "branch": "claude/project-thread-tg1dcn",
     "checkout": "c81eeedb35b2440daa62615f8755ff66",
