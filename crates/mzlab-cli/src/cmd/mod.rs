@@ -254,6 +254,7 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\", \"dedup_overlap\", \"preset\"}
+                     the other settings of one step: {\"layers\": [{\"step\": \"features.align\", \"params\": {\"rt_gap\": 0.5}}]}; an unknown key or a value it cannot use is an error
   --help             this text
 
 one peak split in two rows (a shoulder, a broad top)? unit resolution merges them when their peaks overlap by 0.5 of the narrower one; each merge is in the --report
