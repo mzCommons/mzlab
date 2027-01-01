@@ -1,5 +1,9 @@
 //! What `convert.mzml` puts in the note of the file of the run record (`prov.json`, `report.json`, `flowrun/1`): the flagged centroids, the spectrum-type
-//! decision and a partial read.
+//! decision and a partial read. Also the partial read of `spectra.centroid` and of a reused step.
+
+use std::path::Path;
+
+use mzlab_core::flow::Run;
 use mzlab_core::json::Value;
 use mzlab_core::readers::Losses;
 
@@ -51,5 +55,34 @@ pub(crate) fn note_losses(made: &mut Made, lost: &Losses) {
     if lost.partial() {
         made.warnings.push(lost.cause.into());
         made.file = Some(lost.note());
+    }
+}
+
+/// The loss `spectra.centroid` records: that of the reader that made its mzML copy (`read`), else that of the mzML it centroided (`cut`). The
+/// centroids of a cut mzML are a whole file, so no later step has anything to say: its line is said here.
+pub(crate) fn said_cut(read: Option<Losses>, cut: Losses, name: &str) -> Option<Losses> {
+    if let Some(t) = cut.partial().then(|| cut.report(Path::new(name))).flatten() {
+        crate::said::say(&t);
+    }
+    read.or(Some(cut))
+}
+
+/// A reused step reads nothing, so it says nothing: each file its record has as read in part is said again, once, in the words of the read.
+pub(crate) fn say_reused(run: &Run) {
+    let mut said: Vec<&str> = Vec::new();
+    for (name, note) in run
+        .activities
+        .iter()
+        .filter(|a| a.cached)
+        .flat_map(|a| &a.files)
+    {
+        // `spectra.centroid` keeps the counts beside what it says of the centroids
+        let note = note.get("lost").unwrap_or(note);
+        if let Some(p) = crate::partial_read::from_note(note)
+            && !said.contains(&name.as_str())
+        {
+            said.push(name);
+            crate::partial_read::restore(p, name, true);
+        }
     }
 }

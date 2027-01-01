@@ -43,18 +43,28 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The terms of a step and of the collision added to its electron transfer (EThcD, ETciD), named as msconvert names it.
+/// The terms of a step and of the collision added to its electron transfer (EThcD, ETciD), as msconvert lists them: the collision itself and its
+/// `supplemental` term.
 fn step_terms(a: Option<Activation>, added: Option<Activation>) -> Vec<(String, String)> {
     let mut out = a.map(activation_terms).unwrap_or_default();
-    let (term, name) = match added {
-        Some(Activation::HCD) => (
-            "MS:1002678",
-            "supplemental beam-type collision-induced dissociation",
-        ),
-        Some(Activation::CID) => ("MS:1002679", "supplemental collision-induced dissociation"),
-        _ => return out,
-    };
-    out.push((term.to_string(), name.to_string()));
+    let supplemental = |t: &str, n: &str| (t.to_string(), n.to_string());
+    match added {
+        Some(Activation::HCD) => {
+            out.extend(activation_terms(Activation::HCD));
+            out.push(supplemental(
+                "MS:1002678",
+                "supplemental beam-type collision-induced dissociation",
+            ));
+        }
+        Some(Activation::CID) => {
+            out.splice(0..0, activation_terms(Activation::CID));
+            out.push(supplemental(
+                "MS:1002679",
+                "supplemental collision-induced dissociation",
+            ));
+        }
+        _ => {}
+    }
     out
 }
 
@@ -464,7 +474,12 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         let (accession, name) = super::header::parent_term(kind.filter_word());
         e.cv_params.push(CvPar::new(accession, name, ""));
     }
+    let blank = params.is_none() && l.raw.trailer_blank(&mut l.src, first + idx);
     e.params = user_params(&l.raw, params, &m, row);
+    if blank {
+        e.params
+            .push((DAMAGED_HEADER.to_string(), "trailer".into()));
+    }
     if !row && !s.profile {
         e.arrays
             .extend(super::labels::charges(l, first + idx, s.mz.len()));

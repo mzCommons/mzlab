@@ -470,7 +470,7 @@ mod tests {
     #[test]
     fn the_segment_and_the_number_of_the_event_follow_the_analyzer() {
         let mut preamble = make_preamble(1, 1, 1, 0);
-        preamble.bytes[28..32].copy_from_slice(&[1, 0, 2, 0]);
+        preamble.bytes[28..32].copy_from_slice(&[2, 0, 1, 0]); // event 2 of segment 1
         let mut event = ScanEvent {
             preamble,
             reactions: vec![],

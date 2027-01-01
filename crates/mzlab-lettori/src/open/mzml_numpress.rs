@@ -56,7 +56,7 @@ pub struct NumpressReader {
     name: String,
     limits: Limits,
     /// The file header up to `<run`: the terms of its param groups are replayed into each spectrum read alone.
-    groups: String,
+    pub(super) groups: String,
     campioni: Vec<Sample>,
     rows: Vec<Row>,
     /// Spectra the run header declares (0: not declared), to count those a truncated file lacks.
@@ -130,15 +130,15 @@ impl NumpressReader {
         if self.traces.is_none() {
             let fine = self.rows.last().map_or(0, |r| r.end);
             let mut m = Mzml::new(Loan(&mut *self.data), self.dim);
-            let mut all = m.chromatograms(fine)?;
+            let (mut all, writer) = (m.chromatograms(fine)?, m.writer()?);
             all.iter_mut().for_each(super::trace_id::spell);
-            all.extend(self.uv_row(&all));
+            all.extend(self.uv_row(&all, writer));
             self.traces = Some(all);
         }
         Ok(self.traces.as_deref().unwrap_or_default())
     }
 
-    fn head_xml(&mut self) -> Result<String> {
+    pub(super) fn head_xml(&mut self) -> Result<String> {
         Mzml::new(Loan(&mut *self.data), self.dim).run_head(mzlab_core::method_fit::DOC_MAX as u64)
     }
 }
@@ -205,7 +205,9 @@ impl NumpressReader {
             end: length,
             ..t.clone()
         };
+        let writer = Mzml::new(Loan(&mut *self.data), self.dim).writer()?;
         let mut m = Mzml::new(simple, length);
+        m.set_writer(writer);
         let unit = m.chromatogram_unit(&local)?;
         let (time, intensity) = if self.sums_spectra(&t) {
             self.uv_total()?

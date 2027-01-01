@@ -38,7 +38,7 @@ impl BrukerReader {
                     .filter(|&z| z != 0)
                     .and_then(|z| i32::try_from(z).ok());
                 precursors.extend(s.precursor.map(|mz| Precursore {
-                    selected_mz: Some(mz),
+                    selected_mz: (!d.all_ions).then_some(mz),
                     charge,
                     iso_target: Some(w.mz),
                     iso_lower: Some(meta),
