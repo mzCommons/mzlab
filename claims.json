@@ -179,24 +179,6 @@
     ],
     "seen": 1798827776
   },
-  "MS2-ANNOT-SF5-DICATION": {
-    "branch": "claude/project-thread-8i6rnj",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798827736,
-    "expires": 1798834936,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/ms2_annotate_cmd.rs",
-      "crates/mzlab-cli/tests/ms2annot_core.rs",
-      "crates/mzlab-core/src/composition/annot.rs",
-      "crates/mzlab-core/src/isofit.rs",
-      "crates/mzlab-core/src/isofit_out_tests.rs",
-      "docs/agenti/ms2-annotate.md",
-      "docs/manual/cli/ref-ms2.md"
-    ],
-    "seen": 1798827736
-  },
   "MZML-LOCK-DDA2": {
     "branch": "claude/mzml-lock-dda",
     "checkout": "385f4b08b6de484b9e230d8f486dff34",
