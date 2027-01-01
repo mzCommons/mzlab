@@ -54,5 +54,16 @@
       "docs/schemi/pfas-1.json"
     ],
     "seen": 1798808513
+  },
+  "RT-MAP-BLIND": {
+    "branch": "claude/project-thread-xilti4",
+    "created": 1798809983,
+    "expires": 1798824383,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "docs/manual/cli/features.md"
+    ],
+    "seen": 1798809983
   }
 }
