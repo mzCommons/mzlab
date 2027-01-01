@@ -142,19 +142,25 @@ impl<R: ReadAt> Mzml<R> {
                 if (OPTICAL.iter().any(|t| find(block, t, 0).is_some())
                     || find(block, b"referenceableParamGroupRef", 0).is_some()
                     || find(block, b"controllerType=", 0).is_some())
-                    && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid, writer)?
                 {
-                    if let Some((w, head)) = w
-                        && grid.wl.is_empty()
+                    // the scale is the header's: said even of a row this read cannot decode, which the caller may ask a reader for
+                    if grid.wl.is_empty()
+                        && let Some(h) = head_of(block, &groups)
+                            .filter(|h| h.light_detector() || is_optical(&h.terms))
                     {
-                        self.uv_unknown =
-                            head_of(block, &groups).is_some_and(|h| writer.uv_of(&h).1);
-                        grid = Grid { wl: w, head };
+                        self.uv_unknown = writer.uv_of(&h).1;
                     }
-                    // a row on another wavelength grid cannot join the matrix
-                    if y.len() == grid.wl.len() {
-                        times.push(t);
-                        mat.extend_from_slice(&y);
+                    if let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid, writer)? {
+                        if let Some((w, head)) = w
+                            && grid.wl.is_empty()
+                        {
+                            grid = Grid { wl: w, head };
+                        }
+                        // a row on another wavelength grid cannot join the matrix
+                        if y.len() == grid.wl.len() {
+                            times.push(t);
+                            mat.extend_from_slice(&y);
+                        }
                     }
                 }
                 at = b + 11;
