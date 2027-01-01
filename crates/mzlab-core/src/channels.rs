@@ -478,6 +478,8 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
 #[cfg(test)]
 mod energy_tests;
 #[cfg(test)]
+mod many_tests;
+#[cfg(test)]
 mod target_tests;
 #[cfg(test)]
 mod tests;
