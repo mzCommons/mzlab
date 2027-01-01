@@ -92,6 +92,22 @@
     ],
     "seen": 1798781821
   },
+  "MCP-NEG-POL": {
+    "branch": "claude/project-thread-t8pkdo",
+    "created": 1798781882,
+    "expires": 1798796282,
+    "lease": 14400,
+    "owner": "claude-t8pkdo",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "crates/mzlab-core/src/composition.rs",
+      "mzlab/chem/composition.py",
+      "tests/test_composition.py"
+    ],
+    "seen": 1798781882
+  },
   "MS2-ANNOT-FRAGMENT-CHARGE": {
     "branch": "claude/project-thread-3gqcyh",
     "checkout": "b379bdbc2a8f410787bca7cda6c82818",
