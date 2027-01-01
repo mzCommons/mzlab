@@ -183,6 +183,16 @@ try:
             pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => !s.files.some(f => f.name === 'FullScan-5min.mzML'))", timeout=30000)
             assert not (DATA / "files" / "FullScan-5min.mzML").exists()
         step("a File of the page (no dialog) is sent to the app as bytes, and removing it removes the copy", dragged)
+        def mixed_errors():
+            names = ["gone.raw", "gone.dam"]
+            failed = [{"id": 0, "name": name, "size": 0, "err": json.dumps({"error_key": "err.file.gone", "params": {"name": name}})} for name in names]
+            pg.evaluate("""files => {
+                window.__DROPPED = files;
+                return window.__DROP({ payload: { paths: files.map(f => "/" + f.name) } });
+            }""", failed)
+            notice = pg.locator("body").inner_text()
+            assert all(name in notice for name in names), "a mixed drop must report both missing files"
+        step("a mixed data and method drop keeps both errors visible", mixed_errors)
         def dropped_anywhere():                                  # the webview swallows the HTML drop: a drop on the window after loading (not on the loading screen) still opens the files in the Data view
             pg.evaluate("setView('draw')"); assert pg.evaluate("S.view") == "draw"
             pg.evaluate("window.__SPY = []; const u = window.upload; window.upload = (f, into) => { window.__SPY.push([f.map(x => x.name), into]); return u(f, into); }; window.__DROPPED = %s; window.__DROP({ payload: { paths: ['/dropped/file'] } })" % json.dumps(HR_PICK[:1]))
