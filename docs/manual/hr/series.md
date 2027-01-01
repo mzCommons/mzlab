@@ -42,6 +42,8 @@ Ions that differ by a whole number of repeating units (CF2 in the PFAS, CH2, C2H
 
 The plot shows the Kendrick mass against the KMD, and the table lists each candidate series with its members, the steps (1 is consecutive units, 2 means a member is missing), the KMD span and the Spearman ρ between mass and RT. Click a point or a row to open the XIC and the time profile.
 
+A series is never wider than the KMD window. Where ions of close KMD go on for longer than that, mzLab cuts them where the fewest close ions are separated, and an ion at one end can stay out so that the others remain together.
+
 With "All in the list" the table has one row for each series: its unit, the members, the m/z range, the steps and the ρ. Click a row to see that series in the plot. A series whose ions are all in a longer series of another unit is listed once: every second member of a CF2 series is also one C2F4 apart. The series are candidates. A text that is not a formula gives an error and nothing is computed.
 
 At charge 1, three or more doubly charged ions that are a whole unit apart also make a candidate. If the series is there at charge 2 with twice the members, the ions are doubly charged.
