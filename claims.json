@@ -218,5 +218,17 @@
       "tests_e2e/e2e_hr_xic.py"
     ],
     "seen": 1798817192
+  },
+  "XIC-LAYOUT-POLARITY": {
+    "branch": "codex/xic-layout-10720",
+    "created": 1798817720,
+    "expires": 1798832120,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/view-layout.js",
+      "tests_e2e/e2e_view_layout.py"
+    ],
+    "seen": 1798817720
   }
 }
