@@ -1,19 +1,4 @@
 {
-  "B700": {
-    "branch": "codex/b-suspect-evidence",
-    "checkout": "94965eb6f9e0498f917b8b36a8a80d28",
-    "created": 1798808643,
-    "expires": 1798823043,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/evidence.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/source.rs"
-    ],
-    "seen": 1798808643
-  },
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "074d7b83fc8640e6ab1b78be1f331d39",
