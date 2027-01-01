@@ -118,6 +118,27 @@ fn a_file_warmed_ahead_is_hidden_and_claimed_with_the_same_index() {
     assert_eq!(miss, "{\"hit\":false}", "a claim is used once");
 }
 
+// The start page shows the remembered folder, so its mzML are warmed before «Reopen last session» puts the same files back in the store.
+#[test]
+fn a_warmed_file_that_the_last_session_puts_back_is_listed() {
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
+    let data = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    let (id, _) = st.pick(ex).unwrap();
+    let name = "FullScan-10min.mzML";
+    let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]);
+    r("lr_put", json!({"name": name, "fid": id})).unwrap();
+    r("lr_index", json!({"name": name})).unwrap();
+    r("lr_clear", json!({"keep": true})).unwrap();                       // the next start of the app
+    assert_eq!(text(r("lr_boot", json!({})).unwrap()), "[]");
+    r("lr_warm", json!({"name": name, "fid": id})).unwrap();             // the folder on the start page
+    assert_eq!(text(r("lr_session_back", json!({"pending": ""})).unwrap()), "{\"n\":1}");
+    let boot = text(r("lr_boot", json!({})).unwrap());
+    assert!(boot.contains(name) && boot.contains("\"indexed\":true"), "{boot}");
+}
+
 #[test]
 fn molecules_of_the_user_are_a_canonical_file_that_only_forget_everything_removes() {
     let data = tempfile::tempdir().unwrap();

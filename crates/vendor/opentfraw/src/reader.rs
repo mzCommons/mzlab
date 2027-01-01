@@ -16,7 +16,7 @@ use crate::scan_event::{ScanEvent, ScanEventPreamble, ScanEventTable};
 use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
-mod blank;
+pub(crate) mod blank;
 mod coherence;
 mod device_log;
 mod first;
@@ -1613,6 +1613,14 @@ impl RawFileReader {
         let first = self.run_header.sample_info.first_scan_number;
         let idx = scan_number.checked_sub(first)? as usize;
         self.scan_parameters.get(source, idx)
+    }
+
+    /// Whether the scan-parameter record of a scan is all zeros: [`Self::scan_parameters`] then gives `None`.
+    pub fn trailer_blank<R: Read + Seek>(&self, source: &mut R, scan_number: u32) -> bool {
+        let first = self.run_header.sample_info.first_scan_number;
+        scan_number
+            .checked_sub(first)
+            .is_some_and(|i| self.scan_parameters.is_blank(source, i as usize))
     }
 
     /// Return a typed view of the scan-parameter record for a given scan.

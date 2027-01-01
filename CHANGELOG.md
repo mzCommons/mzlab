@@ -61,6 +61,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - A timsTOF run with broadband or in-source CID was listed as PRM, with the placeholder mass of the file as precursor. It is now all-ion fragmentation: the window is the scan range and no ion is selected (#10469).
+- **Desktop app, "Reopen last session"**: the mzML files of the folder shown on the start page are listed again. Before, mzLab left them out and said they were not there (#10441).
 - **Replicate numbers and matrix are the same in the page, the app and the command line** (#10341). A number written in a name (`rep2`, `(2)`) stays, and the other files of its set take numbers no file of the set uses, so the set no longer shows two files as 2. The page now also reads the matrix from the names, as `mzlab-cli sample table` does.
 - **Flow with two experiments at the same times** draws one curve for each experiment, in the table, in the card and on the page of a compound, and never one mean of both. Point at a time to see each replicate. In the sample table of Data the "Size" column is no longer cut at 1280 px, and tablets show more of the table (#9063).
 - `flow auto`, `flow batch` and `flow sweep` say which parameter and value stopped them, on stderr and in `message` (#10319).
