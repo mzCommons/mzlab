@@ -189,6 +189,7 @@
   },
   "SPECTRUM-SCAN-LOCK-EMPTY": {
     "branch": "claude/waters-spectrum-scan",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798804884,
     "expires": 1798819284,
     "lease": 14400,
