@@ -150,20 +150,6 @@
     ],
     "seen": 1798817523
   },
-  "LRAUTO-BG-SWING": {
-    "branch": "claude/project-thread-9rq2i9",
-    "checkout": "703346cec9ed44f5945b509808aa3a09",
-    "created": 1798816967,
-    "expires": 1798831367,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
-      "crates/mzlab-core/src/peakq_lrauto_test.rs",
-      "docs/agenti/data-integration.md"
-    ],
-    "seen": 1798816967
-  },
   "SPECTRUM-SCAN-LOCK-BEFORE-MS2": {
     "branch": "claude/waters-scan-lock-ms2",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
