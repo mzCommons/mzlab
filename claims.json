@@ -16,6 +16,7 @@
   },
   "DATA-VENDOR-NAME": {
     "branch": "codex/vendor-name-10809",
+    "checkout": "f997c725b0964a09aca0da308ab2e102",
     "created": 1798836178,
     "expires": 1798843378,
     "lease": 7200,
