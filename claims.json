@@ -77,19 +77,6 @@
     ],
     "seen": 1798835461
   },
-  "UI-DISABLED-KEYS": {
-    "branch": "codex/disabled-keys-10803",
-    "checkout": "c52535aac72f46ad89d93592a87584d4",
-    "created": 1798835607,
-    "expires": 1798842807,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_disabled_reasons.py"
-    ],
-    "seen": 1798835607
-  },
   "XIC-DEFAULT-WINDOW": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
