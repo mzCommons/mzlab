@@ -41,31 +41,6 @@
     ],
     "seen": 1798804331
   },
-  "MSN-JUNK-VALUES": {
-    "branch": "claude/msn-junk-values",
-    "checkout": "1c594ecee7f34916b1f4026defb4690c",
-    "created": 1798805902,
-    "expires": 1798813102,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/msn_lib_tests.rs",
-      "crates/mzlab-cli/src/msn_rules.rs",
-      "crates/mzlab-cli/src/msn_rules/tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/msngraph/library.rs",
-      "crates/mzlab-core/src/msngraph/merge.rs",
-      "crates/mzlab-core/src/msngraph/tests_formulas.rs",
-      "docs/agenti/rust-routes.md",
-      "docs/manual/cli/ref-msn.md",
-      "docs/schemi/msn-graph-1.json",
-      "mzlab/web/infusione-grafo-stato.js",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "mzlab/web/lang/en/more-press-xic.js"
-    ],
-    "seen": 1798805902
-  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
