@@ -15,7 +15,7 @@ fn alkane_run(tag: &str) -> (std::path::PathBuf, String) {
     w.open_spectra(scans).unwrap();
     for k in 0..scans {
         let rt = 1.0 + 0.01 * k as f64;
-        let n = (rt.round() - 2.0).max(0.0).min(6.0);
+        let n = (rt.round() - 2.0).clamp(0.0, 6.0);
         let centre = 2.0 + n;
         let h = 100_000.0 * (-((rt - centre) / 0.02).powi(2)).exp() + 10.0;
         let m = 14.01565 * (8.0 + n) + 2.01565;

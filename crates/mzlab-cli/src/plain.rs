@@ -1,5 +1,7 @@
 //! The subcommands of `mzlab-cli` that take their arguments as a plain list.
 
+#[path = "alkanes_cmd.rs"]
+pub(crate) mod alkanes_cmd;
 #[path = "background_cmd.rs"]
 pub(crate) mod background_cmd;
 #[path = "background_flag.rs"]
@@ -74,8 +76,6 @@ pub(crate) mod ms2_link_cmd;
 pub(crate) mod panel_cmd;
 #[path = "peak_area_cmd.rs"]
 pub(crate) mod peak_area_cmd;
-#[path = "alkanes_cmd.rs"]
-pub(crate) mod alkanes_cmd;
 #[path = "peak_candidates_cmd.rs"]
 pub(crate) mod peak_candidates_cmd;
 #[path = "peak_qc_cmd.rs"]

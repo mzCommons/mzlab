@@ -388,8 +388,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         &scales,
         warn,
         csv_to_json,
-        ev,
-        ri.as_ref(),
+        (ev, ri.as_ref()),
     )
 }
 

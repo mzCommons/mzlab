@@ -82,7 +82,10 @@ impl Ladder {
 
     /// The index of a retention time (min), or `None` outside the series (never extrapolated).
     pub fn index_at(&self, rt: f64) -> Option<f64> {
-        let w = self.members.windows(2).find(|w| rt >= w[0].rt && rt <= w[1].rt)?;
+        let w = self
+            .members
+            .windows(2)
+            .find(|w| rt >= w[0].rt && rt <= w[1].rt)?;
         let (a, b) = (w[0], w[1]);
         let x = |t: f64| match self.t0 {
             Some(t0) => libm::log(t - t0),
@@ -110,12 +113,19 @@ impl Ladder {
             .split(',')
             .position(|c| c == "apex_rt_min")
             .ok_or_else(|| Error::new("err.manint.channel"))?;
+        let col = |n: &str| head.split(',').position(|c| c == n);
+        let (area, origin) = (col("area"), col("origin"));
         let mut out = format!("{head},{COLUMN}\n");
         for l in lines {
             let body = l.trim_end_matches(['\r', '\n']);
-            let cell = crate::manint_rtref::field(body, at)
+            // a row without a peak has no retention time to turn into an index
+            let field = |i| crate::manint_rtref::field(body, i);
+            let none = area.is_some_and(|i| field(i).parse() == Ok(0.0_f64))
+                || origin.is_some_and(|i| field(i) == "no_peak");
+            let cell = field(at)
                 .parse::<f64>()
                 .ok()
+                .filter(|_| !none)
                 .and_then(|t| self.shown_at(t))
                 .map_or(String::new(), |v| format!("{v}"));
             out += &format!("{body},{cell}\n");
@@ -125,7 +135,9 @@ impl Ladder {
 
     /// The members `"method"`, `"t0_min"` and `"members"` of the `ri-ladder/1` document (no braces).
     pub fn write_members(&self, o: &mut Out) {
-        o.raw("\"method\":").str(self.method.name()).raw(",\"t0_min\":");
+        o.raw("\"method\":")
+            .str(self.method.name())
+            .raw(",\"t0_min\":");
         o.opt(self.t0).raw(",\"members\":[");
         for (i, m) in self.members.iter().enumerate() {
             o.raw(if i > 0 { ",{" } else { "{" });
@@ -153,7 +165,7 @@ impl Ladder {
             let (Some(c), Some(rt)) = (carbons, rt) else {
                 return Err(bad("a member without carbons or rt_min"));
             };
-            if !(c >= 1.0 && c <= 200.0 && c.fract() == 0.0) {
+            if !((1.0..=200.0).contains(&c) && c.fract() == 0.0) {
                 return Err(bad("carbons must be a whole number from 1 to 200"));
             }
             members.push(Member {

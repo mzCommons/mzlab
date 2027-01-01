@@ -155,7 +155,8 @@ fn the_app_op_is_the_cli_table_byte_for_byte() {
     ]);
     let files = std::fs::read_to_string(&tp).unwrap();
     let windows = std::fs::read_to_string(&wp).unwrap();
-    let app = mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "300.2@5", "").unwrap();
+    let app =
+        mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "300.2@5", "").unwrap();
     assert_eq!(String::from_utf8(cli.stdout).unwrap(), app);
     let plain = mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "", "").unwrap();
     assert_eq!(

@@ -195,8 +195,7 @@ pub(crate) fn table(
     scales: &[Scale],
     warn: &mut String,
     to_json: fn(&str) -> String,
-    rt_ref: Option<&str>,
-    ri: Option<&mzlab_core::ri::Ladder>,
+    (rt_ref, ri): (Option<&str>, Option<&mzlab_core::ri::Ladder>),
 ) -> Result<String, mzlab_core::error::Error> {
     let doc = doc(scales);
     let csv = mzlab_core::manint::table_text_ions(files, windows, sums, &doc)?;

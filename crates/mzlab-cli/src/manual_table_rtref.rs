@@ -58,7 +58,12 @@ pub(super) fn prepare(
 }
 
 /// The answer of the table without the ion scale: the CSV with the column, or its `--json` with the member.
-pub(super) fn finish(csv: String, json: bool, ev: Option<&str>, ri: Option<&Ladder>) -> Result<String> {
+pub(super) fn finish(
+    csv: String,
+    json: bool,
+    ev: Option<&str>,
+    ri: Option<&Ladder>,
+) -> Result<String> {
     let csv = column(csv, ev, ri)?;
     Ok(if json {
         member(super::one::csv_to_json(&csv), ev)

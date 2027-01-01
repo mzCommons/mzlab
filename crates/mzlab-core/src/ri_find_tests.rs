@@ -1,4 +1,4 @@
-use super::{alkane_like, find, Candidate};
+use super::{alkane_like, alkane_like_above_57, find, Candidate};
 use crate::ri::Method;
 
 /// An invented EI spectrum of the n-alkane of `n` carbons; `m` = the molecular ion is visible.
@@ -41,7 +41,13 @@ fn carbons(f: &super::Found) -> Vec<u32> {
 fn only_saturated_hydrocarbons_are_members() {
     assert!(alkane_like(&alkane(20, true)));
     // an alkene (55 and 69 above 57 and 71), an aromatic and a methyl ester are not
-    assert!(!alkane_like(&[(55.0, 100.0), (57.0, 60.0), (69.0, 80.0), (71.0, 30.0), (85.0, 20.0)]));
+    assert!(!alkane_like(&[
+        (55.0, 100.0),
+        (57.0, 60.0),
+        (69.0, 80.0),
+        (71.0, 30.0),
+        (85.0, 20.0)
+    ]));
     assert!(!alkane_like(&[(91.0, 100.0), (92.0, 60.0)]));
     assert!(!alkane_like(&[(74.0, 100.0), (87.0, 70.0), (57.0, 10.0)]));
     assert!(!alkane_like(&[]));
@@ -54,7 +60,9 @@ fn only_saturated_hydrocarbons_are_members() {
 #[test]
 fn a_full_series_with_weak_molecular_ions_at_the_end() {
     // C10 to C30, molecular ion seen up to C24; two branched alkanes just after C17 and C18
-    let mut c: Vec<Candidate> = (10..=30).map(|n| peak(time(n), alkane(n, n <= 24))).collect();
+    let mut c: Vec<Candidate> = (10..=30)
+        .map(|n| peak(time(n), alkane(n, n <= 24)))
+        .collect();
     c.push(peak(time(17) + 0.04, alkane(19, false)));
     c.push(peak(time(18) + 0.08, alkane(20, false)));
     // something else
@@ -123,4 +131,31 @@ fn a_run_without_alkanes_is_refused() {
     assert_eq!(e.params, vec![("found", "2".to_string())]);
     let e = find(&[], None, Method::Linear, None).unwrap_err();
     assert_eq!(e.key, "err.ri.noSeries");
+}
+
+#[test]
+fn a_run_scanned_from_70_is_read_by_the_ions_it_has() {
+    let short = |n: u32| {
+        let mut v = alkane(n, true);
+        v.retain(|i| i.0 >= 70.0);
+        v
+    };
+    assert!(!alkane_like(&short(16)));
+    assert!(alkane_like_above_57(&short(16)));
+    // an alkene and an ester seen from 70
+    assert!(!alkane_like_above_57(&[
+        (70.0, 70.0),
+        (71.0, 30.0),
+        (83.0, 100.0),
+        (85.0, 20.0),
+        (99.0, 8.0)
+    ]));
+    assert!(!alkane_like_above_57(&[
+        (74.0, 100.0),
+        (87.0, 70.0),
+        (143.0, 20.0)
+    ]));
+    let c: Vec<_> = (10..=16).map(|n| peak(time(n), short(n))).collect();
+    let f = find(&c, None, Method::Linear, None).unwrap();
+    assert_eq!(carbons(&f), (10..=16).collect::<Vec<_>>());
 }

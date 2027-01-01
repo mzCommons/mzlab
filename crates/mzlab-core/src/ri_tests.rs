@@ -37,17 +37,16 @@ fn kovats_index_is_linear_in_the_log_of_the_adjusted_time() {
 
 #[test]
 fn a_series_that_does_not_rise_and_a_late_dead_time_are_refused() {
-    let e = Ladder::new(
-        Method::Linear,
-        None,
-        vec![member(10, 5.0), member(11, 5.0)],
-    );
+    let e = Ladder::new(Method::Linear, None, vec![member(10, 5.0), member(11, 5.0)]);
     assert_eq!(e.unwrap_err().key, "err.ri.ladder");
     let e = Ladder::new(Method::Linear, None, vec![member(10, 5.0)]);
     assert_eq!(e.unwrap_err().key, "err.ri.ladder");
     for t0 in [None, Some(5.0), Some(-1.0)] {
         let m = vec![member(10, 5.0), member(11, 7.0)];
-        assert_eq!(Ladder::new(Method::Log, t0, m).unwrap_err().key, "err.ri.t0");
+        assert_eq!(
+            Ladder::new(Method::Log, t0, m).unwrap_err().key,
+            "err.ri.t0"
+        );
     }
 }
 
@@ -70,4 +69,15 @@ fn the_document_reads_back_and_may_be_edited() {
     ] {
         assert_eq!(Ladder::parse(bad).unwrap_err().key, "err.ri.ladder");
     }
+}
+
+#[test]
+fn a_row_without_a_peak_gets_no_index() {
+    let m = vec![member(10, 5.0), member(11, 7.0)];
+    let l = Ladder::new(Method::Linear, None, m).unwrap();
+    let csv = "apex_rt_min,area,origin\n6,120,applied\n6,0,applied\n6,35,no_peak\n";
+    assert_eq!(
+        l.column_text(csv).unwrap(),
+        "apex_rt_min,area,origin,ri\n6,120,applied,1050\n6,0,applied,\n6,35,no_peak,\n"
+    );
 }

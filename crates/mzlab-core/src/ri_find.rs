@@ -51,7 +51,7 @@ fn base(ions: &[(f64, f64)]) -> f64 {
 /// The spectrum of a saturated acyclic hydrocarbon: strong 57, 71 and 85, the alkyl ions above their alkene neighbours.
 pub fn alkane_like(ions: &[(f64, f64)]) -> bool {
     let top = base(ions);
-    if !(top > 0.0) {
+    if top <= 0.0 {
         return false;
     }
     let a = |m: f64| at(ions, m, 0.6) / top;
@@ -62,6 +62,21 @@ pub fn alkane_like(ions: &[(f64, f64)]) -> bool {
         && i55 < i57
         && i69 < i71
         && i43.max(i57).max(i71) >= 0.9
+}
+
+/// A run whose spectra hold no ion below this was not scanned down to 57.
+const SCAN_FLOOR: f64 = 58.0;
+
+/// The same spectrum in a run scanned from above 57 (many GC methods start at m/z 70): 71 is then the strongest alkyl ion, followed by 85
+/// and 99, and the alkene ions stay low.
+pub fn alkane_like_above_57(ions: &[(f64, f64)]) -> bool {
+    let top = base(ions);
+    if top <= 0.0 {
+        return false;
+    }
+    let a = |m: f64| at(ions, m, 0.6) / top;
+    let (i70, i71, i83, i85, i99) = (a(70.0), a(71.0), a(83.0), a(85.0), a(99.0));
+    i71 >= 0.9 && i85 >= 0.4 && i99 >= 0.07 && i70 < 0.5 * i71 && i83 < 0.5 * i85
 }
 
 /// The carbon number a molecular ion in the spectrum points to, the heaviest one found.
@@ -91,13 +106,20 @@ struct Peak {
 fn nearest(peaks: &[Peak], used: &[bool], want: f64, tol: f64) -> Option<usize> {
     (0..peaks.len())
         .filter(|&i| !used[i] && (peaks[i].rt - want).abs() <= tol)
-        .min_by(|&a, &b| (peaks[a].rt - want).abs().total_cmp(&(peaks[b].rt - want).abs()))
+        .min_by(|&a, &b| {
+            (peaks[a].rt - want)
+                .abs()
+                .total_cmp(&(peaks[b].rt - want).abs())
+        })
 }
 
 /// Minutes per carbon between two members.
 fn rate(a: (f64, u32), b: (f64, u32)) -> f64 {
     (b.0 - a.0) / f64::from(b.1 - a.1)
 }
+
+/// A chain as far as one link: (members, height of the peaks, index of the peak before).
+type Link = (usize, f64, Option<usize>);
 
 /// The longest chain of molecular-ion votes whose spacing changes smoothly: `(index, carbons)` by time.
 fn chain(peaks: &[Peak]) -> Vec<(usize, u32)> {
@@ -108,7 +130,7 @@ fn chain(peaks: &[Peak]) -> Vec<(usize, u32)> {
         .collect();
     // state (i, j): the best chain that ends with the link i -> j; (members, height, previous i)
     let m = v.len();
-    let mut best: Vec<Vec<Option<(usize, f64, Option<usize>)>>> = vec![vec![None; m]; m];
+    let mut best: Vec<Vec<Option<Link>>> = vec![vec![None; m]; m];
     let pt = |k: usize| (peaks[v[k].0].rt, v[k].1);
     let mut end: Option<(usize, f64, usize, usize)> = None;
     for j in 0..m {
@@ -118,8 +140,10 @@ fn chain(peaks: &[Peak]) -> Vec<(usize, u32)> {
             }
             let r = rate(pt(i), pt(j));
             let mut s = (2, peaks[v[i].0].height + peaks[v[j].0].height, None);
-            for h in 0..i {
-                let Some((len, height, _)) = best[h][i] else { continue };
+            for (h, row) in best.iter().enumerate().take(i) {
+                let Some((len, height, _)) = row[i] else {
+                    continue;
+                };
                 let k = r / rate(pt(h), pt(i));
                 let (len, height) = (len + 1, height + peaks[v[j].0].height);
                 if (0.5..=2.0).contains(&k) && (len, height) > (s.0, s.1) {
@@ -173,7 +197,7 @@ fn grow(peaks: &[Peak], chain: &[(usize, u32)]) -> Vec<(usize, u32)> {
             }
         }
     }
-    out.sort_by_key(|&(_, n)| n);
+    crate::sortc::slice_by_key(&mut out, |&(_, n)| n);
     for up in [true, false] {
         loop {
             let len = out.len();
@@ -209,7 +233,7 @@ fn grow(peaks: &[Peak], chain: &[(usize, u32)]) -> Vec<(usize, u32)> {
 /// No molecular ion anywhere: the peaks in time order, one of each close pair (the taller), numbered from `first`.
 fn by_position(peaks: &[Peak], first: u32) -> Vec<(usize, u32)> {
     let mut gaps: Vec<f64> = peaks.windows(2).map(|w| w[1].rt - w[0].rt).collect();
-    gaps.sort_by(f64::total_cmp);
+    crate::sortc::slice_by(&mut gaps, f64::total_cmp);
     let close = 0.4 * gaps.get(gaps.len() / 2).copied().unwrap_or(0.0);
     let mut keep: Vec<usize> = Vec::new();
     for i in 0..peaks.len() {
@@ -226,11 +250,27 @@ fn by_position(peaks: &[Peak], first: u32) -> Vec<(usize, u32)> {
 }
 
 /// The series among `candidates`. `first` is the carbon number of its first alkane when the user says it; else the molecular ions decide.
-pub fn find(candidates: &[Candidate], first: Option<u32>, method: Method, t0: Option<f64>) -> Result<Found> {
-    let mut like: Vec<&Candidate> = candidates.iter().filter(|c| alkane_like(&c.ions)).collect();
+pub fn find(
+    candidates: &[Candidate],
+    first: Option<u32>,
+    method: Method,
+    t0: Option<f64>,
+) -> Result<Found> {
+    let seen_ions = || {
+        candidates
+            .iter()
+            .flat_map(|c| &c.ions)
+            .filter(|i| i.1 > 0.0)
+    };
+    let test = if seen_ions().all(|i| i.0 > SCAN_FLOOR) {
+        alkane_like_above_57
+    } else {
+        alkane_like
+    };
+    let mut like: Vec<&Candidate> = candidates.iter().filter(|c| test(&c.ions)).collect();
     let top = like.iter().fold(0.0, |a, c| f64::max(a, c.height));
     like.retain(|c| c.height >= 0.01 * top);
-    like.sort_by(|a, b| a.rt.total_cmp(&b.rt));
+    crate::sortc::slice_by(&mut like, |a, b| a.rt.total_cmp(&b.rt));
     let peaks: Vec<Peak> = like
         .iter()
         .map(|c| Peak {
@@ -257,7 +297,10 @@ pub fn find(candidates: &[Candidate], first: Option<u32>, method: Method, t0: Op
         return Err(none());
     }
     // whether the molecular ion agrees with the place, before a renumbering by the user
-    let seen: Vec<bool> = members.iter().map(|&(i, n)| peaks[i].vote == Some(n)).collect();
+    let seen: Vec<bool> = members
+        .iter()
+        .map(|&(i, n)| peaks[i].vote == Some(n))
+        .collect();
     if let Some(first) = first {
         let from = members[0].1;
         for m in &mut members {
