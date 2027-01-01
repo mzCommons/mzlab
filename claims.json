@@ -190,6 +190,7 @@
   },
   "WIFF-OLD-RANGE": {
     "branch": "claude/project-thread-ntds8r",
+    "checkout": "88b5347c67a949f98f5b1b7fbdd9f9d5",
     "created": 1798776908,
     "expires": 1798791308,
     "lease": 14400,
