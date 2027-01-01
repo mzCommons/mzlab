@@ -117,6 +117,13 @@ fn given(e: &Entry) -> Option<Found> {
     })
 }
 
+fn attr_column() -> usize {
+    SCHEMA
+        .iter()
+        .position(|c| *c == "list_attribute")
+        .expect("column")
+}
+
 pub fn rows_of(
     src: &ListSrc,
     e: &Entry,
@@ -138,7 +145,11 @@ pub fn rows_of(
     let structure_rows = matches!(e.kind, Kind::Structure | Kind::Group)
         && (!tokens.is_empty() || e.kind == Kind::Structure);
     if !structure_rows {
-        return vec![(row(&e.cas, None, e.kind.word(), ""), None)];
+        let mut r = row(&e.cas, None, e.kind.word(), "");
+        if !e.attr_by_cas.is_empty() {
+            r[attr_column()] = e.attr_by_cas.join(" | ");
+        }
+        return vec![(r, None)];
     }
     let group = if e.kind == Kind::Group {
         e.name.as_str()
@@ -164,7 +175,17 @@ pub fn rows_of(
     if tokens.is_empty() {
         vec![one("")]
     } else {
-        tokens.iter().map(|t| one(t)).collect()
+        tokens
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let (mut r, why) = one(t);
+                if let Some(own) = e.attr_by_cas.get(i) {
+                    r[attr_column()].clone_from(own);
+                }
+                (r, why)
+            })
+            .collect()
     }
 }
 

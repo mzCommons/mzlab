@@ -167,8 +167,14 @@ pub(crate) fn double_bonds(d: &Draft) -> Vec<Stereo> {
     ends.sortm();
     let mut out = Vec::new();
     for (a, b, bi) in ends {
-        let low =
-            |x: usize, skip: usize| adj[x].iter().map(|&(n, _)| n).filter(|&n| n != skip).min();
+        // the lowest neighbour that is off the axis of the bond: a hydrogen drawn straight on says nothing, its partner does
+        let low = |x: usize, skip: usize| {
+            let near = || adj[x].iter().map(|&(n, _)| n).filter(|&n| n != skip);
+            near()
+                .filter(|&n| off_axis(d, a, b, x, n))
+                .min()
+                .or_else(|| near().min())
+        };
         let (Some(ra), Some(rb)) = (low(a, b), low(b, a)) else {
             continue;
         };
@@ -194,6 +200,14 @@ pub(crate) fn double_bonds(d: &Draft) -> Vec<Stereo> {
         }
     }
     out
+}
+
+/// Whether the bond from `from` to `to` leaves the line of the double bond `a`-`b`.
+fn off_axis(d: &Draft, a: usize, b: usize, from: usize, to: usize) -> bool {
+    let axis = sub(d.atoms[b].xyz, d.atoms[a].xyz);
+    let v = sub(d.atoms[to].xyz, d.atoms[from].xyz);
+    let c = cross(axis, v);
+    dot(c, c) > 0.0025 * dot(axis, axis) * dot(axis, axis)
 }
 
 /// cis when the two substituents lie on the same side of the double bond, from their parts perpendicular to its axis.

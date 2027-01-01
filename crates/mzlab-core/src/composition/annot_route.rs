@@ -225,12 +225,38 @@ fn tf(b: bool) -> &'static str {
     }
 }
 
+/// The charge (without sign) of the reference peak: of its best candidate, or the one at which `ref_formula` lands nearest to it; else the precursor's.
+fn ref_charge(
+    r: &Request,
+    peaks: &[Peak],
+    ref_i: Option<usize>,
+    f: Option<&Formula>,
+    z: i32,
+) -> u32 {
+    let full = z.unsigned_abs();
+    let Some(p) = ref_i.and_then(|i| peaks.get(i)) else {
+        return full;
+    };
+    match f.filter(|_| !r.ref_formula.is_empty()) {
+        None => p.cands.first().map_or(full, |c| c.z.unsigned_abs()),
+        Some(f) => {
+            let off = |n: u32| (mass_of_formula(f) / f64::from(n) - p.mz).abs();
+            (1..=full)
+                .min_by(|a, b| off(*a).total_cmp(&off(*b)))
+                .unwrap_or(full)
+        }
+    }
+}
+
 /// What the writers of the answer share: the reference of the losses and the tolerance.
 struct Ctx {
     ref_i: Option<usize>,
     ref_mz: f64,
     ref_f: Option<Formula>,
-    zz: f64,
+    /// Charge of the reference, without sign: losses are neutral only between ions of one charge.
+    zr: u32,
+    /// The precursor is multiply charged, so every candidate says its charge.
+    multi: bool,
     tol: f64,
     ppm: bool,
 }
@@ -291,9 +317,14 @@ fn write_counts(j: &mut Out, peaks: &[Peak]) {
         .raw("}");
 }
 
-/// One candidate with its loss against the reference (`delta` is None for a peak at or above it: no loss).
-fn write_cand(j: &mut Out, c: &Cand, delta: Option<f64>, ctx: &Ctx) {
+/// One candidate with its loss against the reference: none for a peak at or above it, nor for an ion of another charge.
+fn write_cand(j: &mut Out, c: &Cand, i: usize, mz: f64, ctx: &Ctx) {
+    let delta = (ctx.ref_i != Some(i) && ctx.ref_mz > mz && c.z.unsigned_abs() == ctx.zr)
+        .then(|| (ctx.ref_mz - mz) * f64::from(ctx.zr));
     j.raw("{\"formula\":").str(&fmt(&c.counts));
+    if ctx.multi {
+        j.raw(",\"charge\":").int(i64::from(c.z));
+    }
     j.raw(",\"mz\":").num(round(c.mz, 6));
     j.raw(",\"err_ppm\":").num(round(c.err_ppm, 3));
     j.raw(",\"err_mda\":").num(round(c.err_mda, 4));
@@ -339,13 +370,17 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
         .raw(",\"truncated\":")
         .raw(tf(p.truncated));
     let below = ctx.ref_i != Some(i) && ctx.ref_mz > p.mz;
-    let delta = below.then_some((ctx.ref_mz - p.mz) * ctx.zz);
+    let zz = f64::from(ctx.zr);
+    // of a multiply charged precursor, a mass difference needs the charge of the peak: only its candidates can say it
+    let same =
+        !ctx.multi || (!p.cands.is_empty() && p.cands.iter().all(|c| c.z.unsigned_abs() == ctx.zr));
+    let delta = (below && same).then_some((ctx.ref_mz - p.mz) * zz);
     j.raw(",\"delta\":")
         .opt(delta.map(|d| round(d, 5)))
         .raw(",\"hint\":");
     let hint = delta
         .filter(|_| p.status != Status::Noise && p.cands.is_empty())
-        .and_then(|d| nearest_known(d, tol_da(ctx.tol, ctx.ppm, p.mz) * ctx.zz));
+        .and_then(|d| nearest_known(d, tol_da(ctx.tol, ctx.ppm, p.mz) * zz));
     match hint {
         Some(h) => j.str(&h),
         None => j.raw("null"),
@@ -353,7 +388,7 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
     j.raw(",\"cands\":[");
     for (k, c) in p.cands.iter().enumerate() {
         j.raw(if k > 0 { "," } else { "" });
-        write_cand(j, c, delta, ctx);
+        write_cand(j, c, i, p.mz, ctx);
     }
     j.raw("]}");
 }
@@ -407,10 +442,11 @@ pub fn run(r: &Request) -> Result<String> {
     let peaks = annotate(&ion, &r.peaks, &o);
     let (ref_i, ref_mz, ref_f) = reference(r, &peaks, ion.mz(), &ion.counts)?;
     let ctx = Ctx {
+        zr: ref_charge(r, &peaks, ref_i, ref_f.as_ref(), ion.z),
+        multi: ion.z.abs() > 1,
         ref_i,
         ref_mz,
         ref_f,
-        zz: f64::from(ion.z.abs()),
         tol,
         ppm,
     };

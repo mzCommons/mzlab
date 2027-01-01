@@ -8,7 +8,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum residual: an MS2 spectrum minus a scaled reference, what the reference leaves unexplained (residual/1).
 
-usage: mzlab-cli spectrum residual A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset DA|auto:MZ[@RT]] [--b-mz-offset DA|auto:MZ[@RT]] [--a-sample ID] [--b-sample ID] [--ms-level N] [--set NAME=VALUE,..] [--out PATH]
+usage: mzlab-cli spectrum residual A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset DA|auto:MZ[@RT]] [--b-mz-offset DA|auto:MZ[@RT]] [--a-sample ID] [--b-sample ID] [--ms-level N] [--polarity +|-] [--set NAME=VALUE,..] [--out PATH]
 
   A [B]        side A is the spectrum, side B the reference taken off it (B defaults to A); the selection flags are those of `spectrum compare`
   --set        tol (Da between two bin centers, default 0), shared_ratio (default 2: a paired peak of A above that many times the scaled

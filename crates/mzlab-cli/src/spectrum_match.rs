@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use super::export_cmd::{precursor_of, scan_at, spectrum_of};
+use super::export_cmd::{narrowing_of, scan_at, spectrum_of};
 use super::At;
 use crate::extract::{self, Parsed};
 use crate::plain::alkanes_cmd;
@@ -15,7 +15,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--alkanes PATH] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--polarity +|-] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--alkanes PATH] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
@@ -222,10 +222,11 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
     Ok(o.raw("}").0.clone())
 }
 
-/// `{"mz":[...],"it":[...]}` of the survey scan (MS level 1) nearest to `rt` minutes, from a file of one sample.
-fn survey(file: &std::path::Path, sample: Option<u32>, rt: f64) -> Result<String> {
+/// `{"mz":[...],"it":[...]}` of the survey scan (MS level 1) nearest to `rt` minutes, of the polarity `pol` of the MS2 scan, from a file of one sample.
+fn survey(file: &std::path::Path, sample: Option<u32>, rt: f64, pol: Option<i8>) -> Result<String> {
     extract::with_tmp("spectrum-match-ms1", |tmp| {
         let mut s = extract::open_sample(file, sample, tmp)?;
+        s.routes.pol = pol;
         let doc = parse(spectrum_of(&mut s, &At::Nearest(rt), 1)?.as_bytes())?;
         let nums = |k: &str| -> Vec<f64> {
             doc.get(k)
@@ -255,10 +256,12 @@ fn survey_members(
     if !set.iter().any(|(k, x)| k == "flags" && x == "true") {
         return (items, warn);
     }
-    let rt = parse(spectrum.as_bytes())
-        .ok()
-        .and_then(|v| v.get("rt").and_then(Value::f64))
-        .filter(|t| *t > 0.0);
+    let doc = parse(spectrum.as_bytes()).ok();
+    let member = |k: &str| doc.as_ref().and_then(|v| v.get(k).and_then(Value::f64));
+    let rt = member("rt").filter(|t| *t > 0.0);
+    let pol = member("polarity")
+        .map(|p| p as i8)
+        .filter(|p| *p == 1 || *p == -1);
     let Some(rt) = rt else {
         return (
             items,
@@ -266,13 +269,13 @@ fn survey_members(
         );
     };
     if let Some((file, sample)) = from {
-        match survey(file, sample, rt) {
+        match survey(file, sample, rt, pol) {
             Ok(t) => items.push(("ms1".to_string(), t)),
             Err(e) => warn.push_str(&format!("warning: flags: no survey scan near {rt} min ({}), in-source and adduct checks not run\n", e.key)),
         }
     }
     if let Some(b) = blank {
-        match survey(&PathBuf::from(b), None, rt) {
+        match survey(&PathBuf::from(b), None, rt, pol) {
             Ok(t) => items.push(("blank".to_string(), t)),
             Err(e) => warn.push_str(&format!(
                 "warning: flags: blank {b} not read ({}), blank check not run\n",
@@ -330,9 +333,10 @@ pub fn run(_: Vec<String>) -> Outcome {
 }
 
 #[cfg(not(target_family = "wasm"))]
-const VALUED: [&str; 13] = [
+const VALUED: [&str; 14] = [
     "--rt",
     "--precursor",
+    "--polarity",
     "--scan",
     "--ms-level",
     "--sample",
@@ -376,7 +380,7 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Ok(a) => a,
                 Err(o) => return o,
             };
-            let precursor = match precursor_of(&p, &at) {
+            let only = match narrowing_of(&p, &at) {
                 Ok(v) => v,
                 Err(o) => return o,
             };
@@ -395,7 +399,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             from = Some((file.clone(), sample));
             extract::with_tmp("spectrum-match", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
-                s.precursor = precursor;
+                (s.precursor, s.routes.pol) = only;
                 spectrum_of(&mut s, &at, level)
             })
         }
@@ -405,8 +409,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     match search(&libs, spectrum, set, p.get("--alkanes")) {
         Err(e) => crate::sample_select::fail(&e),
         Ok((t, series)) => {
-            let n = note(&t);
-            let mut o = crate::emit(t, &p.out());
+            let (n, mut o) = (note(&t), crate::emit(t, &p.out()));
             if o.code == 0 {
                 o.stderr = format!("{warn}{series}{n}");
             }

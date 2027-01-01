@@ -99,6 +99,7 @@ impl Entry {
             ec: String::new(),
             dtxsid: String::new(),
             attr: String::new(),
+            attr_by_cas: Vec::new(),
             group_entry: String::new(),
             law_key: String::new(),
             smiles: String::new(),
@@ -132,6 +133,8 @@ pub struct Entry {
     pub dtxsid: String,
     /// The value that makes the entry matter (EQS, MCL, status), as printed.
     pub attr: String,
+    /// `attr` per CAS number, in the order of `cas`, where the act gives each its own value; empty when all share `attr`.
+    pub attr_by_cas: Vec<String>,
     /// The text of the enumerated group this entry is a member of.
     pub group_entry: String,
     /// A full InChIKey when the text itself gives the structure (rare).

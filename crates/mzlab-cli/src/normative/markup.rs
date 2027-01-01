@@ -40,6 +40,12 @@ impl Node {
             buf.push_str(&self.text);
             return;
         }
+        // "× 10" followed by a raised number is a power of ten, not a note mark: losing it turns 3 × 10⁻⁸ into 3 × 10
+        if let Some(power) = self.power_of_ten(buf) {
+            buf.truncate(buf.trim_end().len());
+            buf.push_str(&power);
+            return;
+        }
         // a note mark: a link to an anchor of the same page
         if skip.contains(&self.name.as_str())
             || (self.name == "a" && self.attr("href").is_some_and(|h| h.starts_with('#')))
@@ -56,6 +62,29 @@ impl Node {
         if block {
             buf.push('\n');
         }
+    }
+
+    /// The superscript digits of this element when it is the exponent of the "× 10" that ends `before`.
+    fn power_of_ten(&self, before: &str) -> Option<String> {
+        let raised = self.name == "sup"
+            || (self.name == "span" && self.attr("class").is_some_and(|c| c == "superscript"));
+        let base = before.trim_end().strip_suffix("10")?.trim_end();
+        if !raised || !base.ends_with(['×', 'x']) {
+            return None;
+        }
+        let mut text = String::new();
+        for k in &self.kids {
+            k.write_text(&[], &mut text);
+        }
+        let mut out = String::new();
+        for c in text.trim().chars() {
+            out.push(match c {
+                '-' | '–' | '−' if out.is_empty() => '⁻',
+                '0'..='9' => "⁰¹²³⁴⁵⁶⁷⁸⁹".chars().nth(c as usize - '0' as usize)?,
+                _ => return None,
+            });
+        }
+        out.chars().any(|c| c != '⁻').then_some(out)
     }
 
     /// The text on one line (blocks joined by a space).
