@@ -39,6 +39,8 @@ pub struct Params {
     /// being read, `None` at unit resolution.
     pub da_auto: bool,
     pub ppm: (Option<f64>, Option<f64>),
+    /// Which of (survey, product ions) of the file are high-resolution centroids, read with `da` because none was given.
+    pub centroid: (bool, bool),
     /// Lowest S/N of a detected peak.
     pub min_sn: f64,
     /// Fewest points and lowest Gaussian correlation (`peakq::quality`) of an acceptable shape.
@@ -76,17 +78,26 @@ pub struct Params {
 }
 
 impl Params {
-    /// These parameters with the windows of one file: the scatter of the ions on centroids (5 ppm at least), the width of the peaks on a profile, where no `da` was given.
+    /// These parameters with the windows of one file, where no `da` was given: the width of the peaks on a high-resolution profile. Centroid files
+    /// keep `da`: a strong ion whose m/z drifts can leave a measured window and lose part of its area (#10561).
     pub fn for_file<R: ReadAt>(&self, idx: &mut Index<R>) -> Result<Params> {
-        let mut window = |level: u8| -> Result<Option<f64>> {
-            Ok(if self.da_auto {
+        // (the ppm window, whether a high-resolution level keeps `da`)
+        let mut window = |level: u8| -> Result<(Option<f64>, bool)> {
+            let ppm = if self.da_auto {
                 mzlab_core::peakwidth::file_ppm(idx, level)?
             } else {
                 None
+            };
+            Ok(match ppm {
+                Some(q) if mzlab_core::peakwidth::has_profile(idx, level)? => (Some(q), false),
+                Some(_) => (None, true),
+                None => (None, false),
             })
         };
+        let (survey, product) = (window(1)?, window(2)?);
         Ok(Params {
-            ppm: (window(1)?, window(2)?),
+            ppm: (survey.0, product.0),
+            centroid: (survey.1, product.1),
             ..self.clone()
         })
     }
@@ -94,6 +105,17 @@ impl Params {
     /// Half window of the XIC at `mz`, Da: `da`, or the ppm of the file when no `da` was given and those scans are high resolution.
     pub fn half(&self, mz: f64, product: bool) -> f64 {
         self.window_ppm(product).map_or(self.da, |q| mz * q * 1e-6)
+    }
+
+    /// Whether a target is read on high-resolution centroid scans with `da` because none was given.
+    pub fn centroid_da(&self, targets: &[Target]) -> bool {
+        targets.iter().any(|t| {
+            if t.precursor.is_some() || self.ms_level > 1 {
+                self.centroid.1
+            } else {
+                self.centroid.0
+            }
+        })
     }
 
     /// The widest ppm window the targets are read with, for the log of the file.
@@ -120,6 +142,7 @@ impl Default for Params {
             da: 0.5,
             da_auto: true,
             ppm: (None, None),
+            centroid: (false, false),
             min_sn: 3.0,
             min_points: 5,
             min_shape: 0.5,

@@ -40,6 +40,15 @@ pub fn file_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Option<f64>>
     Ok(Some(measured_half_ppm(idx, level)?.unwrap_or(CENTROID_PPM)))
 }
 
+/// Whether the scans of `level` include profile ones.
+pub fn has_profile<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<bool> {
+    let Some(si) = idx.section_of(level, None) else {
+        return Ok(false);
+    };
+    let (arrays, scans) = idx.arrays_scans(si)?;
+    Ok((arrays.scan_ids.iter()).any(|&id| scans.get(id as usize).is_some_and(|s| s.profile)))
+}
+
 /// The half window in ppm measured on the scans of `level`; `None`: nothing to change, the caller keeps 5 ppm. A level with profile scans is
 /// measured on their peaks; a centroid one on the scatter of its ions, except an Orbitrap or FT-ICR, which stays at 5 ppm.
 pub fn measured_half_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Option<f64>> {

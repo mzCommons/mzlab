@@ -24,6 +24,8 @@ pub(crate) struct FileLog {
     pub scales: Vec<(Option<i8>, FileScale)>,
     /// The ppm window the file was read with (high resolution, no `da`).
     pub window_ppm: Option<f64>,
+    /// High-resolution centroid scans read with the default `da`.
+    pub centroid_da: bool,
 }
 
 impl FileLog {
@@ -56,6 +58,9 @@ impl FileLog {
 pub(super) fn notes(rows: &[Row], files: &[FileLog], warnings: &mut Vec<String>) {
     if files.iter().any(|f| f.window_ppm.is_some()) {
         warn("warn.quant.targets.hrWindow", warnings);
+    }
+    if files.iter().any(|f| f.centroid_da) {
+        warn("warn.quant.targets.centroidDa", warnings);
     }
     if rows.iter().any(|r| r.state() == "forced") {
         warn("warn.quant.targets.forced", warnings);

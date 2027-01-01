@@ -412,6 +412,7 @@ impl Job {
             rt,
             scales,
             window_ppm: p.widest(&self.targets),
+            centroid_da: p.centroid_da(&self.targets),
         };
         Ok(FilePass { rows, log })
     }

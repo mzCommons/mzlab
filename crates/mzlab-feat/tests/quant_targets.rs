@@ -507,3 +507,30 @@ fn targets_on_one_trace_answer_as_each_alone() {
     back.reverse();
     assert_eq!(back, alone);
 }
+
+#[test]
+fn high_resolution_centroids_keep_the_window_in_da_and_say_so() {
+    // a time-of-flight analyzer in the header: a high-resolution centroid file
+    let ions = [
+        Ion(200.01234, 5.0, 20000.0, 0.1),
+        Ion(340.05678, 6.0, 20000.0, 0.1),
+        Ion(452.09876, 3.0, 15000.0, 0.1),
+    ];
+    let targets = "id,mz,rt_min,rt_max\na,200.01234,4,6\n";
+    let tof = String::from_utf8(mzml(&ions, 7)).unwrap().replace(
+        "<run id=\"r\">",
+        "<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\"><componentList count=\"1\"><analyzer order=\"1\">\
+         <cvParam cvRef=\"MS\" accession=\"MS:1000084\" name=\"time-of-flight\"/></analyzer></componentList></instrumentConfiguration>\
+         </instrumentConfigurationList><run id=\"r\">",
+    );
+    let files = [("s1.mzML", tof.into_bytes())];
+    let auto = run_table(&files, targets, &[]);
+    let asked = run_table(&files, targets, &[("da", "0.5")]);
+    assert_eq!(auto.csv, asked.csv);
+    assert!(
+        auto.log.contains("warn.quant.targets.centroidDa"),
+        "{}",
+        auto.log
+    );
+    assert!(!asked.log.contains("centroidDa"));
+}
