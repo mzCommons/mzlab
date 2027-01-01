@@ -136,26 +136,5 @@
       "tests_e2e/e2e_quancurve.py"
     ],
     "seen": 1798785221
-  },
-  "SPEC-PRECURSOR": {
-    "branch": "claude/spectrum-precursor",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798784613,
-    "expires": 1798799013,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria.js",
-      "mzlab/web/ms2-annotations.js",
-      "mzlab/web/peak-info.js",
-      "mzlab/web/peak-table.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/provenienza.js",
-      "mzlab/web/tabella-picchi.js",
-      "mzlab/web/workflow-files.js",
-      "mzlab/web/workflow.js",
-      "tests_e2e/e2e_dda_profile_ms2.py"
-    ],
-    "seen": 1798784613
   }
 }
