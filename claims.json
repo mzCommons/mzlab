@@ -1,4 +1,16 @@
 {
+  "AGILENT-IMS-CCS": {
+    "branch": "claude/agilent-ims-ccs",
+    "created": 1798806305,
+    "expires": 1798820705,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-lettori/tests/agilent_ims_ccs.rs"
+    ],
+    "seen": 1798806305
+  },
   "LIB-PACK-EI-FILTER": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
