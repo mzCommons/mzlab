@@ -127,51 +127,91 @@ fn points(r: &[u8], b: &[u8], bins: usize, packed: bool) -> Option<Points> {
     })
 }
 
+/// (point of the summed scan, drift time, counts), bin after bin, with the zeros of each bin when the scan has some. `place` is the point of each channel from `from`.
+fn of_bins(
+    p: &Points,
+    step: f64,
+    place: &[usize],
+    from: i32,
+    intensity: &[f32],
+    zeros: bool,
+) -> Vec<(usize, f32, f32)> {
+    // `seen` says which points the bin at hand has
+    let len = intensity.len();
+    let ends = [0, len - 1].map(|k| (intensity[k] == 0.0).then_some(k));
+    let mut seen = vec![0usize; len];
+    let mut points = Vec::new();
+    let mut at = 0;
+    for (b, &n) in p.per_bin.iter().enumerate() {
+        let mine = at..at + n;
+        at += n;
+        let time = (b as f64 * step) as f32;
+        let first = points.len();
+        for k in mine {
+            if p.count[k] != 0 {
+                let here = place[(p.channel[k] - from) as usize];
+                seen[here] = b + 1;
+                points.push((here, time, p.count[k] as f32));
+            }
+        }
+        let last = points.len();
+        if !zeros || first == last {
+            continue;
+        }
+        for k in first..last {
+            let here = points[k].0;
+            let beside = [here.checked_sub(1), Some(here + 1).filter(|q| *q < len)];
+            for q in beside.into_iter().flatten() {
+                if seen[q] != b + 1 {
+                    seen[q] = b + 1;
+                    points.push((q, time, 0.0));
+                }
+            }
+        }
+        for q in ends.into_iter().flatten() {
+            if seen[q] != b + 1 {
+                seen[q] = b + 1;
+                points.push((q, time, 0.0));
+            }
+        }
+    }
+    points
+}
+
 /// The frame of `p` on the m/z of the summed scan, whose intensities become the sums of its points: they are the ones of the DAT, but for a few counts of a
-/// Cyclic IMS. `None` when the two do not hold the same points.
+/// Cyclic IMS. `None` when the two do not hold the same points. Where a profile has its zeros, each bin gets its own beside its points and at both ends of the
+/// scan, as msconvert writes them: without them a drawing joins distant peaks.
 fn frame(p: &Points, step: f64, mz: &[f64], intensity: &mut [f32]) -> Option<Frame> {
     let kept = || p.channel.iter().zip(&p.count).filter(|x| *x.1 != 0);
     if kept().any(|(c, y)| *c < 0 || *y < 0) {
         return None;
     }
+    let held: Vec<usize> = (0..mz.len()).filter(|&k| intensity[k] != 0.0).collect();
     let (Some(from), Some(to)) = (kept().map(|x| *x.0).min(), kept().map(|x| *x.0).max()) else {
-        return mz.is_empty().then(Frame::default);
+        return held.is_empty().then(Frame::default);
     };
     if to.abs_diff(from) >= CHANNELS_MAX {
         return None;
     }
-    // points sorted by channel, the ones of a channel in the order of the bins: where each channel begins
-    let mut start = vec![0u32; to.abs_diff(from) as usize + 2];
-    kept().for_each(|x| start[(x.0 - from) as usize + 1] += 1);
-    if start.iter().filter(|n| **n > 0).count() != mz.len() {
+    // the channels with counts, in order, are the points of the summed scan with an intensity
+    let mut place = vec![usize::MAX; to.abs_diff(from) as usize + 1];
+    kept().for_each(|x| place[(x.0 - from) as usize] = 0);
+    let mut free = held.iter();
+    for at in place.iter_mut().filter(|at| **at == 0) {
+        *at = *free.next()?;
+    }
+    if free.next().is_some() {
         return None;
     }
-    let n = kept().count();
-    let (mut out, mut own, mut drift) = (vec![0.0f64; n], vec![0.0f32; n], vec![0.0f32; n]);
-    let mut sums = Vec::with_capacity(mz.len());
-    let mut at = 0u32;
-    for s in &mut start[1..] {
-        let here = *s;
-        *s = at;
-        if here > 0 {
-            out[at as usize..(at + here) as usize].fill(mz[sums.len()]);
-            sums.push(at as usize..(at + here) as usize);
-            at += here;
-        }
-    }
-    let bins = p.per_bin.iter().enumerate();
-    let bins = bins.flat_map(|(b, n)| std::iter::repeat_n(b, *n));
-    for (b, (c, y)) in bins.zip(p.channel.iter().zip(&p.count)) {
-        if *y != 0 {
-            let place = &mut start[(c - from) as usize + 1];
-            own[*place as usize] = *y as f32;
-            drift[*place as usize] = (b as f64 * step) as f32;
-            *place += 1;
-        }
-    }
+    let mut points = of_bins(p, step, &place, from, intensity, held.len() < mz.len());
+    // stable: the points of one m/z stay in the order of their bins
+    points.sort_by_key(|x| x.0);
     // from the last point back, as `Frame::belongs` adds them
-    let sum = |r: std::ops::Range<usize>| own[r].iter().rev().fold(0.0, |s, y| s + f64::from(*y));
-    let sums: Vec<f64> = sums.into_iter().map(sum).collect();
+    let mut sums = vec![0.0f64; mz.len()];
+    points
+        .iter()
+        .rev()
+        .for_each(|x| sums[x.0] += f64::from(x.2));
     let (all, dat) = (
         sums.iter().sum::<f64>(),
         intensity.iter().map(|y| f64::from(*y)).sum::<f64>(),
@@ -183,9 +223,9 @@ fn frame(p: &Points, step: f64, mz: &[f64], intensity: &mut [f32]) -> Option<Fra
         *y = s as f32;
     }
     Some(Frame {
-        mz: out,
-        intensity: own.into(),
-        mobility: drift.into(),
+        mz: points.iter().map(|x| mz[x.0]).collect(),
+        intensity: points.iter().map(|x| x.2).collect::<Vec<_>>().into(),
+        mobility: points.iter().map(|x| x.1).collect::<Vec<_>>().into(),
         array: DRIFT_ARRAY,
         curve: None,
     })
