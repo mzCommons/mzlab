@@ -55,6 +55,29 @@
     ],
     "seen": 1798790412
   },
+  "LIB-2A-NOSTRUCTURE": {
+    "branch": "claude/project-thread-vrn05e",
+    "created": 1798790475,
+    "expires": 1798804875,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_level_tests.rs",
+      "crates/mzlab-feat/src/flow_level/identity.rs",
+      "crates/mzlab-feat/src/flow_level/mod.rs",
+      "crates/mzlab-feat/src/flow_level/text.rs",
+      "docs/agenti/levels.md",
+      "docs/agenti/rust-flow.md",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/livelli.js",
+      "tests/livelli_casi.json",
+      "tests/test_livelli_schymanski.py"
+    ],
+    "seen": 1798790475
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
