@@ -23,7 +23,11 @@ async function workBack(g) {
   g.QQ_RESETTING = true;                                                           // from here this page saves nothing: its empty session would replace the one just put back
   try {
     localStorage.removeItem("mzlab.nbpending"); localStorage.removeItem(CHOICES);
-    for (const [k, v] of Object.entries(last)) if (k !== "mzlab.nbpending" && typeof v === "string") localStorage.setItem(k, v);
+    // Older snapshots included device preferences. Never undo a revoked consent or a lower cap.
+    for (const [k, v] of Object.entries(last)) {
+      if (k === "mzlab.nbpending" || k === "mzlab.llm" || k === "mzlab.llm.consensus") continue;
+      if (typeof v === "string") localStorage.setItem(k, v);
+    }
   } catch (_) { /* storage blocked: only the choices are lost */ }
   location.reload();
   return true;
