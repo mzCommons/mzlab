@@ -344,3 +344,40 @@ fn a_damaged_record_beside_a_profile_scan_keeps_the_cause_of_a_damaged_file() {
     let x = open("k.lcd", b).unwrap().losses(0).unwrap();
     assert_eq!((x.declared, x.read, x.cause), (4, 2, SPECTRUM_DAMAGED));
 }
+
+/// `file` with the times of its records (`step` ms apart) set to `value` from record `a` to record `b`.
+fn with_times(mut file: Vec<u8>, step: u32, (a, b): (usize, usize), value: u32) -> Vec<u8> {
+    let times: Vec<u8> = (0..16u32).flat_map(|i| (step * i).to_le_bytes()).collect();
+    let at = file.windows(times.len()).position(|w| w == times).unwrap();
+    for i in a..b {
+        file[at + 4 * i..at + 4 * i + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    file
+}
+
+#[test]
+fn records_with_a_zeroed_or_garbled_time_are_left_out_and_told() {
+    // a stretch zeroed in the middle, one at the start, and one value far ahead of the next
+    for (range, value, lost) in [((5, 10), 0, 5), ((1, 5), 0, 5), ((7, 8), 900_000, 1)] {
+        let b = with_times(lcd_tlm(20), 600, range, value);
+        via_session::loses_the_same(|| open("t.lcd", b.clone()).unwrap());
+        let mut l = open("t.lcd", b).unwrap();
+        let x = l.losses(0).unwrap();
+        assert_eq!(
+            (x.declared, x.read, x.cause),
+            (20, 20 - lost, SPECTRUM_DAMAGED),
+            "{range:?}"
+        );
+        for c in l.chromatograms(0).unwrap() {
+            let t = l.chromatogram(0, &c.id).unwrap().time;
+            assert_eq!(t.len(), 20 - lost, "{range:?} {}", c.id);
+            assert!(t.windows(2).all(|w| w[0] < w[1]), "{range:?} {}", c.id);
+        }
+
+        let b = with_times(lcd2020(10), 300, range, value);
+        let mut l = open("s.lcd", b).unwrap();
+        assert_eq!(l.samples()[0].scansioni, 20 - lost, "{range:?}");
+        let x = l.losses(0).unwrap();
+        assert_eq!((x.declared, x.read), (20, 20 - lost), "{range:?}");
+    }
+}
