@@ -14,6 +14,18 @@
     ],
     "seen": 1798790598
   },
+  "C-UI-10598": {
+    "branch": "codex/watch-log-10598",
+    "created": 1798790617,
+    "expires": 1798805017,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/src/selfupdate.rs",
+      "crates/mzlab-desktop/src/selfupdate_log_tests.rs"
+    ],
+    "seen": 1798790617
+  },
   "FEAT-DIMER-SERIES": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
