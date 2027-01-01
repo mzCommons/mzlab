@@ -87,6 +87,10 @@ try:
                 # a work saved by an older version has no window in the record: the title names it
                 pg.evaluate(f"(()=>{{const t={last}.traces[0];delete t.ppm;delete t.wda}})()")
                 again(); got = kept(); assert got == want, ("from the title", got, want)
+            # a trace left at the default keeps the window each file read it with when the work was saved
+            first = "E.panels.filter(p=>p.type==='xic')[0].traces[0]"
+            pg.evaluate(f"(()=>{{const t={first};delete t.ppm;delete t.wda;t.wins={{[E.files[{K}].file]:7}}}})()"); again()
+            got = pg.evaluate(f"HR.xicArgs(E.files[{K}],{first},{{}})[1]"); assert abs(got - 305.0702 * 7e-6) < 1e-9, got
             assert pg.evaluate("E.panels.some(p=>(p.traces||[]).some(t=>t.mdf&&t.mdf[1]===0.15&&t.mzr[1]===800))"), "the mass-defect trace lost its filter"
         step("a window chosen by hand (ppm or Da) and a mass-defect filter survive a reload, also from a work saved without them", windows)
         def lr_session():
