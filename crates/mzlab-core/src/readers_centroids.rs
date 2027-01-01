@@ -316,6 +316,9 @@ impl Reader for Centroidato {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.l.index_without_tic(c)
     }
+    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> {
+        self.l.index_rows(c)
+    }
     // the scans change: what was worked out on the old ones goes
     fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
         let joined = self.l.join_moving_windows(c)?;

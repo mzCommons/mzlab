@@ -241,3 +241,16 @@ fn the_negative_polarity_is_a_value() {
     let r = call(&mut s, "trace_xic", args);
     assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
 }
+
+/// `lock-mass` and `function` are in no schema (`tools/list` has a size limit): the instructions name them, and a call passes them to the command.
+#[test]
+fn the_global_reading_flags_are_told_and_reach_the_command() {
+    for flag in ["`lock-mass`", "`function`"] {
+        assert!(super::rpc::INSTRUCTIONS.contains(flag), "{flag}");
+    }
+    let mut s = server("args_global", Share::Summary);
+    let args = r#"{"args":["no.mzML"],"flags":{"lock-mass":"maybe"}}"#;
+    let e = error_of(&mut s, "file_items", args);
+    let m = e.get("message").unwrap().str().unwrap();
+    assert!(m.contains("--lock-mass needs on or off"), "{m}");
+}

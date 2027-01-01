@@ -1,5 +1,6 @@
 # e2e_session_files: a saved work keeps its integrations on their own files when the list changes (file-index.js), and nothing is dropped without a word when a file or the notebook
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
+# The view comes back too: every ticked file on the chart, the time cursor, the optional columns of the integrations table.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
 # covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
 import json, os, re, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -111,6 +112,34 @@ def missing(pg):
     got = pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'), q = E.panels.find(p => p.title === 'second spectrum'), f = E.files[1];
       return [c.ints.map(i => [i.id, i.k, i.key]), q && [q.k, q.anns.length, q.link === c.id], f.label, f.color, f.vis]; }""")
     assert got == [[[900, 0, "c|0|tic"], [901, 1, "c|1|tic"]], [1, 1, True], "renamed", "#123456", True], got
+def view_kept(pg):
+    """The time cursor and the optional columns of the integrations table come back with the page."""
+    integrated(pg); pg.evaluate("() => { E.panels.find(p => p.type === 'mrm').cur = 1.5; INTOPT.sn = INTOPT.q = true; uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); reload(pg)
+    got = pg.evaluate("[E.panels.find(p => p.type === 'mrm').cur, ['sn', 'par', 'q', 'au'].filter(k => INTOPT[k])]"); assert got == [1.5, ["sn", "q"]], got
+def restored_copy(pg):
+    """A saved copy restored in a new browser: the files are given again and the chart draws every ticked one."""
+    files = "new Set((E.panels.find(p => p.type === 'mrm')?._a?.sr || []).map(s => s.k)).size === 3"
+    show(pg, MRM); wait_for_js(pg, files, 60000); pg.evaluate("async () => { uiSave(true); await nbSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    with pg.expect_download() as d: pg.evaluate("async () => (await import(new URL('static/esporta-dati.js', document.baseURI).href)).run()")
+    ctx = pg.context.browser.new_context(viewport={"width": 1500, "height": 2200}, reduced_motion="reduce")
+    ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.panels.side_by_side.hint','1')}catch(_){}")
+    new = ctx.new_page(); new.goto(pg.url.split("#")[0]); ready_page(new)
+    with tempfile.TemporaryDirectory() as tmp:
+        d.value.save_as(Path(tmp) / "copy.zip"); new.set_input_files("#pick", str(Path(tmp) / "copy.zip"))
+        new.wait_for_selector("#uip-import-go", state="visible")
+        with new.expect_navigation(timeout=60000): new.click("#uip-import-go")
+    ready_page(new); stage(new, [EX / n for n in MRM]); wait_for_js(new, "E.files.length === 3 && OPENNOW.busy() === 0 && E.panels.length > 0", 60000)
+    wait_for_js(new, files, 30000)
+def switch_stopped(pg):
+    """The app stopped by force during a switch of resolution, before the next full save: the reopened work opens what the switch was opening."""
+    stage(pg, [EX / HR[0], *[EX / n for n in MRM]]); wait_for_js(pg, "OPENNOW.busy() === 0 && OPENNOW.world() === true && !!document.querySelector('#hrmix:not([hidden])')", 60000)
+    pg.evaluate("() => uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    # as on a long list: no pause for the delayed saves; only the immediate ones of the switch itself (closing a world, its first file open) arrive
+    pg.evaluate("() => { const save = window.uiSave; let left = 2; window.uiSave = now => { if (now && left-- > 0) save(true); }; document.querySelector('#hrmix-lr').click(); }")
+    wait_for_js(pg, "OPENNOW.world() === false && OPENNOW.busy() === 0", 60000)
+    pg.evaluate("() => { window.uiSave = () => {}; }"); pg.reload(); ready_page(pg)
+    wait_for_js(pg, f"OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).map(f => f.file).sort().join() === {json.dumps(','.join(sorted(MRM)))}", 60000)
 def two_tabs():
     r = Run(port=8888, wd="/tmp/wd_session_files_8888"); chrom = "E.panels.find(p => p.type === 'chrom')"; shown = "document.querySelector('#nb-tabs')"
     saved = lambda: [[p.get("note"), len(p.get("ints") or [])] for p in one.evaluate(SAVED)["ui"]["panels"] if p["type"] == "chrom"]
@@ -236,6 +265,9 @@ step("the list in another order, undone and done again: traces and integrations 
 step("an integration deleted before a new order comes back on its file", lambda: session(8883, undo_after_reorder))
 step("channels numbered another way: each integration goes back to its transition, one with none is kept and named", lambda: session(8887, renumbered))
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
+step("the time cursor and the optional columns of the integrations table come back after a reload", lambda: session(8894, view_kept))
+step("a saved copy restored in a new browser: the chart draws every ticked file", lambda: session(8896, restored_copy))
+step("a switch of resolution stopped by force: the reopened work opens the files of the switch", lambda: session(8897, switch_stopped))
 step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
 step("two tabs saving at the same moment, one closed: every change stays", closed_tab)
 step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))

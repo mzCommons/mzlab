@@ -1,6 +1,6 @@
 // @ts-check
 // @ts-strict
-// The scans of a Thermo `.raw` decoded ahead for its index build (rust-nativo.js buildNative). Each helper worker (idx-aiuto.js) opens the same copy on its own `thermo` module and
+// The scans of a Thermo `.raw` or a timsTOF TDF run decoded ahead for the index build (rust-nativo.js buildNative). Each helper worker (idx-aiuto.js) opens the same copy on its own module and
 // decodes every t-th run of RUN scans into a ring of shared memory; the session of the builder (lettore-esterno.js) gives the engine what is there instead of decoding it. The engine asks
 // the same two questions (`scan_parts`, `row_extra`) and gets the same bytes. A scan that does not decode, does not fit or changes the losses of the file is left to the builder, which
 // counts it as it always did (as the threads of the desktop app, crates/mzlab-core/src/mzidx_par/threads.rs). Without shared memory there are no helpers.
@@ -20,8 +20,20 @@ const up8 = (/** @type {number} */ n) => (n + 7) & ~7;
 /** where the parts of a scan lie from `p` on @param {number} p @param {number} head @param {number} n @param {number} wide @param {number} extra */
 const layout = (p, head, n, wide, extra) => { const mz = p + up8(head), it = mz + 8 * n, x = it + up8((wide ? 8 : 4) * n); return { p, mz, it, x, end: x + up8(extra) }; };
 
-/** the builder's side: what the helpers `workers` decode of `what` @param {Worker[]} workers @param {What} what */
-export function ahead(workers, what) {
+/** the decoders of the build `j` (rust-nativo.js), started: those of a `.raw` are the helpers of the index, those of a TDF run workers of their own
+ * @param {Worker[]} helpers @param {{ st: { members: any[], mod?: string, c: number }, files: Blob[] }} j */
+export async function forBuild(helpers, j) {
+  const { members, mod, c } = j.st, raw = j.files.length === 1 && /\.raw$/i.test(members[0].name), tdf = members.some(m => /(^|[/\\])analysis\.tdf$/i.test(m.name));
+  if (!raw && !tdf) return null;
+  // of a `.raw` two of the cores hash the member meanwhile, of a TDF run one is left free; never fewer than one decoder
+  const n = Math.max(1, helpers.length - (raw ? 2 : 1));
+  // the decoders of a TDF run are ended with the scans: their modules and tables are not held while the index is put together
+  const decoders = raw ? helpers.slice(0, n) : await (await import("./idx-aiuti.js")).avvia(n, { op: "load" });
+  return decoders.length ? ahead(decoders, { members, mod, files: j.files, c }, !raw) : null;
+}
+
+/** the builder's side: what the helpers `workers` decode of `what`; those of their `own` are ended with the scans @param {Worker[]} workers @param {What} what @param {boolean} [own] */
+export function ahead(workers, what, own = false) {
   const t = workers.length;
   /** @type {Ring[]} */ const rings = workers.map(() => ({ ctrl: new SharedArrayBuffer(16), data: new SharedArrayBuffer(SLOTS * SLOT) }));
   const ctrl = rings.map(r => new Int32Array(r.ctrl));
@@ -29,12 +41,12 @@ export function ahead(workers, what) {
   let run = -1, stopped = false, given = 0, data = rings[0].data;
   let cells = /** @type {Int32Array<ArrayBufferLike>} */ (new Int32Array(0)), at = /** @type {number[]} */ ([]);
   /** the helpers end their run and are free for the rounds of the index */
-  const stop = () => { if (stopped) return; stopped = true; for (const h of ctrl) { Atomics.store(h, STOP, 1); Atomics.add(h, USED, 1 << 20); Atomics.notify(h, USED); } };
+  const stop = () => { if (stopped) return; stopped = true; for (const h of ctrl) { Atomics.store(h, STOP, 1); Atomics.add(h, USED, 1 << 20); Atomics.notify(h, USED); } if (own) { for (const w of workers) w.terminate(); rings.length = 0; data = new SharedArrayBuffer(0); cells = new Int32Array(0); } };
   /** true when run `r` is the one held: they come in order, and the one before goes back to its helper */
   const hold = (/** @type {number} */ r) => {
     if (r === run && !stopped) return true;
     if (stopped || r < run) return false;
-    if (r > run + 1) { stop(); return false; }
+    if (r > run + 1) { if (run >= 0) stop(); return false; }      // before the first run the builder may probe a later scan: the helpers still wait
     if (run >= 0) { const h = ctrl[run % t]; Atomics.add(h, USED, 1); Atomics.notify(h, USED); }
     run = r;
     const h = ctrl[r % t], k = Math.floor(r / t);

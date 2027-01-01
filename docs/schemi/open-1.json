@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "open/1",
   "title": "open/1: the text the Drawing editor reads for a structure file",
-  "description": "The answer of `mzlab-cli mol open` (always JSON); `text` is the file decoded as UTF-8 (binary CDX as base64), `changes` lists each change made to it, in this order: `charset` (the file was UTF-16, with or without a byte-order mark, or 8-bit text), `replaced` (characters not valid in that charset became U+FFFD), then `empty` (attributes with an empty value dropped from the CDXML start tags). Each fix carries only its own fields. A file over 8 MiB is refused with an error/1 (`error.open.tooBig`). Code: crates/mzlab-feat/src/chem/structure_file.rs.",
+  "description": "The answer of `mzlab-cli mol open` (always JSON); `text` is the file decoded as UTF-8 (binary CDX as base64), `changes` lists each change made to it, in this order: `charset` (the file was UTF-16, with or without a byte-order mark, or 8-bit text), `replaced` (characters not valid in that charset became U+FFFD), then `empty` (attributes with an empty value dropped from the CDXML start tags). Each fix carries only its own fields. Not listed, because the molecule is the same: the several `M  CHG`, `M  ISO`, `M  RAD`, `M  RBC`, `M  UNS` and `M  APO` lines of a V2000 record are joined into one line each, which the editor needs (it reads only the first line of a tag). A file over 8 MiB is refused with an error/1 (`error.open.tooBig`). Code: crates/mzlab-feat/src/chem/structure_file.rs.",
   "type": "object",
   "required": [
     "schema",

@@ -318,3 +318,21 @@ fn the_progress_before_a_failure_is_not_its_message() {
         );
     }
 }
+
+#[test]
+fn error_1_is_one_line_also_with_a_report_of_several_lines() {
+    // `file mzml` and `file mgf` list one item per line in their document
+    let f = crate::Failure {
+        key: "err.run.data".to_string(),
+        params: Vec::new(),
+        hint: String::new(),
+        problems: None,
+        message: String::new(),
+    };
+    let report = "{\"items\":[\n{\"input\":\"a\\nb\"},\n{\"input\":\"c\"}\n]}";
+    let line = crate::flow_json::error_json(1, &f, "two\nlines", "file mzml", Some(report));
+    assert_eq!(line.matches('\n').count(), 1, "{line}");
+    let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(v["message"], "two\nlines");
+    assert_eq!(v["report"]["items"][0]["input"], "a\nb");
+}

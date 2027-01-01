@@ -43,7 +43,7 @@ pub fn nearest_rows(rows: &[(f64, u8)], rt: f64) -> Option<usize> {
 /// `{"schema":"early_scan/1","k","scans","rt","level","polarity","profile","filter","id","no","window","prof","n"}`, then `n` m/z and `n` intensities as little-endian doubles.
 /// `err.scan.outside` for a `k` beyond the index.
 pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
-    let index = l.index(c)?;
+    let index = l.index_rows(c)?; // the head of the scan has no TIC
     let scans = index.len();
     let Some(e) = index.get(k).cloned() else {
         return Err(crate::Error::new("err.scan.outside"));

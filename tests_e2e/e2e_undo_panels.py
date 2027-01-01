@@ -1,8 +1,9 @@
 """Undo and redo when panels close and open again (history.js idNow, pannelli.js placesNow): a panel that comes back has a new id, and every older step must still find it.
 No second copy of a panel, the same rows as before, the live spectrum linked again, and a redo that is not emptied by a panel that closes on its own."""
-# covers: mzlab/web/panels-undo.js, mzlab/web/history.js
+# covers: mzlab/web/pannelli.js, mzlab/web/panels-undo.js, mzlab/web/history.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_hr import synth, hr_variants
 EX = ROOT / "mzlab" / "web" / "esempi"
 step = steps = Steps()
 r = Run(port=8931, wd="/tmp/wd_undo_panels")
@@ -71,6 +72,28 @@ try:
             redo(); assert pg.evaluate("E.panels.length") == n - 2
         r.b.close(); pg = r.page(p); load("HRMS-0min.mzML", "HRMS-10min.mzML")
         step("a pair of spectra: the redo keeps its next step", pair)
+        def later_file():
+            folder = synth("undo_panels")
+            full = hr_variants(folder / "HR_DDA-Exploris-t30.mzML", folder)[0]
+            other = folder / "second.mzML"
+            other.write_bytes(full.read_bytes())
+            load(full, other)
+            ticks = pg.locator("#flst .fl input[data-k]")
+            ticks.first.check(); ticks.last.uncheck(); ready(pg)
+            assert ticks.count() == 2 and ticks.first.is_checked()
+            pg.evaluate("openWithUndo(addPanel('chrom', {tab:E.tab}))"); ready(pg)
+            count = pg.locator(".pnl.chrom").count()
+            assert count >= 2
+            pg.locator(".pnl.chrom .hd .x").last.click(); ready(pg)
+            pg.locator("#flst .fl .nm").last.click(); ready(pg)
+            def state():
+                return [pg.locator(".pnl.chrom").count(), pg.evaluate("visNow().length"), pg.locator("#flst .fl input[data-k]:checked").count()]
+            assert state() == [count - 1, 2, 2], state()
+            undo(); restored = state()
+            redo(); closed = state()
+            assert restored == [count, 2, 2] and closed == [count - 1, 2, 2], (restored, closed)
+        r.b.close(); pg = r.page(p)
+        step("undo and redo keep the file opened by name after a panel closed", later_file)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

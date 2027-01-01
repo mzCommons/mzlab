@@ -160,7 +160,8 @@ pub fn last_name(p: &Path) -> String {
 fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
     let (name, path) = members.first()?;
     let depth = name.split('/').filter(|c| !c.is_empty()).count();
-    if depth < 2 {
+    // a Bruker data file kept alone is reopened as itself, not as the folder it happens to be in
+    if depth < 2 || crate::conv_queue::lone_bruker(name, path) {
         return None;
     }
     path.ancestors().nth(depth - 1).map(Path::to_path_buf)

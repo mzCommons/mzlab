@@ -12,6 +12,7 @@
   const p4 = (/** @type {any} */ n) => (n === null || n === undefined || !Number.isFinite(Number(n)) ? "–" : Number(n).toPrecision(4));
   // the reasons and notes the step writes, as keys written out so the catalog check sees them
   const WHY = /** @type {Record<string, string>} */ ({ no_peak: "flow.kin.why.noPeak", no_uv_peak: "flow.kin.why.noUvPeak", no_time: "flow.kin.why.noTime", t0_not_used: "flow.kin.why.t0NotUsed",
+    not_measured: "flow.kin.why.notMeasured",
     role_not_used: "flow.kin.why.roleNotUsed", too_few_times: "flow.kin.why.tooFewTimes", no_signal: "flow.kin.why.noSignal", no_parent_k: "flow.kin.why.noParentK" });
   const NOTE = /** @type {Record<string, string>} */ ({ rising: "flow.kin.note.rising", k_zero: "flow.kin.note.kZero", too_fast: "flow.kin.note.tooFast" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.kin.mark.used", forced: "flow.kin.mark.forced", zero: "flow.kin.mark.zero", uvoff: "flow.kin.mark.uvoff", skipped: "flow.kin.mark.skipped" });
@@ -43,6 +44,7 @@
   /** the caption of a fit @param {any} f */
   F.kineticsCaption = f => {
     const ci = f.k2_ci || f.k_ci || [], r2 = fx(f.r2, 4), n = f.n;
+    if (f.error === "not_in_areas") return `${f.id}: ${T("flow.kin.notInAreas")}`;
     if (f.error) return T("flow.kin.notFitted", { id: f.id, series: f.series, why: word(WHY, f.error), n, missing: f.n_missing });
     const head = f.model === "formation_decay"
       ? T("flow.kin.fitFd", { id: f.id, series: f.series, k1: p4(f.k1), src: f.k1_source, k2: p4(f.k2), lo: p4(ci[0]), hi: p4(ci[1]), tmax: fx(f.t_max, 1), r2, n })

@@ -39,6 +39,8 @@ const slot = (/** @type {any} */ p) => { const s = st(p); if (G.MAPFEAT && s.fsl
 async function boot(/** @type {any} */ p, /** @type {any} */ z) {
   const Q = G.QTOOLS; if (!Q || !Q.flowBoot) throw new Error("no package");
   await Q.ensure(); const { F, lists } = await Q.flowBoot(Q.ctx); F.goLate(); await F.whenLate;
+  // the button can be pressed while a large file is still loading: the parameters depend on the file of the map
+  while (!p._a?.f) { if (st(p).ft !== z || !z.box.isConnected) return; await new Promise(done => setTimeout(done, 100)); }
   const reg = F.registry(lists), plan = F.basePlan(reg), unit = !(G.HR && HR.isHr(p._a.f, p._a.f.lv || 1));
   /** @type {any} */ const S = { plan, reg, problems: [], history: [], future: [], snap: "", cli: false, note: "" };
   if (unit) F.setPreset(F.findStep(plan, "features.detect"), "lr");        // the profile of unit resolution, as the Flow template of the unit-resolution table

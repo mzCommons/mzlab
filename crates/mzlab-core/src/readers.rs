@@ -260,6 +260,7 @@ pub use outcome::{
     AGILENT_MASS_CAL, AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE,
 };
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use recorded::RECORDED;
 pub use reduced::PROFILE_REDUCED;
 pub use shown::other_mz_words;
 pub use shown::{CUT_END, SETTINGS_CUT, START_DAMAGED, TEXT_COPY, TRACES_ONLY, TRAILER_LOST};
@@ -275,8 +276,8 @@ pub trait Reader {
     fn samples(&self) -> &[Sample];
     /// The scans of sample `c`, in the order of time.
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]>;
-    /// The rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
-    #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
+    #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) } // the rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
+    #[rustfmt::skip]    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) } // `index` for a caller that reads no TIC but of the survey scans (a count, the levels): a TIC another spectrum would be decoded for may be 0.
     #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) } // joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
     #[rustfmt::skip]    fn leave_lock_mass(&mut self, _c: usize) -> Result<bool> { Ok(false) } // gives from here on the m/z as they were measured, without the lock mass correction the reader applies. False: sample `c` has no such correction to leave.
     #[rustfmt::skip]    fn leave_profiles(&mut self) -> usize { 0 } // leaves the profile scans out of the index, where the sample has centroid scans too, and counts them as lost (`NO_ROOM`); asked before the index by the site, when the browser has no room for them. How many
@@ -441,6 +442,15 @@ pub fn tic_ms1(entries: &[ScanEntry]) -> (Vec<f64>, Vec<f64>) {
     tic_ms1_rows(entries.iter().map(|v| (v.rt, v.tic, v.livello)))
 }
 
+/// [`tic_ms1`] of the index of sample `c` of `l`, with no spectrum decoded for a TIC the trace does not show (`Reader::index_rows`).
+pub fn early_tic(l: &mut dyn Reader, c: usize) -> Result<(Vec<f64>, Vec<f64>)> {
+    let rows = l.index_rows(c)?;
+    match rows.iter().any(|v| v.livello == 1) {
+        true => Ok(tic_ms1(rows)),
+        false => l.index(c).map(tic_ms1),
+    }
+}
+
 /// [`tic_ms1`] over `(rt, tic, level)` rows, for a reader that knows them without an index (`rawreader::early_tic`).
 pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec<f64>, Vec<f64>) {
     let ms1 = rows.clone().any(|(_, _, l)| l == 1);
@@ -455,6 +465,7 @@ mod optical;
 mod outcome;
 pub mod plausible;
 pub mod ranges;
+pub(crate) mod recorded;
 mod reduced;
 pub mod report;
 pub mod selection;

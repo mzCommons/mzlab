@@ -315,6 +315,13 @@ fn row(r: &Registry, all: &[Registry], a: &Args) -> String {
     o.0
 }
 
+/// `NAME#N` sorts by its number, so that `#2` comes before `#10`; any other id sorts as it is written.
+fn order(id: &str) -> (&str, usize) {
+    id.rsplit_once('#')
+        .and_then(|(file, n)| Some((file, n.parse().ok()?)))
+        .unwrap_or((id, 0))
+}
+
 fn rows(a: &Args) -> Result<String, Outcome> {
     let mut files = a.file.clone();
     if let Some(l) = &a.list {
@@ -357,7 +364,7 @@ fn rows(a: &Args) -> Result<String, Outcome> {
         let m = format!("--smiles is for one record, this run has {total}");
         return Err(Outcome::fail(&m));
     }
-    read_items.sort_by(|x, y| x.id.cmp(&y.id));
+    read_items.sort_by(|x, y| order(&x.id).cmp(&order(&y.id)));
     let mut out: Vec<String> = read_items.iter().map(|r| row(r, &read_items, a)).collect();
     out.extend(skipped.iter().map(|((f, k), s)| {
         let id = if *k == 0 {

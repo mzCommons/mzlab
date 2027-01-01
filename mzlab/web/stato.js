@@ -7,7 +7,7 @@ const E = { files: /** @type {any[]} */ ([]), panels: /** @type {any[]} */ ([]),
 const NB = { ui: null, session: null };   // notebook: state of the interface (+ drawing, see draw.js)
 // addresses of the views: #/data, #/flow, #/draw
 const VIEW_HASH = { data: "data", flow: "flow", draw: "draw" }, HASH_VIEW = { data: "data", flow: "flow", draw: "draw" };
-const hashView = () => { const m = /^#\/(\w+)/.exec(location.hash); return m && HASH_VIEW[m[1]] || null; };
+const hashView = () => { const m = /^#\/(\w+)/.exec(location.hash); return m && Object.hasOwn(HASH_VIEW, m[1]) ? HASH_VIEW[m[1]] : null; };
 const S = { view: hashView() || "data", sess: null, adding: false, opening: false, ref: { on: {}, k: "auto", factor: 1, norm: "none", istd: "", rttol: 0.1, clip: false } };
 // order: the names of the rows of the sample table in the order the user gave them by dragging (undefined = the automatic order)
 const ST = { files: [], methods: [], order: /** @type {string[] | undefined} */ (undefined) };

@@ -95,7 +95,7 @@ function wireSpikes(d, redraw) {
     const bad = !s ? [get("s"), "qcal.spike.need"] : !(x > 0) ? [get("x"), "qcal.spike.need"] : !u || u === s ? [get("u"), "qcal.spike.other"] : null;
     if (bad) { bad[0].setCustomValidity(t(bad[1])); bad[0].reportValidity(); bad[0].addEventListener("input", () => bad[0].setCustomValidity(""), { once: true }); return; }
     S.spikes = [...S.spikes.filter(k => k.s !== s), { s, x, u }];
-    keep(); redraw();
+    e.target.reset(); keep(); redraw();
   });
   d.querySelectorAll("[data-spike-del]").forEach(el => el.addEventListener("click", () => { S.spikes = S.spikes.filter((_, i) => i !== +el.dataset.spikeDel); keep(); redraw(); }));
 }
@@ -259,6 +259,7 @@ async function draw(d) {
   const answer = await ask().catch(e => ({ error: "qcal.fail", params: { e: String(e) } }));
   if (request !== revision) return false;
   if (samples !== sampleRevision) return draw(d);
+  if (CAMPI.hold(d, () => draw(d))) return false;      // the new drawing waits until the field being typed in is left
   last = answer;
   const body = last.error ? h`<p class="qcal-err">${t(last.error, last.params)}</p>` : (() => {
     const all = csvRows(last.csv), head = all[0] || [], rows = all.slice(1), cs = last.cal.curves || [];
@@ -268,9 +269,13 @@ async function draw(d) {
   // Follow the current control even if the user moved on while the request was pending.
   const focus = document.activeElement === document.body ? pendingFocus :
     d.contains(document.activeElement) && document.activeElement.dataset;
+  // a spiked sample typed and not added yet stays over the new drawing
+  const draft = [...d.querySelectorAll("[data-spike]")].map(el => [el.dataset.spike, el.value]), unfolded = d.querySelector(".qcal-spikes")?.open;
   d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}${raw(spikes())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
+  for (const [k, v] of draft) { const el = d.querySelector(`[data-spike="${k}"]`); if (el && v) el.value = v; }
+  if (unfolded) d.querySelector(".qcal-spikes")?.setAttribute("open", "");
   if (focus && d.open) {
-    const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) :
+    const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) : focus.spike ? d.querySelector(`[data-spike="${focus.spike}"]`) :
       focus.is ? [...d.querySelectorAll("[data-is]")].find(el => el.dataset.is === focus.is) :
       [...d.querySelectorAll("[data-use]")].find(el => el.dataset.a === focus.a && el.dataset.use === focus.use);
     target?.focus();
@@ -283,7 +288,7 @@ async function draw(d) {
   });
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
-    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; S.spikes = []; }
+    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; S.spikes = []; d.querySelector("[data-spike-form]")?.reset(); }
     if (k !== "why") { keep(); draw(d); }
   }));
   wireSpikes(d, () => draw(d));
@@ -337,6 +342,7 @@ async function open(list) {
   if (!tables.length) { revision++; return; }
   let d = document.getElementById("qcal-dlg");
   if (!d) { d = document.createElement("dialog"); d.id = "qcal-dlg"; d.className = "carry-dlg qcal-dlg"; d.style.width = "min(1320px, 94vw)"; d.style.maxWidth = "94vw"; d.setAttribute("aria-labelledby", "qcal-h"); document.body.append(d); }
+  d.querySelector("[data-spike-form]")?.reset();
   if (await draw(d) && !d.open) d.showModal();
 }
 
