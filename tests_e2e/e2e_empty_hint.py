@@ -283,7 +283,7 @@ try:
                 panel = "E.panels.find(q => q.type === 'xic' && q.traces.some(t => t.polarity === '%s'))" % sign
                 if sign == "negative":
                     wait_for_js(pg, "(%s)?._eh" % panel)
-                    message = pg.evaluate("(%s)._eh.tx.innerText" % panel)
+                    message = pg.evaluate("(%s)._eh.tx.innerText" % panel).lower()
                     need("opposite polarity" in message and "change the adduct" in message, message)
                 else:
                     wait_for_js(pg, "(%s)?._a?.sr.length === 1" % panel)

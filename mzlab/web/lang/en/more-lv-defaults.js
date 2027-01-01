@@ -145,7 +145,7 @@ I18N.add("en", {
   "empty.file": "Choose a file to show",
   "empty.file.list": "Tick a file in the Files list",
   "empty.xic": "Add an XIC",
-  "empty.xic.polarity": "The selected files have the opposite polarity. Select a file with matching polarity or change the adduct.",
+  "empty.xic.polarity": "The files have the opposite polarity. Change the adduct or the file.",
   "empty.spec": "Choose a time range on the chromatogram",
   "empty.note": "Nothing to show here",
   "msg.noFiles": "No file of this experiment type is shown.",
