@@ -19,11 +19,11 @@ fn appimage() -> Option<std::path::PathBuf> {
     std::env::var_os("APPIMAGE").map(std::path::PathBuf::from)
 }
 
-/// At a start after a choice: the `.desktop` of an AppImage that is gone follows the one now running.
+/// At a start after a choice: the `.desktop` of an AppImage that is gone follows the one now running. Not for a portable copy.
 pub fn follow() {
     #[cfg(target_os = "linux")]
     if let (Some(d), Some(image)) = (crate::assoc_linux::Dirs::from_env(), appimage()) {
-        crate::assoc_linux::follow_appimage(&d, &image);
+        crate::assoc_linux::follow_at_start(&d, &image, crate::portable::active().is_some());
     }
 }
 

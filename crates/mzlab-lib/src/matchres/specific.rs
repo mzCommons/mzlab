@@ -1,7 +1,7 @@
 //! How specific each matched fragment is (`PeakPair::frag_df`): the share of the searched spectra that have a peak at that m/z, read from the fragment index
 //! (no new index). A high entropy that rests on common ions is told apart from one that rests on rare ones. Nothing is ranked or hidden by it.
 
-use super::{Compound, MatchParams, PairKind};
+use super::{in_lib, Compound, MatchParams, PairKind};
 use crate::clean::MZ_SCALE;
 use crate::error::Result;
 use crate::io::Source;
@@ -44,7 +44,7 @@ pub(super) fn fill<S: Source>(
         let on = p.mask & (1 << k) != 0;
         let lib = set.lib(k).filter(|_| on);
         let r = match lib {
-            Some(l) => l.ranges(pol, 0.0, MAX_PREC)?,
+            Some(l) => in_lib(k as u16, l.ranges(pol, 0.0, MAX_PREC))?,
             None => Vec::new(),
         };
         total += r.iter().map(|x| u64::from(x.end - x.start)).sum::<u64>();
@@ -71,12 +71,13 @@ pub(super) fn fill<S: Source>(
                 mark.resize(lib.n_spectra() as usize, false);
             }
             let mut touched: Vec<u32> = Vec::new();
-            lib.for_each_entry(false, lo, hi, |_, sp, _| {
+            let read = lib.for_each_entry(false, lo, hi, |_, sp, _| {
                 if !mark[sp as usize] && ranges[k].iter().any(|r| r.contains(&sp)) {
                     mark[sp as usize] = true;
                     touched.push(sp);
                 }
-            })?;
+            });
+            in_lib(k as u16, read)?;
             n += touched.len() as u64;
             for sp in touched {
                 mark[sp as usize] = false;

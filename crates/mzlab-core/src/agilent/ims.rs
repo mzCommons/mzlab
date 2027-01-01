@@ -10,6 +10,7 @@ use sha1::{Digest as _, Sha1};
 use super::lcprofile::bad;
 use super::scan::{elements, strip_comments, ScanRec};
 use super::{AgilentD, Files, SCAN_FULL};
+use crate::ccs::Curve;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 #[cfg(feature = "mobility")]
@@ -17,6 +18,8 @@ use crate::mzmlwrite::{Frame, DRIFT_ARRAY};
 
 #[path = "ims_block.rs"]
 mod block;
+#[path = "ims_ccs.rs"]
+mod ccs;
 use block::{agree, Block};
 #[path = "ims_method.rs"]
 mod method;
@@ -73,6 +76,8 @@ pub(super) struct Ims {
     places: Vec<Kept>,
     /// Frames that are not whole: those whose bins do not decode have no drift times, others lack a bin or what the instrument says of them (`Place::blank`).
     pub(super) flat: BTreeSet<usize>,
+    /// The CCS calibration of the run.
+    curve: Option<Curve>,
 }
 
 /// What a frame has besides its record.
@@ -92,6 +97,8 @@ pub(super) struct FrameFiles<'a> {
     pub frames: &'a [u8],
     pub frames_xsd: &'a [u8],
     pub methods: &'a [u8],
+    /// `OverrideImsCal.xml`, when the folder has it.
+    pub calibration: Option<&'a [u8]>,
 }
 
 /// Whether the xsd of `MSScan.bin` is the one of an ion-mobility run.
@@ -147,6 +154,7 @@ impl Ims {
         if places.iter().any(|p| p.period.is_none()) {
             notes.push("IMSFrameMeth.xml: drift times of a multiplexed gate".to_string());
         }
+        let curve = ccs::of_run(ims.calibration, ims.methods, &mut notes);
         let mut d = AgilentD::of(name, f, (records, missing, 0), (names, notes));
         // the points are all in MSProfile.bin; MSPeak.bin is named as not decoded
         d.two_files = false;
@@ -161,6 +169,7 @@ impl Ims {
                 start: start_scan,
                 places,
                 flat,
+                curve,
             },
         ))
     }
@@ -225,7 +234,7 @@ impl Ims {
             intensity: intensity.into(),
             mobility: drift.into(),
             array: DRIFT_ARRAY,
-            curve: None,
+            curve: self.curve,
         }))
     }
 

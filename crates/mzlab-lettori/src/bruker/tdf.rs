@@ -86,7 +86,7 @@ impl BrukerReader {
         // the spectra of a frame without a usable MzCalibration have no m/z: left out and counted; a run with none left is refused
         let uncalibrated = keep_calibrated(&mut desc, &data)?;
         let mut header = BrukerHeader::read(&data, tsf);
-        header.uncalibrated = uncalibrated;
+        header.count(uncalibrated, &desc);
         header.no_mobility = if tsf { 0 } else { data.without_mobility() };
         header.left_out = std::mem::take(&mut db.left_out);
         let unlisted = super::tables::unlisted(&header.left_out, &data.frames);
@@ -147,14 +147,19 @@ impl BrukerReader {
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
-                tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
+                // a TSF frame is one spectrum and the table's sum is the TIC msconvert writes, at every level
+                tic: if self.tsf || d.livello == 1 {
+                    f.raw_sum()
+                } else {
+                    0.0
+                },
                 base_peak: None,
                 filtro,
                 precursore: d.mz_prec,
                 position: None,
             });
         }
-        self.known_tic = self.desc.iter().all(|d| d.livello == 1);
+        self.known_tic = self.tsf || self.desc.iter().all(|d| d.livello == 1);
         self.maxima = vec![None; self.desc.len()];
     }
 
@@ -262,11 +267,8 @@ impl BrukerReader {
         Ok(())
     }
 
-    /// The sum of the intensities of spectrum `d`; for a TDF frame straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
+    /// The sum of the intensities of spectrum `d` of a TDF, straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
     fn sum_points(&mut self, d: &Desc) -> Option<f64> {
-        if self.tsf {
-            return self.points(d).ok().map(|(_, y, _)| y.iter().sum());
-        }
         let p = self.peaks(d.frame).ok()?;
         Some(sum_scan(p, &d.scan))
     }
@@ -378,12 +380,10 @@ impl Reader for BrukerReader {
                 Some("m/z"),
                 Some("MS:1000827"),
             ));
-            o.push(field(
-                "isolation window width",
-                w.width.to_string(),
-                Some("m/z"),
-                None,
-            ));
+            if w.width.is_finite() && w.width >= 0.0 {
+                let width = w.width.to_string();
+                o.push(field("isolation window width", width, Some("m/z"), None));
+            }
             o.push(field(
                 "collision energy",
                 w.ce.to_string(),

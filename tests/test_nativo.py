@@ -131,3 +131,13 @@ def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lis
                               ["A.mzML", [0, 3, 7, "two.lcd"]], ["B.mzML", [1, 4, 9, "two.lcd"]]]
     assert len(set(r["keys"])) == 1 and r["flagged"]
     assert sorted(r["asked"]) == ["np.mzML", "plain.mzML", "two.lcd", "x.mzXML"]   # the questions go out together: once each, in any order
+
+
+def test_a_numpress_mzml_with_uv_spectra_is_left_to_the_conversion():
+    """Its session has no optical matrix (`NATIVO.uvSpectra`): the term may sit anywhere, here across the edge of a piece of the read."""
+    r = run("""(async()=>{
+      const term='<cvParam accession="MS:1000804"/>', yes=async()=>true;
+      const files=[new File(['<x/>'],'ms.mzML'), new File([' '.repeat((4<<20)-10),term],'edge.mzML'), new File([term.replace('804','806')],'uv.mzML')];
+      return (await n.numpress(files,yes)).map(f=>[f.name,!!f.mzlabNat]);
+    })()""")
+    assert r == [["ms.mzML", True], ["edge.mzML", False], ["uv.mzML", False]]

@@ -103,6 +103,32 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
+## `peak alkanes`
+
+N-alkane series.
+
+```
+mzlab-cli peak alkanes FILE [--first N] [--method linear|log] [--t0 MIN] [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--first` | int | first carbon |
+| `--method` | linear\|log | index formula |
+| `--t0` | number | dead time, min |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--out` | path | output |
+
+Output: JSON, schema `ri-ladder/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`peak table`](#peak-table), `spectrum match`.
+
 ## `peak qc`
 
 Control ion.
@@ -268,6 +294,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |
+| `--alkanes` | path | series or run |
 | `--background` | string | SPEC |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | scan-type |

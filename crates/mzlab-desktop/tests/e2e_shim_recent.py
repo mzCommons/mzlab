@@ -53,6 +53,20 @@ try:
             assert pg.evaluate("[...I18N.late]") == [], "a key of the list was asked for before the rest of the catalog"
             pg.keyboard.press("Escape"); assert not pg.locator("#stmenu").count() and pg.evaluate("document.activeElement.id") == "recent"
         step("the menu lists the entries: file, group in words, missing entry greyed", listed)
+        def same_second():
+            pg.evaluate("""() => {
+                window.__savedRecent = window.__RECENT;
+                const first = window.__RECENT[0];
+                window.__RECENT = [{...first, token: "one", missing: true}, {...first, token: "two", i: 1}];
+            }""")
+            try:
+                menu().nth(1).click()
+                pg.wait_for_function("window.__RECENT_I !== undefined", timeout=10000)
+                assert pg.evaluate("window.__RECENT_I") == 1, pg.evaluate("window.__RECENT_I")
+            finally:
+                pg.evaluate("window.__RECENT = window.__savedRecent; window.__UP = null")
+        step("two matching labels opened in one second: the second entry opens even if the first went missing", same_second)
+
         def opened():
             pg.evaluate("() => { window.upload = (files, into) => { window.__UP = [files.map(f => f.name), into, files.map(f => f.type)]; }; }")
             menu().nth(0).click()

@@ -6,7 +6,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests_e2e"))
@@ -29,7 +29,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36")
-        ctx.add_init_script(FAKE); ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
+        ctx.add_init_script(FAKE); ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
         ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
         pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
         pg.goto(f"http://127.0.0.1:{PORT}/index.html")
@@ -45,6 +45,31 @@ try:
             pg.keyboard.press("Escape"); pg.wait_for_selector("#quit-jobs", state="detached", timeout=5000)
             assert "quit_jobs_ok" not in pg.evaluate("window.__CALLS") and not pg.evaluate("window.__CLOSED"), "Keep working must send nothing and keep the window"
         step("the question names the jobs, Keep working is the default and does nothing", keep)
+        def over(opener):
+            pg.focus(opener, timeout=5000)
+            pg.evaluate(FIRE, "1 conversion")
+            alert = pg.get_by_role("alertdialog").filter(has=pg.get_by_role("button", name="Keep working"))
+            expect(alert).to_have_accessible_name("A job is still running")
+            expect(alert).to_have_accessible_description(re.compile("Still running: 1 conversion"))
+            expect(alert.get_by_role("button", name="Keep working")).to_be_focused()
+            pg.keyboard.press("Escape")
+            expect(pg.locator("#quit-jobs")).to_have_count(0)
+            expect(pg.locator(opener)).to_be_focused()
+            assert "quit_jobs_ok" not in pg.evaluate("window.__CALLS") and not pg.evaluate("window.__CLOSED")
+            pg.keyboard.press("Escape")
+        def shortcuts():
+            pg.evaluate("window.__HELP_KEYS = [{id:'std.quit',combo:'Ctrl+Q'}]; SCORCIATOIE.apri()")
+            pg.wait_for_selector("#scorc-app", timeout=5000)
+            over("#scorc-altri")
+        step("the job question takes focus above Shortcuts and returns it on Escape", shortcuts)
+        def drawing():
+            pg.evaluate("""async () => {
+                const draw = await import('./static/disegno-pulito.js');
+                draw.mount({K: () => ({editor: {struct: () => ({isBlank: () => false})}, getKet: () => '{}'})});
+                void draw.confirmDiscard('new');
+            }""")
+            over("#draw-unsaved #mm-no")
+        step("the job question keeps its own name and description above an unsaved drawing", drawing)
         def quit_now():
             pg.evaluate(FIRE, "1 flow run"); pg.wait_for_selector("#quit-jobs", timeout=10000)
             pg.click("#quit-jobs button:has-text('Quit')")

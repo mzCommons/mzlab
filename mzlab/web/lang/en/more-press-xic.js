@@ -282,6 +282,8 @@ I18N.add("en", {
   "xwc.pop.aria": "XWC: wavelength and bandwidth",
   "xwc.pop.nm": "λ (nm)",
   "xwc.pop.bw": "Bandwidth (nm)",
+  "uv.counts": "counts",
+  "uv.noScale": "This file gives no UV scale. The plot shows detector counts.",
   "uv.axis.y": "Absorbance (mAU)",
   "uv.leg.one": "RT {rt} min",
   "uv.leg.mean": "RT {rt} min · mean of {n} spectra",
@@ -504,5 +506,6 @@ I18N.add("en", {
   "warn.msngrafo.userConflict": "The formula chosen for m/z {node} conflicts with its precursor",
   "warn.msngrafo.isolatedUnexplained": "An isolated precursor (m/z {node}) has no candidate formula and was dropped",
   "warn.msngrafo.mostUnexplained": "Most of the fragment intensity has no candidate formula: check the ion formula and the adduct",
+  "warn.msngrafo.noActivation": "No spectrum of this file has the chosen activation: the graph has no fragments",
   "warn.msngrafo.structMixture": "The structure is a mixture or a salt: it is not cleaved"
 });

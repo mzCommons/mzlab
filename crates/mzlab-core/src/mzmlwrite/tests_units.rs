@@ -74,7 +74,7 @@ fn an_older_file_with_the_unit_in_the_user_param_reads_the_same() {
     assert_eq!(read(&old), read(&new));
     assert_eq!(read(&old).0, "µL/min");
     // another program writes no userParam: the name of the term
-    let other = new.replace("<userParam name=\"unit\" value=\"µL/min\"/>", "");
+    let other = new.replace("<userParam name=\"unit\" value=\"&#xB5;L/min\"/>", "");
     assert_eq!(read(&other).0, "microliters per minute");
 }
 

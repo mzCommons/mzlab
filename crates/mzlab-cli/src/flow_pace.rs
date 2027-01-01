@@ -272,9 +272,9 @@ fn index_steady(
         };
         // a cut file or a wrong count is told now; the damaged spectra only once the arrays have been decoded (below)
         if losses.cause != SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(name))
+            && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");
@@ -304,11 +304,13 @@ fn index_steady(
             .with_damaged_total(built.damaged, built.damaged_traces)
             .with_rewidth(built.rewidth);
         if losses.cause == SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(name))
+            && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
-        } else if let Some(message) = losses.width_notice(Path::new(name)) {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
+        } else if let Some(message) =
+            losses.width_notice(Path::new(&crate::partial_read::said_name(name)))
+        {
+            crate::partial_read::say_once(&message);
         }
         losses
     } else {

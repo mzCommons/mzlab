@@ -260,3 +260,59 @@ fn the_defaults_write_the_old_json_and_the_new_rules_round_trip() {
     assert_eq!(v.spec_json(), again.spec_json());
     assert_eq!(v.digest(&table()), again.digest(&table()));
 }
+
+#[test]
+fn a_reinjection_is_no_replicate() {
+    // 0.8 asks 2 files of 3, and 2 of 2
+    let rule = r#"{"rule":"min_replicates","value":0.8}"#;
+    let two_detections = || kept(&spec(rule, NONE, &Labels::default())).contains(&TWO);
+    assert!(two_detections(), "two of three samples");
+    let mut s = samples();
+    s[4].sample_id = "S".into();
+    s[5].sample_id = "S-R".into();
+    s[5].reinjection = true;
+    let got = view::from_spec(
+        &table(),
+        &s,
+        spec(rule, NONE, &Labels::default()).as_bytes(),
+    )
+    .unwrap();
+    // both detections are one sample: 1 of 2
+    assert!(!got.rows.contains(&TWO), "{:?}", got.rows);
+    assert!(got.rows.contains(&STD), "{:?}", got.rows);
+}
+
+#[test]
+fn the_filter_ties_a_reinjection_by_series_as_the_statistics_do() {
+    use mzlab_core::samples::{to_json, Sample as Document};
+    let read = |again_series: &str| {
+        let list: Vec<Document> = samples()
+            .iter()
+            .enumerate()
+            .map(|(k, x)| {
+                let mut s = Document::new(&x.file, &format!("{k:064x}"), k as u32 + 1);
+                s.kind.clone_from(&x.kind);
+                s.series = "P".into();
+                s.set_time(x.time_min, "min");
+                if k == 4 || k == 5 {
+                    s.sample_id = "S".into();
+                }
+                if k == 5 {
+                    s.reinjection = true;
+                    s.series = again_series.into();
+                    // the group the user gave does not say which vial it is
+                    s.group = "again".into();
+                }
+                s
+            })
+            .collect();
+        mzlab_feat::samples::from_json(to_json(&list).as_bytes()).unwrap()
+    };
+    let left = |series: &str| {
+        mzlab_feat::stat::sample_injections(&read(series))
+            .iter()
+            .filter(|i| **i != mzlab_core::samples::Injection::Own)
+            .count()
+    };
+    assert_eq!((left("P"), left("Q")), (1, 0));
+}

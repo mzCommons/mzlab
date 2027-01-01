@@ -2,10 +2,12 @@
 the name of the program that wrote an mzML of mzLab, the concentration of a standard.
 Example files of the site; the report is opened as the user opens it, from the saved file."""
 # covers: mzlab/web/rapporto-corpo.js, mzlab/web/workflow.js, mzlab/web/rust-bridge-info.js
+import json
 import tempfile
 from pathlib import Path
 
-from lib import ROOT, Run, loaded, open_first, ready, sync_playwright
+from lib import ROOT, Run, free_port, loaded, open_first, ready, sync_playwright
+from lib_hr import synth
 
 EX = ROOT / "mzlab" / "web" / "esempi"
 NAMES = ["FullScan-0min.mzML", "MRM-Sample-0min.mzML"]
@@ -86,7 +88,35 @@ def check(p):
         r.close()
 
 
+def split_source(p):
+    source = synth("report_split") / "HR_DDA-Exploris-t30.mzML"
+    r = Run(port=free_port(), wd="/tmp/wd_report_split")
+    try:
+        pg = r.page(p)
+        pg.set_input_files("#pick", str(source))
+        loaded(pg); open_first(pg); ready(pg)
+        names = {source.name + suffix for suffix in ("#MS1", "#MS2")}
+        size = source.stat().st_size
+        for kind in ("json", "html"):
+            with pg.expect_download() as event:
+                pg.evaluate("kind => RAPPORTO.export(kind).then(() => true)", kind)
+            content = event.value.path().read_text(encoding="utf-8-sig")
+            if kind == "json":
+                rows = json.loads(content)["study_design"]["files"]
+                assert {f["name"]: f["size"] for f in rows} == dict.fromkeys(names, size)
+            else:
+                report = r.b.new_page()
+                report.set_content(content)
+                rows = report.locator("table").first.locator("tr:has(td)").evaluate_all(
+                    "rows => rows.map(r => [r.cells[0].textContent, r.cells[2].textContent])")
+                assert dict(rows) == dict.fromkeys(names, str(size)), rows
+                report.close()
+    finally:
+        r.close()
+
+
 with sync_playwright() as pw:
+    split_source(pw)
     check(pw)
     software_and_concentration(pw)
 print("OK study report")

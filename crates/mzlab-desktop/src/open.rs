@@ -92,10 +92,8 @@ fn opened(app: &AppHandle) -> Opened {
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
         && data_dir(app).is_ok_and(|d| {
-            let mut c = libraries::read_config(&d);
-            let ask = opening::record_opening(&mut c);
-            let _ = libraries::write_config(&d, &c);
-            ask && standing(app) == Standing::Other
+            libraries::update_config(&d, opening::record_opening).unwrap_or(false)
+                && standing(app) == Standing::Other
         });
     Opened {
         files,
@@ -143,12 +141,15 @@ fn started(app: &AppHandle) -> bool {
     let Ok(d) = data_dir(app) else {
         return false;
     };
-    let mut c = libraries::read_config(&d);
-    if c.risposta == Some(NoticeAnswer::Yes) {
+    let mut follow = false;
+    let due = libraries::update_config(&d, |c| {
+        follow = c.risposta == Some(NoticeAnswer::Yes);
+        opening::record_launch(c)
+    })
+    .unwrap_or(false);
+    if follow {
         assoc_os::follow();
     }
-    let due = opening::record_launch(&mut c);
-    let _ = libraries::write_config(&d, &c);
     due && standing(app) == Standing::Other
 }
 

@@ -112,7 +112,8 @@ async function ricGoScan(/** @type {any} */ a) {
   for (let lv = 1; lv <= 4; lv++) {
     const t = await fetch(`api/scanlist?k=${k}&level=${lv}`).then(r => r.json()).catch(() => null);
     if (!t || !t.no) continue;
-    const i = t.no.indexOf(a.n);
+    // the lock mass scans number from 1 too: the sample's scan of that number comes first, as on the command line
+    const lock = new Set(t.lock || []), own = t.no.findIndex((/** @type {number} */ n, /** @type {number} */ j) => n === a.n && !lock.has(j)), i = own >= 0 ? own : t.no.indexOf(a.n);
     if (i >= 0) {
       // an MS2 scan of a file with survey scans shows in the MS2 panel, with its parent scan beside it
       const D = lv === 2 && window.DDA && DDA.trio(E.files[k]) ? await DDA.preload(k) : null, j = D?.idx.get(t.sid[i]);

@@ -37,13 +37,14 @@ impl BrukerReader {
                 }
             }
             if let Some(w) = d.iso {
-                params.push((
-                    "mzLab isolation width (m/z)".to_string(),
-                    w.width.to_string(),
-                ));
+                // a negative or missing width is damage: no width and no offsets (counted in `meta.damaged`)
+                let width = Some(w.width).filter(|v| v.is_finite() && *v >= 0.0);
+                params.extend(
+                    width.map(|v| ("mzLab isolation width (m/z)".to_string(), v.to_string())),
+                );
                 params.push(("mzLab collision energy (eV)".to_string(), w.ce.to_string()));
                 // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied
-                let meta = w.width / 2.0;
+                let meta = width.map(|v| v / 2.0);
                 let charge = d
                     .load
                     .filter(|&z| z != 0)
@@ -52,15 +53,23 @@ impl BrukerReader {
                     selected_mz: (!d.all_ions).then_some(mz),
                     charge,
                     iso_target: Some(w.mz),
-                    iso_lower: Some(meta),
-                    iso_upper: Some(meta),
+                    iso_lower: meta,
+                    iso_upper: meta,
                     energy: (w.ce > 0.0).then(|| ("MS:1000045".to_string(), w.ce)),
                     activation: self.activation(),
                     ..Precursore::default()
                 }));
             }
         }
+        // a TSF frame is one spectrum: its total is the one of `Frames`, as msconvert writes it, and not the sum of the profile samples
+        let tic = self
+            .desc
+            .get(s.index)
+            .filter(|_| self.tsf)
+            .map(|d| self.data.frames[d.frame].raw_sum())
+            .filter(|&t| t > 0.0);
         SpectrumExtra {
+            tic,
             sim: false,
             observed: false,
             window: num("MzAcqRangeLower").zip(num("MzAcqRangeUpper")),

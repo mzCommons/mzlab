@@ -1,6 +1,54 @@
-//! A peak of the automatic integration cut in two at a point, as if its valley there had passed the rule of the depth.
+//! A peak of the automatic integration cut in two at a point, as if its valley there had passed the rule of the depth, and the ends of a stretch whose
+//! line runs over the trace brought in.
 
-use super::{clamp, measure, End, LrAuto, Split};
+use super::{clamp, measure, Base, End, Ends, LrAuto, LrAutoParams, LrAutoPeak, Split, Trace};
+
+/// A stretch with more under its line than above it: the line runs over the trace on a side of the apex (from a high valley to the far end of a long
+/// tail, or the shared line of a group on a curved baseline). Its ends move in until the line lies under the trace, each to the point of the lowest
+/// slope seen from the other end; a valley shared with a neighbour moves only when the other end was not enough. `None`: nothing stands above that line
+/// with the points and the S/N of the integration, so no peak.
+pub(super) fn trim(
+    t: &Trace,
+    (mut lo, mut end_lo, mut hi, mut end_hi): Ends,
+    (mut left, mut right): Base,
+    apex: usize,
+    p: &LrAutoParams,
+) -> Option<LrAutoPeak> {
+    let (rt, y) = (t.rt, t.y);
+    // a new end is on the trace
+    let on = |i: usize| clamp(y[i], y[i], t.floor);
+    for shared in [false, true] {
+        loop {
+            let (x0, x1, y0, y1) = (rt[lo], rt[hi], left.0, right.0);
+            let under = |i: usize| y[i] < y0 + (y1 - y0) * (rt[i] - x0) / (x1 - x0);
+            if (shared || end_hi != End::Valley) && (apex + 1..=hi).any(under) {
+                let slope = |j: usize| (y[j] - y0) / (rt[j] - x0);
+                let j = (apex + 1..hi).fold(hi, |m, j| if slope(j) < slope(m) { j } else { m });
+                if j < hi {
+                    (hi, end_hi, right) = (j, End::Background, on(j));
+                    continue;
+                }
+            }
+            if (shared || end_lo != End::Valley) && (lo..apex).any(under) {
+                let slope = |j: usize| (y1 - y[j]) / (x1 - rt[j]);
+                let j = (lo + 1..apex).fold(lo, |m, j| if slope(j) > slope(m) { j } else { m });
+                if j > lo {
+                    (lo, end_lo, left) = (j, End::Background, on(j));
+                    continue;
+                }
+            }
+            break;
+        }
+        if hi + 1 < lo + p.min_pts.max(2) {
+            return None;
+        }
+        let k = measure((rt, y), (lo, end_lo, hi, end_hi), (left, right), apex);
+        if k.area > k.below {
+            return (k.height >= p.snr * t.noise).then_some(k);
+        }
+    }
+    None
+}
 
 impl LrAuto {
     /// Cuts the peak `k` at the point `i` with the split mode of the integration. `ys`: the trace smoothed on a few points. `false`, and nothing changes,

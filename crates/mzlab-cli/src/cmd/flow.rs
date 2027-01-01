@@ -35,6 +35,7 @@ mod flow_signals_cmd;
 mod flow_tp_args;
 #[path = "../flow_why.rs"]
 mod flow_why;
+pub(crate) use flow_why::FileRoots;
 #[path = "../recipe_cmd.rs"]
 mod recipe_cmd;
 use crate::Outcome;

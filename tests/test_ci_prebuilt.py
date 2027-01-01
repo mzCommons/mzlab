@@ -163,7 +163,9 @@ def test_the_lanes_hold_every_build_once():
         ks = [k for lane in lanes for line in lane for k in cp.canon(line.split())]
         assert len(ks) == len(set(ks)) == len(cp.GROUPS[group]), group
         assert len({cp.lane_dir(group, i) for i in range(len(lanes))}) == len(lanes)
-    assert set(cp.LANES) == {"native", "wasm-a", "wasm-b"}   # the matrix of the `prebuilt` job of test.yml
+    for name, key in (("test.yml", "parte"), ("notte.yml", "group")):   # the matrix of the `prebuilt` job: a group it lacks is built by every shard
+        line = next(x for x in (ROOT / ".github/workflows" / name).read_text(encoding="utf-8").splitlines() if x.strip().startswith(f"{key}: [native"))
+        assert set(line.split("[")[1].rstrip("]").split(", ")) == set(cp.LANES), name
 
 
 @pytest.fixture
@@ -195,6 +197,23 @@ def test_build_stores_the_file_of_every_lane_right_after_its_build(lanes):
 def test_build_is_green_when_every_build_is(lanes):
     cp.LANES["g"][1].remove("build -p bad")
     assert cp.build("g", lanes) == 0
+
+
+def test_the_programs_of_sito_native_are_built_in_target_and_listed(lanes, monkeypatch):
+    monkeypatch.setattr(cp, "E2E", ["build -p b", "build -p c --example e"])
+    assert cp.build_e2e(lanes) == 0
+    m = json.loads((lanes / "manifest-e2e.json").read_text())
+    assert {k: (lanes / v).read_text() for k, v in m.items()} == {k: f"target {k}" for k in ("host|b|||", "host|c|||e")}
+
+
+def test_sito_native_builds_every_program_sito_e2e_builds():
+    """`sito-native` of sito-rust.yml builds them so that `cargo` of tools/ci_cargo only copies them in `sito-e2e`: a build it lacks is compiled there again."""
+    wf = (ROOT / ".github/workflows/sito-rust.yml").read_text(encoding="utf-8")
+    job = wf.split("\n  sito-e2e:\n")[1].split("\n  sito-wasm:\n")[0]
+    own = [line.strip() for line in job.splitlines() if line.strip().startswith("cargo build")]
+    keys = {k for line in cp.E2E for k in cp.canon(line.split())}
+    assert own and all(set(cp.canon(line.split()[1:])) <= keys for line in own)
+    assert 'ci_prebuilt.py build e2e "$RUNNER_TEMP/prebuilt"' in wf and "tools/ci_cargo" in job
 
 
 def test_build_makes_the_shared_target_directory_before_the_lanes(lanes, monkeypatch):

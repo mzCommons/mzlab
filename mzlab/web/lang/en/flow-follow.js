@@ -23,7 +23,7 @@ I18N.add("en", {
   "flow.report.reviewed": "I reviewed these targets",
   "flow.report.inclusion": "Save inclusion list (CSV)",
   "flow.report.reviewFirst": "Review the targets first",
-  "flow.report.saved": "Inclusion list saved",
+  "flow.report.downloadRequested": "Inclusion list download requested",
   "flow.report.oneList": "One list for each injection. A target without a charge is written with charge 1.",
   "flow.report.why.unsupported_action": "kind of action not supported",
   "flow.report.why.missing_cost": "no cost given",

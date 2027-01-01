@@ -216,7 +216,7 @@ pub fn chain_of(
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
     let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
-    let mut times = list.iter().filter_map(|s| s.time_min.map(f64::to_bits));
+    let mut times = list.iter().filter_map(|s| s.time_min);
     let first = times.next();
     let series = times.any(|t| Some(t) != first);
     let treated = !crate::samples::per_tp(list).treated.is_empty();

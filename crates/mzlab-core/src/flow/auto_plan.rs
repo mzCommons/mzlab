@@ -360,7 +360,12 @@ pub(super) fn group(
     tp: Option<&Parent>,
     reg: &[Step],
 ) -> Result<Group> {
-    let (list, roles_list, no_order) = roles(members);
+    let (mut list, roles_list, no_order) = roles(members);
+    if opts.tp.as_ref().is_some_and(|req| req.roles_confirmed) {
+        for sample in &mut list {
+            sample.time_confirmed = sample.time_min.is_some();
+        }
+    }
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
     let chain = chain_of(tp, opts, members, pol, &list);

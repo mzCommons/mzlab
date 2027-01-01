@@ -72,7 +72,7 @@ jobs:
           echo "::error title=Run stopped by a red quick test::a test of the quick tests job is red: open that job's log, step Quick tests"
           gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || echo "read-only token, the run goes on"
 
-  # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in three parallel groups. The shards wait for it and set
+  # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in four parallel groups. The shards wait for it and set
   # MZLAB_PREBUILT (tests/cargo_util.py installs the file instead of running cargo). NOT a required check: if it fails the shards build for themselves, as before.
   # Each group builds its lanes side by side (a target directory per lane, the four CPUs busy). No cache: the one of the third-party crates saved no time (29 December 2026,
   # median of the Build step of 90 jobs per group, restored vs not found: native 14.8 vs 15.8 min, wasm-a 20.0 vs 19.0, wasm-b 12.5 vs 12.3) and took room from the others.
@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [native, wasm-a, wasm-b]
+        parte: [native, wasm-a, wasm-b, wasm-c]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -55,8 +55,19 @@ fn norm(s: &Spectrum, w: f64) -> Spectrum {
 }
 
 fn msp(name: &str, prec: f64, peaks: &Spectrum) -> String {
+    // an invented key per entry: without a structure no entry can give 2a
+    let key: String = name
+        .bytes()
+        .filter(u8::is_ascii_alphanumeric)
+        .map(|b| match b {
+            b'0'..=b'9' => char::from(b - b'0' + b'A'),
+            b => char::from(b.to_ascii_uppercase()),
+        })
+        .chain(std::iter::repeat('X'))
+        .take(14)
+        .collect();
     let mut t = format!(
-        "Name: {name}\nPrecursorMZ: {prec:.4}\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: {}\n",
+        "Name: {name}\nInChIKey: {key}-UHFFFAOYSA-N\nPrecursorMZ: {prec:.4}\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: {}\n",
         peaks.len()
     );
     for (m, i) in peaks {

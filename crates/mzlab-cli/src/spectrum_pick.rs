@@ -5,15 +5,15 @@ use mzlab_core::error::{Error, Result};
 
 use crate::extract::Sample;
 
-/// The row of the scan numbered `no`: with several, the first of MS level `level`, else the first of all, and the choice is logged on stderr.
+/// The row of the scan numbered `no`: with several, the first of MS level `level`, else the first of all, a scan of the sample before one of a lock mass, and the
+/// choice is logged on stderr.
 pub(super) fn by_number(s: &mut Sample, no: i64, level: u8) -> Result<usize> {
     let scans = &s.routes.idx.scans;
     let same: Vec<usize> = (0..scans.len())
         .filter(|&i| scans[i].number(i) == no)
         .collect();
     let i = (same.iter().copied())
-        .find(|&i| scans[i].level == level)
-        .or(same.first().copied())
+        .min_by_key(|&i| (scans[i].level != level, scans[i].is_lock()))
         .ok_or_else(|| Error::new("err.scan.unknown").with("id", no))?;
     if same.len() > 1 {
         let level = scans[i].level;

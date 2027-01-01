@@ -2,7 +2,7 @@
 //! goes where the page writes it today (`samples-io.js`), so an old table opens with no duplicate columns and "Replicate" does not clash with `replicate`.
 //! Today's export starts with the same eight columns but declares its free ones, and a declared column is never read here.
 
-use crate::samples::csv::header_key;
+use crate::samples::csv::{field_of, header_key};
 use crate::samples::csv_fields::Cells;
 use crate::samples::Table;
 
@@ -49,14 +49,24 @@ fn preset(header: &str) -> Option<To> {
 }
 
 /// For each column, where it goes when `head` is such a table and declares nothing (`plain`); None for one the usual rules read.
-/// A header naming a column `table` has before this file keeps meaning that column.
-pub(super) fn targets(head: &Cells, table: &Table, plain: bool) -> Vec<Option<To>> {
+/// A header naming a column `table` has before this file keeps meaning that column. A column of the user's own names no field in
+/// `fields`, whatever its header.
+pub(super) fn targets(
+    head: &Cells,
+    table: &Table,
+    plain: bool,
+    fields: &mut [Option<&'static str>],
+) -> Vec<Option<To>> {
     let old = plain && is_web_table(head);
     (0..head.len())
         .map(|i| {
-            (old && table.column(head[i].0.trim()).is_none())
+            let to = (old && table.column(head[i].0.trim()).is_none())
                 .then(|| target(head, i))
-                .flatten()
+                .flatten();
+            if matches!(to, Some(To::Own(_))) {
+                fields[i] = None;
+            }
+            to
         })
         .collect()
 }
@@ -70,10 +80,14 @@ fn target(head: &Cells, i: usize) -> Option<To> {
     if let Some(to) = preset(header) {
         return Some(to);
     }
-    // a column of the user named like a fixed one, or like what a label in this table writes, keeps its own values
+    // a column of the user named like a fixed one, like another name of its field, or like what a label in this table writes,
+    // keeps its own values
     let key = header_key(header);
     let written = head[FIXED.len()..].iter().any(
         |(h, _)| matches!(preset(h), Some(To::Field(name) | To::Free(name, _)) if name == key),
     );
-    (FIXED[1..].contains(&key.as_str()) || written).then(|| To::Own(format!("{header} column")))
+    // `role`, `type`, `time_min` and `dose` write the same field as a fixed column
+    let again = matches!(field_of(header), Some("kind" | "time_min" | "dose"));
+    (FIXED[1..].contains(&key.as_str()) || again || written)
+        .then(|| To::Own(format!("{header} column")))
 }

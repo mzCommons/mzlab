@@ -175,8 +175,9 @@ pub fn guess_conc(name: &str) -> Option<(f64, Option<String>)> {
         .or_else(|| std_number(&low)?.map(|v| (v, None)))
 }
 
-/// The number after the standard word has a unit that is not converted (`std_10nM`, `cal1_5ppq`): the name gives no concentration, and
-/// the page says why (`unit_not_known` of `mzlab/project.py`).
+/// The number after the standard word cannot be read: a unit that is not converted (`std_10nM`, `cal1_5ppq`), or no unit and two readings
+/// (`std_05`, `std_12_5`). The name gives no concentration, and the page asks for it (`unit_not_known` of `mzlab/project.py`; the name is from
+/// the first case).
 pub fn unit_not_known(name: &str) -> bool {
     let low = folded(name);
     conc_with_unit(&low).is_none() && std_number(&low) == Some(None)
@@ -286,8 +287,20 @@ fn in_series(x: &Counted, all: &[Counted]) -> bool {
     names >= 3.0 && met == mine().count() && first.max(last) >= 4.0 * first.min(last)
 }
 
+/// A number with no unit that a lab may mean in two ways: a leading zero (`05`: 5 or 0.5) or a second number of one or two digits after
+/// `_` (`12_5`: 12.5, or 12 and an index). A longer second number is a date or a run.
+fn two_readings(s: &[char], j: usize, n: usize) -> bool {
+    let digit = |i: usize| i < s.len() && s[i].is_ascii_digit();
+    let zero = s[j] == '0' && digit(j + 1) && s[j..n].iter().any(|c| matches!(c, '1'..='9'));
+    let second = s[j..n].iter().all(char::is_ascii_digit) && n < s.len() && s[n] == '_' && {
+        let e = digits(s, n + 1);
+        (1..=2).contains(&(e - n - 1)) && !(e < s.len() && s[e].is_alphanumeric())
+    };
+    zero || second
+}
+
 /// The number after the first standard word that has one: `Some(None)` when a unit that is not converted follows it, or follows the number
-/// after it (`std_1_10nM`).
+/// after it (`std_1_10nM`), or when it has two readings.
 fn std_number(s: &[char]) -> Option<Option<f64>> {
     let skip_seps = |mut j: usize| {
         while j < s.len() && is_sep(s[j]) {
@@ -302,7 +315,7 @@ fn std_number(s: &[char]) -> Option<Option<f64>> {
         let next = skip_seps(n);
         let foreign = foreign_unit_at(s, next)
             || number_end(s, next).is_some_and(|m| foreign_unit_at(s, skip_seps(m)));
-        return Some((!foreign).then(|| num(&s[j..n])));
+        return Some((!foreign && !two_readings(s, j, n)).then(|| num(&s[j..n])));
     }
     None
 }

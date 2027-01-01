@@ -270,8 +270,10 @@ fn each_sample_of_a_wiff_has_the_channels_of_its_mzml() {
     let told = "3 transitions without masses (warn.wiff.noMasses)";
     assert_eq!(conv.code, 3, "{}", conv.stderr);
     assert!(conv.stderr.contains(told), "{}", conv.stderr);
-    let lost = "warning: warn.wiff.noMasses: two.wiff: 0 of 0 spectra read, transitions without masses: 3\n";
-    for (k, code, said) in [("1", 0, ""), ("2", 3, lost)] {
+    let lost = "warning: warn.wiff.noMasses: two.wiff: transitions without masses: 3\n";
+    let what = crate::error_text::catalog_text("warn.wiff.noMasses").unwrap();
+    let lost = format!("{lost}hint: {what}\n");
+    for (k, code, said) in [("1", 0, ""), ("2", 3, lost.as_str())] {
         let o = fch("channels", &[&wiff, "--sample", k]);
         let want = fch("channels", &[&s(dir.join(format!("out/two-{k}.mzML")))]);
         assert_eq!(o.stdout, want.stdout, "sample {k}");

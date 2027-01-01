@@ -302,7 +302,7 @@ impl<'a> Run<'a> {
             .filter_map(|p| Some((p.x, self.peak(a, &p.std.sample)?.snr?)))
             .filter(|p| p.0 > 0.0)
             .collect();
-        self.limits(o, a, f, &sn_pts);
+        self.limits(o, a, f.map(|f| (f, range)), &used, &sn_pts);
         write_points(o, &points, f.map(|f| (f, range)));
         self.write_ratios(o, a);
         let first = self.qcs.len();
@@ -458,6 +458,9 @@ mod area_tests;
 mod guard_tests;
 #[path = "curve_limits.rs"]
 mod limits_of_run;
+#[cfg(test)]
+#[path = "curve_limits_tests.rs"]
+mod limits_tests;
 #[cfg(test)]
 #[path = "curve_state_tests.rs"]
 mod state_tests;

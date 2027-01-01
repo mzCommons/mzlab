@@ -52,13 +52,7 @@ impl<R: ReadAt> Routes<R> {
         }
         if self.turns(level)?.is_some() || n < self.idx.sections[si].n_scans {
             let (rt, y) = self.xic_raw(mz, tol, level)?;
-            let n = rt.len();
-            let d = crate::smallint::decimals(&y);
-            for i in 0..n {
-                out[i] = crate::json::round(rt[i], 4);
-                out[n + i] = crate::json::round(y[i], d);
-            }
-            return Ok(n);
+            return Ok(fill(&rt, &y, out));
         }
         let (lo, hi) = (mz + self.mz_off - tol, mz + self.mz_off + tol);
         let a = self.idx.search(si, lo, false)?;
@@ -68,12 +62,23 @@ impl<R: ReadAt> Routes<R> {
         } else {
             self.idx.sum_window(si, a, b)?
         };
-        let rt = &self.idx.arrays(si)?.rt;
-        let d = crate::smallint::decimals(&y);
-        for i in 0..n {
-            out[i] = crate::json::round(rt[i], 4);
-            out[n + i] = crate::json::round(y[i], d);
-        }
-        Ok(n)
+        Ok(fill(&self.idx.arrays(si)?.rt, &y, out))
     }
+}
+
+/// Writes the trace into `out` as `[rt(n), y(n)]`, in time order and rounded as the JSON of `xic` is. Returns n.
+fn fill(rt: &[f64], y: &[f64], out: &mut [f64]) -> usize {
+    let at = crate::routes::time_order::time_order(rt);
+    let d = crate::smallint::decimals(y);
+    let rt = crate::routes::time_order::placed(at.as_deref(), rt);
+    let y = crate::routes::time_order::placed(at.as_deref(), y);
+    let n = rt.len();
+    let (t, v) = out.split_at_mut(n);
+    for (o, &x) in t.iter_mut().zip(rt.iter()) {
+        *o = crate::json::round(x, 4);
+    }
+    for (o, &x) in v.iter_mut().zip(y.iter()) {
+        *o = crate::json::round(x, d);
+    }
+    n
 }

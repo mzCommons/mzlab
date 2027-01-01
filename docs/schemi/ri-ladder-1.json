@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ri-ladder/1",
+  "title": "ri-ladder/1: the n-alkane series of a GC-MS run, `mzlab-cli peak alkanes`",
+  "description": "The alkanes that give retention indices: the index of a retention time between two members (van den Dool and Kratz, or Kovats), never outside the series. The same bytes as `api/riladder` of the site and the app; `peak table --alkanes` and `spectrum match --alkanes` read it (members may be edited by hand). Code: crates/mzlab-core/src/ri.rs, ri_find.rs, ri_route.rs.",
+  "type": "object",
+  "required": ["schema", "method", "t0_min", "members", "left_out"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "ri-ladder/1"},
+    "method": {"enum": ["linear", "log"], "description": "linear: van den Dool and Kratz (temperature programme); log: Kovats (isothermal)."},
+    "t0_min": {"type": ["number", "null"], "description": "Dead time in min, with `log` only."},
+    "members": {
+      "type": "array",
+      "minItems": 2,
+      "description": "By retention time.",
+      "items": {
+        "type": "object",
+        "required": ["carbons", "rt_min", "molecular_ion"],
+        "additionalProperties": false,
+        "properties": {
+          "carbons": {"type": "integer", "minimum": 1},
+          "rt_min": {"type": "number"},
+          "molecular_ion": {"type": "boolean", "description": "The molecular ion (14n+2) was seen; else the carbon number comes from the place in the series."}
+        }
+      }
+    },
+    "left_out": {"type": "array", "items": {"type": "number"}, "description": "Retention times (min) of the alkane-like peaks not in the series, e.g. branched alkanes."}
+  }
+}

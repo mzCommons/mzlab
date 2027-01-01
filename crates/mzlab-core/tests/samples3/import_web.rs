@@ -143,3 +143,51 @@ fn a_column_in_millilitres_does_not_write_over_the_one_in_microlitres() {
     assert_eq!(extra["injection_volume"], 20);
     assert_eq!(extra["injection_volume (mL)"], 0.005);
 }
+
+/// A column the user added under another name of a fixed field is theirs: the role, the time and the concentration stay.
+#[test]
+fn a_column_of_the_user_named_like_a_fixed_field_does_not_refuse_the_table() {
+    let text = "filename\tsample_type\ttime\ttime_unit\tconcentration\tconcentration_unit\treplicate\ttime_confirmed\t\
+        type\tRole\tsample_type\ttime_min\tdose\n\
+        a.mzML\tsample\t10\tmin\t2\tmg/L\t\tyes\triver\tSample\tgrab\t99\t7\n";
+    let d = run_adding(text);
+    assert_eq!(d["report"]["status"], "complete", "{}", d["report"]);
+    let s = sample(&d, "a.mzML");
+    assert_eq!(
+        (
+            s["kind"].as_str(),
+            s["time"].as_f64(),
+            s["concentration"].as_f64()
+        ),
+        (Some("sample"), Some(10.0), Some(2.0))
+    );
+    assert_eq!(
+        s["extra"],
+        json!({"Role column": "Sample", "dose column": 7, "sample_type column": "grab", "time_min column": 99, "type column": "river"})
+    );
+    // without `add_columns` they are logged and left out, and the table still opens
+    let d = run(&["a.mzML"], text);
+    assert_eq!(sample(&d, "a.mzML")["kind"].as_str(), Some("sample"));
+    assert!(sample(&d, "a.mzML")["extra"]["type column"].is_null());
+}
+
+/// A role word in such a column that says another role than `sample_type`: nothing is chosen for the user, and the error names both.
+#[test]
+fn a_column_of_the_user_that_says_another_role_refuses_the_table() {
+    for (header, role, word) in [
+        ("type", "sample", "blank"),
+        ("role", "blank", "QC"),
+        ("kind", "blank", "wash"),
+        ("type", "", "std"),
+    ] {
+        let text = format!(
+            "filename\tsample_type\ttime\ttime_unit\tconcentration\tconcentration_unit\treplicate\ttime_confirmed\t{header}\n\
+            a.mzML\t{role}\t10\tmin\t\t\t\tyes\t{word}\n"
+        );
+        let input = json!({"files": [{"name": "a.mzML"}], "text": text, "add_columns": true});
+        let err = samples::route_all("import", &input.to_string()).unwrap_err();
+        assert_eq!(err.key, "error.badCsv", "{header} {role} {word}");
+        let said = format!("{err:?}");
+        assert!(said.contains(&format!("sample_type / {header}")), "{said}");
+    }
+}

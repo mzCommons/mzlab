@@ -54,10 +54,15 @@ export async function leave(many = askMany) {
 
 let asking = false;
 /** @param {(list: Area[]) => Promise<boolean>} many @returns {Promise<boolean>} one quit question at a time: a second request while one is open is refused (false) until the first is answered */
-async function decide(many) {
+async function decide(many, /** @type {any} */ tau) {
   if (asking) return false;
   asking = true;
-  try { return await leave(many); } finally { asking = false; }
+  try {
+    if (await leave(many)) return true;
+    // Staying also cancels permission to interrupt jobs on a later quit.
+    await tau.core.invoke("quit_jobs_ok", { on: false });
+    return false;
+  } finally { asking = false; }
 }
 
 /** @param {any} tau window.__TAURI__ @param {(list: Area[]) => Promise<boolean>} [many] once per page: the close button, Cmd+Q and the menu all end in `leave`, «go on» lets the exit through (`quit_guard.rs`) */
@@ -68,6 +73,6 @@ export function mountQuit(tau, many = askMany) {
   mounted = true;
   const out = async () => { await tau.core.invoke("quit_confirmed"); await w.destroy(); };       // the permission to destroy the window is in capabilities/default.json
   w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (asking || await tau.core.invoke("quit_jobs_ask").catch(() => false) === true) { ev.preventDefault(); return; }      /* jobs running: their question comes first (quit-jobs.js) */
-    if ((await dirtyNow()).length) { ev.preventDefault(); if (await decide(many)) await out(); } });
-  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await decide(many)) await out(); });
+    if ((await dirtyNow()).length) { ev.preventDefault(); if (await decide(many, tau)) await out(); } });
+  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await decide(many, tau)) await out(); });
 }

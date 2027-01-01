@@ -175,6 +175,30 @@ fn settings(
     }
 }
 
+/// A desktop session needs a persistent folder. Leaving the store unconfigured
+/// would redirect the notebook and files to the temporary directory.
+pub fn session_dir(settings: Option<PathBuf>) -> Option<PathBuf> {
+    let dir = settings?.join("sessione");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+#[test]
+fn a_blocked_session_never_falls_back_to_temporary_storage() {
+    let root = tempfile::tempdir().unwrap();
+    let settings = root.path().join("settings");
+    assert_eq!(session_dir(None), None);
+    std::fs::write(&settings, b"blocked").unwrap();
+    assert_eq!(session_dir(Some(settings.clone())), None);
+    std::fs::remove_file(&settings).unwrap();
+    let expected = settings.join("sessione");
+    assert_eq!(session_dir(Some(settings.clone())), Some(expected.clone()));
+    let notebook = expected.join("kv.json");
+    std::fs::write(&notebook, b"{}").unwrap();
+    assert_eq!(session_dir(Some(settings)), Some(expected));
+    assert_eq!(std::fs::read(notebook).unwrap(), b"{}");
+}
+
 /// Where the engine cache goes: `cache/` inside the portable folder, else the system's cache folder.
 pub fn cache_dir(system: Option<PathBuf>) -> Option<PathBuf> {
     pick(active().map(|d| d.join("cache")), system, |d| {

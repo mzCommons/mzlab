@@ -1,5 +1,5 @@
 //! A timsTOF frame that fragments everything (broadband or in-source CID): its `FrameMsMsInfo` row isolates nothing (width 0, a placeholder mass). The
-//! spectrum takes the scan range as its window and selects no ion, as a BAF run does (synthetic folder, invented numbers).
+//! spectrum takes the scan range as its window and selects no ion, as a BAF run does; a negative or missing width is damaged metadata (synthetic folder).
 #![cfg(feature = "bruker")]
 
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
@@ -8,7 +8,7 @@ mod common_sqlite;
 use common_sqlite::{db_rows, pasef::block, V};
 
 /// Two frames of scan mode `mode`, each with a `FrameMsMsInfo` row of this isolation width.
-fn open(mode: i64, width: f64) -> Box<dyn Reader> {
+fn open(mode: i64, width: Option<f64>) -> Box<dyn Reader> {
     let one = block(&[vec![(1000, 5)], vec![(2000, 7)], vec![]]);
     let mut bin = one.clone();
     bin.extend(&one);
@@ -30,7 +30,16 @@ fn open(mode: i64, width: f64) -> Box<dyn Reader> {
             V::R(100.0),
         ]
     };
-    let info = |id: i64| vec![V::I(id), V::N, V::R(50.0), V::R(width), V::N, V::R(70.0)];
+    let info = |id: i64| {
+        vec![
+            V::I(id),
+            V::N,
+            V::R(50.0),
+            width.map_or(V::N, V::R),
+            V::N,
+            V::R(70.0),
+        ]
+    };
     let meta = [
         ("TimsCompressionType", "2"),
         ("MzAcqRangeLower", "100"),
@@ -73,7 +82,7 @@ fn cv<'a>(x: &'a str, acc: &str) -> Option<&'a str> {
 #[test]
 fn a_frame_that_isolates_nothing_has_the_scan_range_and_no_ion() {
     for (mode, name) in [(4, "bbCID"), (3, "isCID")] {
-        let mut l = open(mode, 0.0);
+        let mut l = open(mode, Some(0.0));
         let row = &l.index(0).unwrap()[0];
         assert_eq!((row.livello, row.precursore), (2, Some(550.0)));
         assert_eq!(row.filtro, format!("TOF {name} MS2 @70"));
@@ -88,9 +97,24 @@ fn a_frame_that_isolates_nothing_has_the_scan_range_and_no_ion() {
 
 #[test]
 fn a_frame_with_a_window_keeps_its_ion() {
-    let mut l = open(2, 4.0);
+    let mut l = open(2, Some(4.0));
     assert_eq!(l.index(0).unwrap()[0].precursore, Some(50.0));
     let x = written(&mut *l);
     assert_eq!(cv(&x, "MS:1000744"), Some("50"));
     assert_eq!(cv(&x, "MS:1000828"), Some("2"));
+}
+
+#[test]
+fn a_damaged_or_missing_width_keeps_the_ion_and_writes_no_offsets() {
+    for width in [Some(-1.0), None] {
+        let mut l = open(4, width);
+        assert_eq!(l.index(0).unwrap()[0].precursore, Some(50.0));
+        let x = written(&mut *l);
+        assert_eq!(cv(&x, "MS:1000744"), Some("50"));
+        assert_eq!(cv(&x, "MS:1000827"), Some("50"));
+        assert_eq!(cv(&x, "MS:1000828"), None);
+        assert_eq!(cv(&x, "MS:1000829"), None);
+        let doc = l.method(0).unwrap();
+        assert!(doc.contains("meta.damaged") && doc.contains("isolation bounds of 2 spectra"));
+    }
 }

@@ -33,7 +33,7 @@ function build() {
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
       if (!e) { e = { i: files.size, name: f.file || "", source: G.MZLAB_LR?.sourceOf?.(f.file || "") || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
-      const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
+      const panel = ptitle(p.title), label = String(s.xwcLabel || it.ion || it.name || ""), tk = JSON.stringify([panel, it.key, s.xwcLabel]);
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: CANALI.areaUnitOf(p, s) === "counts x s" ? "" : CANALI.areaUnitOf(p, s), s }); }
       wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
@@ -72,7 +72,7 @@ function fingerprint(values) {
   }
   return [values.length, a, b];
 }
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
+const sigOf = b => JSON.stringify([G.MANINT.opts(), G.MANINT.alkanes?.(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
   e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
 const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, ...(e.source ? { source: e.source } : {}), time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
@@ -94,7 +94,7 @@ async function sync() {
   if (!b.wins.length) return true;
   let csv = "";
   try {
-    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false }) });
+    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false, alkanes: G.MANINT.alkanes?.() }) });
     if (r.ok && n === st.busy) csv = await r.text();
   } catch (_) { /* Leave this measurement unavailable and retry on the next refresh. */ }
   // Reading the response body can finish after another edit, even after a clear.
@@ -119,22 +119,22 @@ const COLS = ["panel", "channel", "sample", "time_min", "conc", "apex_rt_min", "
 const KEY = ["apex_rt_min", "area"];      // the two columns the eye looks for, as in the card (app.css `.manint-key`)
 const cls = k => [NUM.includes(k) ? "num" : "", KEY.includes(k) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = k => cls(k) ? ` class="${cls(k)}"` : "";
 /** The optional columns the engine added (S/N of the noise stretch, w1/2, plates, tailing, quality), after the others in this order. */
-const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state"];
+const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state", "ri"];
 const cols = () => { const { head } = parsed(); return [...COLS, ...MORE.filter(k => head.includes(k))]; };
-const NUM = ["auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
+const NUM = ["ri", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
 const HEAD = { panel: "canali.manint.h.panel", channel: "canali.manint.h.channel", sample: "canali.manint.h.sample", time_min: "canali.manint.h.time", conc: "canali.manint.h.conc",
   area: "canali.manint.h.area", start_min: "canali.manint.h.start", end_min: "canali.manint.h.end", apex_rt_min: "canali.manint.h.apex", height: "canali.manint.h.height",
   sn_zone: "canali.manint.h.snz", w_half_min: "canali.manint.h.w50", plates: "int.tbl.plates", tailing: "int.tbl.tail", gaussian: "int.tbl.gauss", asymmetry: "int.tbl.asym", noise_score: "int.tbl.nscore",
   auto_area: "canali.manint.h.autoArea", auto_start_min: "canali.manint.h.autoStart", auto_end_min: "canali.manint.h.autoEnd", auto_diff_pct: "canali.manint.h.autoDiff", auto_state: "canali.manint.h.autoState",
-  snr: "canali.manint.h.snr", baseline: "canali.manint.h.base", below: "canali.manint.h.below", correction: "canali.manint.h.corr" };
-const TIP = { auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.manint.h.autoDiff.tip", area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
+  ri: "canali.manint.h.ri", snr: "canali.manint.h.snr", baseline: "canali.manint.h.base", below: "canali.manint.h.below", correction: "canali.manint.h.corr" };
+const TIP = { ri: "canali.manint.h.ri.tip", auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.manint.h.autoDiff.tip", area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
 const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
-function cell(r, c, col) {
+function cell(r, c, col, sample) {
   if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`; }
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
-  const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
+  const v = col === "sample" ? sample : col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
   const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" || col === "auto_area" ? sci(v) : v;
   const copy = ["apex_rt_min", "area", "height"].includes(col) && v !== "";
   return copy ? h`<span class="manint-cp" role="button" tabindex="0" data-cp="${v}" aria-label="${t("canali.manint.cp.aria", { c: t(HEAD[col]), v: shown })}" title="${t("canali.manint.cp")}">${shown}</span>` : h`${shown}`;
@@ -147,8 +147,8 @@ function html() {
   const area = units.join() === "counts" ? t("canali.manint.h.area") : units.join() === "mAU" ? t("canali.manint.h.areaUv") : t("canali.manint.h.areaMix", { u: units.join(" or ") });
   const shown = cols(), ths = shown.map(k => h`<th scope="col"${raw(clsAttr(k))}${raw(TIP[k] ? h` title="${t(TIP[k])}"` : "")}>${k === "area" ? area : t(HEAD[k])}</th>`).join("");
   const trs = body.map((r, i) => {
-    const rec = recOf(r, c), who = { ch: r[0], s: r[c("sample")] };
-    const tds = shown.map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k))}</td>`).join("");
+    const rec = recOf(r, c), who = { ch: r[0], s: G.MANINT.shownSample(r[c("sample")], r[c("file")]) };
+    const tds = shown.map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k, who.s))}</td>`).join("");
     const act = rec ? h`<button type="button" class="manint-x" data-xdel="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
     return h`<tr class="manint-go" data-xgo="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}">${raw(tds)}<td>${raw(act)}</td></tr>`;
   }).join("");

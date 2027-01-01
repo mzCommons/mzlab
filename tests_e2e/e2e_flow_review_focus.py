@@ -21,6 +21,19 @@ try:
             expect(page.locator("#flow-review")).to_contain_text("The result could not be opened.")
             expect(title).to_be_focused()
 
+        # The file can become unreadable before the package worker starts.
+        page.evaluate("""() => {
+            File.prototype.arrayBuffer = async () => {
+                throw new DOMException("Synthetic read failure", "NotReadableError");
+            };
+        }""")
+        open_result()
+        expect(page.locator("#flow-review")).to_contain_text(
+            "The part of Flow that saves and opens results could not load.")
+        expect(page.locator("#flow-review")).not_to_contain_text("Synthetic read failure")
+        expect(title).to_be_focused()
+        page.evaluate("delete File.prototype.arrayBuffer")
+
         # A site without the optional package reader must offer recovery, not a raw worker error.
         manifest = "**/wasm-feat/manifest.json*"
         page.context.route(manifest, lambda route: route.fulfill(json={}))
