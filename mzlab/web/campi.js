@@ -74,7 +74,8 @@
   function hold(box, draw) {
     const a = /** @type {HTMLInputElement} */ (document.activeElement);
     owed = null;
-    if (!(box?.contains(a) && a.type === "text" && typing.has(a) && a.value !== a.defaultValue)) return false;
+    // a number field with half a number («1e») has an empty value
+    if (!(box?.contains(a) && (a.type === "text" || a.type === "number") && typing.has(a) && (a.value !== a.defaultValue || a.validity.badInput))) return false;
     owed = draw;
     a.addEventListener("blur", later, { once: true });
     return true;
