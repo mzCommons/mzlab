@@ -186,6 +186,15 @@ fn precursors_transitions_uv_and_other_arrays_come_back() {
     let t = l.chromatogram(0, "Pump").unwrap();
     assert!((t.time[2] - 0.3).abs() < 1e-12 && t.intensity[1] == 5.0);
     let xml = String::from_utf8(written_mzml(&mut l)).unwrap();
+    // the pressure has its own column in the file: the trace in the other unit keeps its values
+    let traces = mzlab_core::mzml::read(xml.as_bytes())
+        .unwrap()
+        .chromatograms;
+    let srm = traces
+        .iter()
+        .find(|c| c.id.starts_with("SRM 1"))
+        .unwrap_or_else(|| panic!("{:?}", traces.iter().map(|c| &c.id).collect::<Vec<_>>()));
+    assert_eq!(srm.intensity, [1.0, 5.0, 2.0]);
     for (what, times) in [
         ("name=\"selected ion m/z\" value=\"401.5\"", 1),
         ("name=\"selected ion m/z\" value=\"250.25\"", 1),
