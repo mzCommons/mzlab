@@ -322,6 +322,7 @@ fn plan_jobs(files: &[PathBuf]) -> Vec<Job> {
 /// The result of a finished pool: the first error in file order, else the recipe and the detections.
 #[cfg(not(target_family = "wasm"))]
 fn collect(mut st: Pool) -> Result<Detected> {
+    crate::partial_read::give(std::mem::take(&mut st.lost).concat());
     for r in st.indexed.iter_mut() {
         if let Some(Err(e)) = r.take() {
             return Err(e);
@@ -425,9 +426,7 @@ fn pooled(
             }));
         }
     });
-    let mut done = pool.into_inner().unwrap_or_else(|e| e.into_inner());
-    crate::partial_read::give(std::mem::take(&mut done.lost).concat());
-    let out = collect(done);
+    let out = collect(pool.into_inner().unwrap_or_else(|e| e.into_inner()));
     mzlab_feat::prof::report("features");
     Some(out)
 }
