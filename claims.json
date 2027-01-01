@@ -24,6 +24,7 @@
   },
   "FEATURE-TABLE-ION-DRAFT": {
     "branch": "codex/feature-draft-10534",
+    "checkout": "24c746b864eb41e0b9f77f9085970588",
     "created": 1798784966,
     "expires": 1798799366,
     "lease": 14400,
