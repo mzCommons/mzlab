@@ -56,7 +56,7 @@ impl Losses {
         Losses {
             declared,
             // wrong m/z are told with every item there: the record beside a cache entry is read back through here
-            cause: if read < declared || cause == Self::WATERS_NO_CALIBRATION {
+            cause: if read < declared || Self::told_when_whole(cause) {
                 cause
             } else {
                 ""
@@ -448,6 +448,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         RECORD_WIDTH,
         WATERS_DAMAGED,
         Losses::WATERS_NO_CALIBRATION,
+        Losses::BRUKER_PROFILE_LOST,
         AGILENT_DAMAGED,
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,

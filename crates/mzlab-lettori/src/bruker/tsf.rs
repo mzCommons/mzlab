@@ -19,6 +19,8 @@ pub struct Lines {
     pub tof: Vec<f64>,
     pub int: Vec<f64>,
     pub profile: bool,
+    /// The profile of the frame cannot be unpacked and its line spectrum stands in: damage, unlike a frame with no profile or one of zeros.
+    pub profile_lost: bool,
 }
 
 /// The two sizes in front of a block.
@@ -57,24 +59,29 @@ pub fn read_frame(
     // a profile wins over the lines of the same frame, as in msconvert and in a BAF run; the lines are read when there is
     // no profile, it holds only zeros or it cannot be unpacked
     let lined = row > 0 && peaks > 0;
+    let mut profile_lost = false;
     if prof > 0 && samples > 0 {
         let n = limits.ok_entries(samples)?;
         let z = read(d, pos + HEADER + row, prof)?;
         match profilo(&z, n, limits) {
             Ok(l) if !(lined && l.tof.is_empty()) => return Ok(l),
             Err(e) if !lined => return Err(e),
-            _ => {}
+            r => profile_lost = r.is_err(),
         }
     }
     if lined {
         let n = limits.ok_entries(peaks)?;
         let z = read(d, pos + HEADER, row)?;
-        return lines(&z, n, limits);
+        return Ok(Lines {
+            profile_lost,
+            ..lines(&z, n, limits)?
+        });
     }
     Ok(Lines {
         tof: Vec::new(),
         int: Vec::new(),
         profile: false,
+        profile_lost: false,
     })
 }
 
@@ -96,6 +103,7 @@ fn lines(z: &[u8], n: usize, limits: &Limits) -> Result<Lines> {
         tof,
         int,
         profile: false,
+        profile_lost: false,
     })
 }
 
@@ -121,6 +129,7 @@ fn profilo(z: &[u8], n: usize, limits: &Limits) -> Result<Lines> {
         tof,
         int,
         profile: true,
+        profile_lost: false,
     })
 }
 
