@@ -67,9 +67,17 @@ impl Row {
         let value = |n: &str| names.number(&s.values, n);
         let level = s.precursors.len() as u8 + 1;
         let precursore = s.precursors.last().copied();
-        let filtro = match precursore {
-            None => "ITMS MS".to_string(),
-            Some(p) => format!("ITMS MS{level} {p:.4}"),
+        // `d` as in a Thermo filter: the instrument picked this ion from a survey scan
+        let filtro = match (precursore, s.precursors.last()) {
+            (Some(p), Some(&mz)) => {
+                let d = if chosen(&s.values, names, level.into(), mz) {
+                    "d "
+                } else {
+                    ""
+                };
+                format!("ITMS {d}MS{level} {p:.4}")
+            }
+            _ => "ITMS MS".to_string(),
         };
         // the totals of the file are of the spectrum before the rolling average, which the points already have
         let entry = ScanEntry {
@@ -99,14 +107,25 @@ impl Row {
     }
 }
 
+/// Whether two m/z of the parameters and the precursor list are one.
+fn same(v: f64, mz: f64) -> bool {
+    (v - mz).abs() < 1e-3
+}
+
+/// Whether the instrument chose this isolation itself (`rMassAto2`), not the method.
+fn chosen(values: &Values, names: &Dictionary, stage: usize, mz: f64) -> bool {
+    names
+        .number(values, &format!("rMassAto{stage}"))
+        .is_some_and(|v| same(v, mz))
+}
+
 /// The isolation of every stage, with the width, the charge and the fragmentation the parameters give.
 fn chain(precursors: &[f64], values: &Values, names: &Dictionary) -> Vec<Precursore> {
     let value = |n: &str| names.number(values, n);
-    let same = |v: f64, mz: f64| (v - mz).abs() < 1e-3;
     let one = |(k, &mz): (usize, &f64)| {
         let stage = k + 2;
         // an isolation chosen by the instrument is `rMassAto2`; one of the method `rIsolMass101R` (stage 1, ion 01)
-        let auto = value(&format!("rMassAto{stage}")).is_some_and(|v| same(v, mz));
+        let auto = chosen(values, names, stage, mz);
         let fixed = (1..=10)
             .map(|i| format!("{}{i:02}R", k + 1))
             .find(|n| value(&format!("rIsolMass{n}")).is_some_and(|v| same(v, mz)));

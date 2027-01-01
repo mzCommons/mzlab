@@ -16,6 +16,7 @@
 ## Parameters (`params.rs`)
 - The numbers of the parameters change with the version of the instrument software, their names do not: always look one up by name (`iIonNeg`, `rScanBegin`, `rMassAto2`).
 - The isolation is `rMassAto{stage}` when the instrument chose the ion, `rIsolMass{stage}{ion}R` when the method did. Width and charge come from the matching parameters.
+- The filter of a scan whose ion the instrument chose says `d`, as a Thermo filter does (`ITMS d MS2 ..`), so a sparse list of picked ions is read as DDA and not as PRM.
 - The dissociation is written as CID, except for an ion that was isolated and not fragmented, and for a run with the source of reagent ions on (`iEtdSourceOn`): the file is not known to say which spectra are ETD.
 - The serial number tells the series: `HCTrf` is an amaZon, `HCT` an HCT, `esquire` an esquire.
 
