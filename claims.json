@@ -98,22 +98,6 @@
     ],
     "seen": 1798823966
   },
-  "MZML-LOCK-DDA2": {
-    "branch": "claude/mzml-lock-dda",
-    "checkout": "385f4b08b6de484b9e230d8f486dff34",
-    "created": 1798828062,
-    "expires": 1798842462,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lockmass.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "docs/agenti/functions.md"
-    ],
-    "seen": 1798828062
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
