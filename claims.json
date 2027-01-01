@@ -1,4 +1,15 @@
 {
+  "C-UI-10513": {
+    "branch": "codex/quit-dialog-10513",
+    "created": 1798786948,
+    "expires": 1798801348,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/memoria-avviso.js"
+    ],
+    "seen": 1798786948
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
