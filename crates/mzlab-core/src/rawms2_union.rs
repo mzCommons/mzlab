@@ -95,7 +95,12 @@ fn joined(keys: &[(usize, f64, f64, f64)]) -> Vec<Joined> {
         if !o.0.contains(&k.0) {
             o.0.push(k.0);
         }
-        if k.3 < o.1 .2 || (k.3 == o.1 .2 && k.2 < o.1 .1) {
+        // the surest chance, then the earliest time, then the lowest precursor: the same key whatever the order of the files
+        let order =
+            k.3.total_cmp(&o.1 .2)
+                .then(k.2.total_cmp(&o.1 .1))
+                .then(k.1.total_cmp(&o.1 .0));
+        if order.is_lt() {
             o.1 = (k.1, k.2, k.3);
         }
     }
@@ -153,6 +158,7 @@ pub fn union_of(u: &Union) -> ScanOut {
             .cmp(&a.0.len())
             .then(a.1 .2.total_cmp(&b.1 .2))
             .then(a.1 .1.total_cmp(&b.1 .1))
+            .then(a.1 .0.total_cmp(&b.1 .0))
     });
     let rows: Vec<String> = rows
         .iter()

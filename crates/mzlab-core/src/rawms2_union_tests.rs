@@ -68,3 +68,23 @@ fn a_question_that_is_not_well_formed_is_refused() {
         assert!(Union::of(&Query::parse(q)).is_err(), "{q}");
     }
 }
+
+#[test]
+fn the_key_of_a_product_does_not_depend_on_the_order_of_the_files() {
+    // the same chance and time in two files, a precursor a little different in each (within 5 ppm)
+    let a = "op=union&parent=364.0737&files=2&real=0:305.0699:8.8:-9,1:305.0700:8.8:-9,0:211.1:3.0:-7,1:211.1:3.0:-7";
+    let b = "op=union&parent=364.0737&files=2&real=1:305.0700:8.8:-9,0:305.0699:8.8:-9,1:211.1:3.0:-7,0:211.1:3.0:-7";
+    let (x, y) = (union_of(&ask(a)), union_of(&ask(b)));
+    assert_eq!(x.rows, y.rows);
+    // the lower precursor of the two keys whatever the order, the surest chance first
+    assert!(
+        x.rows[0].contains("\"precursor_mz\":305.0699")
+            && x.rows[1].contains("\"precursor_mz\":211.1"),
+        "{:?}",
+        x.rows
+    );
+    // the control joined the same way
+    let c = "op=union&parent=364.0737&files=2&ctl=0:0:400.1:5.0,0:1:400.1001:5.0";
+    let d = "op=union&parent=364.0737&files=2&ctl=0:1:400.1001:5.0,0:0:400.1:5.0";
+    assert_eq!(union_of(&ask(c)).members, union_of(&ask(d)).members);
+}
