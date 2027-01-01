@@ -44,6 +44,8 @@ pub fn dialog_extensions() -> Vec<String> {
         v.push(b.to_ascii_uppercase());
         v.push(b);
     }
+    // the data file of a Bruker run alone: no reader lists its extension, its first bytes tell it (`mzlab_lettori::is_lone_bruker`)
+    v.extend(["BAF", "baf", "YEP", "yep"].map(String::from));
     v.push("ZIP".to_string());
     v.push("zip".to_string());
     v.sort();
@@ -102,6 +104,7 @@ pub fn is_openable(p: &Path) -> bool {
     let name = lower_name(p);
     (file_extensions().iter().any(|e| name.ends_with(e.as_str())) && p.is_file())
         || is_folder_dataset(p)
+        || mzlab_lettori::is_lone_bruker(p)
         || is_drawing(p)
         || is_zip(p)
 }
