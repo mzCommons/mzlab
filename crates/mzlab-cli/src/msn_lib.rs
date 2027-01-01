@@ -14,7 +14,7 @@ pub const HELP: &str = "mzlab-cli msn lib: the library of MSn trees (msn-lib/1).
 
 usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [msn graph options] [--out PATH] [--dry-run] [--json]
           [--activation A] [--smiles TEXT] [--molfile FILE] [--precursor-tol T] [--merge-energies] [--isotopes] [--pick MZ=ION]
-          [--ppm-formula N] [--low-mz N] [--wide-ppm N] [--min-evidence N] [--interpret] [--rules] [--breaks] [--loss-groups]
+          [--ppm-formula N] [--interpret] [--rules] [--breaks] [--loss-groups]
        mzlab-cli msn lib build MANIFEST.tsv [--dir DIR] [--out LIB.json] [--dry-run] [--json]
        mzlab-cli msn lib export LIB.json [--clean] [--all] [--annotate] [--format msp|massbank] [--out PATH] [--json]
        mzlab-cli msn lib search LIB.json GRAPH.json [--ppm N] [--tol N] [--min-evidence N] [--top N] [--delta N] [--out PATH]
@@ -22,6 +22,18 @@ usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [msn graph
   add     adds the entry of the infusion to LIB (created when absent); the same entry twice is left as it is. LIB is rewritten unless --out.
           The options are those of `msn graph` (--help of that command). stdout: msn-lib-op/1 (library, id, added), --json is accepted for symmetry; --dry-run only checks the
           arguments, the infusion file and the library, and writes nothing (would_write: where it would)
+  --activation A      only the spectra of this activation (cid, hcd, ...)
+  --smiles TEXT       structure of the molecule, kept with the entry
+  --molfile FILE      its 2D structure (a molfile), kept with the entry
+  --precursor-tol T   tolerance that groups the precursors: nom, Da or Nppm
+  --merge-energies    join the spectra of one path measured at different collision energies
+  --isotopes          keep the isotope peaks
+  --pick MZ=ION       fix the formula of one ion of the tree
+  --ppm-formula N     window of the sub-formulas, ppm (10)
+  --interpret         the entry also holds the neutral loss of each arc
+  --rules             the entry also holds the fragmentation rules the formulas decide
+  --breaks            the entry also holds the bonds of --smiles that give each node
+  --loss-groups       the entry also holds the functional groups that may give each loss
   build   one entry per row of the manifest (tab separated, header): id, neutral_formula, expected_adduct, file (relative to DIR, by default the folder
           of the manifest); optional smiles, activation. The ion is \"<neutral_formula> <expected_adduct>\". Writes LIB.json next to the manifest unless --out.
           stdout: msn-lib-op/1 (library, ids, bytes); --dry-run checks the manifest (id, file, formula and adduct of every row) and that every file is there, and writes nothing (would_write: where it would)
