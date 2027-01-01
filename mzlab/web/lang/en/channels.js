@@ -52,6 +52,7 @@ I18N.add("en", {
   "canali.tip.tic": "Total ion current: every scan added, all MS levels together",
   "canali.tip.level": "TIC of the {name} scans only",
   "canali.tip.dd": "TIC of the MS² scans chosen by the instrument during the run (data-dependent)",
+  "canali.tip.many": "TIC of all the MS² scans: too many windows or targets to list one by one",
   "canali.row.scans": "{n} scans",
   "canali.row.events": "{n} entries",
   "canali.row.points": "{n} points",

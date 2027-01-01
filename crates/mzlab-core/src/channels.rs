@@ -86,7 +86,7 @@ pub struct Channel {
 /// A proposal for the default tools, never a verdict: the user's own value (CANALI-F) wins.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExperimentType {
-    /// `lc-full` | `lc-ms2-targeted` | `lc-dda` | `lc-mrm` | `msn-infusion` | `ms1-infusion` | `mixed` | `uv-only`
+    /// `lc-full` | `lc-ms2-targeted` | `lc-dda` | `lc-dia` | `lc-mrm` | `msn-infusion` | `ms1-infusion` | `mixed` | `uv-only`
     pub proposed: &'static str,
     pub reason: &'static str,
 }
@@ -362,7 +362,7 @@ impl Channels {
     pub fn da(scans: &[Scan], chroms: &[Chrom], facts: &Facts, name: &str) -> Channels {
         let (mut groups, di) = group(scans);
         split_by_polarity(&mut groups);
-        let (finali, direction) = merge_dd(groups);
+        let (finali, direction) = merge_dd(groups, scans);
         let (rank, pos_di) = sort(&finali);
         let (start, scan_ids) = partiziona(scans.len(), &finali, &rank, &pos_di, &di, &direction);
         drop(di);
@@ -457,8 +457,12 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
         };
         return t(proposed, i.reason);
     }
-    if ms.iter().any(|c| c.famiglia == Famiglia::Dd) {
-        return t("lc-dda", "many_precursors");
+    if let Some(c) = ms.iter().find(|c| c.famiglia == Famiglia::Dd) {
+        return match c.sigla {
+            Some("DIA") => t("lc-dia", "many_windows"),
+            Some("PRM") => t("lc-ms2-targeted", "many_targets"),
+            _ => t("lc-dda", "many_precursors"),
+        };
     }
     // the lock-mass function, written as MS2 by msconvert, calibrates the instrument: it is no experiment of the sample
     if scans.iter().any(|s| s.level >= 2 && !s.is_lock()) {
@@ -469,6 +473,8 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
 
 #[cfg(test)]
 mod energy_tests;
+#[cfg(test)]
+mod many_tests;
 #[cfg(test)]
 mod target_tests;
 #[cfg(test)]

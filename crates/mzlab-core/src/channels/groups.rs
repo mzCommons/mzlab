@@ -334,8 +334,19 @@ pub(super) fn split_by_polarity(groups: &mut [Group]) {
     }
 }
 
+/// What the one channel of many MS2 windows is: data-dependent only if the run is, not a DIA run or a precursor list (`acquisition::of_file`).
+fn tag_of_many(scans: &[Scan]) -> &'static str {
+    let phys =
+        |two: bool| -> Vec<&Scan> { scans.iter().filter(|s| (s.level >= 2) == two).collect() };
+    match crate::acquisition::of_file(&phys(false), &phys(true)).0 {
+        Some(("DIA", _)) => "DIA",
+        Some(("PRM", _)) => "PRM",
+        _ => "DDA",
+    }
+}
+
 /// Too many keys at a level: one aggregate (DDA). Returns the final groups and `verso[k]`, the final group of group `k`.
-pub(super) fn merge_dd(groups: Vec<Group>) -> (Vec<Group>, Vec<u32>) {
+pub(super) fn merge_dd(groups: Vec<Group>, scans: &[Scan]) -> (Vec<Group>, Vec<u32>) {
     let mut keys: HashMap<u8, usize> = HashMap::new();
     for g in groups
         .iter()
@@ -349,6 +360,11 @@ pub(super) fn merge_dd(groups: Vec<Group>) -> (Vec<Group>, Vec<u32>) {
         .map(|(l, _)| *l)
         .collect();
     crate::sortc::slice_ord(&mut dd_levels);
+    let tag = if dd_levels.is_empty() {
+        "DDA"
+    } else {
+        tag_of_many(scans)
+    };
     let mut finali: Vec<Group> = Vec::new();
     let mut direction: Vec<u32> = vec![0; groups.len()];
     let mut dd_pos: HashMap<u8, u32> = HashMap::new();
@@ -366,8 +382,8 @@ pub(super) fn merge_dd(groups: Vec<Group>) -> (Vec<Group>, Vec<u32>) {
                 rt: (f64::INFINITY, f64::NEG_INFINITY),
                 pol: g.pol,
                 path: Vec::new(),
-                tag: Some("DDA"),
-                etichetta: format!("{} DDA", apex(g.level)),
+                tag: Some(tag),
+                etichetta: format!("{} {tag}", apex(g.level)),
                 group: format!("dd|{}", g.level),
                 twin: false,
             });

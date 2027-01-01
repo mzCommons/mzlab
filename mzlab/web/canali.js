@@ -236,7 +236,7 @@
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
   /** the hover text of a row: what the channel is (time range and points have their own columns) @param {Nodo} n */
-  const tip = n => n.family === "dd" ? T("canali.tip.dd") : n.family === "ms" ? T("canali.tip.level", { name: bare(n) }) : n.group === "tic" && n.scans ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
+  const tip = n => n.family === "dd" ? T(n.code === "DDA" ? "canali.tip.dd" : "canali.tip.many") : n.family === "ms" ? T("canali.tip.level", { name: bare(n) }) : n.group === "tic" && n.scans ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
   /** @param {Nodo} n */
   const hasTime = n => Number.isFinite(n.rt_start_min) && Number.isFinite(n.rt_end_min);
   /** @param {Nodo} n */
