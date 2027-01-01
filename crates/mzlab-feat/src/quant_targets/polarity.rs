@@ -33,6 +33,14 @@ impl Sides {
         self.rows.iter().chain(negative).flatten()
     }
 
+    /// The row of target `i` already read in `pol`, to add to it.
+    pub fn row_mut(&mut self, i: usize, free: bool, pol: Option<i8>) -> Option<&mut Row> {
+        match &mut self.negative {
+            Some(n) if free && pol == Some(-1) => n[i].as_mut(),
+            _ => self.rows[i].as_mut(),
+        }
+    }
+
     /// The row of target `i` (`free`: it names no polarity) read in `pol`.
     pub fn put(&mut self, i: usize, free: bool, pol: Option<i8>, row: Row) {
         match &mut self.negative {

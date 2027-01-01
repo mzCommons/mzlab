@@ -68,4 +68,7 @@ pub(super) fn notes(rows: &[Row], files: &[FileLog], warnings: &mut Vec<String>)
     if rows.iter().any(|r| r.flags.contains(&"saturated")) {
         warn("warn.quant.targets.saturated", warnings);
     }
+    if rows.iter().any(|r| r.flags.contains(&super::cut::FLAG)) {
+        warn("warn.quant.targets.windowCut", warnings);
+    }
 }

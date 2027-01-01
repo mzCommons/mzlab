@@ -9,7 +9,6 @@ use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
 
 use super::filelog::{notes, FileLog};
-use super::gates;
 use super::ions::{self, RowIons};
 use super::offsets::{groups, groups_in, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
@@ -23,6 +22,7 @@ use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
 use super::trace::Trace;
+use super::{cut, gates};
 
 /// The most files a caller reads at once: past a few, one disk only seeks between the files, and the memory budget is shared by them.
 pub const MAX_WORKERS: usize = 8;
@@ -245,6 +245,7 @@ fn one_file<R: ReadAt>(
             drop(m);
             routes.forget_sweep();
         }
+        cut::mark(&mut routes, &mut sides, targets, p)?;
     }
     Ok((sides, rt_log, scales))
 }
