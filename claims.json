@@ -183,6 +183,7 @@
   },
   "MZML-ASCII-TEXT": {
     "branch": "claude/project-thread-fd3qqs",
+    "checkout": "8b2d3a27ff754134873db48c95fdea5e",
     "created": 1798799247,
     "expires": 1798828047,
     "lease": 28800,
