@@ -472,6 +472,7 @@ impl Job {
                 &self.targets,
                 (self.p.rt_ref != RtRef::Off, self.p.ions, self.p.replicates),
                 ratios.as_deref().map(|r| (r, &*pairs)),
+                &files,
             ),
             log: text::log(
                 &self.p,

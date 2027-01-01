@@ -45,7 +45,10 @@ pub(crate) fn table(
     targets: &[Target],
     (rt_on, ions_on, rep_on): (bool, bool, bool),
     ratios: Option<Ratios>,
+    files: &[FileLog],
 ) -> String {
+    // the ppm half window of each file, when one was read in ppm
+    let ppm = files.iter().any(|f| f.window_ppm.is_some());
     let mut s = String::with_capacity(64 * (rows.len() + 1));
     s.push_str(HEADER);
     if rt_on {
@@ -63,6 +66,9 @@ pub(crate) fn table(
     if ratios.is_some() {
         s.push_str(IONRATIO_HEAD);
         s.push_str(",quantifier");
+    }
+    if ppm {
+        s.push_str(",window_ppm");
     }
     s.push('\n');
     for (i, r) in rows.iter().enumerate() {
@@ -87,7 +93,7 @@ pub(crate) fn table(
             None => (",,,".to_string(), ",,,".to_string()),
         };
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}{}{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}{}{}{}\n",
             csv_cell(&names[r.file], ','),
             csv_cell(&targets[r.target].id, ','),
             nums,
@@ -111,7 +117,12 @@ pub(crate) fn table(
             ratios.map_or(String::new(), |(judged, pairs)| {
                 let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
                 format!("{},{q}", judged[i].cells())
-            })
+            }),
+            match files[r.file].window_ppm {
+                Some(q) => format!(",{q}"),
+                None if ppm => ",".to_string(),
+                None => String::new(),
+            }
         ));
     }
     s
