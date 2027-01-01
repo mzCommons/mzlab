@@ -45,6 +45,18 @@ pub struct View {
     pub missing: bool,
 }
 
+impl View {
+    /// Keep the identity seen when the native menu was drawn, even if the list changes.
+    pub fn menu_id(&self) -> String {
+        format!("recent.open.{}.{}", self.i, self.token)
+    }
+}
+
+pub fn menu_selection(id: &str) -> Option<(usize, &str)> {
+    let (index, token) = id.strip_prefix("recent.open.")?.split_once('.')?;
+    Some((index.parse().ok()?, token))
+}
+
 #[derive(Default, Debug)]
 pub struct Recent {
     list: Vec<Entry>,

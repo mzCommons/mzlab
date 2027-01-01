@@ -100,9 +100,9 @@ fn open_entry(app: &AppHandle, i: usize, token: Option<&str>) -> Result<Vec<Pick
 }
 
 /// File > Open Recent: the files go to the page like a drop (`recent-opened`, `recent-list.js`).
-pub(crate) fn open_from_menu(app: &AppHandle, i: usize) {
+pub(crate) fn open_from_menu(app: &AppHandle, i: usize, token: String) {
     let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || match open_entry(&app, i, None) {
+    tauri::async_runtime::spawn_blocking(move || match open_entry(&app, i, Some(&token)) {
         Ok(files) => {
             let _ = app.emit_to("main", "recent-opened", files);
         }
