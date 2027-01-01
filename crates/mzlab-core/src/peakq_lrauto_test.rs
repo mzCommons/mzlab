@@ -475,3 +475,21 @@ fn a_tall_peak_before_a_long_tail_keeps_its_row() {
         );
     }
 }
+
+/// Two tall peaks and a few counts elsewhere: the background fit of such a trace swings below zero at its end, and the empty trace above it was
+/// reported as a third peak (height under the noise times `sn`, apex on a point with nothing above its line).
+#[test]
+fn a_background_that_swings_below_the_trace_makes_no_peak() {
+    let rt: Vec<f64> = (0..280).map(|i| i as f64 * 0.01).collect();
+    let mut x = 0u32;
+    let y: Vec<f64> = (0..280)
+        .map(|i| {
+            x = (x * 75 + 74) % 65537;
+            let g = |c: f64, h: f64| h * (-0.5 * ((i as f64 - c) / 5.0).powi(2)).exp();
+            (g(60.0, 100_000.0) + g(120.0, 80_000.0)).round() + f64::from(x % 13)
+        })
+        .collect();
+    let out = run(&rt, &y);
+    let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
+    assert_eq!(apexes, [60, 120], "{:?}", out.peaks);
+}

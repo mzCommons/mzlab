@@ -190,8 +190,17 @@ pub(super) struct Ground {
 /// analog and pressure traces, a hump of chemical noise) is no such trace and keeps the noise of the whole trace and the plain fit.
 pub(super) fn ground(y: &[f64]) -> Ground {
     let (all, noise) = noises(y);
+    // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
+    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
+    let over = |b: &[f64]| y.iter().zip(b).map(|(v, b)| v - b).collect::<Vec<f64>>();
+    let fit = |noise: f64, tall: f64| {
+        let (mut level, _) = background(y, noise, tall, LONG_LR);
+        level.iter_mut().for_each(|b| *b = b.max(least));
+        level
+    };
     let plain = || {
-        let (level, above) = background(y, all, f64::INFINITY, LONG_LR);
+        let level = fit(all, f64::INFINITY);
+        let above = over(&level);
         Ground {
             noise: all,
             ion: None,
@@ -204,11 +213,7 @@ pub(super) fn ground(y: &[f64]) -> Ground {
     if noise <= 1e-9 {
         return plain();
     }
-    let (mut level, _) = background(y, noise, TALL * noise, LONG_LR);
-    // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
-    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
-    level.iter_mut().for_each(|b| *b = b.max(least));
-    let over = |b: &[f64]| y.iter().zip(b).map(|(v, b)| v - b).collect::<Vec<f64>>();
+    let mut level = fit(noise, TALL * noise);
     let first = over(&level);
     let mut near: Vec<f64> = (first.iter().copied())
         .filter(|r| r.abs() < 3.0 * noise)
