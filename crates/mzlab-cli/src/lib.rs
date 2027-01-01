@@ -37,7 +37,6 @@ mod convert_scan;
 mod dad_cmd;
 mod dad_ms;
 mod dad_msat;
-mod dad_read;
 mod design_cmd;
 mod emit;
 pub mod entry;

@@ -14,8 +14,10 @@ use mzlab_core::wiff::dad_peaks::PeakOpts;
 
 use crate::dad_ms::with_ms;
 use crate::dad_msat::{delay_evidence, has_peaks, nearest};
-use crate::dad_read::{dad_of, dad_scaled};
 use crate::Outcome;
+
+mod read;
+pub(crate) use read::{dad_of, dad_scaled};
 
 pub const HELP: &str = "mzlab-cli dad: the optical (DAD / PDA) matrix of a file as JSON, for agents.
 

@@ -4,7 +4,7 @@
 use mzlab_core::error::Result;
 
 use super::table_row_cmd::{read, samples_of};
-use crate::dad_read::dad_of;
+use crate::dad_cmd::dad_of;
 use crate::dad_ms::with_ms;
 use crate::extract;
 use crate::Outcome;

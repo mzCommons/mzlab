@@ -9,7 +9,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::wiff::dad::DadData;
 
-use crate::dad_cmd::{idx_err, sample_at};
+use super::{idx_err, sample_at};
 
 /// The DAD matrix of `file`: an mzML through the engine's own read, any other file through its reader, the same matrix the site and the app serve.
 pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
