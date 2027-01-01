@@ -90,6 +90,29 @@
     return made;
   }
 
+  /** Says above the results that the sample table no longer gives the files of the run what it gave them at this call: call it before the run, then give the function the results.
+   * @param {any} F @param {string[]} names the files of the run @returns {(d: HTMLDialogElement, body: HTMLElement) => void} */
+  function sheet(F, names) {
+    const run = new Set(names.map(name => F.inData?.(name) ?? name));
+    const rows = () => new Map((typeof E !== "undefined" ? /** @type {any[]} */ (E.files) : []).filter(f => !f._pre && !f.gone && run.has(String(f.file).split("#")[0]))
+      .map(f => [f.file, JSON.stringify([SAMPLES_DOC.kindOf(f), f.time ?? null, f.conc ?? null, f.cunit || "", f.rep || ""])]));
+    const was = rows();
+    return (d, body) => {
+      const line = node("p");
+      line.setAttribute("role", "status");      // on the page before its words, so that they are read out
+      body.prepend(line);
+      const check = () => {
+        const changed = [...rows()].some(([file, row]) => was.has(file) && was.get(file) !== row), text = changed ? I18N.t("flow.roles.stale") : "";
+        if (line.textContent !== text) line.textContent = text;
+        line.className = changed ? "flow-problem" : "";
+        line.style.margin = changed ? "" : "0";      // an empty line takes no room
+      };
+      document.addEventListener("samples", check);
+      d.addEventListener("close", () => document.removeEventListener("samples", check), { once: true });
+      check();      // the table can have changed while the run was going
+    };
+  }
+
   /** The comparison and the queue of before leave their place to new results. What cannot be deleted stays: it never holds back a result. @param {any} F */
   T.guided.clearCompared = async F => {
     try {
@@ -148,7 +171,9 @@
         if (!d.open) return;
         if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
         body.replaceChildren();
+        const watch = source === "last" ? sheet(F, result.doc.groups.flatMap((/** @type {any} */ g) => g.files.map((/** @type {any} */ f) => f.file))) : null;
         await T.guided.results(body, result, F, plans);
+        watch?.(d, body);
         if (note) {
           const line = node("p", note);
           body.prepend(line);
@@ -233,7 +258,8 @@
   /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} lists @param {any} choice */
   async function run(guide, d, title, body, again, F, lists, choice) {
     guide.phase("run");
-    if (choice.sweep) return runs(guide, d, title, body, again, F, choice);
+    const watch = sheet(F, choice.request.files.map((/** @type {any} */ f) => f.name));      // what the run reads, before it starts
+    if (choice.sweep) return runs(guide, d, title, body, again, F, choice, watch);
     const queue = T.guided.queue(guide, F, choice, { d, title, body, lists });
     let done = "flow.page.failed.run";
     try {
@@ -246,10 +272,12 @@
       done = stopped ? "flow.wait.cancelled" : "flow.page.done";
       if (jobs.length > 1) {
         await T.guided.queue.results(body, jobs, F);
+        watch(d, body);
         return false;
       }
       const { result } = jobs[0];
       await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => !l.kind) }, F, choice.plans);
+      watch(d, body);
       const cut = result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
       if (cut) done = "flow.wait.cancelled";
       return cut;
@@ -258,13 +286,15 @@
     }
   }
 
-  /** The same for a comparison: a run for each value, then one table. @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
-  async function runs(guide, d, title, body, again, F, choice) {
+  /** The same for a comparison: a run for each value, then one table.
+   * @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice @param {ReturnType<typeof sheet>} watch */
+  async function runs(guide, d, title, body, again, F, choice, watch) {
     const { made, wait, stopped } = await T.guided.sweep.run(guide, F, choice);
     body.before(again);
     d.open = true;
     guide.phase("results");
     await comparison(title, body, made, F);
+    watch(d, body);
     wait.end(title, I18N.t(stopped ? "flow.wait.cancelled" : "flow.page.done"));
     return stopped;
   }
