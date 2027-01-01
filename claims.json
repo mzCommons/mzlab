@@ -179,6 +179,30 @@
     ],
     "seen": 1798804833
   },
+  "OLDEST-FREE-1JAN": {
+    "branch": "claude/project-thread-com6k2",
+    "created": 1798804983,
+    "expires": 1798815783,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_base.rs",
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_convert_notes.rs",
+      "crates/mzlab-cli/src/flow_facts.rs",
+      "crates/mzlab-cli/src/flow_limit.rs",
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/tests/cut_file_warning.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead/reading.rs",
+      "crates/mzlab-core/src/mzmlhead/uvunit.rs",
+      "crates/mzlab-core/src/mzmlhead/uvunit_tests.rs"
+    ],
+    "seen": 1798804983
+  },
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "30af168e591940a79c426057a3761680",
