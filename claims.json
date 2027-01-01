@@ -24,28 +24,6 @@
     ],
     "seen": 1798772276
   },
-  "CUT-FILE-APP-INDEX": {
-    "branch": "claude/cut-file-cached-warning",
-    "checkout": "1c594ecee7f34916b1f4026defb4690c",
-    "created": 1798778867,
-    "expires": 1798786067,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_convert_notes.rs",
-      "crates/mzlab-cli/src/flow_out.rs",
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/par.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-cli/tests/cut_file_warning.rs",
-      "crates/mzlab-core/src/centroids/convert.rs",
-      "crates/mzlab-core/src/centroids/mod.rs",
-      "crates/mzlab-core/src/mzml.rs"
-    ],
-    "seen": 1798778867
-  },
   "HELP-ABOUT-RETRY": {
     "branch": "codex/help-about-retry",
     "checkout": "e0b6f7207c374cecb9b7a22c9afd3ab7",
