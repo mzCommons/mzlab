@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::flow_screen_suspects::{cation, unsupported_charge};
+use crate::flow_screen_suspects::{ions, unsupported_charge};
 use crate::suspects::{Suspects, BIT_ANION_CAS, FLAG_LISTINGS, FORM_NAMES, SRC_NORMATIVE};
 use crate::suspects_listings::BIT_CATION;
 use mzlab_core::budget::sha256_hex;
@@ -83,20 +83,16 @@ fn valid_key14(k: &str) -> bool {
 
 impl Row {
     // A skeleton can occur in several lists, only some of which supply SMILES.
-    // Index the ion without its counterion and apply the electron shift at search time.
-    fn record_charge(&mut self, smiles: &str) {
+    // Index the compound of a salt without its counterion; a permanent cation gets the electron shift at search time.
+    // With two candidate ions the row stays as listed: a package row has one mass, and each compound has its own row.
+    fn record_ion(&mut self, smiles: &str) {
         if self.is_cation {
             return;
         }
-        if let Some(ion) = cation(smiles) {
-            self.is_cation = true;
-            if let Some(f) = crate::parent_formula::smiles_formula(ion)
-                .ok()
-                .filter(|f| !f.is_empty())
-            {
-                self.mass = elements::mass(&f);
-                self.formula = elements::fmt(&f);
-            }
+        if let [ion] = &ions(smiles, Some(self.mass))[..] {
+            self.is_cation = ion.permanent;
+            self.mass = elements::mass(&ion.formula);
+            self.formula = elements::fmt(&ion.formula);
         }
     }
 }
@@ -156,7 +152,7 @@ fn read_list(
             members: Vec::new(),
             is_cation: false,
         });
-        row.record_charge(smiles);
+        row.record_ion(smiles);
         row.members.push(Member {
             list,
             form,

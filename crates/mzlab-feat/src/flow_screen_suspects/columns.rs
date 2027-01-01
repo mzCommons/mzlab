@@ -5,7 +5,7 @@ use crate::parent_formula::{smiles_charge, smiles_formula};
 use mzlab_core::elements;
 
 /// The mass of the list and the one of the SMILES are the same compound within this (Da): lists round the mass to two decimals or more.
-const SAME_MASS: f64 = 0.01;
+pub(super) const SAME_MASS: f64 = 0.01;
 
 /// The header of the CSV: lower case, and the same with one `_` for each run of other signs.
 pub(super) struct Header {
