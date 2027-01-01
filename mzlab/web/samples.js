@@ -230,6 +230,8 @@ const SAMPLES = (() => {
       if ("cx" in e) f.cx = e.cx;
       const rt = e.role || e.type, k = Object.hasOwn(KIND, rt) ? KIND[rt] : rt;
       if (k && SAMPLES_DOC.known(k)) setKind(f, k);
+      // Undo and redo also restore the sample time hidden by a role such as Blank.
+      if (e.kept !== undefined) f.kept = e.kept;
       if ("time" in e) { f.time = e.time; f.tconf = e.tconf !== false; } else if ("tconf" in e) f.tconf = !!e.tconf;
       // minutes of darkness before the time zero: never positive
       if (kindOf(f) === "dark") f.time = darkTime(f.time);
