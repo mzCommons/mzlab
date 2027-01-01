@@ -5,7 +5,7 @@
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
 import { edited } from "./integra-originale.js";
-import { colorOfSample, concKey, concOfSample, joined, renameInCal, rows, sampleOf, shownCsv, shownRows, shownSample } from "./integrazioni-campione.js";
+import { colorOfSample, concKey, concOfSample, joined, provOf, renameInCal, rows, sampleOf, shownCsv, shownRows, shownSample } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -187,7 +187,7 @@ function xlsx() {
   const X = G.MANTR, sheets = [];
   if (st.csv) sheets.push(sheetOf(st.csv, t("int.xlsx.sheet"), {}));
   if (X && X.count()) sheets.push(sheetOf(X.csv(), sheets.length ? t("canali.manint.xlsx.traces") : t("int.xlsx.sheet"), X.labels()));
-  if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
+  if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, provOf("integration", st.ks, G.MANTR));
 }
 /** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
 const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(G.QUANCURVE, "qcal.fail"));
@@ -286,7 +286,7 @@ function draw() {
   el.querySelector("[data-shsort]")?.addEventListener("click", () => { st.byShape = !st.byShape; draw(); /** @type {HTMLElement | null} */ (el.querySelector("[data-shsort]"))?.focus(); });
   el.querySelector("[data-carry]")?.addEventListener("click", carryOpen);
   el.querySelector("[data-batch-json]")?.addEventListener("click", downloadBatch);
-  el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", csv, "text/csv", { table: "manint" }));
+  el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", csv, "text/csv", provOf("manint", st.ks, G.MANTR)));
   el.querySelector("[data-copy]")?.addEventListener("click", e => copy(xn ? rows(csv) : all, /** @type {HTMLElement} */ (e.currentTarget)));
   /** A row shows its integration on the chart (click, Enter or Space); its X deletes it. @param {Element} b */
   const show = b => { const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.go)], head); if (rec) { G.reveal(rec.p); G.draw(rec.p); } };
@@ -328,7 +328,7 @@ function draw() {
 /** The engine rows as TSV (raw numbers, so a spreadsheet reads them) after the provenance line; «Copiato!» or the failure by the button. @param {string[][]} all @param {HTMLElement} b */
 async function copy(all, b) {
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(shownRows(all).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(shownRows(all).map(tsvLine).join("\n") + "\n", provOf("manint", st.ks, G.MANTR)) }); } catch (_) { ok = false; }
   const r = b.getBoundingClientRect(); if (G.AREACOPY) G.AREACOPY.say(r.left + r.width / 2, r.bottom, ok);
 }
 
@@ -515,7 +515,7 @@ const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 async function copyList(x, y) {
   const job = await refresh(), csv = job ? cardCsv() : ""; if (!csv) return false;
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(csv).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(csv).map(tsvLine).join("\n") + "\n", provOf("manint", st.ks, G.MANTR)) }); } catch (_) { ok = false; }
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }

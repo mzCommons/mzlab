@@ -15,6 +15,12 @@ export const concOfSample = name => concOf(fileOf(name));
 /** Changes when a concentration of the sample table does. */
 export const concKey = () => files().map(concOf).join("|");
 
+/** The provenance of an export of the card names the files its rows come from (places in the file list), not every file of the tab. @param {string} table @param {number[]} ks the files of the transitions @param {any} tr the traces of the page (G.MANTR) */
+export function provOf(table, ks, tr) {
+  const names = [...new Set([...ks, ...(tr && tr.count() ? tr.ks() : [])])].flatMap(k => E.files[k] ? [String(E.files[k].label || E.files[k].file)] : []);
+  return { table, ...(names.length ? { file: names.length > 3 ? names.slice(0, 3).join(", ") + ` (+${names.length - 3})` : names.join(", ") } : {}) };
+}
+
 /** The calibration (`NB.qcal`, quancurve.js) names its internal standards and the standards left out by analyte: they follow a new name, unless a row (`names`) still has the old one.
  * @param {string} old @param {string} nm @param {(string | null)[]} names */
 export function renameInCal(old, nm, names) {

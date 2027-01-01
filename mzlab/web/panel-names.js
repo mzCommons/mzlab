@@ -17,6 +17,11 @@ function imageFiles(p) {
   const a = p._a || {};
   return [...new Set(a.uvd ? a.uvd.ser.map((/** @type {Bag} */ s) => E.files[s.k]) : a.map && a.ref ? [a.f, a.ref] : plotFiles(p))].filter(Boolean);
 }
+/** A unit window is named by its two edges, as the chart writes it: its centre is a mass nobody asked for. */
+function ionName(/** @type {Pannello} */ p, /** @type {number} */ v) {
+  const w = (p.traces || []).find((/** @type {Traccia} */ t) => t.mz === v)?.w;
+  return w != null && w >= 0.05 ? (v - w).toFixed(1) + "-" + (v + w).toFixed(1) : +v.toFixed(mzd(p));
+}
 function plotName(/** @type {Pannello} */ p) {
   const fs = imageFiles(p), a = p._a;
   const ft = fs.length === 1 ? (fs[0].type === "sample" && fs[0].time != null ? "t" + fs[0].time : shortName(fname(fs[0].label))) : fs.length ? I18N.t("export.file.files", { n: fs.length }) : "";
@@ -27,7 +32,7 @@ function plotName(/** @type {Pannello} */ p) {
   let parts;
   const pr = p.prec != null && p.prec !== "" ? "prec" + +(+p.prec).toFixed(2) : "";  // the ion a panel belongs to is in its file name too
   if (p.type === "chrom") parts = [kindUp(p) + (p.kind === "pda" && p.mz0 != null ? "-" + p.mz0 + (p.mz1 != null && p.mz1 !== p.mz0 ? "-" + p.mz1 : "") + "nm" : ""), pr, ft];
-  else if (p.type === "xic") parts = ["XIC", mzs.length ? "m-z" + lst(mzs, (/** @type {number} */ v) => +v.toFixed(mzd(p))) : "", ft];
+  else if (p.type === "xic") parts = ["XIC", mzs.length ? "m-z" + lst(mzs, (/** @type {number} */ v) => ionName(p, v)) : "", ft];
   else if (p.type === "mrm") parts = ["MRM", trs.length ? lst(trs, (/** @type {string} */ v) => String(v).replace(">", "-")) : "", ft];
   else if (p.type === "spec") parts = [p.uv ? "UV" : p.level > 1 ? I18N.t("export.file.spectrumMsn", { n: p.level }) : I18N.t("export.file.spectrum"), fs.length > 1 ? I18N.t("export.file.overlaid") + "_" + ft : ft, p.level > 1 ? pr : "", rtm];
   else parts = [I18N.t("export.file.map"), ft];
