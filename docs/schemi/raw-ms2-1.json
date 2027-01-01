@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-ms2/1",
   "title": "raw-ms2/1: which precursors were fragmented, what is the mean product spectrum of one, does a product trace follow it? `mzlab-cli raw ms2`",
-  "description": "One file, one sample; `find` and `parent` take several files, their rows one after the other in the order given. `query.op` is list, spectrum, xic, find, parent or checks. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). parent: the ions of a parent (`query.parent`) looked for in every product-ion scan of a high-resolution run: an ion is `kept` (a peak at its m/z) or `shifted` (a peak at its m/z plus the difference of the two precursors, the same loss); a scan with 3 ions or more whose chance of that many hits is at most `alpha` is found, found scans of one ion (5 ppm, 0.3 min) are one row, the best scan of the group with its `ions`, `log10_p` and the counts; `control` of the sample is the number of groups the same rule finds with every ion moved by each of 15 offsets (what the run gives by chance); `--reference` leaves out the scans a reference run has. checks: one row for one precursor, read from the MS1 scan before its MS2 scans: `purity` (mean share of the ion current of the isolation window on the precursor over the `n_purity` scans read, `purity_min_scan` the worst, `n_chimeric` those under `purity_min`) and `isotope`, one fit per ion formula asked (`score` of `isoscore::isotope_score`, null without peaks; `isotope_status` is `low_resolution` at unit resolution). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, rawms2_parent.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
+  "description": "One file, one sample; `find` and `parent` take several files, their rows one after the other in the order given. `query.op` is list, spectrum, xic, find, parent or checks. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). parent: the ions of a parent (`query.parent`) looked for in every product-ion scan of a high-resolution run: an ion is `kept` (a peak at its m/z) or `shifted` (a peak at its m/z plus the difference of the two precursors, the same loss); a scan with 3 ions or more whose chance of that many hits is at most `alpha` is found, found scans of one ion (5 ppm, 0.3 min) are one row, the best scan of the group with its `ions`, `log10_p` and the counts; `control` of the sample is the number of groups the same rule finds with every ion moved by each of 15 offsets (what the run gives by chance); `--reference` leaves out the scans a reference run has; with two files or more `union` puts their groups together. checks: one row for one precursor, read from the MS1 scan before its MS2 scans: `purity` (mean share of the ion current of the isolation window on the precursor over the `n_purity` scans read, `purity_min_scan` the worst, `n_chimeric` those under `purity_min`) and `isotope`, one fit per ion formula asked (`score` of `isoscore::isotope_score`, null without peaks; `isotope_status` is `low_resolution` at unit resolution). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, rawms2_parent.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -291,6 +291,19 @@
                           "type": "array",
                           "items": {
                             "type": "integer"
+                          }
+                        },
+                        "groups": {
+                          "description": "for each offset, [precursor, rt] of the surest scan of each group it finds (4 decimals): what `union` puts together across files",
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
                           }
                         },
                         "mean": {
@@ -748,6 +761,90 @@
                 "rel": {
                   "type": "number"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "union": {
+      "type": "object",
+      "description": "parent with two files or more that answered: the groups of the files put together (a precursor within 5 ppm and a time within 0.3 min are one product); `files` of a row are places in `files`; `control` is the same count on the groups the moved sets find (what chance gives)",
+      "properties": {
+        "op": {
+          "const": "union"
+        },
+        "n_files": {
+          "type": "integer"
+        },
+        "min_files": {
+          "type": "integer"
+        },
+        "control": {
+          "type": "object",
+          "properties": {
+            "offsets": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "groups_found": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "in_files": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "mean": {
+              "type": "number"
+            },
+            "max": {
+              "type": "integer"
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "n_groups": {
+              "type": "integer"
+            },
+            "n_in_files": {
+              "type": "integer"
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rt": {
+                "type": "number"
+              },
+              "precursor_mz": {
+                "type": "number"
+              },
+              "delta": {
+                "type": "number"
+              },
+              "n_files": {
+                "type": "integer"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "log10_p": {
+                "type": "number"
               }
             }
           }
