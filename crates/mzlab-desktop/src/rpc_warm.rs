@@ -12,22 +12,6 @@ use crate::rpc::{text, Answer};
 use crate::store::{clean, stamp};
 
 impl State {
-    /// The files of the store the page lists: the ones built ahead are not there until they are opened.
-    pub(crate) fn visible_list(
-        &self,
-    ) -> crate::store::Result<Vec<(String, crate::store::Entry, bool)>> {
-        let warm = self.warm.lock().unwrap_or_else(|e| e.into_inner());
-        let list = self
-            .store
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .list()?;
-        Ok(list
-            .into_iter()
-            .filter(|(n, _, _)| !warm.contains_key(n))
-            .collect())
-    }
-
     /// Forgets the index built ahead of `name` (every one when None) and removes it from the folder of the indexes.
     pub(crate) fn warm_forget(&self, name: Option<&str>) {
         let gone: Vec<String> = {
