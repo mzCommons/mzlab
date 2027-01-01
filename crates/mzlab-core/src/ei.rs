@@ -45,11 +45,23 @@ mod tests {
     #[test]
     fn the_source_is_the_one_the_components_name() {
         let s = |l: &[&str]| source_of(&l.iter().map(|x| x.to_string()).collect::<Vec<_>>());
-        assert_eq!(s(&["atmospheric pressure chemical ionization", "quadrupole"]), Some("APCI"));
+        assert_eq!(
+            s(&["atmospheric pressure chemical ionization", "quadrupole"]),
+            Some("APCI")
+        );
         assert_eq!(s(&["Chemical Ionization"]), Some("CI"));
-        assert_eq!(s(&["nanoelectrospray", "electrospray ionization"]), Some("ESI"));
+        assert_eq!(
+            s(&["nanoelectrospray", "electrospray ionization"]),
+            Some("ESI")
+        );
         assert_eq!(s(&["electron ionization", "electron impact"]), Some("EI"));
-        assert_eq!(s(&["electrospray ionization", "atmospheric pressure chemical ionization"]), None);
+        assert_eq!(
+            s(&[
+                "electrospray ionization",
+                "atmospheric pressure chemical ionization"
+            ]),
+            None
+        );
         assert_eq!(s(&["orbitrap"]), None);
     }
 
