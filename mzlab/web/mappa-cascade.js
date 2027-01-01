@@ -81,7 +81,19 @@ export function open(p, opener) {
   Q("close").addEventListener("click", () => dlg.close());
   Q("png").addEventListener("click", () => { const out = document.createElement("canvas"); if (last) paint(out, last, cv.clientWidth, cv.clientHeight, PAPER); out.toBlob(b => { if (b) saveBlob(b, `${f.label}_cascade.png`); }, "image/png"); });
   // the figure as SVG text: Rust draws it from the answer on screen (lazy module `cascadefig`, `api/cascade_figure`), the same bytes as the app and `trace cascade --figure`
-  Q("svg").addEventListener("click", async () => { try { const r = await fetch("api/cascade_figure", { method: "POST", body: JSON.stringify(last) }); if (!r.ok) throw new Error(); saveBlob(new Blob([await r.text()], { type: "image/svg+xml" }), `${f.label}_cascade.svg`); } catch (_) { msg.textContent = T("m3d.err.load"); } });
+  Q("svg").addEventListener("click", async () => {
+    const data = last;
+    if (!data) return;
+    try {
+      const r = await fetch("api/cascade_figure", { method: "POST", body: JSON.stringify(data) });
+      if (r.status !== 200) throw new Error();
+      const text = await r.text();
+      const root = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+      if (root.localName !== "svg" || root.namespaceURI !== "http://www.w3.org/2000/svg" || root.querySelector("parsererror")) throw new Error();
+      saveBlob(new Blob([text], { type: "image/svg+xml" }), `${f.label}_cascade.svg`);
+      if (last === data) msg.textContent = T("casc.found", { n: data.channels.length });
+    } catch (_) { if (last === data) msg.textContent = T("draw.fukui.notSaved"); }
+  });
   // the same numbers as a table («Dati», tdati.js): m/z, RT of the apex, height
   if (window.TDATI) TDATI.addButton(cv, () => last && { title: T("casc.canvas"), head: ["m/z", T("tdati.col.rt"), T("tdati.col.int")], rows: last.channels.map((/** @type {Record<string, number>} */ c) => [TDATI.num(c.mz, hr ? 4 : 1), TDATI.num(c.rt_apex, 3), TDATI.num(c.height, 1)]), note: T("casc.found", { n: last.channels.length }) });
   const stopRo = FRAME.ro(cv, redraw);
