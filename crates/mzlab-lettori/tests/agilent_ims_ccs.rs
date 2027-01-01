@@ -85,12 +85,14 @@ fn without_a_usable_calibration_the_drift_times_stay() {
     }
     let cut = &CAL[..CAL.len() - 40];
     let helium = CAL.replace("28.006148", "4.0026").replace(">N2<", ">He<");
-    for (cal, why) in [
-        (cut.to_string(), "the file is cut"),
-        (helium, "the drift gas is not nitrogen"),
+    for (cal, why, key) in [
+        (cut.to_string(), "the file is cut", "meta.damaged"),
+        // a whole file in another gas is not damaged
+        (helium, "the drift gas is not nitrogen", "meta.notDecoded"),
     ] {
         assert_eq!(curves(&with(Some(&cal))), [None; 4], "{why}");
         let told = not_decoded(&with(Some(&cal)));
-        assert!(told.contains(&format!("no CCS, {why}")), "{told}");
+        let note = format!("\"{key}\",\"place\":\"OverrideImsCal.xml: no CCS, {why}\"");
+        assert!(told.contains(&note), "{told}");
     }
 }
