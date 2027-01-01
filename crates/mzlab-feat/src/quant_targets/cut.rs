@@ -57,10 +57,10 @@ pub(super) fn mark<R: ReadAt>(
             let (rt, y) = m.column(c);
             let mut last = None;
             let wide = Trace::of(&mut last, &rt, &y, p).tallest(window).0;
-            if let (Some(own), Some(wide)) = (&row.hit, wide) {
-                if own.area < HELD * wide.area {
-                    row.flags.push(FLAG);
-                }
+            if let (Some(own), Some(wide)) = (&row.hit, wide)
+                && own.area < HELD * wide.area
+            {
+                row.flags.push(FLAG);
             }
         }
     }
