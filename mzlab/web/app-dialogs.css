@@ -43,6 +43,14 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .ldtab th{white-space:nowrap;overflow-wrap:normal}
 /* the actions stay in view when the table scrolls sideways in a narrow window */
 .ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:sticky;right:0;background:var(--panel)}
+@media(min-width:901px) and (max-width:1200px){
+/* Without a download button, give its space back to the table so pinned actions
+   clear the Time controls even with the Files sidebar open in the desktop app. */
+#flist .ldtab:not(:has([data-dl])){--ld-spare:32px;min-width:max(100%,calc(var(--ldmin,860px) - var(--ld-spare)))}
+#flist .ldtab:not(:has([data-dl])) col.c-act{width:calc(114px - var(--ld-spare))}
+/* Use ten pixels of each workspace gutter on compact desktops. */
+#wdata>#wtable{margin-inline:-10px}
+}
 .ldtab td:last-child{white-space:nowrap}
 .samp-conflict{color:var(--warn)}td:has(>[data-exp]){position:relative}[data-exp]~.samp-conflict{position:absolute;right:-6px;top:50%;transform:translateY(-50%);font-size:12px}
 .samp-conflict:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
