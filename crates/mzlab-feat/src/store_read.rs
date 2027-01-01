@@ -144,7 +144,6 @@ impl Opened {
         }
         Ok(a)
     }
-
     /// `(count, offset)` of the array `name` when it has `dtype`.
     pub(crate) fn entry(&self, name: &str, dtype: &str) -> Result<(usize, u64)> {
         let e = self.meta.get("arrays").map(|a| a.arr()).unwrap_or(&[]);
@@ -313,6 +312,7 @@ fn table_from(r: &mut AnySource<'_>, size: u64) -> Result<(Aligned, Value)> {
     let n_files = usize::try_from(whole(&o.meta, "files")?).map_err(|_| bad())?;
     let rows = None;
     let t = Aligned {
+        apart: Vec::new(),
         n_files,
         mz: o.col(r, size, "mz", "f64", rows, f64::from_le_bytes)?,
         rt: o.col(r, size, "rt", "f64", rows, f64::from_le_bytes)?,

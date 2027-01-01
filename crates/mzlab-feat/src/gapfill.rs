@@ -9,7 +9,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 
 use crate::rtmap::RtMap;
 use crate::sweep::{ppm_ranges, windows};
-use crate::table::{Aligned, CELL_ABSENT, CELL_FILLED, CELL_NA};
+use crate::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA};
 use crate::trace::Params;
 use crate::trace_base::{reserve, SLAB_PEAKS};
 
@@ -35,6 +35,9 @@ pub struct FillParams {
     pub foot: bool,
     /// The m/z offset of this file, Da (`mzcal`): the windows of the rows (corrected m/z) are looked for at m/z + `mz_shift` in the raw scans. Not in the text.
     pub mz_shift: f64,
+    /// `join_gap` of the alignment (0: no join) and its ppm: the filling also looks between the rows that may be joined for two apexes.
+    pub join_gap: f64,
+    pub join_ppm: f64,
 }
 
 // written by hand so that `xic` and `foot` appear only when on: the fingerprints of the tables without it stay the same
@@ -69,6 +72,8 @@ impl Default for FillParams {
             xic: false,
             foot: false,
             mz_shift: 0.0,
+            join_gap: 0.0,
+            join_ppm: 5.0,
         }
     }
 }
@@ -352,7 +357,85 @@ pub(crate) fn fill_find_in<R: ReadAt>(
         }
         Ok(())
     })?;
+    two_apex_pairs(
+        index,
+        si,
+        al,
+        file,
+        (&rt, nscan),
+        map,
+        p,
+        shifts,
+        max_peaks,
+        &mut found,
+    )?;
     Ok(found)
+}
+
+/// Minutes read beyond the two expected apexes of a pair of rows.
+const PAIR_PAD: f64 = 0.08;
+
+/// Marks the pairs of rows that may be joined (`driftjoin::pairs`) and that this file shows as two apexes: a cell (a, -inf, b).
+#[allow(clippy::too_many_arguments)]
+fn two_apex_pairs<R: ReadAt>(
+    index: &mut Index<R>,
+    si: usize,
+    al: &Aligned,
+    file: usize,
+    (rt, nscan): (&[f64], usize),
+    map: Option<&RtMap>,
+    p: &FillParams,
+    shifts: &[f64],
+    max_peaks: usize,
+    found: &mut Vec<Filled>,
+) -> Result<()> {
+    let mut list = crate::driftjoin::pairs(al, p.join_gap, p.join_ppm);
+    if list.is_empty() {
+        return Ok(());
+    }
+    sortc::by(&mut list, |x, y| {
+        al.mz[x.0 as usize]
+            .total_cmp(&al.mz[y.0 as usize])
+            .then(x.cmp(y))
+    });
+    let at = |row: u32| {
+        let cell = row as usize * al.n_files + file;
+        if al.state[cell] == CELL_DETECTED {
+            Some(f64::from(al.apex_rt[cell]))
+        } else {
+            expected_window(al, row as usize, file, map, p, shifts).map(|w| w.0)
+        }
+    };
+    let ranges = ppm_ranges(
+        &list
+            .iter()
+            .map(|x| al.mz[x.0 as usize] + p.mz_shift)
+            .collect::<Vec<_>>(),
+        p.ppm,
+    );
+    let mut y = Vec::new();
+    windows(index, si, &ranges, max_peaks, |q, a, b, slab| {
+        let (x, z) = list[q];
+        let (Some(c), Some(d)) = (at(x), at(z)) else {
+            return Ok(());
+        };
+        let s0 = rt.partition_point(|&r| r < c.min(d) - PAIR_PAD);
+        let s1 = rt.partition_point(|&r| r <= c.max(d) + PAIR_PAD).min(nscan);
+        if s1 < s0 + 3 {
+            return Ok(());
+        }
+        y.clear();
+        reserve(&mut y, s1 - s0)?;
+        y.resize(s1 - s0, 0.0f64);
+        slab.add_trace(a, b, s0, &mut y)?;
+        y.iter_mut()
+            .filter(|v| **v < p.floor)
+            .for_each(|v| *v = 0.0);
+        if crate::driftjoin::two_apexes(&y, p.floor) {
+            found.push((x.min(z) as usize, f64::NEG_INFINITY, x.max(z) as f32));
+        }
+        Ok(())
+    })
 }
 
 /// Writes the cells `fill_find` found, area and height (a NaN area is a cell the file did not measure: `CELL_NA`); returns how many were filled.
@@ -360,6 +443,10 @@ pub fn fill_apply(al: &mut Aligned, file: usize, found: &[Filled]) -> usize {
     let nf = al.n_files;
     let mut filled = 0;
     for &(row, area, height) in found {
+        if area == f64::NEG_INFINITY {
+            al.apart.push((row as u32, height as u32));
+            continue;
+        }
         let flat = height < 0.0;
         al.area[row * nf + file] = area;
         al.height[row * nf + file] = height.abs();

@@ -87,6 +87,8 @@ pub struct Aligned {
     pub member_mz: Vec<f64>,
     pub member_rt: Vec<f32>,
     pub member_role: Vec<u8>,
+    /// Pairs of rows that the gap filling saw as two apexes in some file (`driftjoin`); never saved.
+    pub apart: Vec<(u32, u32)>,
     /// The summaries of the rows (`rowmeta::compute`); empty when not computed.
     pub meta: RowMeta,
     /// Neutral mass, adduct and source of each row (`RowIdent::compute`, after the last sort); empty when not computed.

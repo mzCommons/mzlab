@@ -23,6 +23,9 @@ pub struct AlignParams {
     pub drop_artefacts: bool,
     /// A group with two features of the same file (two close isomers) is cut at the RT gaps above this, minutes (None: never).
     pub split_gap: Option<f64>,
+    /// Rows of one m/z that no file detects both are joined when this close in RT, minutes, unless a trace shows two apexes (`driftjoin`;
+    /// None: never).
+    pub join_gap: Option<f64>,
     /// Keep the S/N of the peak behind each detected cell (`Aligned::snr`); off by default.
     pub cell_snr: bool,
     /// Keep where the window of each detected cell starts (`Aligned::left`), to draw what was integrated; off by default.
@@ -38,6 +41,9 @@ impl std::fmt::Debug for AlignParams {
             .field("max_rt_span", &self.max_rt_span)
             .field("drop_artefacts", &self.drop_artefacts)
             .field("split_gap", &self.split_gap);
+        if self.join_gap.is_some() {
+            d.field("join_gap", &self.join_gap);
+        }
         if self.cell_snr {
             d.field("cell_snr", &true);
         }
@@ -57,6 +63,7 @@ impl Default for AlignParams {
             max_rt_span: None,
             drop_artefacts: true,
             split_gap: None,
+            join_gap: None,
             cell_snr: false,
             cell_window: false,
         }

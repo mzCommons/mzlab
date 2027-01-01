@@ -89,6 +89,7 @@ pub fn coarse(ion: &AlignParams, w: &WarpParams) -> AlignParams {
         rt_gap: ion.rt_gap.max(w.coarse_gap),
         max_rt_span: None,
         split_gap: None,
+        join_gap: None,
         ..*ion
     }
 }

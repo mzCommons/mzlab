@@ -67,6 +67,8 @@ fn find_screened<R: ReadAt>(
     let fill = FillParams {
         mz_shift: r.screen.offsets.get(k),
         floor: r.screen.fill_floor(k, r.fill.floor),
+        join_gap: r.align.ion.join_gap.unwrap_or(0.0),
+        join_ppm: r.align.ion.ppm,
         ..r.fill
     };
     if let Some(mut c) = crate::lrscreen::centroids_of_file(index, r, k)? {
@@ -467,6 +469,12 @@ pub(crate) fn before_fill<R: ReadAt>(
 
 /// What `finish` does once the cells are filled.
 pub(crate) fn after_fill(table: &mut Aligned, r: &Recipe, one_pol: bool) {
+    // only where the filling read the traces between the two rows
+    if r.fill_gaps && r.peak_finder.is_none() {
+        if let Some(gap) = r.align.ion.join_gap {
+            crate::driftjoin::join(table, gap, r.align.ion.ppm);
+        }
+    }
     crate::lrscreen_dedup::merge(table, r, one_pol);
     table.sort_rows();
 }
