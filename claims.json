@@ -58,6 +58,7 @@
   },
   "CLI-HELP-TABLE-INPUTS": {
     "branch": "claude/project-thread-jhkg25",
+    "checkout": "0950ffb150754d129a1ae1dbe7804d43",
     "created": 1798788574,
     "expires": 1798802974,
     "lease": 14400,
