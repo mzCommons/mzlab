@@ -130,7 +130,8 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.declustering = r.maybe();
     e.fill_ms = r.maybe();
     for _ in 0..r.next() % 4 {
-        let name = match r.next() % 4 {
+        let name = match r.next() % 5 {
+            2 => "scanning quadrupole position lower bound".to_string(),
             0 => "opentfraw.resolution".to_string(),
             1 => "cv:MS:1000341".to_string(),
             _ => r.text(plain),
@@ -235,4 +236,19 @@ fn a_header_with_an_untimed_scan_gives_no_end_time() {
     let xml = "<spectrum id=\"s\"><scanList count=\"2\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"1\" unitName=\"minute\"/></scan><scan/></scanList>";
     let h = spechead::parse(xml, &Groups::new()).expect("a header");
     assert_eq!(h.rt_end_minutes(), None);
+}
+
+#[test]
+fn the_bounds_of_the_scanning_quadrupole_carry_their_unit() {
+    let sp = Spectrum {
+        level: 1,
+        ..Default::default()
+    };
+    let mut e = SpectrumExtra::default();
+    let name = "scanning quadrupole position lower bound";
+    e.params.push((name.into(), "100.00000".into()));
+    let text = spectrum_head(0, &sp, &e);
+    let written = r#"value="100.00000" unitCvRef="MS" unitAccession="MS:1000040" unitName="m/z"/>"#;
+    assert!(text.contains(written), "{text}");
+    assert_eq!(spectrum_terms(0, &sp, &e), Some(read_back(0, &sp, &e)));
 }
