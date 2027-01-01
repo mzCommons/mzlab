@@ -23,33 +23,6 @@
     ],
     "seen": 1798779607
   },
-  "BRUKER-OPEN-PARALLEL": {
-    "branch": "claude/project-thread-idtd4q",
-    "checkout": "1a9b115243d14e868b7940e4896fe16a",
-    "created": 1798779895,
-    "expires": 1798808695,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_pace.rs",
-      "crates/mzlab-core/src/estimate.rs",
-      "crates/mzlab-core/src/mzidx_par.rs",
-      "crates/mzlab-core/src/mzidx_par/threads.rs",
-      "crates/mzlab-core/src/mzidx_reader.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-core/src/upload.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/src/bruker/tdf_rows.rs",
-      "crates/mzlab-lettori/src/bruker/traces.rs",
-      "crates/mzlab-lettori/src/srm.rs",
-      "crates/mzlab-lettori/tests/bruker_index_threads.rs",
-      "docs/agenti/bruker.md"
-    ],
-    "seen": 1798779895
-  },
   "CHROM-EMPTY-ENTER": {
     "branch": "codex/empty-chart-enter",
     "checkout": "061113f5cebb4fa2ac4412c1f8747883",
