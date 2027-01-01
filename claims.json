@@ -35,6 +35,19 @@
     ],
     "seen": 1798821661
   },
+  "C-UI-10842": {
+    "branch": "codex/app-10842",
+    "created": 1798822529,
+    "expires": 1798836929,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/en/conv.js",
+      "tests/test_conversione.py"
+    ],
+    "seen": 1798822529
+  },
   "FEAT-STRONG-AREA": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
