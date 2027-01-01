@@ -98,6 +98,7 @@
   },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
+    "checkout": "0ae5df17395e459297b9476efed0e97c",
     "created": 1798799856,
     "expires": 1798814256,
     "lease": 14400,
