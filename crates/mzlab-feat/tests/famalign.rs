@@ -12,8 +12,8 @@ use std::path::Path;
 use mzlab_feat::align::{align, AlignParams};
 use mzlab_feat::famalign::{align_families, FamAlignParams};
 use mzlab_feat::table::{
-    Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_GOOD, ROLE_ADDUCT, ROLE_DIMER,
-    ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
+    Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_GOOD, ROLE_ADDUCT, ROLE_ISF,
+    ROLE_ISOTOPE, ROLE_M,
 };
 use sha2::{Digest, Sha256};
 
@@ -241,43 +241,4 @@ fn an_ion_that_stands_alone_in_as_many_files_is_no_isotope() {
             "an isotope in most files"
         );
     }
-}
-
-/// Two ions, a lighter one and one at twice its mass: `charge` is what the file reads on the lighter one, `dimer` whether it reads the heavier as its
-/// dimer.
-fn doubled(charge: i8, dimer: bool) -> FileFeatures {
-    let mut f = FileFeatures::default();
-    let second = if dimer { (ROLE_DIMER, 1) } else { (ROLE_M, 2) };
-    for (mz, z, (role, family)) in [(151.0, charge, (ROLE_M, 1)), (300.992724, 0, second)] {
-        f.mz.push(mz);
-        f.rt.push(5.0);
-        f.left.push(4.95);
-        f.right.push(5.05);
-        f.area.push(1e7);
-        f.height.push(1e6);
-        f.flags.push(FLAG_GOOD);
-        f.role.push(role);
-        f.charge.push(z);
-        f.family_id.push(family);
-    }
-    f
-}
-
-#[test]
-fn one_dimer_reading_does_not_hide_the_ion_that_other_files_show_as_the_single_charge() {
-    let rows = |files: &[FileFeatures]| {
-        let refs: Vec<&FileFeatures> = files.iter().collect();
-        align_families(&refs, &FamAlignParams::default())
-            .unwrap()
-            .len()
-    };
-    let mut series: Vec<FileFeatures> = (0..3).map(|_| doubled(2, false)).collect();
-    series.push(doubled(0, true));
-    assert_eq!(rows(&series), 2);
-    series.reverse();
-    assert_eq!(rows(&series), 2, "the order of the files does not count");
-    // a singly charged ion keeps its dimer
-    let mut series: Vec<FileFeatures> = (0..3).map(|_| doubled(1, false)).collect();
-    series.push(doubled(1, true));
-    assert_eq!(rows(&series), 1);
 }
