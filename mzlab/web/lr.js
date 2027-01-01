@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet, lockMassSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, savedParts, sessionFiles } from "./lr-sessione.js";
+import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, savedParts, sessionFiles, storedNotebook } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -232,7 +232,7 @@ export function createLr({ rb, notify = () => {} }) {
     await methodsAgain();
     if (fresh) return;
     try {
-      const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
+      const nb = await storedNotebook(rpc);      // a newer copy kept at pagehide wins: its files open
       ended = (await endRemovals(nb, [...files.keys()], async n => { await rpc({ op: "lr_remove", name: n }); files.delete(n); })).length; if (ended) await methodsAgain();
       const list = sessionFiles(nb.session, f => safeName(f) && files.has(safeName(f)), nb.ui && nb.ui.files);
       if (list.length) await explore({ samples: list });
@@ -268,7 +268,7 @@ export function createLr({ rb, notify = () => {} }) {
       const n = safeName(s.file);
       if (!n) return fail("err.file.notAccepted", { name: s.file }, `file type not accepted: ${s.file}`);
       if (!files.has(n)) return fail("err.session.fileNotFound", { name: n }, `file not found: ${n}`);
-      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null, sha256: s.sha256 || "", saved: s.saved || savedParts(typeof NB === "undefined" ? null : NB.session, n) });
+      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null, sha256: s.sha256 || "", saved: await savedParts(rpc, typeof NB === "undefined" ? null : NB, n) });
     }
     if (!rows.length) return fail("err.session.noFiles", {}, "add at least one file");
     if (Array.isArray(body.all) && body.all.length > rows.length && !body.append && await mixesResolutions(rpc, body.all.map(safeName), n => n && files.has(n), n => files.get(n))) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
