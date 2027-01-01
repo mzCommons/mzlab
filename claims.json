@@ -77,6 +77,7 @@
   },
   "FLOW-STALE-ROLES": {
     "branch": "claude/flow-stale-roles-note",
+    "checkout": "3b02bb4fc37f4807b4391a2b9306e268",
     "created": 1798834087,
     "expires": 1798848487,
     "lease": 14400,
