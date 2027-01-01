@@ -29,6 +29,20 @@
     ],
     "seen": 1798801078
   },
+  "LRAUTO-EMPTY-PEAK": {
+    "branch": "claude/lrauto-empty-peak",
+    "created": 1798803254,
+    "expires": 1798817654,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_cut.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs",
+      "docs/agenti/data-integration.md"
+    ],
+    "seen": 1798803254
+  },
   "MSN-JUNK-VALUES": {
     "branch": "claude/msn-junk-values",
     "checkout": "1c594ecee7f34916b1f4026defb4690c",
