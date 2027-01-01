@@ -89,6 +89,18 @@
     ],
     "seen": 1798813755
   },
+  "MZML-TIC-TIME-ORDER": {
+    "branch": "claude/mzml-tic-time-order",
+    "created": 1798813858,
+    "expires": 1798828258,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/exchange/run.rs",
+      "crates/mzlab-lettori/tests/peak_text_mgf.rs"
+    ],
+    "seen": 1798813858
+  },
   "PEPTIDE-CSV-RESPONSE": {
     "branch": "codex/peptide-csv-10753",
     "checkout": "f03c226efdb748f897e3f744a4edb0bc",
