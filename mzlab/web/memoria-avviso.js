@@ -6,10 +6,12 @@
 const W = /** @type {any} */ (window);
 const STYLE_ID = "memmore-css";
 const CSS = `.mmask{position:fixed;inset:0;z-index:6300;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--ink) 45%,transparent)}
+dialog.mmask{width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;margin:0;box-sizing:border-box}
+dialog.mmask::backdrop{background:transparent}
 .mmask .mm-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(480px,100%);padding:16px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px color-mix(in srgb,var(--ink) 30%,transparent)}
 .mmask h2{margin:0;font-size:1.0625rem}
 .mmask p{margin:0;font-size:.9375rem;line-height:1.45}
-.mmask #mm-err{color:var(--bad,#b3261e)}
+.mmask [role=alert]{color:var(--bad,#b3261e)}
 .mmask .mm-fmt{display:flex;gap:8px;align-items:center;font-size:.9375rem}
 .mmask select{min-height:32px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 .mmask button:disabled,.mmask select:disabled{opacity:var(--off);cursor:default}
@@ -39,15 +41,19 @@ export function ask(info) {
 export function choiceBox(o) {
   return new Promise(resolve => {
     if (!document.getElementById(STYLE_ID)) { const st = document.createElement("style"); st.id = STYLE_ID; st.textContent = CSS; document.head.appendChild(st); }
-    const before = document.activeElement, d = document.createElement("div");
+    // A busy quit can interrupt a native modal or a drawing question. It needs the top layer and its own label IDs.
+    const before = document.activeElement, quit = o.id === "quit-jobs", prefix = quit ? "quit-jobs" : "mm";
+    const d = /** @type {HTMLElement} */ (document.createElement(quit ? "dialog" : "div"));
     d.id = o.id; d.className = "mmask";
-    d.innerHTML = `<div class="mm-box" role="alertdialog" aria-modal="true" aria-labelledby="mm-h" aria-describedby="mm-p"><h2 id="mm-h"></h2><p id="mm-p"></p><p id="mm-err" role="alert" hidden></p><div class="mm-act"></div></div>`;
+    d.innerHTML = `<div class="mm-box"><h2 id="${prefix}-h"></h2><p id="${prefix}-p"></p><p id="${prefix}-err" role="alert" hidden></p><div class="mm-act"></div></div>`;
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (d.querySelector(s));
-    q("#mm-h").textContent = o.title;
-    if (o.text) q("#mm-p").textContent = o.text; else { q("#mm-p").remove(); q(".mm-box").removeAttribute("aria-describedby"); }
+    const box = quit ? d : q(".mm-box");
+    box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", prefix + "-h"); q("h2").textContent = o.title;
+    if (o.text) { box.setAttribute("aria-describedby", prefix + "-p"); q("p").textContent = o.text; } else q("p").remove();
     if (o.extra) q(".mm-box").insertBefore(o.extra, q(".mm-act"));
     const bs = new Map(), act = q(".mm-act");
-    const end = (/** @type {string} */ key) => { d.remove(); if (before instanceof HTMLElement) before.focus(); resolve(key); };
+    const end = (/** @type {string} */ key) => { if (d instanceof HTMLDialogElement) d.close(); d.remove(); if (before instanceof HTMLElement) before.focus(); resolve(key); };
     const lock = (/** @type {boolean} */ on) => d.querySelectorAll("button,select").forEach(e => { /** @type {HTMLButtonElement} */ (e).disabled = on; });
     for (const b of o.buttons) {
       const e = document.createElement("button"); e.type = "button"; if (b.id) e.id = b.id; e.textContent = b.label; if (b.tip) e.title = b.tip;
@@ -57,7 +63,7 @@ export function choiceBox(o) {
         /** @type {boolean | string} */ let r = false;
         try { r = await b.run(); } catch (x) { r = String(x && /** @type {any} */ (x).message || x); }
         if (r === true) { end(b.key); return; }
-        lock(false); const er = q("#mm-err"); er.textContent = typeof r === "string" ? r : ""; er.hidden = !er.textContent; e.focus();
+        lock(false); const er = q("[role=alert]"); er.textContent = typeof r === "string" ? r : ""; er.hidden = !er.textContent; e.focus();
       };
       bs.set(b.key, e); act.appendChild(e);
     }
@@ -69,6 +75,11 @@ export function choiceBox(o) {
       if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); /** @type {HTMLElement} */ (last).focus(); } else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); /** @type {HTMLElement} */ (first).focus(); }
     });
     document.body.appendChild(d);
+    if (d instanceof HTMLDialogElement) {
+      d.dataset.keep = "";     // the mask handles outside clicks itself
+      d.addEventListener("cancel", ev => { ev.preventDefault(); end(o.cancel); });
+      d.showModal();
+    }
     /** @type {HTMLElement} */ (bs.get(o.cancel)).focus();            // Enter = the safe choice
   });
 }
