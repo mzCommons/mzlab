@@ -60,7 +60,7 @@ struct Row {
 /// `(kind, blank_kind)` of a role word: `wash`, `solvent` and `procedure` are blanks of that kind.
 fn role_of(word: &str) -> Option<(&'static str, Option<&'static str>)> {
     let l = word.trim().to_lowercase();
-    match l.as_str() {
+    match l.strip_prefix("blank/").map_or(l.as_str(), str::trim) {
         "wash" => Some(("blank", Some("wash"))),
         "solvent" => Some(("blank", Some("solvent"))),
         "procedure" => Some(("blank", Some("procedure"))),
@@ -221,7 +221,7 @@ fn read_rows(
             if r.len() > head.len() {
                 return Err(super::csv::bad(k + 2, ""));
             }
-            header::one_role(r, &fields, k + 2)?;
+            header::one_role(head, r, &fields, k + 2)?;
             let mut missing = Vec::new();
             let extra = extras(r, &columns, k + 2, &mut missing)?;
             let study = study::read(r, &studied, k + 2)?;
