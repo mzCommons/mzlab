@@ -57,6 +57,7 @@
   },
   "PROV-INTEGRATIONS-FILE": {
     "branch": "claude/project-thread-racj5g",
+    "checkout": "8259fe5f6e9b462c8d22f90a8d15ad13",
     "created": 1798820253,
     "expires": 1798834653,
     "lease": 14400,
