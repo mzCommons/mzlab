@@ -44,6 +44,18 @@
     ],
     "seen": 1798831360
   },
+  "SCREEN-CATION-SALTS": {
+    "branch": "claude/project-thread-a51bvq",
+    "created": 1798832840,
+    "expires": 1798847240,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/source.rs"
+    ],
+    "seen": 1798832840
+  },
   "XIC-DEFAULT-WINDOW": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
