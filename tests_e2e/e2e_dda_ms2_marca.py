@@ -22,6 +22,35 @@ try:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1&&t.s1._a&&t.s2&&DDA.ready(t.s1.k)})()", 60000); ready(pg)
+        def offscreen():
+            pg.set_viewport_size({"width": 768, "height": 1024})
+            frames(pg, 8)
+            pg.evaluate("""()=>{
+              const s=(%s).s2, g=s.cv.getContext('2d'), ft=g.fillText;
+              window._range=null;
+              g.fillText=function(text,x,y){
+                if(String(text).endsWith('▶')){
+                  const m=this.measureText(text);
+                  window._range=[x-m.actualBoundingBoxLeft,y-m.actualBoundingBoxAscent,
+                                 x+m.actualBoundingBoxRight,y+m.actualBoundingBoxDescent];
+                  delete this.fillText;
+                }
+                return ft.apply(this,arguments);
+              };
+              draw(s);
+            }""" % TRIO)
+            wait_for_js(pg, "!!window._range")
+            box, labels, width = pg.evaluate("""()=>{
+              const a=(%s).s2._a;
+              return [window._range,a.lbls.map(l=>[l.x,l.y,l.x+l.w,l.y+l.h]),a.W];
+            }""" % TRIO)
+            pg.set_viewport_size({"width": 1500, "height": 2200})
+            frames(pg, 8)
+            x, y, right, bottom = box
+            assert labels and 0 <= x < right <= width and 0 <= y < bottom, (box, labels)
+            for l, t, r, b in labels:
+                assert right <= l or r <= x or bottom <= t or b <= y, (box, [l,t,r,b])
+        step("the off-screen isolation range clears the peak labels on a portrait tablet", offscreen)
         def mark():
             pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);const j=D.sid.findIndex((_,i)=>D.tgt[i]!=null&&D.lo[i]!=null);window._j=j;await DDA.selectMs2(t.s2,D.sid[j])})()"); ready(pg)
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2._scan&&t.s2._scan.lo!=null&&t.s2._a})()")

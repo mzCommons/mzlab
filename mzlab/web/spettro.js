@@ -240,7 +240,25 @@ function drawWindow(p, g, X, d0, f, H) {
   g.restore();
   if (j.lo > a.x1 || j.hi < a.x0) {          // the window is outside the view: a mark on the edge that points to it, with its limits
     const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
-    g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
+    g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left";
+    // Try the nearest gap to the edge on the same row before stepping down below a peak label.
+    const m = g.measureText(t), left = X(a.x0) + 4, end = X(a.x1) - 4;
+    /** @type {Bag[]} */ const labels = [...a.lbls].sort((u, v) => right ? v.x - u.x : u.x - v.x);
+    let x = right ? end : left, y = M.t + 12;
+    for (let row = 0; row <= labels.length; row++) {
+      x = right ? end : left;
+      let below = Infinity;
+      for (const l of labels) {
+        if (l.y >= y + m.actualBoundingBoxDescent || l.y + l.h <= y - m.actualBoundingBoxAscent) continue;
+        if (x + m.actualBoundingBoxRight <= l.x || x - m.actualBoundingBoxLeft >= l.x + l.w) continue;
+        x = right ? l.x - m.actualBoundingBoxRight - 3 : l.x + l.w + m.actualBoundingBoxLeft + 3;
+        below = Math.min(below, l.y + l.h + m.actualBoundingBoxAscent + 3);
+      }
+      if (right ? x - m.width >= left : x + m.width <= end) break;
+      if (below + m.actualBoundingBoxDescent > H - M.b) { x = right ? end : left; break; }
+      y = below;
+    }
+    g.fillText(t, x, y); g.restore();
   }
   const mid = (j.lo + j.hi) / 2;          // what the instrument isolated is the centre of its window, not the «selected ion» of the trailer (it may differ by an isotope)
   if (!f.dda && j.prec != null && mid >= a.x0 && mid <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
