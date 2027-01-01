@@ -1,6 +1,7 @@
 {
   "CENTROID-ROUTE-PARITY": {
     "branch": "claude/centroid-route-parity-10822",
+    "checkout": "8be126acc26f403eb06e3732d940b05d",
     "created": 1798825605,
     "expires": 1798836405,
     "lease": 10800,
