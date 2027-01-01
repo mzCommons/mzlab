@@ -38,6 +38,7 @@
   },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-com6k2",
+    "checkout": "8be126acc26f403eb06e3732d940b05d",
     "created": 1798821980,
     "expires": 1798832780,
     "lease": 10800,
