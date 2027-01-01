@@ -98,6 +98,29 @@
     ],
     "seen": 1798808042
   },
+  "FORMULA-PLAUSIBILITY": {
+    "branch": "claude/project-thread-8i6rnj",
+    "created": 1798809082,
+    "expires": 1798823482,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ion_composition_cmd.rs",
+      "crates/mzlab-core/src/composition.rs",
+      "crates/mzlab-core/src/composition/plausibility_tests.rs",
+      "crates/mzlab-core/src/composition/score.rs",
+      "crates/mzlab-core/src/composition/write.rs",
+      "docs/schemi/composition-1.json",
+      "mzlab/chem/composition.py",
+      "mzlab/web/composizione.js",
+      "mzlab/web/lang/en/comp.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "tests/golden/ref/composizione.json",
+      "tests/golden/ref/composizione_rotta.json",
+      "tests/test_isoscore.py"
+    ],
+    "seen": 1798809082
+  },
   "MRM-POL-10528": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "b5bd6ed22c4c45d8a2d80098410d26c8",
