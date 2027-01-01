@@ -473,7 +473,7 @@ pub(crate) fn map_file(path: &std::path::Path) -> Result<(MapAt, u64)> {
 pub(crate) fn index_list(b: &crate::idxbuild::IdxBuilder) -> Vec<(String, u64)> {
     let Some(dir) = b.path("x").ok().and_then(|p| p.parent().map(|d| d.to_path_buf())) else { return Vec::new() };
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
-    rd.flatten().filter_map(|e| Some((e.file_name().to_string_lossy().strip_suffix(".mzidx")?.to_string(), e.metadata().ok()?.len()))).collect()
+    rd.flatten().filter_map(|e| Some((b.name_of(e.file_name().to_string_lossy().strip_suffix(".mzidx")?), e.metadata().ok()?.len()))).collect()
 }
 
 pub(crate) fn tx(g: &Gradient) -> String {

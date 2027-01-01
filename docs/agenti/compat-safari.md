@@ -30,7 +30,7 @@
 | `storage.estimate` / `persist` (windows only, never in a worker) | `archivio.js`, `lr.js`, `quota-lotto.js`, `libreria-corpo.js` | 17 / 15.2 | in try: 0/0 | — |
 | WebGL2 | `mappa3d.js`, `mappa.js` | 15 | `capacita` `webgl2`, 2D map | `e2e_capacita` |
 | `<dialog>` `showModal`, `inert` | many | 15.4, 15.5 | below the floor | — |
-| `startViewTransition` | `tema-morbido.js` | 18 | theme change without transition | — |
+| `startViewTransition` | `tema-morbido.js` | 18 | theme change without transition (also WebKitGTK, which can crash on it) | — |
 | `requestFullscreen` | `shell.js` `#fs-btn` | macOS 16.4, iPadOS 16.4 (elements) | button hidden | — |
 | trackpad pinch (`gesture*`, never Ctrl+wheel) | zoom with Ctrl+wheel: `eventi.js`, `mappa.js`, `flow-canvas.js`, Tabui tree, `mappa3d.js` (`infusione-grafo-gesti.js` does its own) | WebKit only | `compat.js` `pinch` (there is `GestureEvent`, not only fingers): every `gesturechange` becomes a wheel with `ctrlKey` under the fingers (deltaY = −100·ln of the step, like Chromium); page zoom stopped only on `touch-action:none`; gesture already handled or fingers on the screen: left alone | `test_compat`, `e2e_safari_mac` |
 | Pointer Events, `setPointerCapture`, `pressure` | `eventi.js`, `mappa.js`, `arrange.js`, Drawing | 13 | — | `e2e_disegno_tablet` |
