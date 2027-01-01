@@ -72,7 +72,7 @@ function fingerprint(values) {
   }
   return [values.length, a, b];
 }
-const sigOf = b => JSON.stringify([G.MANINT.opts(), G.MANINT.alkanes(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
+const sigOf = b => JSON.stringify([G.MANINT.opts(), G.MANINT.alkanes?.(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
   e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
 const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, ...(e.source ? { source: e.source } : {}), time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
@@ -94,7 +94,7 @@ async function sync() {
   if (!b.wins.length) return true;
   let csv = "";
   try {
-    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false, alkanes: G.MANINT.alkanes() }) });
+    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false, alkanes: G.MANINT.alkanes?.() }) });
     if (r.ok && n === st.busy) csv = await r.text();
   } catch (_) { /* Leave this measurement unavailable and retry on the next refresh. */ }
   // Reading the response body can finish after another edit, even after a clear.
