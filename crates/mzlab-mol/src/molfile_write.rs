@@ -402,7 +402,10 @@ fn wedge_for(
         }
     }
     // insertion sort: few candidates, and a generic sort costs the `.wasm` more than this loop
-    let key = |&(n, _): &(usize, usize)| (centres.contains(&n), adj[n].len(), n);
+    let key = |&(n, _): &(usize, usize)| {
+        let stem = on_stem(draft, c, &adj[c], n);
+        (stem, centres.contains(&n), adj[n].len(), n)
+    };
     for i in 1..cands.len() {
         let mut j = i;
         while j > 0 && key(&cands[j - 1]) > key(&cands[j]) {
@@ -418,6 +421,24 @@ fn wedge_for(
         }
     }
     None
+}
+
+/// Whether the other two of three neighbours of `c` lie on one straight line with it: a wedge to `n` would then sit on the stem of a
+/// "T", where the sign hangs on the last decimal and programs disagree, so it is the last choice.
+fn on_stem(draft: &Draft, c: usize, nbrs: &[(usize, usize)], n: usize) -> bool {
+    if nbrs.len() != 3 {
+        return false;
+    }
+    let at = draft.atoms[c].xyz;
+    let mut d = [[0.0; 2]; 2];
+    for (k, &(x, _)) in nbrs.iter().filter(|&&(x, _)| x != n).take(2).enumerate() {
+        let p = draft.atoms[x].xyz;
+        d[k] = [p[0] - at[0], p[1] - at[1]];
+    }
+    let [u, v] = d;
+    let (dot, cross) = (u[0] * v[0] + u[1] * v[1], u[0] * v[1] - u[1] * v[0]);
+    // within about 5 degrees of opposite
+    dot < 0.0 && cross.abs() < -0.09 * dot
 }
 
 /// `M  RAD` / `RAD=` code: 2 for one unpaired electron (doublet), 3 for two (triplet); the reader reads 1 and 3 as two electrons.
