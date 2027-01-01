@@ -125,6 +125,20 @@
     ],
     "seen": 1798775189
   },
+  "UI-ADDUCT-DIFFERENCE": {
+    "branch": "codex/adduct-difference-10470",
+    "created": 1798778036,
+    "expires": 1798792436,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/calc-qui-html.js",
+      "mzlab/web/calc-qui-ui.js",
+      "mzlab/web/calc-qui.js",
+      "tests_e2e/e2e_calc.py"
+    ],
+    "seen": 1798778036
+  },
   "WATERS-NO-CAL-SILENT": {
     "branch": "claude/project-thread-f255kn",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
