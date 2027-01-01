@@ -92,7 +92,7 @@ fn packed_salt_matches_the_bare_ion_even_with_a_custom_neutral_adduct_list() {
     let csv = format!("inchikey_skeleton;inchikey;name;cas;formula;mono_mass;list_attribute;entry_ref;ec;form;status;smiles\nAAAAAAAAAAAAAA;;sample;;C4H12ClN;{};;one;;salt;screenable;C[N+](C)(C)C.[Cl-]\n",mass("C4H12ClN"));
     let (rows, skipped) = build_rows(&[("SYN", &csv)]).unwrap();
     assert_eq!((rows.len(), skipped), (1, 0));
-    let list = json::parse(br#"{"id":"SYN"}"#).unwrap();
+    let list = json::parse(br#"{"id":"SYN","tags":{"status":"in_force"}}"#).unwrap();
     let bytes = raw_of(&sorted(&rows), &[&list]).unwrap();
     let sources = [Source::open_imported("sample.mzsus", &bytes).unwrap()];
     let p = Params::from_params(&[]);
