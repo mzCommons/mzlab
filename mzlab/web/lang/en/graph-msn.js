@@ -178,6 +178,7 @@ I18N.add("en", {
   "msngrafo.copy": "Copy",
   "msngrafo.copy.tip": "Copy the spectra to the clipboard",
   "msngrafo.exportFailed": "Could not export the spectra. Try again.",
+  "msngrafo.exportNone": "This ion has no spectrum of its own. Choose \"Whole tree\".",
   "msngrafo.copied": "Copied",
   "msngrafo.copy.fail": "Copy failed",
   "msngrafo.copydata": "Copy data",

@@ -22,6 +22,8 @@ export async function exportText(/** @type {number} */ k, /** @type {"csv" | "mg
   const valid = fmt === "csv" ? t.startsWith("tree,level,") :
     fmt === "mgf" ? t.startsWith("BEGIN IONS") && t.trimEnd().endsWith("END IONS") :
       t.startsWith("Name: ") && t.includes("\nNum Peaks:");
+  // an ion that was never isolated has no spectrum of its own: the engine answers an empty text, which a retry does not change
+  if (r.status === 200 && t === "" && node !== "all") throw new Error(I18N.t("msngrafo.exportNone"));
   if (r.status !== 200 || !valid) throw failed();
   return t;
 }

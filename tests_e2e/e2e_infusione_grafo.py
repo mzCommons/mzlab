@@ -233,7 +233,12 @@ try:
             def record(d): downloads.append(d)
             pg.on("download", record)
             pg.evaluate("navigator.clipboard.writeText('keep')")
+            def told(text):
+                pg.evaluate("document.querySelector('#qnote')?.remove()")
+                pg.click("#ig-exp [data-a=dl]")
+                wait_for_js(pg, f"document.querySelector('#qnote')?.textContent === {json.dumps(text)}", timeout=3000)
             try:
+                pg.select_option("#ig-scope", "all")
                 for fmt, status, text in [("csv", 200, "<html>Unavailable</html>"), ("mgf", 206, "BEGIN IONS\nEND IONS"), ("msp", 200, "")]:
                     pg.select_option("#ig-fmt", fmt)
                     pg.evaluate("v => { window.badExport = v; }", {"status": status, "text": text})
@@ -241,6 +246,11 @@ try:
                         pg.evaluate("document.querySelector('#qnote')?.remove()")
                         pg.click(f"#ig-exp [data-a={action}]")
                         wait_for_js(pg, "document.querySelector('#qnote')?.textContent === 'Could not export the spectra. Try again.'", timeout=3000)
+                pg.click(".ig-node[data-id=n2]")
+                pg.select_option("#ig-scope", "n2")
+                pg.select_option("#ig-fmt", "mgf")
+                pg.evaluate("window.badExport = {status: 200, text: ''}")
+                told('This ion has no spectrum of its own. Choose "Whole tree".')
                 assert pg.evaluate("navigator.clipboard.readText()") == "keep"
                 assert not downloads, downloads
             finally:
