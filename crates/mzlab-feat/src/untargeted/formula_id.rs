@@ -11,7 +11,7 @@ use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts as ComposeOpts, Ranges};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
-use mzlab_core::score_terms::ScoreTerms;
+use mzlab_core::score_terms::{ScoreTerms, Term};
 
 use super::isofinder::auto::Found;
 use super::isofinder::select::{detect, Detection};
@@ -398,7 +398,8 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
     })
 }
 
-/// The combined score of `compose` as its weighted mean: the mass term and, with a pattern, the isotope term (the weights of `compose`).
+/// The score of `compose` opened: the weighted mean of the mass term and, with a pattern, the isotope term (the weights of `compose`), less what `compose`
+/// takes off for element counts that are uncommon.
 fn composition_terms(c: &Candidate) -> ScoreTerms {
     let d = ComposeOpts::default();
     let w = d.weights;
@@ -412,7 +413,14 @@ fn composition_terms(c: &Candidate) -> ScoreTerms {
     if let Some(i) = c.iso_term {
         parts.push(("isotopes", i, w.1));
     }
-    ScoreTerms::mean("composition", &parts, "score/composition")
+    let mean = ScoreTerms::mean("composition", &parts, "score/composition");
+    // without a pattern there is no score of `compose` to open
+    if c.iso_term.is_none() || round(mean.value, 4) == c.score {
+        return mean;
+    }
+    let mut terms = mean.terms;
+    terms.push(Term::new("uncommon composition", mean.value - c.score, -1.0));
+    ScoreTerms::sum("composition", terms, "score/composition")
 }
 
 fn write_candidate(out: &mut Out, c: &Candidate) {
