@@ -35,7 +35,8 @@ def _finder(*features: str) -> list[str]:
 # that build): another lane would compile that variant again. A new build goes to the lane that already has its variant, else to the shortest one.
 LANES = {
     "native": [
-        ["build -p mzlab-cli"],
+        # the determinism test of Flow runs the `flow` example of the CLI: the same crates, one more program to link
+        ["build -p mzlab-cli", "build -p mzlab-cli --example flow"],
         [
             "build -p mzlab-feat-wasm --example native",
             "build -p mzlab-feat-wasm --example estimate_detect",
