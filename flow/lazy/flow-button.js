@@ -94,7 +94,7 @@
    * @param {any} F @param {string[]} names the files of the run @returns {(d: HTMLDialogElement, body: HTMLElement) => void} */
   function sheet(F, names) {
     const run = new Set(names.map(name => F.inData?.(name) ?? name));
-    const rows = () => new Map((typeof E !== "undefined" ? /** @type {any[]} */ (E.files) : []).filter(f => !f._pre && !f.gone && run.has(String(f.file).split("#")[0]))
+    const rows = () => new Map((typeof E !== "undefined" && typeof SAMPLES_DOC !== "undefined" ? /** @type {any[]} */ (E.files) : []).filter(f => !f._pre && !f.gone && run.has(String(f.file).split("#")[0]))
       .map(f => [f.file, JSON.stringify([SAMPLES_DOC.kindOf(f), f.time ?? null, f.conc ?? null, f.cunit || "", f.rep || ""])]));
     const was = rows();
     return (d, body) => {
