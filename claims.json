@@ -261,6 +261,7 @@
   },
   "UNDO-CLOSE-PANEL-TICKS": {
     "branch": "codex/undo-close-10638",
+    "checkout": "a5771dc9a3ec4a4aafadaddb56b093b9",
     "created": 1798793865,
     "expires": 1798808265,
     "lease": 14400,
