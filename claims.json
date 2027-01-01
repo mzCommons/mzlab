@@ -190,20 +190,6 @@
     ],
     "seen": 1798790378
   },
-  "TABLET-PHONE-PREPR": {
-    "branch": "claude/project-thread-vzntsv",
-    "checkout": "b0515a9df56e437292467b32fc0b0c2c",
-    "created": 1798792001,
-    "expires": 1798806401,
-    "lease": 14400,
-    "owner": "claude-tablet",
-    "paths": [
-      "mzlab/web/app-cards.css",
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/upload-helpers.js"
-    ],
-    "seen": 1798792001
-  },
   "THERMO-E-WIDTH-2": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
