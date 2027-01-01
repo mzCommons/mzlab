@@ -96,6 +96,25 @@ pub fn contents(xml: &[u8]) -> Option<Contents> {
     })
 }
 
+/// `Devices.xml` says `G6410A` for a 6400 series triple quadrupole of any model (MassHunter up to 10): a device so named takes the model of the run's tune file
+/// (`AcqData/*.tune.xml`, `<msModel>`), when there is one.
+pub fn tuned_model<'a>(files: &[(&str, &[u8])], devices: impl Iterator<Item = &'a mut Device>) {
+    let tune = |(name, bytes): &(&str, &[u8])| {
+        if !name.to_ascii_lowercase().ends_with(".tune.xml") {
+            return None;
+        }
+        let model = root(bytes)?.findtext("msModel")?.trim().to_string();
+        (model.starts_with("G64") && model.bytes().all(|b| b.is_ascii_alphanumeric()))
+            .then_some(model)
+    };
+    let Some(model) = files.iter().find_map(tune) else {
+        return;
+    };
+    devices
+        .filter(|d| d.model == "G6410A")
+        .for_each(|d| d.model.clone_from(&model));
+}
+
 /// The file type text of a GC/MS `data.ms` (`GC / MS Data File`, in either letter case).
 pub fn gc_file_type(t: &str) -> bool {
     t.trim()
