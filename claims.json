@@ -212,19 +212,6 @@
     ],
     "seen": 1798800919
   },
-  "UI-SAMPLE-OVERFLOW-10451": {
-    "branch": "codex/sample-overflow-10451",
-    "checkout": "71d7e5ba2c6b48b3939d2eeb54af9962",
-    "created": 1798800221,
-    "expires": 1798814621,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/samples-panel.js",
-      "tests_e2e/e2e_sample_overflow.py"
-    ],
-    "seen": 1798800221
-  },
   "WIFF-SHA1-10666": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "b5bd6ed22c4c45d8a2d80098410d26c8",
