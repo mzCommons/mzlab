@@ -136,6 +136,9 @@ fn water_hydronium_and_hydroxide_take_the_hydrogen_type_of_rdkit() {
         ("O", -0.8247, 3.614),
         ("[OH3+]", -0.9219, 4.8715),
         ("[OH-]", -0.1768, 1.936),
+        ("[OH]", -0.1768, 1.9358),
+        ("[OH2+]", -0.8247, 3.614),
+        ("[2H]O[2H]", -0.8247, 3.614),
     ] {
         let d = Mol::from_smiles(smi).unwrap().descriptors();
         assert!((d.logp - lp).abs() < 0.0006, "{smi} logP {}", d.logp);
