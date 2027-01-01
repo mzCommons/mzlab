@@ -82,8 +82,10 @@ impl<R: ReadAt> Routes<R> {
         let level = q.level();
         let (mz0, mz1, prec) = (q.num("mz0")?, q.num("mz1")?, q.num("prec")?);
         let filt = q.some("filt");
+        // a filter or a precursor picks its own scans: a point for each
         let si = match filt {
             Some(_) => self.idx.section_of(level, self.pol),
+            None if prec.is_some() && level > 1 => self.idx.trace_section(level, self.pol),
             None => self.idx.trace_cycles(level, self.pol),
         };
         let Some(si) = si else {
