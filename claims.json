@@ -85,6 +85,21 @@
     ],
     "seen": 1798783570
   },
+  "PROTEIN-PURITY-PROFILE": {
+    "branch": "claude/project-thread-jhkg25",
+    "created": 1798783686,
+    "expires": 1798798086,
+    "lease": 14400,
+    "owner": "session_01Ly8ApkBdWwDVnbGw5VSmyc",
+    "paths": [
+      "crates/mzlab-core/src/proteins/labelled_tests.rs",
+      "crates/mzlab-core/src/proteins/reporter.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/tags.rs",
+      "crates/mzlab-lettori/tests/mzml_rewrite_latin.rs"
+    ],
+    "seen": 1798783686
+  },
   "REMOVE-ALL-PENDING": {
     "branch": "codex/remove-all-pending",
     "checkout": "5119deff78c74151a534ce94e9a34f6d",
