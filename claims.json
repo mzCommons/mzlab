@@ -32,19 +32,6 @@
     ],
     "seen": 1798781528
   },
-  "C-UI-10513": {
-    "branch": "codex/quit-dialog-10513",
-    "checkout": "a843988d603741aebf3b49c83ed4e755",
-    "created": 1798782046,
-    "expires": 1798796446,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim_quit.py",
-      "mzlab/web/memoria-avviso.js"
-    ],
-    "seen": 1798782046
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
