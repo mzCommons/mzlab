@@ -63,19 +63,6 @@
     ],
     "seen": 1798783201
   },
-  "MZML-UV-UNIT": {
-    "branch": "claude/project-thread-45ecba",
-    "checkout": "add45cd67ad7438eb46c42bcb2db3f4b",
-    "created": 1798786067,
-    "expires": 1798800467,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/tests_units.rs",
-      "crates/mzlab-core/src/mzmlwrite/uv.rs"
-    ],
-    "seen": 1798786067
-  },
   "PANEL-STAT-REINJ2": {
     "branch": "claude/project-thread-8728w1",
     "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
