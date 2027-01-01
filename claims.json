@@ -43,6 +43,22 @@
     ],
     "seen": 1798772276
   },
+  "CI-PYTEST-BALANCE": {
+    "branch": "claude/project-thread-fymnbm",
+    "created": 1798773882,
+    "expires": 1798781082,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/test.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_pytest_lenti.py",
+      "tools/ci_prebuilt.py",
+      "tools/ci_pytest_slow.py",
+      "tools/pytest_lenti.txt"
+    ],
+    "seen": 1798773882
+  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "checkout": "a8d29adb9770401e82e62713b585dbc1",
