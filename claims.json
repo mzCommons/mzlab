@@ -1,6 +1,7 @@
 {
   "B10527": {
     "branch": "codex/b-10527-transition",
+    "checkout": "4c47212b308b43a293446a6aa580607c",
     "created": 1798783738,
     "expires": 1798798138,
     "lease": 14400,
