@@ -66,6 +66,7 @@
   },
   "OVERLAY-LEGEND-ESCAPE": {
     "branch": "codex/overlay-escape-10575",
+    "checkout": "6a5e30ed6eca4fc99f7be5000ac8b565",
     "created": 1798787140,
     "expires": 1798801540,
     "lease": 14400,
