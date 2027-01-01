@@ -13,36 +13,6 @@
     ],
     "seen": 1798825605
   },
-  "CHANGELOG-FRAGMENTS": {
-    "branch": "claude/project-thread-7mbn9g",
-    "checkout": "09a651069f2f4dc4bf9ddd8f4704aa58",
-    "created": 1798825935,
-    "expires": 1798833135,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".claude/skills/release/SKILL.md",
-      ".github/pull_request_template.md",
-      ".github/workflows/pr-issue-link.yml",
-      "AGENTS.md",
-      "CHANGELOG.md",
-      "docs/agenti/release.md",
-      "docs/release/CHECKLIST-TEMPLATE.md",
-      "docs/release/changelog.d/README.md",
-      "tests/test_changelog_prs.py",
-      "tests/test_pr_issue_link.py",
-      "tools/changelog_fragment.py",
-      "tools/changelog_prs.py",
-      "tools/ci_solo_doc.py",
-      "tools/gate_release.py",
-      "tools/pr_issue_link.py",
-      "tools/pr_queue.py",
-      "tools/pre_pr.py",
-      "tools/release_auto.py",
-      "tools/release_bump.py"
-    ],
-    "seen": 1798825935
-  },
   "DIA-CHANNEL-LABEL": {
     "branch": "claude/dia-channel-label",
     "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
