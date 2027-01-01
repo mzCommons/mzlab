@@ -2,7 +2,7 @@
 //! A SIR function (type 1) is channels of one mass each, whatever its Q3 slot holds: its 2-byte records are read as traces, not as spectra.
 mod common_waters;
 use common_waters::*;
-use mzlab_core::readers::{Limits, Reader};
+use mzlab_core::readers::Limits;
 
 #[test]
 fn a_sir_function_gives_one_trace_per_mass() {
@@ -31,14 +31,16 @@ fn a_sir_function_gives_one_trace_per_mass() {
         .chromatograms(0)
         .unwrap()
         .into_iter()
-        .find(|c| c.id.starts_with("SIC 163 "))
-        .expect("a SIC trace")
+        .find(|c| c.id.starts_with("SIM SIC Q1=163 "))
+        .expect("an ion trace")
         .id;
     assert_eq!(
         l.chromatogram(0, &id).unwrap().intensity,
         [100.0, 101.0, 102.0]
     );
     assert!(l.method(0).unwrap().contains("\"SIR\""));
+    // the page lists the ion among the transitions, as it does for msconvert's file: by this spelling of its id
+    assert!(mzlab_core::mzmlhead::chromid::is_sim(&id));
 }
 
 #[test]

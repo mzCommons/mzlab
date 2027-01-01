@@ -34,7 +34,7 @@ def func_record(tipo: int, below: int, cycle: float, slots) -> bytes:
     return bytes(r)
 
 
-def write(root: Path, name: str = "synt.raw", n: int = 40) -> Path:
+def write(root: Path, name: str = "synt.raw", n: int = 40, mrm=((200.1, 100.2), (300.3, 150.4))) -> Path:
     d = root / name
     d.mkdir(parents=True, exist_ok=True)
     dat1, idx1, dat2, idx2 = bytearray(), bytearray(), bytearray(), bytearray()
@@ -51,7 +51,7 @@ def write(root: Path, name: str = "synt.raw", n: int = 40) -> Path:
         for v in vals:
             dat2 += struct.pack("<I", (21 << 22) | v)
         idx2 += idx_row(off, 2, float(sum(vals)), rt)
-    inf = func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)]) + func_record(0x29, 0x01, 1.0, [(200.1, 100.2, 0.05), (300.3, 150.4, 0.05)])
+    inf = func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)]) + func_record(0x29, 0x01, 1.0, [(q1, q3, 0.05) for q1, q3 in mrm])
     head = (
         "$$ Version: 01.00\r\n$$ Acquired Name: SYNT_001\r\n$$ Acquired Date: 30-Apr-2022\r\n$$ Acquired Time: 00:26:58\r\n"
         "$$ Instrument: XEVO-TQXS#SYN0001\r\n$$ Sample Description: synthetic sample\r\n$$ Bottle Number: 1:34\r\n$$ Cal Function 1: 0,1,T1\r\n"

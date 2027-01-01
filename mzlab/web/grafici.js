@@ -31,9 +31,9 @@ async function diffTrace(p, s, o0) {
   const t = SIMUI.numbered(j.files[0].transitions).find(q => trKey(q) === s.ion);
   return t && !t.nodiff ? t : null;
 }
-// The key of a transition: «Q1>Q3» («Q1>Q3 #2» for the second channel of a file with those masses: another time window, energy or polarity), or Q1 alone for a SIM ion (no Q3)
-/** @param {{q1?: any, q3?: any, idx?: number, dup?: number}} t */
-const trKey = t => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}${t.dup ? ` #${t.dup}` : ""}`;
+// The key of a transition: «Q1>Q3» («Q1>Q3 #2» for a second channel of those masses), Q1 alone for a SIM ion; masses as in the ids of api/channels (fmt_g), so a ticked row is the trace drawn
+const g6 = v => v == null ? "null" : String(+(/\.\d{4}[02468]50*e/.test((+v).toExponential(20)) ? v * (1 - 1e-12) : +v).toPrecision(6));      // six figures, a tie to the even one
+const trKey = (/** @type {{q1?: any, q3?: any, idx?: number, dup?: number}} */ t) => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${g6(t.q1)}>${g6(t.q3)}${t.dup ? ` #${t.dup}` : ""}`;
 async function corrected(p, all) {
   const so = window.SUBREF && p.type !== "spec" && p.type !== "map" ? SUBREF.eff(p) : null, fo = p.fondo;
   if (!so && (!fo || fo.mode === "none")) return all;

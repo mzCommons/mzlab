@@ -74,8 +74,8 @@ fn a_channel_with_q3_equal_to_q1_is_a_transition_only_beside_other_products() {
     assert_eq!(
         ids(&[(200.1, 200.1, 0.05), (300.3, 300.3, 0.05)]),
         [
-            "SIC 200.1 polarity=negative function=2 offset=0",
-            "SIC 300.3 polarity=negative function=2 offset=1"
+            "SIM SIC Q1=200.1 polarity=negative function=2 offset=0",
+            "SIM SIC Q1=300.3 polarity=negative function=2 offset=1"
         ]
     );
 }
