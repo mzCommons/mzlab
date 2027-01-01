@@ -26,21 +26,6 @@
     ],
     "seen": 1798793906
   },
-  "E2E-REAL-DATA-REDS": {
-    "branch": "claude/project-thread-a51bvq",
-    "created": 1798793145,
-    "expires": 1798807545,
-    "lease": 14400,
-    "owner": "claude-test-docs",
-    "paths": [
-      "crates/mzlab-core/tests/raw_centroids.rs",
-      "docs/agenti/test.md",
-      "tests/test_verifica_skip.py",
-      "tools/verifica.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798793145
-  },
   "EI-RI-ALKANES": {
     "branch": "claude/ri-alkanes",
     "checkout": "9b13964bc06b4805af3da0e8044c257d",
