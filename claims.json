@@ -26,6 +26,26 @@
     ],
     "seen": 1798793906
   },
+  "CLI-HUNT-0101-TRIM": {
+    "branch": "claude/project-thread-r6ow4d",
+    "created": 1798797536,
+    "expires": 1798804736,
+    "lease": 7200,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch_plan.rs",
+      "crates/mzlab-cli/src/flow_queue.rs",
+      "crates/mzlab-cli/src/flow_queue_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_help_tests.rs",
+      "crates/mzlab-core/src/flow/batch.rs",
+      "crates/mzlab-core/src/json.rs",
+      "crates/mzlab-core/src/samples/file_names.rs",
+      "crates/mzlab-core/src/samples/mod.rs"
+    ],
+    "seen": 1798797536
+  },
   "E-GROUP-B": {
     "branch": "codex/e-group-b",
     "checkout": "ecf781bf555b4463a3d37adcbc038a3c",
