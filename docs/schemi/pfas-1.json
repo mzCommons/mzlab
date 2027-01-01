@@ -11,11 +11,12 @@
     "params": {
       "type": "object",
       "description": "The values used (defaults included).",
-      "required": ["ion", "tol_ppm", "ms2_tol_ppm", "min_rel", "prec_tol", "rt_tol", "max_features", "max_candidates", "min_f", "scans", "elements"],
+      "required": ["ion", "tol_ppm", "ms2_tol_ppm", "ms2_tol_da", "min_rel", "prec_tol", "rt_tol", "max_features", "max_candidates", "min_f", "scans", "elements"],
       "properties": {
         "ion": {"type": "string"},
         "tol_ppm": {"type": "number"},
         "ms2_tol_ppm": {"type": "number"},
+        "ms2_tol_da": {"type": "number", "description": "A product ion matches within the wider of ms2_tol_ppm and this."},
         "min_rel": {"type": "number"},
         "prec_tol": {"type": "number"},
         "rt_tol": {"type": "number"},
@@ -42,6 +43,17 @@
           "formula_ppm": {"type": "number"},
           "rdb": {"type": "number", "description": "Rings and double bonds of the candidate formula."},
           "candidates": {"type": "integer", "description": "How many formulas passed the filter."},
+          "chlorine": {
+            "type": "object",
+            "description": "Present when the MS1 scans of the files show the 37Cl line of one or two chlorines above the ion.",
+            "required": ["atoms", "m2_ratio", "applied", "instead_of"],
+            "properties": {
+              "atoms": {"enum": [1, 2]},
+              "m2_ratio": {"type": "number", "description": "M+2 (m/z + 1.99705) over M in the MS1 scans at the top of the peak, where it stays the same from scan to scan."},
+              "applied": {"type": "boolean", "description": "True when `formula` is the one searched with that many chlorines; false with elements of your own or when no such formula passes."},
+              "instead_of": {"type": ["string", "null"], "description": "The formula without chlorine that `formula` replaces."}
+            }
+          },
           "labelled": {
             "type": "object",
             "description": "Present when the ion may be an internal standard labelled with 13C; `formula` is then null.",
