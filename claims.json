@@ -118,20 +118,6 @@
     ],
     "seen": 1798790710
   },
-  "SETTINGS-KEYBOARD-RETENTION": {
-    "branch": "codex/settings-keyboard-retention",
-    "checkout": "a479dc89abfc4f70af6b646bb3144612",
-    "created": 1798789932,
-    "expires": 1798804332,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lista-file-menu.js",
-      "mzlab/web/settings.js",
-      "tests_e2e/e2e_settings_keyboard_retention.py"
-    ],
-    "seen": 1798789932
-  },
   "SPECTRUM-BG-TAKEN-TWICE": {
     "branch": "claude/bg-taken-once",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
