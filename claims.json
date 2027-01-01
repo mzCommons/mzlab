@@ -218,28 +218,6 @@
     ],
     "seen": 1798800420
   },
-  "THERMO-10546-3": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798799211,
-    "expires": 1798813611,
-    "lease": 14400,
-    "owner": "claude-thermo",
-    "paths": [
-      "crates/mzlab-core/src/idxscan.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/zoom.rs",
-      "crates/mzlab-core/src/scanname.rs",
-      "crates/mzlab-core/src/scanname/tests.rs",
-      "crates/vendor/opentfraw/src/mzml.rs",
-      "crates/vendor/opentfraw/src/reaction.rs",
-      "crates/vendor/opentfraw/src/reader.rs",
-      "crates/vendor/opentfraw/src/scan_event.rs",
-      "crates/vendor/opentfraw/src/scan_filter.rs"
-    ],
-    "seen": 1798799211
-  },
   "UI-SAMPLE-OVERFLOW-10451": {
     "branch": "codex/sample-overflow-10451",
     "checkout": "71d7e5ba2c6b48b3939d2eeb54af9962",
