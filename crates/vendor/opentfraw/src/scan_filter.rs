@@ -155,6 +155,9 @@ pub fn build_filter_with(
         out.push(rate);
         out.push(' ');
     }
+    if p.enhanced() {
+        out.push_str("E ");
+    }
 
     // Dependent-scan flag
     if p.is_dependent() {
@@ -400,6 +403,7 @@ mod tests {
         bytes[11] = 5; // NSI
         bytes[28..32].fill(0xFF); // no segment and event
         bytes[40] = 4; // FTMS
+        bytes[45] = 1; // normal resolution
                        // source fragmentation, turbo scan and compensation voltage off, as a real event without them has
         (bytes[8], bytes[9], bytes[122]) = (1, 1, 1);
         bytes[42] = 2; // no word on lock mass
@@ -449,6 +453,10 @@ mod tests {
             "FTMS + c NSI cv=-45.00 r d"
         );
         assert_eq!(head(event(&|b| b[9] = 0, 2, &[])), "FTMS + c NSI t d");
+        assert_eq!(
+            head(event(&|b| (b[9], b[45]) = (0, 0), 2, &[])),
+            "FTMS + c NSI t E d"
+        );
         assert_eq!(head(event(&|b| b[32] = 1, 2, &[])), "FTMS + c NSI d w");
         assert_eq!(
             event(&|b| b[42] = 0, 1, &[]),

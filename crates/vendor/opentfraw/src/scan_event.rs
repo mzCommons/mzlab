@@ -360,6 +360,11 @@ impl ScanEventPreamble {
         }
     }
 
+    /// The ion trap scanned at its enhanced resolution (`E` in the filter): byte 45 is 0 (1 normal, 2 any). Seen on an LTQ Orbitrap Elite.
+    pub fn enhanced(&self) -> bool {
+        self.bytes.get(45).copied() == Some(0)
+    }
+
     /// Analyzer type: byte 40.
     pub fn analyzer(&self) -> Option<crate::Analyzer> {
         self.bytes
