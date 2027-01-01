@@ -190,19 +190,6 @@
     ],
     "seen": 1798795852
   },
-  "THERMO-ZOOM-CHARGE": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798794801,
-    "expires": 1798809201,
-    "lease": 14400,
-    "owner": "claude-thermo",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs"
-    ],
-    "seen": 1798794801
-  },
   "XIC-SESSION-WINDOW": {
     "branch": "claude/xic-saved-window-10643",
     "checkout": "36ed897817184dfabc468578f51fe907",
