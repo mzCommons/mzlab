@@ -2,18 +2,26 @@
 // Rows of the Draw context menu (#ctx) as real menu items: role, roving tabindex, arrows / Enter / Space / Esc, the pattern of explore.js menu().
 // Shared by the canvas menu and the label menu of draw.js; the canvas rows come from an ordered registry (menuAdd) so modules add rows without editing draw.js,
 // and a row can open a submenu (ctxSub).
+// The button a menu came from can sit in the drawing frame: Firefox focuses it only once its window has the focus.
+function giveBack(/** @type {HTMLElement} */ el) {
+  const w = el.ownerDocument.defaultView;
+  if (w && w !== window) w.focus();
+  el.focus();
+}
+// Firefox does not scroll the menu to a row that is only half hidden when it takes the focus.
+function goTo(/** @type {HTMLElement} */ el) { el.focus(); el.scrollIntoView({ block: "nearest" }); }
 export function ctxRow(/** @type {HTMLElement} */ m, /** @type {string} */ text, /** @type {() => void} */ fn, /** @type {string | undefined} */ title = undefined) {
   const e = document.createElement("div");
   e.textContent = text; e.setAttribute("role", "menuitem"); e.tabIndex = -1; e.onclick = fn;
   if (title) e.title = title;
   e.addEventListener("keydown", (/** @type {KeyboardEvent} */ k) => {
     const its = [...m.children].filter(x => x.getAttribute("role") === "menuitem"), i = its.indexOf(e), up = /** @type {any} */ (m)._up;
-    if (k.key === "ArrowDown" || k.key === "ArrowUp") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement} */ (its[(i + (k.key === "ArrowDown" ? 1 : -1) + its.length) % its.length]).focus(); }
-    else if (k.key === "Home" || k.key === "End") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement} */ (its[k.key === "Home" ? 0 : its.length - 1]).focus(); }
+    if (k.key === "ArrowDown" || k.key === "ArrowUp") { k.preventDefault(); k.stopPropagation(); goTo(/** @type {HTMLElement} */ (its[(i + (k.key === "ArrowDown" ? 1 : -1) + its.length) % its.length])); }
+    else if (k.key === "Home" || k.key === "End") { k.preventDefault(); k.stopPropagation(); goTo(/** @type {HTMLElement} */ (its[k.key === "Home" ? 0 : its.length - 1])); }
     else if (k.key === "ArrowRight" && e.getAttribute("aria-expanded") === "true") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement | null} */ (e.nextElementSibling?.querySelector("[role=menuitem]:not([hidden]):not([data-back])"))?.focus(); }
     else if (k.key === "Enter" || k.key === " " || (k.key === "ArrowRight" && e.hasAttribute("aria-haspopup"))) { k.preventDefault(); k.stopPropagation(); e.click(); }
     else if (up && (k.key === "Escape" || k.key === "ArrowLeft")) { k.preventDefault(); k.stopPropagation(); up.close(true); }   // a submenu: back to its row
-    else if (k.key === "Escape") { k.preventDefault(); k.stopPropagation(); m.hidden = true; const r = /** @type {any} */ (m)._ret; if (r && r.focus) r.focus(); }
+    else if (k.key === "Escape") { k.preventDefault(); k.stopPropagation(); m.hidden = true; const r = /** @type {any} */ (m)._ret; if (r && r.focus) giveBack(r); }
   });
   m.appendChild(e);
   return e;
@@ -166,6 +174,6 @@ menuAdd({ id: "export", when: "whole", order: 80, label: "draw.export.heading", 
   if (!view || !dialog) return;
   if (dialog.parentElement !== view) view.append(dialog);
   const back = /** @type {any} */ (document.getElementById("ctx"))._ret;
-  if (back) dialog.addEventListener("close", () => back.focus(), { once: true });
+  if (back) dialog.addEventListener("close", () => giveBack(back), { once: true });
   document.getElementById("ex-open")?.click();
 } });
