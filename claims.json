@@ -14,6 +14,7 @@
   },
   "BRUKER-NAME-MASS-WARN": {
     "branch": "claude/project-thread-ho4gu8",
+    "checkout": "f906abfe46904cb3b45b5c249be91268",
     "created": 1798828014,
     "expires": 1798838814,
     "lease": 10800,
