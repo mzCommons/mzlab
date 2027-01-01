@@ -77,6 +77,7 @@
   },
   "FEAT-DRIFT-JOIN-SPLIT": {
     "branch": "claude/project-thread-1qloze",
+    "checkout": "1ef8e0ae42a74a6c909b3f07a6cdb098",
     "created": 1798833890,
     "expires": 1798848290,
     "lease": 14400,
