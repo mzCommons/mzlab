@@ -1,16 +1,4 @@
 {
-  "C-UI-10520": {
-    "branch": "codex/ms2-details-10520",
-    "created": 1798790778,
-    "expires": 1798805178,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/ms2-annotations.js",
-      "tests_e2e/e2e_ms2_details.py"
-    ],
-    "seen": 1798790778
-  },
   "CURVE-LOD-WEIGHTED": {
     "branch": "claude/curve-lod-weighted",
     "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
