@@ -426,10 +426,10 @@ fn zstd_raw(values: &[f64]) -> Vec<u8> {
     out
 }
 
-/// Two UV spectra with Numpress or zstd coded arrays, in counts of no known converter: the engine route finds no matrix, the reader of the file does,
-/// and the counts are still named.
+/// Two UV spectra with Numpress or zstd coded arrays, or one Numpress and one plain as msconvert mixes them, in counts of no known converter: the
+/// matrix holds both rows, from the reader of the file, and the counts are still named.
 #[test]
-fn a_numpress_or_zstd_mzml_has_its_dad_matrix() {
+fn a_numpress_or_zstd_mzml_has_its_whole_dad_matrix() {
     use mzlab_core::{numarray::base64_of, numpress};
     let array = |term: &str, kind: &str, bytes: Vec<u8>| {
         let text = base64_of(&bytes);
@@ -441,9 +441,15 @@ fn a_numpress_or_zstd_mzml_has_its_dad_matrix() {
     );
     let nm = [200.0, 201.0, 202.0];
     let y = [500.0, 600.0, 700.0];
-    for zstd in [false, true] {
+    for coding in ["numpress", "zstd", "mixed"] {
         let spectrum = |k: usize| {
-            let (x_array, y_array) = if zstd {
+            let (x_array, y_array) = if coding == "mixed" && k == 0 {
+                let plain = |v: &[f64]| v.iter().flat_map(|x| x.to_le_bytes()).collect();
+                (
+                    array("MS:1000576", wl, plain(&nm)),
+                    array("MS:1000576", counts_kind, plain(&y)),
+                )
+            } else if coding == "zstd" {
                 (
                     array("MS:1003780", wl, zstd_raw(&nm)),
                     array("MS:1003780", counts_kind, zstd_raw(&y)),
@@ -476,8 +482,8 @@ fn a_numpress_or_zstd_mzml_has_its_dad_matrix() {
         assert_eq!(
             (d.time_min.len(), d.wavelengths_nm.len()),
             (2, 3),
-            "zstd {zstd}"
+            "{coding}"
         );
-        assert!(counts, "zstd {zstd}");
+        assert!(counts, "{coding}");
     }
 }

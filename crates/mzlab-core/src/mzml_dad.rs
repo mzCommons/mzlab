@@ -178,11 +178,21 @@ impl<R: ReadAt> Mzml<R> {
     }
 }
 
-/// A decoded array, or `None` for a damaged one (the row is dropped); a file that does not say its number type is refused outright.
+/// A decoded array, or `None` for a damaged one (the row is dropped). Refused outright: a file that does not say its number type, and an array in a coding
+/// this engine does not decode (Numpress, zstd): a matrix without those rows would pass for the whole one.
 fn kept<T>(r: Result<T>) -> Result<Option<T>> {
     match r {
         Ok(v) => Ok(Some(v)),
-        Err(e) if e.key == "err.file.mzmlPrecision" => Err(e),
+        Err(e)
+            if [
+                "err.file.mzmlPrecision",
+                "err.file.numpress",
+                "err.file.zstd",
+            ]
+            .contains(&e.key) =>
+        {
+            Err(e)
+        }
         Err(_) => Ok(None),
     }
 }
