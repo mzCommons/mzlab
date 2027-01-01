@@ -1,4 +1,16 @@
 {
+  "CASCADE-SVG-RESPONSE": {
+    "branch": "codex/cascade-svg-10790",
+    "created": 1798834950,
+    "expires": 1798842150,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/mappa-cascade.js",
+      "tests_e2e/e2e_mappa_cascade_svg.py"
+    ],
+    "seen": 1798834950
+  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "created": 1798834415,
