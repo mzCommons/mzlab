@@ -133,6 +133,29 @@
     ],
     "seen": 1798779230
   },
+  "NORM-LIST-VALUES": {
+    "branch": "claude/project-thread-bergis",
+    "created": 1798779948,
+    "expires": 1798801548,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/normative/resolve_src.rs",
+      "crates/mzlab-feat/src/normative/resolve.rs",
+      "crates/mzlab-feat/src/normative/resolve_tests.rs",
+      "docs/agenti/normative.md",
+      "mzlab/data/regulatory/lists/EPA_CCL6_DRAFT.csv",
+      "mzlab/data/regulatory/lists/EU_PPP.csv",
+      "mzlab/data/regulatory/lists/US_CERCLA.csv",
+      "mzlab/data/regulatory/lists/US_SDWA_MCL.csv",
+      "mzlab/data/regulatory/overrides.tsv",
+      "mzlab/data/regulatory/provenance.json",
+      "mzlab/data/regulatory/unresolved.tsv",
+      "tests/test_normative_formulas.py",
+      "tools/genera_sospetti.py"
+    ],
+    "seen": 1798779948
+  },
   "PANEL-STAT-FILES": {
     "branch": "claude/project-thread-8728w1",
     "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
