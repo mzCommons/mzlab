@@ -237,7 +237,7 @@ pub fn write(attrib: &[u8], kind: &str, tab: bool) -> Result<String> {
         first: true,
         transitions: list(&doc, "rows")
             .iter()
-            .any(|r| r.get("q3").and_then(Value::f64).is_some()),
+            .any(|r| r.get("q3").and_then(Value::f64).is_some() && !s(r, "polarity").is_empty()),
     };
     match kind {
         "areas" => areas(&mut l, &doc)?,
