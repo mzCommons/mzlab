@@ -107,31 +107,6 @@
     ],
     "seen": 1798781882
   },
-  "MZML-SRM-POSITIVE-POLARITY": {
-    "branch": "claude/project-thread-j7mqzp",
-    "checkout": "fbcd396db17c477781a20ad8713731f8",
-    "created": 1798788080,
-    "expires": 1798802480,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels.rs",
-      "crates/mzlab-core/src/channels/tests.rs",
-      "crates/mzlab-core/src/chromlist.rs",
-      "crates/mzlab-core/src/fileroutes.rs",
-      "crates/mzlab-core/src/mzmlhead.rs",
-      "crates/mzlab-core/src/mzmlhead_tests.rs",
-      "crates/mzlab-core/src/source.rs",
-      "crates/mzlab-core/src/srm.rs",
-      "crates/mzlab-feat/src/transitions/traces.rs",
-      "docs/agenti/mzidx.md",
-      "docs/agenti/transitions.md",
-      "mzlab/explore.py",
-      "mzlab/reader/mzidx.py",
-      "mzlab/reader/mzml.py"
-    ],
-    "seen": 1798788080
-  },
   "RAW-MS2-XIC-TOL-KEY": {
     "branch": "claude/project-thread-mww7d7",
     "checkout": "be204da39f9f40d9a2abe8668a7d325e",
