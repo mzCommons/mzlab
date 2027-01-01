@@ -340,3 +340,9 @@ pub fn follow_appimage(d: &Dirs, image: &Path) -> bool {
         && (same || !Path::new(old.0).exists())
         && write_own(d, image, &mimes).is_ok()
 }
+
+/// `follow_appimage` as the start of the app does it. A portable copy leaves the computer as it found it: the choice it remembers was made with
+/// it, maybe on another computer, and the program it would write goes away with the drive.
+pub fn follow_at_start(d: &Dirs, image: &Path, portable: bool) -> bool {
+    !portable && follow_appimage(d, image)
+}

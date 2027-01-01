@@ -78,10 +78,16 @@ fn off(why: &str) -> String {
     serde_json::json!({"status": "off", "why": why}).to_string()
 }
 
+/// A download that receives nothing for this long has failed: the box says so and can be used again. No limit on the whole download.
+const STALL: Duration = Duration::from_secs(60);
+
 /// The updater, asking for the package of this installation.
 fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
-    // the check only: the download of the package has no limit
-    let b = app.updater_builder().timeout(Duration::from_secs(20));
+    // `timeout` is for the check only: the download of the package has no limit but `STALL`
+    let b = app
+        .updater_builder()
+        .timeout(Duration::from_secs(20))
+        .configure_client(|c| c.read_timeout(STALL));
     match at
         .target(std::env::consts::ARCH)
         .or_else(crate::selfupdate_here::native)
@@ -280,7 +286,8 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
         Way::Zip => Some(
             place::program_of(bytes.clone())
                 .and_then(|p| place::stage(&at.unit, &p))
-                .map_err(|e| e.to_string())?,
+                .map_err(|e| e.to_string())
+                .inspect_err(|_| selfupdate::abandon(&d))?,
         ),
         _ => None,
     };
