@@ -51,19 +51,6 @@
     ],
     "seen": 1798801078
   },
-  "HELP-RESIZE": {
-    "branch": "codex/help-resize-10629",
-    "checkout": "b336e59ad646438aa0012383f157043a",
-    "created": 1798802013,
-    "expires": 1798816413,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/help.js",
-      "tests_e2e/e2e_help_resize.py"
-    ],
-    "seen": 1798802013
-  },
   "MSN-JUNK-VALUES": {
     "branch": "claude/msn-junk-values",
     "checkout": "1c594ecee7f34916b1f4026defb4690c",
