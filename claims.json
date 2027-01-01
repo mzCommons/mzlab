@@ -186,6 +186,18 @@
     ],
     "seen": 1798792646
   },
+  "SCIEX-VARIANT-PARSE": {
+    "branch": "claude/sciex-variant-parse",
+    "created": 1798792899,
+    "expires": 1798807299,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests/wiff_pair_node.cjs"
+    ],
+    "seen": 1798792899
+  },
   "SETTINGS-EXPONENT": {
     "branch": "codex/settings-exponent",
     "checkout": "b2cf5181f5ca4568b5c7e53c9f7123fe",
