@@ -519,3 +519,11 @@ def test_rounded_keys_that_cross_do_not_swap_two_transitions():
 
     swapped = _pair([trace("a", 300.0, 100.0, 7.0), trace("b", 301.0, 101.0, 5.0)], [trace("a", 300.0, 100.0, 5.0), trace("b", 301.0, 101.0, 7.0)])
     assert swapped.bad == {"chrom_q1q3": 2}               # data under the other transition's labels: still told
+
+
+def test_the_same_transition_is_paired_when_the_two_converters_name_it_differently():
+    def trace(name, q1, y):
+        return {"id": name, "ms": True, "polarity": "+", "q1": q1, "q3": 100.0, "time": [0.0, 1.0, 2.0], "intensity": [0.0, y, 0.0]}
+
+    ref = [trace("SRM SIC 300,100", 300.0, 100.0), trace("SRM SIC 301,100", 301.0, 100.0006)]
+    assert not _pair([trace("SRM SIC Q1=300 Q3=100", 300.0, 100.0006), trace("SRM SIC Q1=301 Q3=100", 301.0, 100.0)], ref).failed()

@@ -234,8 +234,9 @@ def _points_key(c: dict) -> tuple:
 
 
 def _same_trace(a: dict, b: dict, tol: dict) -> bool:
-    """One transition by its labels, with points that agree within the tolerances: rounded keys may still differ."""
-    if a["id"] != b["id"] or b["polarity"] not in (None, a["polarity"]):
+    """One transition by what the checks look at (polarity, Q1, Q3), with points that agree within the tolerances: rounded keys may still differ. The name is not
+    asked for, as two converters write different ones."""
+    if b["polarity"] not in (None, a["polarity"]):
         return False
     if any(_q_class(a[q], b[q], tol) != "exact" for q in ("q1", "q3")):
         return False
@@ -273,22 +274,26 @@ def _q_class(a, b, tol: dict) -> str:
 
 
 def _pair_traces(mine: list, ref: list, tol: dict) -> list:
-    """The mzLab trace of each reference trace (or None), one to one. A trace with the same labels and points within the tolerances is that transition: these are
-    paired first, equal data before near data, so that the rounded key of another transition never takes its place. The rest pair by their data, and their labels
-    are then checked."""
-    by_id, by_data, free, found = {}, {}, {id(c) for c in mine}, [None] * len(ref)
+    """The mzLab trace of each reference trace (or None), one to one. A trace with the same polarity, Q1, Q3 and points within the tolerances is that transition:
+    these are paired first, equal data before near data, so that the rounded key of another transition never takes its place. The rest pair by their data, and
+    their labels are then checked."""
+    by_mass, by_data, free, found = {}, {}, {id(c) for c in mine}, [None] * len(ref)
     for c in mine:
-        by_id.setdefault(c["id"], []).append(c)
+        by_mass.setdefault(round(c["q1"] or 0), []).append(c)
         by_data.setdefault(_data_key(c), []).append(c)
-    passes = (lambda b: [c for c in by_id.get(b["id"], []) if _points_key(c) == _points_key(b) and _same_trace(c, b, tol)],
-              lambda b: [c for c in by_id.get(b["id"], []) if _same_trace(c, b, tol)],
-              lambda b: by_data.get(_data_key(b), []))
+
+    def near(b):
+        return [c for d in (-1, 0, 1) for c in by_mass.get(round(b["q1"] or 0) + d, []) if id(c) in free]
+
+    passes = (lambda b: [c for c in near(b) if _points_key(c) == _points_key(b) and _same_trace(c, b, tol)],
+              lambda b: [c for c in near(b) if _same_trace(c, b, tol)],
+              lambda b: [c for c in by_data.get(_data_key(b), []) if id(c) in free])
     for candidates in passes:
         for k, b in enumerate(ref):
-            if found[k] is None and (cands := [c for c in candidates(b) if id(c) in free]):
-                # among equals, the one with its data at the same times, then the one whose labels are closest
+            if found[k] is None and (cands := candidates(b)):
+                # among equals, the one with its data at the same times, then of the same name, then with the closest masses
                 at = _points_key(b)
-                found[k] = min(cands, key=lambda c: (_points_key(c) != at, abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0))))
+                found[k] = min(cands, key=lambda c: (_points_key(c) != at, c["id"] != b["id"], abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0))))
                 free.remove(id(found[k]))
     return found
 
