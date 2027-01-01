@@ -2,7 +2,6 @@
 
 use super::parts::KINDS;
 use super::{mass_profile, median, write_profile, Facts, Profile};
-use crate::acquisition::in_srm_trace;
 use crate::idxread::{Scan, LOCK};
 use crate::infusion::Infusione;
 use crate::json::{round, Out, Value};
@@ -108,14 +107,17 @@ impl Whole {
     pub fn of(scans: &[Scan], facts: &Facts, name: &str) -> Whole {
         let srm = facts.srm > 0;
         // an SRM run and nothing else says what an mzML of its chromatograms says
-        let scans = match scans.iter().all(|s| in_srm_trace(s, srm)) {
+        let scans = match scans
+            .iter()
+            .all(|s| crate::acquisition::in_srm_trace(s, srm))
+        {
             true => &[],
             false => scans,
         };
         let one: Vec<&Scan> = scans.iter().filter(|s| s.level == 1).collect();
         let two: Vec<&Scan> = scans
             .iter()
-            .filter(|s| s.level > 1 && !in_srm_trace(s, srm))
+            .filter(|s| s.level > 1 && !crate::acquisition::in_srm_trace(s, srm))
             .collect();
         let (why, dda) = crate::acquisition::of_file(&one, &two);
         let (mut unit, mut mobility, mut mobs) = (None, (f64::INFINITY, f64::NEG_INFINITY), 0);
@@ -133,7 +135,7 @@ impl Whole {
             surveys: one.len(),
             more: scans
                 .iter()
-                .filter(|s| s.level != 1 && !in_srm_trace(s, srm))
+                .filter(|s| s.level != 1 && !crate::acquisition::in_srm_trace(s, srm))
                 .count(),
             msn: crate::infusion::infusione(scans, facts.lc, name),
             p1: mass_profile(&one),
