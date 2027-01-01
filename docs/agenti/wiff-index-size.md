@@ -10,6 +10,9 @@ A SWATH run of a TripleTOF or ZenoTOF saved as profile packs a point in about 2 
 - **Threads**: the app and the CLI reduce the scans on the decoder threads. The readers of one build share one estimate and the counts of the flagged centroids, each scan once (`Reader::share`, `readers_centroids/shared.rs`), and the base peaks of the profile go to the caller's reader for its BPC, so the index has the same bytes with any number of threads. The site has one thread for this.
 - **Tests**: `crates/mzlab-cli/tests/wiff_heavy_index.rs` lowers the limit (`set_most`) on synthetic pairs.
 
+## Centroids made from a profile index (`features`, Flow)
+`centroids/index.rs` holds the profile points of one batch at a time (64 million points, 1 GB, in two flat arrays), so a larger file is read once per batch and the centroids do not depend on the batch. Two public SWATH runs of 550-640 MB (4 cores, 15 GB, 1 January 2027): `features` was killed for lack of memory, and now peaks at 5.2 GB on the smaller one and 8.7 GB on both together; on one core 8.5 GB became 3.2 GB on the larger one in the same time.
+
 ## Measured (30 December 2026)
 Public run of a TripleTOF 5600 (PXD002952, 32 windows, `.wiff.scan` of 4.5 GB), 4 cores: the index takes 3.7 GB and 7.6 minutes, with about as much scratch while it is built (one thread: about 12 minutes). As profile it was above 30 GB. The table compares 1,000 scans with the centroids of the maker (`msconvert`, `peakPicking vendor` as the first filter): the share of the maker's MS2 peaks with a peak of mzLab within 20 ppm, by rank of intensity in the scan.
 

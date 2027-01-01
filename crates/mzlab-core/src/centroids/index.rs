@@ -183,6 +183,53 @@ fn batches<'a>(
     })
 }
 
+/// The estimate of the file, from at most 64 of its profile scans taken in the order of the file; `None` when none of them has points.
+fn estimated<R: ReadAt>(
+    index: &mut Index<R>,
+    over: Over,
+    places: &[(usize, usize)],
+    holders: &[(usize, Vec<Option<usize>>)],
+    counts: &[Vec<usize>],
+    held: &mut Batch,
+) -> Result<Option<Estimate>> {
+    let scans = index.scans.clone();
+    let profile: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].profile).collect();
+    let every = profile.len().div_ceil(64).max(1);
+    let mut picked: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
+    for ((si, of), counts) in holders.iter().zip(counts) {
+        let mine: Vec<(usize, usize)> = profile
+            .iter()
+            .step_by(every)
+            .filter(|&&k| places[k].0 == *si && of.get(places[k].1) == Some(&Some(k)))
+            .map(|&k| (k, places[k].1))
+            .collect();
+        let positions: Vec<usize> = mine.iter().map(|x| x.1).collect();
+        held.gather(index, *si, counts, &positions)?;
+        for (i, &(k, _)) in mine.iter().enumerate() {
+            let (mz, y) = held.scan(i);
+            if !mz.is_empty() {
+                picked.push((k, mz.to_vec(), y.to_vec()));
+            }
+        }
+    }
+    if picked.is_empty() {
+        return Ok(None);
+    }
+    picked.sort_by_key(|x| x.0);
+    let refs: Vec<(&[f64], &[f64])> = picked
+        .iter()
+        .map(|s| (s.1.as_slice(), s.2.as_slice()))
+        .collect();
+    let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
+    let mut e = estimate(&refs, fallback);
+    if let Some(w) = over.fwhm {
+        e.params.w = w;
+        e.params.wm = None;
+    }
+    e.params.k = over.threshold.unwrap_or(e.params.k);
+    Ok(Some(e))
+}
+
 /// Scan `k` as a spectrum with the points `(mz, y)`, reduced to its centroids with the estimate `e` when it is profile.
 fn reduced(
     s: &Scan,
@@ -233,43 +280,10 @@ pub(super) fn centroid_index_by<R: ReadAt>(
         counts.push(index.peak_counts(*si)?);
     }
     let scans = index.scans.clone();
-    let profile: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].profile).collect();
-    let every = profile.len().div_ceil(64).max(1);
-    // the scans the estimate looks at, in the order of the file
-    let mut picked: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
     let mut held = Batch::default();
-    for ((si, of), counts) in holders.iter().zip(&counts) {
-        let mine: Vec<(usize, usize)> = profile
-            .iter()
-            .step_by(every)
-            .filter(|&&k| places[k].0 == *si && of.get(places[k].1) == Some(&Some(k)))
-            .map(|&k| (k, places[k].1))
-            .collect();
-        let positions: Vec<usize> = mine.iter().map(|x| x.1).collect();
-        held.gather(index, *si, counts, &positions)?;
-        for (i, &(k, _)) in mine.iter().enumerate() {
-            let (mz, y) = held.scan(i);
-            if !mz.is_empty() {
-                picked.push((k, mz.to_vec(), y.to_vec()));
-            }
-        }
-    }
-    if picked.is_empty() {
+    let Some(mut e) = estimated(index, over, &places, &holders, &counts, &mut held)? else {
         return Ok(None);
-    }
-    picked.sort_by_key(|x| x.0);
-    let refs: Vec<(&[f64], &[f64])> = picked
-        .iter()
-        .map(|s| (s.1.as_slice(), s.2.as_slice()))
-        .collect();
-    let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
-    let mut e = estimate(&refs, fallback);
-    if let Some(w) = over.fwhm {
-        e.params.w = w;
-        e.params.wm = None;
-    }
-    e.params.k = over.threshold.unwrap_or(e.params.k);
-    drop(picked);
+    };
     let (mut buf, mut flagged) = (Buf::default(), (0, 0));
     let mut made: Vec<Option<Spectrum>> = scans.iter().map(|_| None).collect();
     for ((si, of), counts) in holders.iter().zip(&counts) {
