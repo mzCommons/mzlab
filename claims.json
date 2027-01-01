@@ -29,22 +29,6 @@
     ],
     "seen": 1798837351
   },
-  "DRAW-SILENT-LOSS": {
-    "branch": "claude/draw-silent-loss-1798835804",
-    "checkout": "079558f594b449ad810f5c3a4fff201d",
-    "created": 1798836235,
-    "expires": 1798850635,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-copia.js",
-      "mzlab/web/disegno-parziali.js",
-      "mzlab/web/disegno-riepilogo.js",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_disegno_chimica.py"
-    ],
-    "seen": 1798836235
-  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "created": 1798834415,
