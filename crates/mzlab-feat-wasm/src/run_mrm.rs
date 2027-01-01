@@ -24,8 +24,8 @@ pub fn flow_mrm(
         .map(|(f, r)| (f.0.as_str(), Data::Blocks(&mut **r, f.1)))
         .collect();
     let shells = mzlab_feat::mrm::manifest_shells(manifest);
-    let made = mzlab_feat::mrm::mrm_table_of(&params, &mut files, &shells, cap)
-        .map_err(crate::js_err)?;
+    let made =
+        mzlab_feat::mrm::mrm_table_of(&params, &mut files, &shells, cap).map_err(crate::js_err)?;
     Ok(Tabled(made))
 }
 
