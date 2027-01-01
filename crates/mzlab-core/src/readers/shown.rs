@@ -42,6 +42,7 @@ pub fn other_mz_words(cause: &str) -> Option<&'static str> {
         START_DAMAGED => Some(", the start of the data file is damaged"),
         CUT_UNKNOWN => Some(", the file is cut and how many are missing is not known"),
         Losses::WATERS_NO_CALIBRATION => Some(", m/z without the calibration of the run"),
+        Losses::BRUKER_PROFILE_LOST => Some(", some with a damaged profile: their lines are read"),
         _ => None,
     }
 }
@@ -50,6 +51,12 @@ impl Losses {
     /// Cause of a Waters folder whose scans have no calibration polynomial (`_HEADER.TXT` missing, or without the `Cal Function` line of a function):
     /// every m/z is the stored one.
     pub const WATERS_NO_CALIBRATION: &'static str = "warn.waters.noCalibration";
+    /// Cause of a timsTOF TSF run with frames whose profile cannot be unpacked: their line spectrum is read instead.
+    pub const BRUKER_PROFILE_LOST: &'static str = "warn.bruker.profileLost";
+    /// The causes that `Losses::of` keeps when no item is missing.
+    pub(super) fn told_when_whole(cause: &str) -> bool {
+        cause == Self::WATERS_NO_CALIBRATION || cause == Self::BRUKER_PROFILE_LOST
+    }
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
         other_mz_words(self.cause)
@@ -64,6 +71,14 @@ impl Losses {
         }
     }
     /// The same read of a Waters folder, `lost` when a scanning function has no calibration: its m/z are wrong, which matters more than any scan left out,
+    /// The same read with some profiles `lost` and their line spectra read instead: partial, every spectrum is there.
+    pub fn with_lost_profiles(self, lost: bool) -> Losses {
+        if lost {
+            self.with_other_mz(Self::BRUKER_PROFILE_LOST)
+        } else {
+            self
+        }
+    }
     /// so this cause replaces the others (the counts still say how many are missing).
     pub fn with_no_calibration(self, lost: bool) -> Losses {
         if !lost {

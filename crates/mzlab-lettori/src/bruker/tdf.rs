@@ -70,8 +70,7 @@ impl BrukerReader {
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;
         let wal = take(&mut fs, &format!("{base}-wal")).map(|m| (m.data, m.dim));
         let mut db = Sqlite::open(db_m.data, db_m.dim, wal, limits)?;
-        // a damaged page or record of a table is left out and counted (`Sqlite::left_out`), the rest of the run is read
-        db.tolerant = true;
+        db.tolerant = true; // a damaged page or record of a table is left out and counted, the rest is read
         let mut data = Data::read(&mut db, limits)?;
         let recal = Recal::take(&mut fs, limits, &mut data);
         let mut desc = build(&data);
@@ -132,6 +131,7 @@ impl BrukerReader {
             unlisted,
             lc,
             recal,
+            profile_lost: false,
         };
         l.build_index();
         Ok(l)
@@ -202,6 +202,7 @@ impl BrukerReader {
                 camp,
                 &self.limits,
             )?;
+            self.profile_lost |= l.profile_lost;
             return Ok((l.tof, l.int, l.profile));
         }
         let scan = d.scan.clone();
@@ -306,7 +307,11 @@ impl Reader for BrukerReader {
         };
         let l = Losses::of(n + self.missing(c), n, cause);
         // the masses first, as in a BAF run
-        Ok(self.lc.told(self.recal.told(l)))
+        // a damaged profile is found only when its frame is decoded, as a damaged block is
+        Ok(self
+            .lc
+            .told(self.recal.told(l))
+            .with_lost_profiles(self.profile_lost))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -511,4 +516,6 @@ pub struct BrukerReader {
     /// The traces and the diode array of the LC.
     lc: Lc,
     recal: Recal,
+    /// A decoded TSF frame whose profile could not be unpacked was read as its line spectrum.
+    profile_lost: bool,
 }
