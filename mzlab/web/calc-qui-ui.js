@@ -72,7 +72,14 @@
     const ad = gs.find(g => g.id === "adducts");
     v.tab = ad ? ad.tab : null; v.formula = ad && /** @type {Bag} */ (ad).formula ? ad.tab.formula || "" : "";
     v.diffs = v.open.has("diff");
-    v.cfg.out.innerHTML = H.groupsHtml(gs, o, v, { formula: a.kind === "formula", flat: !!v.cfg.flat });
+    // Tab can reach the table while a polarity change is pending. Check focus only at replacement time.
+    const out = v.cfg.out, active = document.activeElement;
+    const restore = active && out.contains(active) && [".cadd-wrap", ".cadd-more:not(.cq-all)"].find(sel => active.matches(sel));
+    out.innerHTML = H.groupsHtml(gs, o, v, { formula: a.kind === "formula", flat: !!v.cfg.flat });
+    if (restore) {
+      const next = out.querySelector(restore);
+      if (next instanceof HTMLElement) next.focus();
+    }
     if (v.cfg.catalogue && v.cfg.quiet && !v.cfg.out.innerHTML.trim()) v.cfg.out.innerHTML = /** @type {any} */ (window).EMPTYLEAF("empty.adducts");     // a panel with nothing to list shows the quiet leaf
     if (v.cfg.after) v.cfg.after(a, gs);
   }
