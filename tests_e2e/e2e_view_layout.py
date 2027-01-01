@@ -2,7 +2,7 @@
 # covers: mzlab/web/view-layout.js, mzlab/web/barra.js
 import sys, os, json, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from lib_hr import synth, load
+from lib_hr import synth, load, ds, np
 step = steps = Steps()
 D = synth("viewlayout")
 shutil.copy(D / "B_FullMass-t0.mzML", D / "B_FullMass-t5.mzML")
@@ -71,6 +71,36 @@ try:
                 wait_for_js(pg, f"!!document.querySelector('{dlg}')")
                 pg.keyboard.press("Escape"); wait_for_js(pg, f"!document.querySelector('{dlg}')")
         step("the search palette finds Save panel layout and Apply panel layout and opens their windows", from_palette)
+        def signed_windows():
+            neg = D / "negative.mzML"
+            ds.full_scan(neg, 5, np.random.default_rng(2026), neg=True)
+            r.b.close()
+            page = r.page(p)
+            load(page, [D / "B_FullMass-t0.mzML", neg], 6000, 2)
+            ready(page)
+            page.evaluate("loadScript('m:view-layout.js')")
+            page.evaluate("""() => {
+              for (const f of E.files) if (!f.vis) document.querySelector('#flst input[data-k="' + f.k + '"]').click();
+              addPanel('xic', {traces: ['negative', undefined, 'positive'].map(polarity =>
+                ({id: E.seq++, mz: 100.5, polarity, label: 'window'})), tol: 0.4});
+            }""")
+            ready(page)
+            series = """async () => {
+              const x = E.panels.find(p => p.type === 'xic'), lines = await seriesOf(x);
+              return x.traces.map(t => lines.filter(s => s.tid === t.id).map(s => E.files[s.k].polarity).sort());
+            }"""
+            before = page.evaluate(series)
+            assert before == [["negative"], ["negative", "positive"], ["positive"]], before
+            with page.expect_download() as dl:
+                page.evaluate("VIEWLAYOUT.save()")
+                page.fill("#vl-name", "mixed")
+                page.click("#vl-do")
+            res = go(page, "all", dl.value.path().read_text())
+            assert res["made"] and not res["skipped"], res
+            ready(page)
+            after = page.evaluate(series)
+            assert after == before, after
+        step("signed and unsigned XIC windows keep their source files after a layout round trip", signed_windows)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

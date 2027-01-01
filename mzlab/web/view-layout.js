@@ -29,6 +29,8 @@ const range = (/** @type {unknown} */ a) => (Array.isArray(a) && a.length === 2 
 /** keeps only the members that are set */
 const clean = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
+const polarity = (/** @type {unknown} */ v) => v === "positive" || v === "negative" ? v : null;
+
 /** one panel of the page as a `layout/1` panel (a panel of another kind, a UV or detector trace, or a UV map is left out: `layout/1` holds mass spectra only) */
 function fromPanel(/** @type {any} */ p) {
   if (!TYPES.includes(p.type) || p._pre || p.uv || p.mapKind === "pda" || /^(pda|press|reg|an:)/.test(String(p.kind || ""))) return null;
@@ -36,7 +38,13 @@ function fromPanel(/** @type {any} */ p) {
   const o = { type: p.type, title: typeof p.title === "string" ? p.title : undefined, row };
   switch (p.type) {
   case "chrom": return clean({ ...o, trace: p.kind, rt_range: range(p.zoom), display: clean({ smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode }) });
-  case "xic": return clean({ ...o, mz: (p.traces || []).map((/** @type {any} */ x) => String(x.mz)).join(" "), tol: String(p.tol ?? ""), rt_range: range(p.zoom), display: clean({ smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode }) });
+  case "xic": {
+    const traces = p.traces || [];
+    // Windows can share a mass. Keep their order, including unsigned slots.
+    const polarities = traces.map((/** @type {any} */ x) => polarity(x.polarity));
+    return clean({ ...o, mz: traces.map((/** @type {any} */ x) => String(x.mz)).join(" "), tol: String(p.tol ?? ""), rt_range: range(p.zoom),
+      display: clean({ polarities: polarities.some(Boolean) ? polarities : undefined, smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode }) });
+  }
   case "mrm": return clean({ ...o, rt_range: range(p.zoom), display: clean({ transitions: p.tr?.length ? [p.tr].flat() : undefined, smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode, area: p.area === false ? false : undefined }) });
   case "spec": return clean({ ...o, level: p.level, rt_range: p.r0 != null && p.r1 != null ? [txt(p.r0), txt(p.r1)] : undefined, mz_range: range(p.zoom), display: clean({ rel: p.rel ?? undefined, sticks: p.sticks || undefined, dots: p.dots || undefined, nlab: p.nlab, thr: p.thr }) });
   default: return clean({ ...o, rt_range: range(p.zoom), mz_range: range(p.zoomY), display: clean({ scale: p.scale, norm: p.norm }) });
@@ -71,7 +79,9 @@ function toOptions(/** @type {any} */ lp, /** @type {number | null} */ k) {
   case "chrom": Object.assign(o, { kind: lp.trace || "tic", ks: k == null ? null : [k], zoom, smooth: !!d.smooth, log: !!d.log, mode: d.mode }); break;
   case "xic": {
     const mzs = String(lp.mz || "").split(/[\s;]+/).map(num).filter(v => v != null);
-    Object.assign(o, { traces: mzs.map(mz => ({ id: E.seq++, mz, w: null, label: "m/z " + mz })), zoom, smooth: !!d.smooth, log: !!d.log, mode: d.mode });
+    const signs = Array.isArray(d.polarities) && d.polarities.length === mzs.length ? d.polarities : [];
+    const traces = mzs.map((mz, i) => ({ id: E.seq++, mz, w: null, label: "m/z " + mz, polarity: polarity(signs[i]) ?? undefined }));
+    Object.assign(o, { traces, zoom, smooth: !!d.smooth, log: !!d.log, mode: d.mode });
     const tol = num(lp.tol); if (tol != null) o.tol = tol;
     break;
   }
