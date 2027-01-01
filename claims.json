@@ -100,6 +100,7 @@
   },
   "KMD-SERIES-FOCUS": {
     "branch": "codex/kmd-focus-10726",
+    "checkout": "68f8d4a17514439ca12225fbdcf5d37a",
     "created": 1798810038,
     "expires": 1798824438,
     "lease": 14400,
