@@ -140,6 +140,20 @@
     ],
     "seen": 1798832888
   },
+  "WATERS-SCAN-HELPERS": {
+    "branch": "claude/project-thread-idtd4q",
+    "created": 1798833231,
+    "expires": 1798847631,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index-helpers.md",
+      "mzlab/web/idx-scansioni.js",
+      "mzlab/web/rust-nativo.js",
+      "tests_e2e/e2e_raw_index_helpers.py"
+    ],
+    "seen": 1798833231
+  },
   "XIC-DEFAULT-WINDOW": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
