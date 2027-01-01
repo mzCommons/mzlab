@@ -117,6 +117,7 @@
   },
   "ZEROED-BLOCK-IN-SCAN-DATA-SILENT": {
     "branch": "claude/zeroed-block-2",
+    "checkout": "787c67b37f2b4ae8b184949f04781abe",
     "created": 1798813290,
     "expires": 1798820490,
     "lease": 7200,
