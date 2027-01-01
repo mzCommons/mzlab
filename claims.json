@@ -193,5 +193,16 @@
       "tests_e2e/e2e_columns_samples.py"
     ],
     "seen": 1798783494
+  },
+  "WATERS-UNIFI-WEAK-POINTS": {
+    "branch": "claude/project-thread-y7g24y",
+    "created": 1798784025,
+    "expires": 1798798425,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_lettori_parita.py"
+    ],
+    "seen": 1798784025
   }
 }
