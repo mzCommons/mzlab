@@ -4,7 +4,7 @@ pub mod chain;
 pub mod contrast;
 pub mod curve;
 
-use super::{at_slowest, fit_decay, rate_grid, Value};
+use super::{at_fastest, at_slowest, fit_decay, Value, DECAY_GRID};
 
 /// Rate and conditional 95% residual bootstrap interval in concentration per time unit.
 #[derive(Debug)]
@@ -45,7 +45,7 @@ pub fn initial_rate(
     let scaled: Vec<_> = areas.iter().map(|y| y / peak).collect();
     let fit = fit_decay(times, &scaled, 499, seed);
     let k = fit.get("k")?.f64()?;
-    if at_slowest(times, k) || k >= rate_grid(times, 160).last()? * (1.0 - 1e-6) {
+    if at_slowest(times, k) || at_fastest(times, k, DECAY_GRID) {
         return None;
     }
     let Value::Arr(bounds) = fit.get("k_ci")? else {

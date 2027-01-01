@@ -190,6 +190,7 @@ I18N.add("en", {
   "warn.flow.kinetics.forced": "Some areas come from peaks the table calls forced: they are used and counted in the fit.",
   "warn.flow.kinetics.missing": "Some files have no peak for an ion: they are left out or taken as zero as the parameter says, the points list shows which.",
   "warn.flow.kinetics.noDecay": "An ion shows no first-order decay: its k is 0 and its half-life has no value.",
+  "warn.flow.kinetics.tooFast": "A decay is over by the second time: its k is only a lower limit. Sample earlier to measure it.",
   "warn.flow.kinetics.lateStart": "A series starts late: its curve counts from the first sample (t_zero), not from time 0.",
   "warn.flow.kinetics.notFitted": "An ion has too few times or no signal to be fitted: the fit says why.",
   "warn.flow.kinetics.unmatched": "Some files of the areas are not in the samples: they were left out, the choices say which.",

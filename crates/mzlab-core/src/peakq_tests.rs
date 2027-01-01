@@ -143,13 +143,30 @@ fn two_tops_of_the_same_height_are_one_peak_unless_a_real_valley_divides_them() 
     };
     let mut dip = bell(1.0, 0.08, 1000.0);
     dip[98..103].copy_from_slice(&[1000.0, 1000.0, 980.0, 1000.0, 1000.0]);
-    assert_eq!(detect_prominence(&rt, &dip, ProminenceParams::default()).len(), 1);
+    assert_eq!(
+        detect_prominence(&rt, &dip, ProminenceParams::default()).len(),
+        1
+    );
     // a flat top, cut exactly by the detector
     for (sigma, clip) in [(0.05, 150.0), (0.08, 500.0), (0.1, 900.0)] {
-        let cut: Vec<f64> = bell(1.0, sigma, 1000.0).iter().map(|v| v.min(clip)).collect();
-        assert_eq!(detect_prominence(&rt, &cut, ProminenceParams::default()).len(), 1, "{sigma} {clip}");
+        let cut: Vec<f64> = bell(1.0, sigma, 1000.0)
+            .iter()
+            .map(|v| v.min(clip))
+            .collect();
+        assert_eq!(
+            detect_prominence(&rt, &cut, ProminenceParams::default()).len(),
+            1,
+            "{sigma} {clip}"
+        );
     }
     // two equal peaks that come back to the baseline stay two
-    let two: Vec<f64> = bell(0.6, 0.06, 1000.0).iter().zip(bell(1.4, 0.06, 1000.0)).map(|(a, b)| a + b).collect();
-    assert_eq!(detect_prominence(&rt, &two, ProminenceParams::default()).len(), 2);
+    let two: Vec<f64> = bell(0.6, 0.06, 1000.0)
+        .iter()
+        .zip(bell(1.4, 0.06, 1000.0))
+        .map(|(a, b)| a + b)
+        .collect();
+    assert_eq!(
+        detect_prominence(&rt, &two, ProminenceParams::default()).len(),
+        2
+    );
 }
