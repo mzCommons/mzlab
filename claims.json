@@ -67,20 +67,6 @@
     ],
     "seen": 1798833546
   },
-  "FTAB-PLAN-EXPORT": {
-    "branch": "claude/project-thread-hyjpsr",
-    "created": 1798831360,
-    "expires": 1798845760,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "crates/mzlab-feat/src/export_sheet.rs",
-      "crates/mzlab-feat/tests/export_qc_rsd.rs",
-      "flow/lazy/flow-views-features.js"
-    ],
-    "seen": 1798831360
-  },
   "WATERS-SCAN-HELPERS": {
     "branch": "claude/project-thread-idtd4q",
     "checkout": "1a9b115243d14e868b7940e4896fe16a",
