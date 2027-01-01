@@ -130,6 +130,7 @@
   },
   "LIB-FOCUS-UNDER-BAR": {
     "branch": "claude/project-thread-5lxjqu",
+    "checkout": "398bd063563f4b3086ab583753c0925e",
     "created": 1798815768,
     "expires": 1798830168,
     "lease": 14400,
