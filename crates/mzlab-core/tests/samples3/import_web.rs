@@ -99,3 +99,47 @@ fn a_declared_column_named_like_a_preset_is_not_moved() {
     assert_eq!(s["extra"]["Comment"].as_str(), Some("mine"));
     assert!(s["note"].as_str().unwrap_or_default().is_empty(), "{s}");
 }
+
+/// A table with only the volume the site saved, 5 microlitres for `a.mzML`.
+const VOLUME: &str = "filename\tsample_type\ttime\ttime_unit\tconcentration\tconcentration_unit\treplicate\ttime_confirmed\t\
+    Injection volume (µL)\na.mzML\tsample\t10\tmin\t\t\t\tyes\t5\n";
+
+/// `samples/1` of `a.mzML` with the column `injection_volume` already declared (`unit`: its JSON member, may be empty).
+fn with_volume(unit: &str, value: &str) -> Value {
+    let text = format!("# mzlab-columns: [{{\"name\":\"injection_volume\",\"kind\":\"number\"{unit}}}]\nfile\tinjection_volume\na.mzML\t{value}\n");
+    run(&["a.mzML"], &text)["samples"].clone()
+}
+
+fn over(samples: &Value, text: &str) -> mzlab_core::error::Result<String> {
+    let input = json!({"samples": samples, "text": text, "add_columns": true});
+    samples::route_all("import", &input.to_string())
+}
+
+#[test]
+fn a_volume_in_microlitres_is_never_read_in_another_unit() {
+    // the column is in millilitres, or says no unit: 5 would become 5 mL
+    for unit in [",\"unit\":\"mL\"", ""] {
+        let err = over(&with_volume(unit, "0.02"), VOLUME).unwrap_err();
+        assert_eq!(err.key, "error.badCsv", "{unit:?}");
+    }
+    // microlitres, however written, take the number as it is
+    for unit in ["µL", "uL", "μL"] {
+        let before = with_volume(&format!(",\"unit\":\"{unit}\""), "20");
+        let d: Value = serde_json::from_str(&over(&before, VOLUME).unwrap()).unwrap();
+        assert_eq!(
+            sample(&d, "a.mzML")["extra"]["injection_volume"],
+            5,
+            "{unit}"
+        );
+    }
+}
+
+#[test]
+fn a_column_in_millilitres_does_not_write_over_the_one_in_microlitres() {
+    let before = with_volume(",\"unit\":\"µL\"", "20");
+    let text = "file\tinjection_volume (mL)\na.mzML\t0.005\n";
+    let d: Value = serde_json::from_str(&over(&before, text).unwrap()).unwrap();
+    let extra = &sample(&d, "a.mzML")["extra"];
+    assert_eq!(extra["injection_volume"], 20);
+    assert_eq!(extra["injection_volume (mL)"], 0.005);
+}

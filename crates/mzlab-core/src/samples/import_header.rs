@@ -111,26 +111,31 @@ pub(in crate::samples) fn column_of<'a>(table: &'a Table, header: &str) -> Optio
 }
 
 /// The free column of a label the site saved: the declared one, or a new one typed by its values. None for a column of the user's
-/// own when new columns are not asked for.
+/// own when new columns are not asked for. A label that states a unit is refused by a column in another one, or in none: nothing
+/// is converted, and the number would be read in the column's unit.
 fn web_column(
     table: &mut Table,
     recs: &[Cells],
     i: usize,
     to: &web::To,
     add: bool,
-) -> Option<Column> {
+) -> Result<Option<Column>> {
     let (name, unit) = match to {
         web::To::Free(name, unit) => (*name, *unit),
         web::To::Own(name) if add => (name.as_str(), None),
-        _ => return None,
+        _ => return Ok(None),
     };
     if let Some(column) = table.column(name) {
-        return Some(column.clone());
+        // the three ways to write a microlitre; the site's only label with a unit
+        if unit.is_some() && !matches!(column.unit.as_deref(), Some("µL" | "μL" | "uL")) {
+            return Err(bad(1, &recs[0][i].0));
+        }
+        return Ok(Some(column.clone()));
     }
     let mut column = new_column(name, recs, i);
     column.unit = unit.map(str::to_string);
     table.columns.push(column.clone());
-    Some(column)
+    Ok(Some(column))
 }
 
 /// A new free column for an unknown header, typed by the values under it. The header is its name: no unit is read out of it.
@@ -180,7 +185,7 @@ pub(super) fn read(
                 if let Some(field) = rest.take(i, field) {
                     taken.field(h, field)?;
                 }
-            } else if let Some(column) = web_column(table, recs, i, &to, add) {
+            } else if let Some(column) = web_column(table, recs, i, &to, add)? {
                 taken.column(h, i, column)?;
             } else {
                 taken.ignored(h);
