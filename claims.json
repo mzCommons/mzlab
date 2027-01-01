@@ -1,4 +1,20 @@
 {
+  "FORMULA-F-RICH": {
+    "branch": "claude/project-thread-8i6rnj",
+    "created": 1798820707,
+    "expires": 1798827907,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ion_composition_cmd.rs",
+      "crates/mzlab-core/src/composition/plausibility_tests.rs",
+      "crates/mzlab-core/src/composition/score.rs",
+      "docs/schemi/composition-1.json",
+      "mzlab/chem/composition.py",
+      "tests/golden/ref/composizione.json"
+    ],
+    "seen": 1798820707
+  },
   "MSN-GRAPH-EXPORT-RESPONSE": {
     "branch": "codex/graph-export-10793",
     "checkout": "46de5aefbba34c7b91925a1b14c84f33",
