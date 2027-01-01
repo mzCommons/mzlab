@@ -67,6 +67,22 @@
     ],
     "seen": 1798794352
   },
+  "ISSUES-10644-10424-10362": {
+    "branch": "claude/project-thread-9zc3wx",
+    "created": 1798794638,
+    "expires": 1798809038,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/kendrick.rs",
+      "crates/mzlab-feat/src/chem/parent_card.rs",
+      "mzlab/web/bianco.js",
+      "mzlab/web/pca.js",
+      "mzlab/web/riferimento-corpo.js",
+      "mzlab/web/samples-io.js"
+    ],
+    "seen": 1798794638
+  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
