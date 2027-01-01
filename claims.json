@@ -110,6 +110,7 @@
   },
   "PARENT-CARD-REFUSED": {
     "branch": "claude/project-thread-8i6rnj",
+    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
     "created": 1798777349,
     "expires": 1798806149,
     "lease": 28800,
