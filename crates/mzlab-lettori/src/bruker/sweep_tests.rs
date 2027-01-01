@@ -20,6 +20,7 @@ fn frame(frame: usize, windows: &[(u32, u32, f64, f64)]) -> Vec<Desc> {
         precursor: None,
         load: None,
         mz_prec: Some(mz),
+        all_ions: false,
     };
     windows.iter().enumerate().map(row).collect()
 }

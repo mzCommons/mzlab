@@ -6,9 +6,9 @@ use super::*;
 /// Lays the row `r` over the sample `s`, logging each value it changes and recording `source` (the table and row) as its provenance;
 /// false when the role word is not a role.
 pub(super) fn apply(s: &mut Sample, r: &Row, source: &str, log: &mut Vec<String>) -> bool {
-    let mut changed = Vec::new();
+    let (mut changed, mut given) = (Vec::new(), Vec::new());
     let concentration = s.conc;
-    let known = lay(s, r, &mut changed, log);
+    let known = lay(s, r, &mut changed, &mut given, log);
     if r.study.bare() && s.conc != concentration {
         // the unit is assumed, not read: say which one
         log.push(obj(&[
@@ -22,22 +22,37 @@ pub(super) fn apply(s: &mut Sample, r: &Row, source: &str, log: &mut Vec<String>
     for field in changed {
         marks::set(&mut s.provenance, &field, source);
     }
-    // the record the table carries says where its values came from before this table
+    // The record the table carries says where its values came from before this table. It speaks only for the values this row states:
+    // a value kept because its column is ignored, absent or empty keeps its own source, or none.
     if let Some(p) = &r.rest.provenance {
-        s.provenance = p.clone();
+        for key in &given {
+            match marks::of(p, key) {
+                Some(from) => marks::set(&mut s.provenance, key, from),
+                None => marks::remove(&mut s.provenance, key),
+            }
+        }
     }
     known
 }
 
-fn lay(s: &mut Sample, r: &Row, changed: &mut Vec<String>, log: &mut Vec<String>) -> bool {
+/// `changed`: the fields whose value the row changes; `given`: every field it states, changed or not.
+fn lay(
+    s: &mut Sample,
+    r: &Row,
+    changed: &mut Vec<String>,
+    given: &mut Vec<String>,
+    log: &mut Vec<String>,
+) -> bool {
     let file = s.file.clone();
     let mut change = |what: &str, from: &str, to: &str| {
+        let key = match what {
+            "role" => "kind",
+            "sample_name" => "sample_id",
+            w => w.strip_prefix("extra:").unwrap_or(w),
+        };
+        given.push(key.to_string());
         if from != to {
-            changed.push(match what {
-                "role" => "kind".into(),
-                "sample_name" => "sample_id".into(),
-                w => w.strip_prefix("extra:").unwrap_or(w).to_string(),
-            });
+            changed.push(key.to_string());
             log.push(obj(&[
                 ("what", what.into()),
                 ("row", r.n.to_string()),
@@ -83,6 +98,7 @@ fn lay(s: &mut Sample, r: &Row, changed: &mut Vec<String>, log: &mut Vec<String>
         return false;
     };
     if kind == "blank" && s.kind == "blank" && blank.is_none() {
+        change("role", kind, kind); // stated, unchanged
         return true;
     }
     let label = |role: &str, subtype: Option<&str>| match subtype {

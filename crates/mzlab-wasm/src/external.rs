@@ -459,6 +459,9 @@ impl<M: Module> Reader for ExternalReader<M> {
             DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             AGILENT_MASS_CAL => Losses::complete(n).with_other_mz(AGILENT_MASS_CAL),
+            Losses::WATERS_NO_CALIBRATION => {
+                of(n + lacking, Losses::WATERS_NO_CALIBRATION).with_no_calibration(true)
+            }
             SETTINGS_CUT => Losses::complete(n).with_settings_cut(true),
             START_DAMAGED => Losses::complete(n).with_start_damaged(true),
             CUT_UNKNOWN => of(n, CUT_UNKNOWN).with_cut_unknown(true),
