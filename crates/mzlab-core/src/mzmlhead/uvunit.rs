@@ -4,6 +4,7 @@
 use super::{Chrom, Mzml};
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::spechead::tags::{self, Item, Kind};
 use crate::spechead::{self, Head};
 
 const COUNTS: &str = "MS:1000131";
@@ -51,12 +52,54 @@ pub struct Writer {
 }
 
 impl Writer {
+    /// The writer is the software of `softwareList` and the vendor the format of a `sourceFile`, each from its `cvParam` or param group: a term in a
+    /// comment or anywhere else says nothing.
     pub fn of(head: &str) -> Writer {
-        Writer {
-            pwiz: head.contains("\"MS:1000615\""),
-            trfp: head.contains("\"MS:1003145\""),
-            thermo: head.contains("\"MS:1000563\""),
-            waters: head.contains("\"MS:1000526\""),
+        let mut w = Writer::default();
+        let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+        // the element whose terms are read now: "software", "sourceFile" or "referenceableParamGroup"
+        let mut inside = "";
+        for item in tags::items(head) {
+            let Item::Tag(t) = item else { continue };
+            match (t.name, t.kind) {
+                ("run", _) => break,
+                ("software" | "sourceFile" | "referenceableParamGroup", Kind::Open) => {
+                    inside = t.name;
+                    if t.name == "referenceableParamGroup" {
+                        groups.push((t.get("id").unwrap_or_default().to_string(), Vec::new()));
+                    }
+                }
+                ("software" | "sourceFile" | "referenceableParamGroup", Kind::Close) => inside = "",
+                ("cvParam", _) => {
+                    let Some(acc) = t.get("accession") else {
+                        continue;
+                    };
+                    match groups.last_mut() {
+                        Some((_, terms)) if inside == "referenceableParamGroup" => {
+                            terms.push(acc.to_string());
+                        }
+                        _ => w.term(inside, acc),
+                    }
+                }
+                ("referenceableParamGroupRef", _) => {
+                    let id = t.get("ref").unwrap_or_default();
+                    for (_, terms) in groups.iter().filter(|(g, _)| g == id) {
+                        terms.iter().for_each(|acc| w.term(inside, acc));
+                    }
+                }
+                _ => {}
+            }
+        }
+        w
+    }
+
+    fn term(&mut self, element: &str, accession: &str) {
+        match (element, accession) {
+            ("software", "MS:1000615") => self.pwiz = true,
+            ("software", "MS:1003145") => self.trfp = true,
+            ("sourceFile", "MS:1000563") => self.thermo = true,
+            ("sourceFile", "MS:1000526") => self.waters = true,
+            _ => {}
         }
     }
 
@@ -96,6 +139,18 @@ impl Writer {
     pub fn uv_scale(self, xml: &str, groups: &str) -> f64 {
         spechead::parse(xml, &spechead::groups(groups)).map_or(1.0, |h| self.uv_of(&h).0)
     }
+}
+
+/// `name`, the unit of the chromatogram `chunk` as `mzml::unit_of` gives it; when that is empty, the accession of the unit of its intensities.
+pub(super) fn unit_or_accession(chunk: &[u8], groups: &spechead::Groups, name: String) -> String {
+    if !name.is_empty() {
+        return name;
+    }
+    let head = spechead::parse(&super::text(chunk), groups).unwrap_or_default();
+    head.arrays
+        .iter()
+        .find_map(|a| a.terms.get("MS:1000515"))
+        .map_or(name, |t| t.unit_acc.clone())
 }
 
 impl Chrom {
