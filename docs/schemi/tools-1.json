@@ -790,7 +790,6 @@
                   "cell_snr",
                   "cell_window",
                   "split_gap",
-                  "join_gap",
                   "rt_warp",
                   "rt_coarse_gap",
                   "rt_span",
@@ -853,12 +852,6 @@
                     "minimum":0,
                     "default":0.03,
                     "description":"A row with two features of one file (close isomers) is cut at the RT gaps above this"
-                  },
-                  {
-                    "type":"number",
-                    "minimum":0,
-                    "default":0.3,
-                    "description":"Rows of one m/z that no file has both are joined when this close in RT: one compound whose RT drifted between files (0: never; high resolution only)"
                   },
                   {
                     "enum":["off","piecewise","loess","ransac"],

@@ -70,8 +70,6 @@ pub struct Recipe {
 pub const WEAK_RATIO: f64 = 0.3;
 /// Gap of RT, minutes, where the groups with two features of one file are cut (close isomers).
 pub const SPLIT_GAP: f64 = 0.03;
-/// Largest RT gap, minutes, across which two groups of one m/z that share no file are one compound that drifted.
-pub const JOIN_GAP: f64 = 0.3;
 /// Files in an unbroken run that must show a weak peak.
 pub const WEAK_FILES: usize = 5;
 
@@ -97,7 +95,6 @@ impl Default for Recipe {
             align: FamAlignParams {
                 ion: AlignParams {
                     split_gap: Some(SPLIT_GAP),
-                    join_gap: Some(JOIN_GAP),
                     ..AlignParams::default()
                 },
                 ..FamAlignParams::default()

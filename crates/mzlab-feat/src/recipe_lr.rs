@@ -71,8 +71,6 @@ impl Recipe {
         r.fam.rules.abs_da = LR_TOL;
         r.align.ion.ppm = da(LR_TOL);
         r.align.ion.max_ppm_span = da(2.0 * LR_TOL);
-        // the join of drifted rows is high resolution only
-        r.align.ion.join_gap = None;
         r.rt.crowd_ppm = da(LR_TOL);
         r.rt.min_height = min_height;
         r.fill.ppm = da(LR_TOL);
