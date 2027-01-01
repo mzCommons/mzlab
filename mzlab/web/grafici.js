@@ -145,7 +145,11 @@ function frame(g, W, H, xt, yt, xtitle, ytitle) {   // Shared axes and titles, n
   g.fillStyle = ecss("--ink"); g.font = fpx(12);
   const fnt = t => t === "m/z" ? fpx(12, "italic ") : fpx(12);           // m/z is always in italics
   if (xtitle) { if (window.EGGS) xtitle = EGGS.axis(xtitle, EXPORTING); g.font = fnt(xtitle); g.fillText(xtitle, (M.l + W - M.r) / 2, H - 6 * fz()); }
-  if (ytitle) { g.font = fnt(ytitle); g.translate(1 + 12 * fz(), (M.t + H - M.b) / 2); g.rotate(-Math.PI / 2); g.fillText(ytitle, 0, 0); }
+  if (ytitle) {   // centred on the plot; a short panel shifts it into the canvas, then cuts the words before the unit
+    g.font = fnt(ytitle); const at = ytitle.lastIndexOf(" ("), unit = at > 0 ? ytitle.slice(at) : ""; let head = at > 0 ? ytitle.slice(0, at) : ytitle, t = ytitle;
+    while (g.measureText(t).width > H - 4 && head) { head = head.slice(0, -1); t = head ? head.trimEnd() + "…" + unit : unit.trim(); }
+    const half = g.measureText(t).width / 2 + 2, mid = Math.max(half, Math.min(H - half, (M.t + H - M.b) / 2));
+    g.translate(1 + 12 * fz(), mid); g.rotate(-Math.PI / 2); g.fillText(t, 0, 0); }
   g.restore(); g.font = fpx(12); g.lineWidth = 1;
 }
 function drawAnn(p, g, a, px, py, W, gap) {   // Place the label beside its point if it cannot fit above.
