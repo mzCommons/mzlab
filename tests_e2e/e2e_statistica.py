@@ -342,6 +342,23 @@ try:
             pg.click("#pca-go"); pg.wait_for_selector("#pca-scores", timeout=60000)
             assert [s["step"] for s in pg.evaluate("PCA.result.r.steps")][1] == "blank" and not pg.evaluate("PCA.result.r.steps[1].applied"), "no blank, no blank filter"
         step("HR: a file with no column stays out of the blank filter, the comparison and the PCA, and each section names it", no_column)
+        def reinjection():
+            again = "PCA_t30_b.mzML"
+            names = pg.evaluate("SAMPLES.files().map(f=>f.file)")
+            pg.set_input_files("#cmp-imp", {"name": "r.tsv", "mimeType": "text/plain",
+                "buffer": f"filename\tsample_id\treinjection\nPCA_t30_a.mzML\tS30\tfalse\n{again}\tS30\ttrue\n".encode()})
+            pg.locator("#cmp-preview").get_by_role("button", name="Apply metadata").click()
+            wait_for_js(pg, f"SAMPLES.files().find(f=>f.file==='{again}').cx?.reinjection === true"); ready(pg)
+            csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in names) + "\n"
+            csv += "".join(f"{i + 1},{m},{rt}," + ",".join("100" if n == "PCA_Blank_1.mzML" else str(1000 * (i + 1) + 97 * k) for k, n in enumerate(names)) + "\n" for i, (m, rt) in enumerate(PC_IONS))
+            pg.evaluate("tx => TABELLA.fromText(tx)", csv); ready(pg)
+            pg.click("#blank-go"); pg.wait_for_selector("#blank-kept", timeout=30000)
+            assert again in pg.inner_text("#blank-res")
+            pg.click("#pca-go"); pg.wait_for_selector("#pca-scores", timeout=60000)
+            assert pg.evaluate("PCA.result.r.n_samples") == 7 and again in pg.inner_text("#pca-res"), "eight samples, one of them injected twice"
+            wait_for_js(pg, "document.querySelector('#stat-reference #ref-tbl table')")
+            assert again in pg.inner_text("#ref-res") and pg.locator("#ref-chooser input[data-ref]").count() == 8, "not offered as a reference"
+        step("HR: a re-injection is not a replicate: it stays out of the three results and is named", reinjection)
 finally:
     r3.close()
 for s in steps: print(s)

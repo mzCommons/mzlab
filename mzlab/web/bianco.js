@@ -22,10 +22,11 @@ const BIANCO = (() => {
     const roles = TABELLA.roles();
     if (!roles.includes("blank")) throw new Error(t(TABELLA.leftOut().some(n => SAMPLES.roleOf(TABELLA.files().find(f => f.file === n)) === "blank") ? "blank.err.nocolumn" : "blank.err.noblank"));
     if (!(st.factor >= 0) || !(st.min >= 1)) throw new Error(t("blank.err.param"));
+    const u = await TABELLA.used();
     const j = await fetch("api/stat/blank", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ matrix: TABELLA.matrix(), roles, factor: st.factor, stat: st.stat, min_detect: st.min }) }).then(r => r.json());
+      body: JSON.stringify({ matrix: u.matrix, roles: u.roles, factor: st.factor, stat: st.stat, min_detect: st.min }) }).then(r => r.json());
     if (j.error) throw I18N.err(j);
-    res = { r: j, features: tb.features };
+    res = { r: j, features: tb.features, again: u.again };
     if (window.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_blank", { factor: st.factor, stat: st.stat, min: st.min });
     return res;
   }
@@ -42,7 +43,7 @@ const BIANCO = (() => {
     if (!el) return;
     if (!res) { el.innerHTML = ""; return; }
     const r = res.r;
-    el.innerHTML = `<div class="sm" role="status">${t("blank.sum", { k: r.kept.length, d: r.discarded.length, thr: r.factor, stat: r.stat === "mean" ? t("blank.stat.mean") : t("blank.stat.max"), nb: r.n_blank, min: r.min_detect })}</div>
+    el.innerHTML = `${TABELLA.againHtml(res.again)}<div class="sm" role="status">${t("blank.sum", { k: r.kept.length, d: r.discarded.length, thr: r.factor, stat: r.stat === "mean" ? t("blank.stat.mean") : t("blank.stat.max"), nb: r.n_blank, min: r.min_detect })}</div>
 ${list(t("blank.kept"), r.kept, "blank-kept")}${list(t("blank.discarded"), r.discarded, "blank-disc")}
 <div class="qq-form"><button type="button" id="blank-xlsx">Excel</button></div>`;
   }

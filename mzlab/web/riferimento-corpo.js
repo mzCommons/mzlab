@@ -24,11 +24,11 @@ const RIFERIMENTO_CORPO = (() => {
     const tb = TABELLA.table;
     if (!tb) throw new Error(t("blank.err.table"));
     if (!(st.factor >= 0) || !(st.min >= 1)) throw new Error(t("blank.err.param"));
-    const fo = TABELLA.fileObjs(), names = fo.map(f => f.file);
+    const u = await TABELLA.used(), fo = u.files, names = fo.map(f => f.file);
     const pseudo = String(st.pseudo).trim().toLowerCase() === "auto" ? null : numIt(st.pseudo);
     if (pseudo != null && !(pseudo >= 0)) throw new Error(t("blank.err.param"));
     const chosen = Array.isArray(st.ref) ? st.ref.map(n => names.indexOf(n)).filter(i => i >= 0) : null;
-    const body = { matrix: TABELLA.matrix(), roles: TABELLA.roles(), times: fo.map(f => (f.time == null ? null : +f.time)), groups: fo.map(f => SAMPLES.repOf(f)),
+    const body = { matrix: u.matrix, roles: u.roles, times: fo.map(f => (f.time == null ? null : +f.time)), groups: fo.map(f => SAMPLES.repOf(f)),
       reference: chosen && chosen.length ? chosen : null, factor: st.factor, stat: st.stat, min_detect: st.min, pseudo, floor: +st.floor || 1000,
       mz: tb.features.map(f => f.mz), rt: tb.features.map(f => f.rt) };
     const j = await fetch("api/stat/reference", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
@@ -42,7 +42,7 @@ const RIFERIMENTO_CORPO = (() => {
         lst = tb.features.map(f => LISTE.userMatches(f.mz, pol, ppm) || []);
       }
     }
-    res = { r: j, tb, names, hasList: !!lst, rows: tb.features.map((f, i) => ({ i, f, q: j.rows[i], idn: (j.identity || [])[i] || [], lst: lst ? lst[i] : null })) };
+    res = { r: j, tb, names, again: u.again, hasList: !!lst, rows: tb.features.map((f, i) => ({ i, f, q: j.rows[i], idn: (j.identity || [])[i] || [], lst: lst ? lst[i] : null })) };
     if (window.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_reference", { reference: j.reference.map(i => names[i]), factor: st.factor, stat: st.stat, min: st.min, pseudo: j.params.pseudo });
     return res;
   }
@@ -96,7 +96,7 @@ const RIFERIMENTO_CORPO = (() => {
     if (!el) return;
     if (!res) { el.innerHTML = ""; return; }
     const r = res.r;
-    el.innerHTML = `${refLine()}<div class="sm" role="status">${t("ref.sum", { k: r.kept.length, d: r.discarded.length, thr: r.params.factor, min: r.params.min_detect })}</div>
+    el.innerHTML = `${TABELLA.againHtml(res.again)}${refLine()}<div class="sm" role="status">${t("ref.sum", { k: r.kept.length, d: r.discarded.length, thr: r.params.factor, min: r.params.min_detect })}</div>
 <div class="qq-form"><label>${t("ref.show")} <select id="ref-show"><option value="kept"${st.show === "kept" ? " selected" : ""}>${t("ref.show.kept")}</option><option value="discarded"${st.show === "discarded" ? " selected" : ""}>${t("ref.show.discarded")}</option><option value="all"${st.show === "all" ? " selected" : ""}>${t("ref.show.all")}</option></select></label>
 <label>${t("ref.shapef")} <select id="ref-shape"><option value="all">${t("ref.shape.all")}</option><option value="new"${st.shape === "new" ? " selected" : ""}>${t("ref.shape.new")}</option>${SHAPES.map(s => `<option value="${s}"${st.shape === s ? " selected" : ""}>${t(`ref.shape.${s}`)}</option>`).join("")}</select></label></div>
 <div id="ref-tbl">${tableHtml()}</div>
@@ -104,7 +104,7 @@ const RIFERIMENTO_CORPO = (() => {
 <div class="qq-form"><button type="button" id="ref-tsv">TSV</button><button type="button" id="ref-xlsx">Excel</button></div><div id="ref-open" class="sm" role="status"></div>`;
   }
   function chooser() {
-    const names = TABELLA.fileObjs().map(f => f.file), sel = new Set(res ? res.r.reference.map(i => res.names[i]) : []);
+    const names = TABELLA.fileObjs().map(f => f.file).filter(n => !res?.again.includes(n)), sel = new Set(res ? res.r.reference.map(i => res.names[i]) : []);
     return `<fieldset class="ref-fs"><legend class="sm">${t("ref.choose")}</legend>${names.map((n, i) => `<label class="sm ref-chk"><input type="checkbox" data-ref="${eh(n)}"${sel.has(n) ? " checked" : ""}> ${eh(n)}</label>`).join(" ")}
 <button type="button" id="ref-default">${t("ref.default")}</button></fieldset>`;
   }

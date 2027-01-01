@@ -34,6 +34,21 @@ pub fn injections<K: PartialEq>(files: &[(bool, Option<K>)]) -> Vec<Injection> {
         .collect()
 }
 
+/// The kinds with re-injections: a QC or a blank counts once per injection.
+const VIALS: [&str; 4] = ["sample", "t0", "std", "calibration"];
+
+/// [`injections`] of files given as `(type, condition, sample ID, re-injection flag)`: a sample is its type, condition and sample ID.
+pub fn vial_injections(files: &[(&str, &str, &str, bool)]) -> Vec<Injection> {
+    let keys: Vec<_> = files
+        .iter()
+        .map(|&(kind, group, id, again)| {
+            let key = Some((kind, group, id)).filter(|_| !id.is_empty());
+            (again && VIALS.contains(&kind), key)
+        })
+        .collect();
+    injections(&keys)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
