@@ -107,19 +107,6 @@
     ],
     "seen": 1798816051
   },
-  "LIB-FOCUS-UNDER-BAR": {
-    "branch": "claude/project-thread-5lxjqu",
-    "checkout": "398bd063563f4b3086ab583753c0925e",
-    "created": 1798815768,
-    "expires": 1798830168,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_a11y_focus_kept.py"
-    ],
-    "seen": 1798815768
-  },
   "LRAUTO-BG-SWING": {
     "branch": "claude/project-thread-9rq2i9",
     "checkout": "703346cec9ed44f5945b509808aa3a09",
