@@ -217,9 +217,18 @@ ${classCss}
       /** @type {NodeListOf<HTMLElement>} */
       const tiles = root.querySelectorAll(".pt-c"), at = new Map([...tiles].map(c => [`${c.dataset.r},${c.dataset.c}`, c]));
       const fx = builder({ root, t, pattern, read, tiles, box, spec, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
+      let entry = [...tiles].find(tile => tile.tabIndex === 0);
       tiles.forEach(c => {
-        c.onmouseenter = c.onfocus = () => { if (!pinned && !fx.on()) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
-        c.onclick = ev => { if (fx.on()) { fx.atom(c, ev.shiftKey ? -1 : 1); return; }
+        // A pointer click can activate a button without focusing it. Hover only previews.
+        const remember = () => {
+          if (entry === c) return;
+          if (entry) entry.tabIndex = -1;
+          c.tabIndex = 0; entry = c;
+        };
+        const preview = () => { if (!pinned && !fx.on()) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
+        c.onmouseenter = preview;
+        c.onfocus = () => { remember(); preview(); };
+        c.onclick = ev => { remember(); if (fx.on()) { fx.atom(c, ev.shiftKey ? -1 : 1); return; }
           root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin")); if (pinned === c.dataset.s) { pinned = null; return; }
           pinned = c.dataset.s; c.classList.add("pin"); box.innerHTML = info(EL[/** @type {string} */ (pinned)]); };
         c.onkeydown = ev => {          // arrows move over the cells that exist; Home/End to the ends of the row
@@ -230,7 +239,7 @@ ${classCss}
           else if (dr) { let rr = r + dr; if (rr === 8) rr += dr; if (rr >= 1 && rr <= 10) for (let d = 0; d < 18 && !to; d++) to = at.get(`${rr},${k + d}`) || at.get(`${rr},${k - d}`); }
           else if (ev.key === "Home" || ev.key === "End") for (let x = ev.key === "Home" ? 1 : 18; x >= 1 && x <= 18 && !to; x += ev.key === "Home" ? 1 : -1) to = at.get(`${r},${x}`);
           if (!to) return;
-          ev.preventDefault(); tiles.forEach(x => { x.tabIndex = -1; }); to.tabIndex = 0; to.focus();
+          ev.preventDefault(); to.focus();
         };
       });
       root.querySelectorAll(".pt-key").forEach(b => {          // the legend dims the other classes; the same key again clears it
