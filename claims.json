@@ -82,6 +82,7 @@
   },
   "FEAT-STRONG-ROW-VIEW": {
     "branch": "claude/project-thread-1qloze",
+    "checkout": "00865570aaae49e7ab2db278a6af2d47",
     "created": 1798804519,
     "expires": 1798818919,
     "lease": 14400,
