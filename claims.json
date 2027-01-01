@@ -11,21 +11,5 @@
       "tests_e2e/e2e_flow_review_focus.py"
     ],
     "seen": 1798776682
-  },
-  "WIFF-OLD-RANGE": {
-    "branch": "claude/wiff-old-range",
-    "checkout": "03ce72f9a3224ab0bcf5cc739ebd69c2",
-    "created": 1798776431,
-    "expires": 1798790831,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/methodinfo/older.rs",
-      "crates/mzlab-core/src/methodinfo/older_tests.rs",
-      "docs/agenti/wiff-full-spec.md",
-      "mzlab/reader/methodinfo.py",
-      "tests/test_wiff_older_window.py"
-    ],
-    "seen": 1798776431
   }
 }
