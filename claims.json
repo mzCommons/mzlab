@@ -78,6 +78,7 @@
   },
   "LOAD-TABLE-LONG": {
     "branch": "claude/sample-table-chunks",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798826696,
     "expires": 1798837496,
     "lease": 10800,
