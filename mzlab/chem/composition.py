@@ -142,7 +142,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
             rules: list[str] | None = None, max_results: int = 10, parent: str | dict | None = None, dbeq: dict[str, float] | None = None,
             m1: float | None = None, m2: float | None = None, iso_tol: float = 0.20, obs: list[tuple[float, float]] | None = None,
             frags: list[tuple[float, float]] | None = None, r200: float = 70000.0, sigma_ppm: float = 3.0, sigma_int: float = 0.10,
-            weights: tuple[float, float, float] = (1.0, 2.0, 1.0), pool: int = 100, iso_min_rel: float = 1.0, iso_noise_rel: float = 1.0,
+            weights: tuple[float, float, float] = (1.0, 2.0, 1.0), pool: int = 1000, iso_min_rel: float = 1.0, iso_noise_rel: float = 1.0,
             frag_ppm: float | None = None, norm: str = "fit") -> dict:
     """Formulas of the ion at `mz`.
 
@@ -163,7 +163,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
     iso_min_rel, iso_noise_rel  % of the base peak below which a theoretical / an observed isotope peak is not required / ignored (isotope_score); frag_ppm
                tolerance of the fragment match (default: the mass tolerance, at least 5 ppm); norm  how the observed intensities are scaled to the theory (isotope_score).
     Returns {schema, mz, charge, tol, unit, n_candidates, scored (only when the pool left candidates out), results: [...]}; each result: formula (ion), neutral, mz_calc, delta_mda, delta_ppm, rdb, rules_ok,
-    rules_failed, iso {m1, m2, err1, err2, ok, score, peaks, extra, ...}, frag {explained, n_explained, n_peaks}, score {mass, iso, frag, total}.
+    rules_failed, iso {m1, m2, err1, err2, ok, score, peaks, extra, ...}, frag {explained, n_explained, n_peaks}, score {mass, iso, frag, plausibility, total}.
     """
     if not (mz > 0):
         raise UserError("err.comp.mz", text="m/z must be positive")
@@ -259,6 +259,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
     order = idx[np.lexsort((nfail, np.abs(E[idx])))]
     out = []
     scored = bool(obs) or bool(frags)
+    usual = {}                                                       # plausibility of each result, unrounded
     for n in order[:max(max_results, pool) if scored else max_results].tolist():
         counts = {k: int(v) for k, v in zip(syms, X[n]) if v}
         neutral = {k: int(v) for k, v in zip(syms, Nn[n]) if v}
@@ -282,7 +283,10 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
         if scored:
             from .isoscore import combined
             mt = math.exp(-0.5 * (res["delta_ppm"] / sigma_ppm) ** 2)
-            res["score"] = {"mass": round(mt, 4), "iso": iso.get("score"), "frag": None, "total": round(combined(mt, iso.get("score"), None, weights), 4)}
+            usual[id(res)] = _plausibility(neutral if add_atoms else counts)
+            p = _applied(usual[id(res)], combined(mt, iso.get("score"), None, weights))
+            res["score"] = {"mass": round(mt, 4), "iso": iso.get("score"), "frag": None, "plausibility": round(p, 4),
+                            "total": round(combined(mt, iso.get("score"), None, weights) * p, 4)}
         out.append(res)
     if scored:
         out.sort(key=_likeliest)
@@ -294,7 +298,10 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
                 fr = res["frag"]["explained"]
                 sc = res["score"]
                 sc["frag"] = None if fr is None else round(fr, 4)
-                sc["total"] = round(combined(sc["mass"], sc["iso"], fr, weights), 4)
+                fit = combined(sc["mass"], sc["iso"], fr, weights)
+                p = _applied(usual[id(res)], fit)
+                sc["plausibility"] = round(p, 4)
+                sc["total"] = round(fit * p, 4)
             out.sort(key=_likeliest)
         out = out[:max_results]
     res = {"schema": "composition/1", "mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": int(len(idx))}
@@ -303,6 +310,31 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
         res["scored"] = take
     res["results"] = out
     return res
+
+
+F_COST_MAX = 0.12                                                   # what the F of a molecule with three F or more can take off the score at most
+
+
+def _applied(usual: tuple[float, float], fit: float) -> float:
+    """The factor of a score: the plausibility, but the fluorine takes F_COST_MAX points off at most."""
+    full, without = usual
+    return max(full, without - F_COST_MAX / fit) if without > full and fit > 0 else full
+
+
+def _plausibility(neutral: dict[str, int]) -> tuple[float, float]:
+    """How usual the composition of a molecule is, 0 to 1: P, S, Cl, Br, I cost 10 % each, F too when not above H; N, O or those above 0.8 per C cost more.
+    The second number is the same without the fluorine of a molecule with three F or more (else the first one again)."""
+    n = {}
+    for sym, k in neutral.items():
+        n[_base(sym)] = n.get(_base(sym), 0) + k
+    rare = sum(n.get(e, 0) for e in ("P", "S", "Cl", "Br", "I"))
+    fluorine = n.get("F", 0) if n.get("F", 0) <= n.get("H", 0) else 0
+    carbon = max(n.get("C", 0), 1)
+    over = lambda atoms: max(atoms / carbon - 0.8, 0.0)
+    crowded_n, crowded_o = over(n.get("N", 0)), over(n.get("O", 0))
+    factor = lambda k: math.exp(-(0.1 * k + 0.5 * (crowded_n + crowded_o + over(k))))
+    full = factor(rare + fluorine)
+    return full, factor(rare) if n.get("F", 0) >= 3 else full
 
 
 def _likeliest(r: dict) -> tuple:

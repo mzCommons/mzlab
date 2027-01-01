@@ -408,6 +408,7 @@ impl Reader for SrmFromScans {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.inner.index_without_tic(c)
     }
+    #[rustfmt::skip]    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> { self.inner.index_rows(c) }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
     }

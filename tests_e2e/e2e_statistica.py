@@ -197,6 +197,26 @@ try:
     with sync_playwright() as p:
         pg = r2.page(p, qaqc=True)
         load(pg, sorted(HRD.glob("*.mzML")), 4)
+        def visible_fields():
+            size = pg.viewport_size
+            try:
+                pg.set_viewport_size({"width": 390, "height": 700})
+                sections(pg)
+                last = pg.locator("#cmp-tab [data-m=rep]").first
+                first = pg.locator("#cmp-tab [data-m=type]").nth(1)
+                def check(key, field):
+                    pg.keyboard.press(key)
+                    frames(pg, 3)
+                    assert field.evaluate("""e => {
+                      const b = e.getBoundingClientRect(), p = e.closest('.qq-scroll').getBoundingClientRect();
+                      return e === document.activeElement && b.left >= p.left - 1 && b.right <= p.right + 1;
+                    }"""), key
+                last.focus()
+                check("Tab", first)
+                check("Shift+Tab", last)
+            finally:
+                pg.set_viewport_size(size)
+        step("Tab and Shift+Tab reveal the full metadata field across rows", visible_fields)
         def hr_profile():
             assert pg.evaluate("BANCO.on()"), "high resolution"
             assert sections(pg)[:2] == ["meta", "profile"], sections(pg)

@@ -114,7 +114,7 @@ function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g
     if(isCal(f)&&g.conc!=null)rowConc(f,g.conc,g.cunit)}}
 document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
-function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.files,el=$("#flist"),samples=openRows();
+function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;if(CAMPI.hold($("#flist"),renderFiles))return false;const F=ST.files,drawn=F.slice(),el=$("#flist"),samples=openRows();
   const xh=(/** @type {string} */ h)=>window.COLS?COLS.head(h):h,xr=(/** @type {FileRiga} */ f,/** @type {string} */ h)=>window.COLS?COLS.row(f,h):h,hasCal=F.some((/** @type {FileRiga} */ f)=>f.use&&(isCal(f)||(f.conc!=null&&f.conc!==""))),tu=tunitGet(),tuSel=`<select id="tunit" title="${I18N.t("load.table.tunit.title")}" aria-label="${I18N.t("load.table.tunit.title")}">${Object.keys(TIME_UNITS).map(k=>`<option value="${k}" ${k===tu?"selected":""}>${tunitLabel(k)}</option>`).join("")}</select>`,unitSel=`<select id="cunit" title="${I18N.t("load.table.unit.title")}">${Object.entries(CU).map(([k,v])=>`<option value="${k}" ${k===ST.unit?"selected":""}>${v[0]}</option>`).join("")}</select>`;
   const xc=window.COLS?COLS.n():0,serOn=RUOLI.seriesOn(F),ordered=!!window.COLS&&COLS.ordered(),showTime=window.COLS?COLS.timeShown(F.some((/** @type {FileRiga} */ f)=>f.time!=null)):F.some((/** @type {FileRiga} */ f)=>f.time!=null),ncol=6+(ordered?1:0)+(showTime?1:0)+(hasCal?1:0)+xc,GUESS=` title="${I18N.t("load.guess.title")}"`;
   let rows="";
@@ -130,17 +130,17 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
   const head=F.length?`<p class="sm samphead"><b>${F.length===1?I18N.t("load.samples.one"):I18N.t("load.samples.head",{n:F.length})}</b> ${window.COLS?COLS.button():""}</p>`:"";
   // the columns, the unit menus and the buttons over the table are there from the first row (CONVROWS.table, tools): the phases of the loading move nothing
   el.innerHTML=(F.length?`<div class="samptool">${head}${CONVROWS.tools()}</div>`+CONVROWS.table(xh(`<tr><th></th><th scope="col">${I18N.t("load.table.file")}</th><th scope="col">${I18N.t("load.table.experiment")}</th><th scope="col">${I18N.t("load.table.type")}</th>${showTime?window.COLS?COLS.timeHead(tuSel):`<th scope="col" class="num">${I18N.t("load.table.time.col")} ${tuSel}</th>`:""}${hasCal?`<th scope="col" class="num">${I18N.t("load.table.conc")} ${unitSel}</th>`:""}<th scope="col" class="num">${I18N.t("load.table.size")}</th><th></th></tr>`),rows,hasCal,xc,showTime,ordered):"")+CONVROWS.summary();
-  if(big){let at=200;const more=()=>{if(FILECHUNK.t!==tok)return;const tb=el.querySelector("tbody");if(tb)tb.insertAdjacentHTML("beforeend",R.slice(at,at+200).join(""));at+=200;if(at<R.length)FRAME.next(more);else wireFiles(el,F)};FRAME.next(more)}else wireFiles(el,F);
+  if(big){let at=200;const more=()=>{if(FILECHUNK.t!==tok)return;const tb=el.querySelector("tbody");if(tb)tb.insertAdjacentHTML("beforeend",R.slice(at,at+200).join(""));at+=200;if(at<R.length)FRAME.next(more);else wireFiles(el,F,drawn)};FRAME.next(more)}else wireFiles(el,F,drawn);
   UPROWS.paint();syncWork()}
 const FILECHUNK={t:{}};
 // «Remove all files» of the toolbar: asks once, then removes them like the list's menu does (lista-file.js: one «Removed · Undo» entry takes them all back)
 async function confirmRemoveAll(){const n=E.files.filter((/** @type {FileAperto} */ f)=>!f.gone).length+unopenedRows().length;if(n&&await yesno(I18N.t("load.table.removeAll.ask",{n})))removeAllFiles()}
-function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
-  CONVROWS.wire(el);if(window.COLS)COLS.wire(el);else if(F.length){loadScript("columns-samples.js").then(renderFiles);loadScript("file-tones.js")}if(window.GROUPSTAB)GROUPSTAB.wire(el);else if(F.length)loadScript("groups-tab.js").then(renderFiles);if(window.SAMPCONF)SAMPCONF.wire(el,F);else if(F.length>1)loadScript("samples-conflicts.js").then(()=>{if(ST.files===F)SAMPCONF.wire(el,F)});
+function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F,/** @type {FileRiga[]} */ D){ // D: the rows as drawn (data-i), F is sorted in place
+  CONVROWS.wire(el);if(window.COLS)COLS.wire(el);else if(F.length){loadScript("columns-samples.js").then(renderFiles);loadScript("file-tones.js")}if(window.GROUPSTAB)GROUPSTAB.wire(el);else if(F.length)loadScript("groups-tab.js").then(renderFiles);if(window.SAMPCONF)SAMPCONF.wire(el,D);else if(F.length>1)loadScript("samples-conflicts.js").then(()=>{if(ST.files===F)SAMPCONF.wire(el,D)});
   el.querySelectorAll("[data-open]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>soloFile(E.files.find((/** @type {FileAperto} */ x)=>!x.gone&&x.file.split("#")[0]===b.dataset.open)));
   el.querySelectorAll("[data-exp]").forEach((/** @type {CampoDati} */ x)=>x.onchange=()=>expSet([x.dataset.exp],x.value===x.dataset.auto?null:x.value));
   el.querySelectorAll("[data-k]").forEach((/** @type {CampoDati} */ x)=>{
-    x.onchange=()=>{const f=F[+x.dataset.i],k=x.dataset.k,keep=document.activeElement===x?{name:f.name,k}:null;let v=x.value;
+    const f=/** @type {any} */(x)._f=D[+x.dataset.i];x.onchange=()=>{const k=x.dataset.k,keep=document.activeElement===x?{name:f.name,k}:null;let v=x.value;
       if(k==="time"||k==="conc"){const dk=k==="time"&&RUOLI.roleOf(f)==="dark",n=parseDecimal(x.value,dk);v=k==="time"?timeStored(n,tunitGet()):n;
         if(v!=null&&!Number.isFinite(v)){if(x.hasAttribute("aria-invalid"))return;
         const error=document.createElement("div");error.id="sample-error-"+k+"-"+x.dataset.i;error.setAttribute("role","alert");error.textContent=I18N.t("load.table.num.bad");x.after(error)
@@ -150,19 +150,19 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
       if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.alt=altFrom(f);f.gC=f.conc!=null||!!f.alt}if(!isCal(f)){f.conc=f.alt=null;f.gC=false}}
       // the table is sorted again when a value is committed (change/blur/Enter), never while typing. A change caused by leaving the field (click on another field, Tab) is applied
       // once the focus has moved (a browser may fire the change before the mousedown moves it, so this is always deferred), and the focus goes back to the field that received it: the rebuilt table must not swallow the click
-      const go=()=>{let at;const a=/** @type {HTMLElement} */(document.activeElement),ok=a&&el.contains(a),nk=/** @type {{ name: string, k?: string, rm?: number, at?: string } | null} */ (ok&&a.dataset.k?{name:F[+(a.dataset.i||0)].name,k:a.dataset.k}:ok&&a.dataset.rm?{name:F[+a.dataset.rm].name,rm:1}:ok&&(at=["mv","dl","open","exp"].find(q=>a.dataset[q]))?{name:a.dataset[at],at}:keep);
+      const go=()=>{let at;const a=/** @type {HTMLElement} */(document.activeElement),ok=a&&el.contains(a),nk=/** @type {{ name: string, k?: string, rm?: number, at?: string } | null} */ (ok&&a.dataset.k?{name:/** @type {any} */(a)._f.name,k:a.dataset.k}:ok&&a.dataset.rm?{name:/** @type {any} */(a)._f.name,rm:1}:ok&&(at=["mv","dl","open","exp"].find(q=>a.dataset[q]))?{name:a.dataset[at],at}:keep);
         // the open files take the edit AFTER the focus is read: their refresh rebuilds this table, and a rebuild before the read loses the field under the click
-        if(k==="use")OPENNOW.tick(f,x.checked);else OPENNOW.edit(f);CONVROWS.thaw();sortFiles();renderFiles();
+        if(k==="use")OPENNOW.tick(f,x.checked);else OPENNOW.edit(f);CONVROWS.thaw();sortFiles();if(renderFiles()===false)return;
         if(nk){const i=F.findIndex((/** @type {FileRiga} */ q)=>q.name===nk.name),b=el.querySelector(nk.rm?`[data-rm="${i}"]`:nk.at?`[data-${nk.at}="${CSS.escape(nk.name)}"]`:`[data-i="${i}"][data-k="${nk.k}"]`);if(b){b.focus();if(b.type==="text")b.setSelectionRange(b.value.length,b.value.length)}}};
       setTimeout(go,0)};
-    if(x.dataset.k==="conc")x.addEventListener("keydown",(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"){F[+x.dataset.i].gC=false;x.classList.remove("guess");x.title="";modeNote()}})});
+    if(x.dataset.k==="conc")x.addEventListener("keydown",(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"){f.gC=false;x.classList.remove("guess");x.title="";modeNote()}})});
   el.querySelectorAll("[data-dl]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>CONV.menu(b,b.dataset.dl||null));const npc=$("#cvcomp");if(npc)npc.onchange=()=>{CONV.compression=npc.value;CONV.paintSizes();const e=$("#cvest");if(e)e.textContent=CONV.estimate()};const nbs=$("#cvnameby");if(nbs)nbs.onchange=()=>CONV.setNameBy(nbs.value);const adv=$("#advconv");if(adv){const dm=()=>{if(adv.open&&(/** @type {any} */(window).CONVDAD||E.files.some((/** @type {any} */ f)=>f&&!f.gone&&f.pda)))loadScript("m:conv-dad.js").then(()=>/** @type {any} */(window).CONVDAD.mount(CONV)).catch(()=>{})};adv.ontoggle=dm;dm()}if(CONV.nameBy==="sample")CONV.syncNames();const dla=$("#dlall");if(dla)dla.onclick=()=>CONV.menu(dla,null);const rma=$("#rmall");if(rma)rma.onclick=confirmRemoveAll;const sva=$("#saveall");if(sva)sva.onclick=()=>CONVQ.saveAll();
   const tuEl=$("#tunit");if(tuEl)tuEl.onchange=()=>{tunitSet(tuEl.value);renderFiles();if(typeof renderFileList==="function"&&E.files.length)renderFileList()};
   const cu=$("#cunit");if(cu)cu.onchange=()=>{unitTo(cu.value,true);ST.picked=1;OPENNOW.unit();renderFiles()};
-  el.querySelectorAll("[data-rm]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=async()=>{try{const f=F[+b.dataset.rm];
+  el.querySelectorAll("[data-rm]").forEach((/** @type {ElementoDati} */ b)=>{const f=/** @type {any} */(b)._f=D[+b.dataset.rm];b.onclick=async()=>{try{
     // in the browser the table × is the side panel ×: same take / Undo / free and the same re-indexing of the panels
     if(window.MZLAB_BROWSER){removeSourceRow(f);return}
-    const j=await post("api/remove",{name:f.name});mergeFiles(j.files)}catch(e){fail(e)}});modeNote()}
+    const j=await post("api/remove",{name:f.name});mergeFiles(j.files)}catch(e){fail(e)}}});modeNote()}
 function hrMixNote(){const n=$("#hrmix");if(!n)return;const c=hrMixCount(),w=OPENNOW.world(),L=$("#hrmix-lr"),H=$("#hrmix-hr");n.hidden=!(c.lr>0&&c.hr>0);if(n.hidden)return;
   if(w===null){$("#hrmix-t").textContent=I18N.t("load.hrmix.note");L.textContent=I18N.t("load.hrmix.lr",{n:c.lr});H.textContent=I18N.t("load.hrmix.hr",{n:c.hr});L.hidden=H.hidden=false;
     L.setAttribute("aria-pressed",String(c.onLr>0&&c.onHr===0));H.setAttribute("aria-pressed",String(c.onHr>0&&c.onLr===0));return}
@@ -264,14 +264,14 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     if(signal&&signal.aborted){unpre(e);CONVROWS.finish(e.row,"cancel");continue}
     const want=/** @type {number[] | null} */ (pick&&pick.picks?pick.picks.get(e.row)||null:null),partial=!!want&&want.length<(pick.total.get(e.row)||0);
     if(pick&&(pick.cancelled||(want&&!want.length))){unpre(e);CONVROWS.drop(e.row);continue}      // a deliberate cancel is no news: no notice
-    // a cache hit comes before anything is read; else the engine parses the pair while the module probes it, and a «variant» pair drops the parse: its samples are read through the module (`mod`)
+    // a cache hit comes before anything is read; else the module probes the pair first: a «variant» one (every TOF) is read through it (`mod`) and the engine never parses it (a whole parse held the worker 4 s)
     try{const mem=members(e);let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
       // the Centroid box of the sample dialog (off unless ticked, remembered for the session): ticked samples are centroided by the engine (`centroidato`), the others kept as profile; the note says which, with the scan count
       const cenOn=!!(pick&&pick.centroid!=null?pick.centroid:/** @type {any} */ (window).MZLAB_WIFF_CENTROID);
       const cenOf=(/** @type {string} */ nm,/** @type {{ why?: string, scans?: number }} */ x)=>{const c=cenOn&&x.why!=="empty"&&x.why!=="refused";if(c)(res.notes=res.notes||[]).push(T("note.wiff.centroided",{name:nm,scans:x.scans||0}));return c};
       let hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit&&hit.some((/** @type {any} */ x)=>!!(x.mzlabNat&&x.mzlabNat.centroid)!==cenOn))hit=null;      // the copy in the list was made with the other choice: open it again
       if(hit){NATIVO.cachedRows(hit);unpre(e);CONVROWS.drop(e.row);continue}      // the same pair again: its samples are in the list with their index, nothing is copied or read again (the copies the dialog made ahead go)
-      if(M0&&window.LETTORI_FAM.sciex.sonda)parsed().catch(()=>{});const pr=await probeOf(e);      // an engine error counts only when the module does not take the pair
+      const pr=await probeOf(e);      // an engine error counts only when the module does not take the pair
       if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}],said=(/** @type {number} */ id)=>pick&&pick.names&&(pick.names.get(e.row)||[]).find((/** @type {{ id: number }} */ s)=>s.id===id);await named(e,cs,want);await unpre(e,false);cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name,cs.length>1?LB.get(e.row+"#"+x.id):null);taken.push(nm);res.files.push(pr.samples.length?NATIVO.sample(nm,e.nkey,mem,i,x.id,cenOf(nm,said(x.id)||x),x.size,"sciex"):M0.stand(nm,mem,i,"sciex",x.size,e.wiff.name))});CONVROWS.drop(e.row);continue}      // no sample listed: the module cannot open the pair, its conversion tells why
       const pj=await parsed(),s=pj.samples,key=e.nkey;
       // the .wiff.scan holds sections the .wiff index does not list (copied during the acquisition): ONE calm note for the pair, the sections are samples of the list

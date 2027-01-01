@@ -1,5 +1,5 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
-//! DIA: windows that cycle (a centre seen at least 3 times, most centres over half the run if the scans are tied to a survey) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths) or come at a constant step (a file that states no width); wide
+//! DIA: windows that cycle (a centre seen at least 3 times, most centres over half the run if the scans are tied to a survey) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths and not crowded on each other) or come at a constant step (a file that states no width); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres or one in 20 scans, 5 scans per centre, each centre spread over half the run), or a list
 //! where each precursor has its own time window, when the Thermo filters say that no scan was picked from a survey scan (no flag `d`);
@@ -13,6 +13,9 @@ pub const DIA_WIDTH: f64 = 5.0;
 /// Narrower DIA: at least this many distinct centres, no further apart than this many widths.
 const TILED_CENTRES: usize = 8;
 const TILED_GAP: f64 = 1.5;
+/// The windows of a method step by a good part of their width (half of it when staggered). Closer than this, they are the ions a dense DDA run picked,
+/// unless the step is constant (a scanning quadrupole).
+const TILED_STEP: f64 = 0.25;
 /// A window this wide (m/z) isolates no single ion: MSe, AIF or a wide DIA, however few cycles the file holds.
 const ALL_IONS_WIDTH: f64 = 50.0;
 /// A PRM list: scans per centre, and the share of the run each centre must span.
@@ -149,6 +152,20 @@ fn comb(uniq: &[f64]) -> bool {
     dia_wide(step) && steps.iter().all(|s| (s - step).abs() <= 0.1 * step)
 }
 
+/// The distinct centres tile the range: enough of them, no two neighbours further apart than `TILED_GAP` widths, and not crowded on each other.
+fn tiles(uniq: &[f64], width: f64) -> bool {
+    if uniq.len() < TILED_CENTRES {
+        return false;
+    }
+    let mut steps: Vec<f64> = uniq.windows(2).map(|w| w[1] - w[0]).collect();
+    if steps.iter().any(|s| *s > TILED_GAP * width.max(0.1)) {
+        return false;
+    }
+    let step = crate::iteminfo::median(&mut steps).unwrap_or(0.0);
+    // centres are rounded to 0.1, so a constant step of about 1 m/z can be off by that
+    step >= TILED_STEP * width || step >= 0.5 && steps.iter().all(|s| (s - step).abs() <= 0.15)
+}
+
 /// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF) and the scans are not MSe.
 pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static str)> {
     let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
@@ -162,10 +179,7 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     let width = crate::iteminfo::median(&mut widths).unwrap_or(0.0);
     let uniq = distinct(centres(sc2));
     let per = wins.len() as f64 / uniq.len().max(1) as f64;
-    let tiled = uniq.len() >= TILED_CENTRES
-        && uniq
-            .windows(2)
-            .all(|w| w[1] - w[0] <= TILED_GAP * width.max(0.1));
+    let tiled = tiles(&uniq, width);
     let linked = survey && tied(sc2);
     // a dense DDA run can tile the mass range like DIA windows: the instrument's data-dependent flag on every scan settles it first
     if linked && sc2.iter().all(|s| data_dependent(s)) {

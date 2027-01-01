@@ -16,10 +16,12 @@
 ## Parameters (`params.rs`)
 - The numbers of the parameters change with the version of the instrument software, their names do not: always look one up by name (`iIonNeg`, `rScanBegin`, `rMassAto2`).
 - The isolation is `rMassAto{stage}` when the instrument chose the ion, `rIsolMass{stage}{ion}R` when the method did. Width and charge come from the matching parameters.
+- The filter of a scan whose ion the instrument chose says `d`, as a Thermo filter does (`ITMS d MS2 ..`), so a sparse list of picked ions is read as DDA and not as PRM.
 - The dissociation is written as CID, except for an ion that was isolated and not fragmented, and for a run with the source of reagent ions on (`iEtdSourceOn`): the file is not known to say which spectra are ETD.
 - The serial number tells the series: `HCTrf` is an amaZon, `HCT` an HCT, `esquire` an esquire.
 
 ## Checks
+- A data file kept alone (`S1.yep`, `S1.baf`) is the run `S1.d` to the page: the app takes it from the command line and the file dialog (`mzlab_lettori::is_lone_bruker`), and Flow and the last session read the file itself (`conv_queue::lone_bruker`).
 - `tests/bruker_yep.rs` and `robustness_bruker_keys.rs` run on `tests/common_yep` (a writer of runs with invented numbers); `tests/test_lettori_parita_yep.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_bruker_yep.py`.
 - Against msconvert (HCT ultra, MS and MS2): every spectrum has the same points, intensities, times and precursors; m/z within 0.05 ppm, the precision of its 32-bit masses.
 - Eight runs from public deposits (HCT in negative mode, amaZon with changing polarity, amaZon ETD) open whole, with no reference to compare.

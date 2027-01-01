@@ -8,7 +8,7 @@ use crate::mzidx::First;
 use crate::mzidx_spill::Spill;
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{self, MzmlWriter};
-use crate::readers::{Reader, ScanEntry, Skips};
+use crate::readers::{Format, Reader, ScanEntry, Skips};
 use crate::readers_centroids::Centroidato;
 use crate::readers_mzml;
 use crate::scantable::{Rows, Table, Where};
@@ -56,7 +56,7 @@ pub(crate) fn rows_before<'a>(
 
 fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Result<Table> {
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.scan(c, k);
@@ -64,13 +64,14 @@ fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Re
         row(&mut rows, l, (c, k), &s, before.as_deref_mut())?;
     }
     skips.end(n)?;
-    Ok(rows.finish(chromatograms_written(l, c)?, None))
+    let n = chromatograms_written(l, c)?;
+    closed(rows, l, c, n)
 }
 
 /// The rows of a table with no scan yet, from the header of the reader, with room for all of them: a list that doubles holds the old and the new one together.
 pub(crate) fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
     let mut rows = rows_of_header(&readers_mzml::table_header(l, c)?)?;
-    rows.reserve(l.index(c)?.len());
+    rows.reserve(l.index_rows(c)?.len());
     Ok(rows)
 }
 
@@ -178,7 +179,7 @@ pub(crate) fn to_first(p: &mut First<'_>, (level, pol, hr): Seen, s: &Spectrum) 
 #[doc(hidden)]
 pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.scan(c, k);
@@ -187,7 +188,35 @@ pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
         rows.spectrum(0, 0, &mzmlwrite::spectrum_head(k, &s, &extra));
     }
     skips.end(n)?;
-    Ok(rows.finish(chromatograms_written(l, c)?, None))
+    let n = chromatograms_written(l, c)?;
+    closed(rows, l, c, n)
+}
+
+/// The table closed. An mzML read through a reader (numpress, gzip, another encoding, mzMLb) gets the two looks at its peaks that a plain one gets from
+/// `scantable::read`: without them the lock mass scans of a Waters run count as scans of the sample.
+pub(crate) fn closed(
+    rows: Rows,
+    l: &mut dyn Reader,
+    c: usize,
+    n_chromatograms: usize,
+) -> Result<Table> {
+    let mut t = rows.finish(n_chromatograms, None);
+    if is_mzml(l.format()) {
+        t.look_at_peaks(&mut |id| {
+            let k = l.index(c).ok()?.iter().position(|e| e.id == id)?;
+            let s = spettro(l, c, k).ok()?;
+            let peaks = s.mz.iter().enumerate();
+            peaks
+                .max_by(|a, b| s.intensity_f64(a.0).total_cmp(&s.intensity_f64(b.0)))
+                .map(|p| *p.1)
+        });
+    }
+    Ok(t)
+}
+
+/// A reader of an mzML, whatever its wrapping or the coding of its arrays.
+pub fn is_mzml(f: Format) -> bool {
+    matches!(f, Format::Mzml | Format::Altro("mzml-numpress" | "mzmlb"))
 }
 
 pub(crate) fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {
@@ -221,7 +250,7 @@ pub(crate) fn rows_before_double(
 ) -> Result<(Table, Table)> {
     let mut rows = empty_rows(l.simple(), c)?;
     let mut rows_cen = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.grezza(c, k);
@@ -233,7 +262,8 @@ pub(crate) fn rows_before_double(
     }
     skips.end(n)?;
     let ncr = chromatograms_written(l.simple(), c)?;
-    Ok((rows.finish(ncr, None), rows_cen.finish(ncr, None)))
+    let t = closed(rows, l.simple(), c, ncr)?;
+    Ok((t, closed(rows_cen, l, c, ncr)?))
 }
 
 /// The rows of a vendor-file index: `[membro, offset, length]` (or `null` when the reader gives no position) and `k` in place of `start, end`.

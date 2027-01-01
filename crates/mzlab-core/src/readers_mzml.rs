@@ -13,6 +13,8 @@ use crate::readers_centroids::profile_kinds;
 use crate::readers_centroids::{picchi, stima_profile};
 use crate::spectrum_type::{self, SpectrumType, TypeChoice};
 
+mod whole;
+
 /// The header when the reader gives none: the run is the sample, the program is mzLab.
 fn simple(l: &dyn Reader, c: usize) -> Header {
     let name = l

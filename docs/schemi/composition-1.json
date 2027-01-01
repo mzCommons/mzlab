@@ -242,6 +242,7 @@
               "mass",
               "iso",
               "frag",
+              "plausibility",
               "total"
             ],
             "additionalProperties": false,
@@ -260,6 +261,12 @@
                   "number",
                   "null"
                 ]
+              },
+              "plausibility": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How usual the element counts of the neutral molecule are; total is the fit of mass, isotopes and MS2 times this. With three F or more the F atoms take 0.12 off the total at most, so this factor then depends on the fit."
               },
               "total": {
                 "type": "number"

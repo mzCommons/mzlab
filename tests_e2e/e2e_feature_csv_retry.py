@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.evaluate("TABELLA.mount(document.querySelector('#sb-panel-stat'))")
     field, message = page.locator("#feat-file"), page.locator("#feat-msg")
 
+    draft = page.locator("#feat-list")
+    ions = "100.5; 1.5\n200.5; 2.5"
+    draft.fill(ions)
     path.write_text(BAD)
     field.set_input_files(str(path))
     expect(message).not_to_be_empty()
@@ -39,12 +42,20 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator("#feat-tab tbody tr")).to_have_count(2)
     assert page.evaluate("TABELLA.table.features.length") == 2
     expect(message).to_be_empty()
+    expect(draft).to_have_value(ions)
     # a second failure and a second recovery at the same path work as well
     path.write_text(BAD)
-    page.locator("#feat-clear").click()
+    clear = page.locator("#feat-clear")
+    clear.focus()
+    page.keyboard.press("Enter")
+    expect(field).to_be_focused()
+    expect(draft).to_have_value(ions)
+    expect(clear).to_be_hidden()
     field.set_input_files(str(path))
     expect(message).to_have_text(first)
     path.write_text(GOOD)
     field.set_input_files(str(path))
     expect(page.locator("#feat-tab tbody tr")).to_have_count(2)
+    page.locator("#feat-clear").click()
+    expect(draft).to_have_value(ions)
     browser.close()

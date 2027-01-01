@@ -45,7 +45,8 @@ correction is `P(edge)·exp(−d²)`, `d` the distance in m/z: the residual of a
 ## Intensity
 They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity` of the `Frames` table are normalized to 100 ms: the TIC of the index is `SummedIntensities·AccumulationTime/100`. Equal TOF indices in the same spectrum are summed (msconvert leaves them as separate points: same sums).
 - LC program (`hystar.rs`): `lc` of the `method/1` from `*.m/hystar.method`, XML as text inside XML. Read: `GradientItem` (seconds, µL/min, share of B from 0 to 1) and `OvenTemperature` of a nanoElute. The page passes the file under its own path (`BrukerD.HYSTAR` in `agilent-d.js`).
-- Chromatograms: TIC (MS1 from `Frames`, MS2 summed from the points at the first call of `indice`; probe, mzML, `conversion/1` and the SRM test ask for `index_without_tic`, without decoding frames: `crates/mzlab-lettori/tests/bruker_without_tic.rs`) and BPC, the maximum of the 32-bit intensities of every survey spectrum; the reader keeps the maximum of every spectrum already decoded (`maxima`, `traces.rs`), so the BPC after a full round (`.mzidx` index, mzML) decodes no frame again. Test: `bpc_equal_before_and_after_the_round_trip` (`tests/robustness_bruker.rs`).
+- Chromatograms: TIC (MS1 from `Frames`, MS2 summed from the points: when the spectrum is decoded, else at the call of `index`; probe, mzML, `conversion/1` and the SRM test ask for `index_without_tic`, and the index build and the provisional TIC for `index_rows`, without decoding frames: `crates/mzlab-lettori/tests/bruker_without_tic.rs`, `bruker_index_threads.rs`).
+- BPC: the maximum of the 32-bit intensities of every survey spectrum; the reader keeps the maximum of every spectrum already decoded (`maxima`, `traces.rs`), so the BPC after a full round (`.mzidx` index, mzML) decodes no frame again. Test: `bpc_equal_before_and_after_the_round_trip` (`tests/robustness_bruker.rs`).
 
 ## Spectra
 - `MsMsType` 0 (MS1): one frame is one spectrum, summed over the mobility ramp.
@@ -99,6 +100,12 @@ Older runs (`analysis.baf`, `analysis.yep`) have the same data in two files of a
 - **`.u2`**, the diode array. Values per spectrum `u32` at 0x24, unit at 0x40, spectra `u32` at 0x154, detector at 0x1CC. The wavelengths (`f32`) start at 0x700; only the first ones, positive and rising, are real. Records from 0x4700: time (`u32`, ms), size (`u16`), first value (`i32`), then `i16` steps. Each value is the one before **minus** its step, in 0.01 mAU. Checked against the UV trace of the `.unt` of the same run.
 - A `.u2` with a head alone (0x1C00 bytes) is a run without a diode array: no trace and no notice.
 - Checked on eight public runs of ion traps and Q-TOFs.
+
+## Index build (speed)
+- Each frame is decoded once (`tdf_rows.rs`). The app and the command line decode on the threads of `mzidx_par` (4 cores or more, same bytes), the site on decoder workers (`index-helpers.md`).
+- A run of over 500,000 spectra stays on one thread (Synchro-PASEF: each decoder would list every spectrum again; 18.9 s and 2.9 GB against 16.5 s and 1.6 GB).
+- Measured on 4 vCPU, before and after: diaPASEF 1.1 GB 52 s to 30 s, TSF imaging 2.5 s to 1.4 s, 83,000 spectra 3.4 s to 2.8 s.
+- The site reads the `.d` through the module and does not use threads. The engine asks it for `index_rows` (no frame decoded for a sum) until the scans are read, so no frame is decoded twice there either (`external.rs`).
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).

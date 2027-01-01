@@ -89,6 +89,18 @@ pub(super) fn own_of(args: Vec<String>) -> Result<Own, String> {
     if o.vary.is_empty() {
         return Err("flow sweep needs --vary INSTANCE.NAME=V1,V2".into());
     }
+    // in a grid every trial writes its own value, so a `--set` of the same name would count nowhere; one at a time it is the value of the others
+    let mut sets = o.rest.windows(2).filter(|w| w[0] == "--set");
+    let lost = sets.find_map(|w| {
+        let name = w[1].split_once('=')?.0;
+        o.vary.iter().find(|v| v.param == name)
+    });
+    if let Some(v) = lost.filter(|_| !o.one_at_a_time) {
+        return Err(format!(
+            "--set {0}: {0} is in --vary too, whose values replace it; write the values in --vary only",
+            v.param
+        ));
+    }
     Ok(o)
 }
 

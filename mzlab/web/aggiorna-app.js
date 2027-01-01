@@ -38,6 +38,8 @@ const updAsk = offer => {
 };
 // The box while the version downloads: a real bar, then the words of every update; the click only installs. Closing the box
 // keeps the download; retrying a failed transfer does not install it.
+/** What a failed download or install says; for a full disk, what to do. @param {Bag | null | undefined} r */
+const updFailed = r => r?.full ? I18N.t("selfupdate.full") : I18N.t("selfupdate.error") + (r?.detail ? ` (${r.detail})` : "");
 /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {() => Promise<Bag>} fetched @param {string} version */
 async function updBackground(c, msg, go, fetched, version) {
   go.disabled = true;
@@ -57,7 +59,7 @@ async function updBackground(c, msg, go, fetched, version) {
       go.onclick = install; go.textContent = I18N.t("selfupdate.install");
       updBackground(c, msg, go, fetched, version);
     };
-    msg.textContent = I18N.t("selfupdate.error") + (r?.detail ? ` (${r.detail})` : "");
+    msg.textContent = updFailed(r);
   } else msg.textContent = I18N.t("release.new", { version });
   go.disabled = false;
 }
@@ -126,7 +128,9 @@ const DESKUPDAPP = (() => {
     if (meter) meter.end();
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
     DESKRESTART.unmark(); if (r && r.status === "cancelled") return;
-    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(c.REL_LATEST));
+    msg.textContent = updFailed(r);
+    if (!r?.full) { go.replaceWith(c.getLink(c.REL_LATEST)); return; }
+    go.disabled = false; if (hadFocus) go.focus();      // the same button tries again once there is room
   }
   return { release: updAsk(offer) };
 })();
