@@ -260,3 +260,22 @@ fn a_library_that_no_step_reads_is_said_with_the_reason() {
     assert_eq!(notes("dda", "hr", true), "");
     assert!(notes("dda", "hr", false).contains("no library given"));
 }
+
+#[test]
+fn a_missing_value_does_not_consume_the_json_flag() {
+    for flag in [
+        "--out",
+        "--lib",
+        "--lists",
+        "--suspects",
+        "--tp",
+        "--preset",
+    ] {
+        let args = ["flow", "auto", "study.mzML", "--dry-run", flag, "--json"].map(String::from);
+        let result = crate::execute(&args);
+        assert_eq!(result.code, crate::exit::USAGE, "{flag}");
+        let body = String::from_utf8(result.stdout).unwrap();
+        assert!(body.contains("err.cli.usage"), "{body}");
+        assert!(body.contains(&format!("{flag} needs a value")), "{body}");
+    }
+}
