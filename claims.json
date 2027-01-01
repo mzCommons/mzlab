@@ -164,6 +164,7 @@
   },
   "TRACE-UNSORTED-RT": {
     "branch": "claude/project-thread-pa8mjq",
+    "checkout": "3296c1bd8a7e4123940294b108560dff",
     "created": 1798795330,
     "expires": 1798809730,
     "lease": 14400,
