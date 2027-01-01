@@ -117,19 +117,6 @@
     ],
     "seen": 1798785800
   },
-  "RULER-PRECURSOR": {
-    "branch": "claude/ruler-precursor",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798787092,
-    "expires": 1798801492,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/peak-info.js",
-      "tests_e2e/e2e_dda_profile_ms2.py"
-    ],
-    "seen": 1798787092
-  },
   "SPECTRUM-BIN-STRADDLE": {
     "branch": "claude/bin-straddle",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
