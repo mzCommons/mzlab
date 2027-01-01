@@ -50,21 +50,6 @@
     ],
     "seen": 1798786239
   },
-  "MSN-LEVEL": {
-    "branch": "claude/msn-level-title",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798786279,
-    "expires": 1798800679,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/panel-titles.md",
-      "mzlab/web/explore.js",
-      "mzlab/web/titoli.js",
-      "tests/test_titoli.py"
-    ],
-    "seen": 1798786279
-  },
   "MZML-SRM-POSITIVE-POLARITY": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "fbcd396db17c477781a20ad8713731f8",
