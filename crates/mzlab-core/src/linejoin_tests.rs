@@ -46,10 +46,29 @@ fn the_tail_of_a_wide_scatter_joins_its_ion_and_a_farther_line_does_not() {
 }
 
 #[test]
-fn two_maxima_farther_than_the_tolerance_stay_two_lines() {
+fn two_maxima_with_a_valley_under_a_tenth_stay_two_lines() {
     let t = of(&[&[0], &[1], &[2]]);
     let mz = [300.0, 300.0012, 300.0024];
-    assert_eq!(t.join(&mz, &[9.0, 1.0, 8.0], 5.0).1.len(), 2);
+    assert_eq!(t.join(&mz, &[9.0, 0.7, 8.0], 5.0).1.len(), 2);
+}
+
+#[test]
+fn the_two_maxima_of_a_drifting_ion_are_one_line() {
+    // one line a scan, 8 ppm between the maxima (tolerance 5), the bridge above a tenth of the smaller
+    let t = of(&[&[0], &[1], &[2]]);
+    let mz = [300.0, 300.0012, 300.0024];
+    assert_eq!(t.join(&mz, &[9.0, 1.0, 8.0], 5.0).1, [18.0]);
+    // the same shape seen together in the scans is two ions
+    let both = of(&[&[0], &[1], &[0, 2]]);
+    assert_eq!(both.join(&mz, &[9.0, 1.0, 8.0], 5.0).1.len(), 2);
+}
+
+#[test]
+fn weak_lines_are_not_chained_into_one() {
+    // the same two maxima a thousandth under the strongest line of the spectrum
+    let t = of(&[&[0], &[1], &[2], &[3]]);
+    let mz = [300.0, 300.0012, 300.0024, 500.0];
+    assert_eq!(t.join(&mz, &[9.0, 5.0, 8.0, 1e4], 5.0).1.len(), 3);
 }
 
 #[test]

@@ -254,3 +254,75 @@ pub fn ez_wrong(g: &G, pos: &Pos) -> Vec<usize> {
         .filter(|&k| drawn_cis(pos, &g.dbs[k]) == Some(g.dbs[k].trans))
         .collect()
 }
+
+/// Two atoms closer than this (in bond lengths) read as one: the cage of an adamantane or a morphinan drawn flat puts them there.
+const STACKED: f64 = 0.3;
+
+/// Steps one atom of every stacked pair aside, to the clearest of sixteen places around it. Only atoms outside defined double bonds
+/// move, so no cis/trans changes; the wedges are chosen from the final coordinates.
+pub fn unstack(g: &mut G) {
+    let fixed =
+        |g: &G, i: usize| g.frozen[i] || g.dbs.iter().any(|d| [d.a, d.b, d.r0, d.r1].contains(&i));
+    let clear = |g: &G, i: usize, p: V| {
+        (0..g.n)
+            .filter(|&j| j != i)
+            .filter_map(|j| g.pos[j])
+            .fold(1.0f64, |m, q| m.min(dist(p, q)))
+    };
+    // a bond turned onto another bond of the same atom leaves the wedge there without a meaning
+    let crowds = |g: &G, i: usize, p: V| {
+        g.adj[i].iter().any(|&n| {
+            let Some(c) = g.pos[n] else { return false };
+            let u = sub(p, c);
+            g.adj[n]
+                .iter()
+                .filter(|&&k| k != i)
+                .filter_map(|&k| g.pos[k])
+                .any(|q| {
+                    let v = sub(q, c);
+                    let dot = u[0] * v[0] + u[1] * v[1];
+                    // closer than about 14 degrees
+                    dot > 0.0 && cross(u, v).abs() < 0.25 * dot
+                })
+        })
+    };
+    for i in 0..g.n {
+        for j in 0..i {
+            let (Some(a), Some(b)) = (g.pos[i], g.pos[j]) else {
+                continue;
+            };
+            if dist(a, b) >= STACKED {
+                continue;
+            }
+            // the atom with fewer bonds moves, the later one on a tie
+            let (x, y) = if g.adj[j].len() < g.adj[i].len() {
+                (j, i)
+            } else {
+                (i, j)
+            };
+            let Some(m) = [x, y].into_iter().find(|&k| !fixed(g, k)) else {
+                continue;
+            };
+            let Some(from) = g.pos[m] else { continue };
+            let mut mask = vec![false; g.n];
+            mask[m] = true;
+            let mut best = (clear(g, m, from), f64::INFINITY, from);
+            for k in 0..16 {
+                let dir = sincos(f64::from(k) * PI / 8.0 + PI / 16.0);
+                for r in [0.4, 0.6] {
+                    let p = add(from, rot([r, 0.0], dir));
+                    if crowds(g, m, p) {
+                        continue;
+                    }
+                    let mut t = g.pos.clone();
+                    t[m] = Some(p);
+                    let (c, pen) = (clear(g, m, p).min(0.5), penalty(g, &t, &mask));
+                    if c > best.0 + 1e-6 || (c > best.0 - 1e-6 && pen < best.1 - 1e-6) {
+                        best = (c, pen, p);
+                    }
+                }
+            }
+            g.pos[m] = Some(best.2);
+        }
+    }
+}

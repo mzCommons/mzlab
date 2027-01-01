@@ -36,3 +36,14 @@ def test_the_list_of_the_night_comes_from_the_job_logs():
     row = "2026-01-01T00:00:00Z {}s {}     tests/test_{}.py::test_x[a]\n".format
     logs = [row("90.50", "setup", "a") + row("30.50", "call", "a") + row("61.00", "call", "b"), row("99.00", "call", "a") + row("20.00", "call", "c"), "no summary"]
     assert c.night(logs) == [("tests/test_a.py", 110), ("tests/test_b.py", 61)]
+
+
+def test_a_rewrite_keeps_the_quick_round_as_it_is():
+    here = "tests/test_ci_pytest_lenti.py"
+    other, third = "tests/test_ci_quick_tests.py", "tests/test_ci_pytest_aree.py"
+    # a listed file stays, even when it got fast; a file that is gone leaves
+    assert c.merge([(here, 1.0)], [(here, 90.0), ("tests/test_gone.py", 50.0)], 5, lambda p: True) == [(here, 1.0)]
+    assert c.merge([], [(here, 90.0)], 5, lambda p: True) == [(here, 90.0)]
+    # a new file: from `minimum` seconds when it calls cargo, from LONG when it does not
+    measured = [(third, c.LONG), (here, 30.0), (other, 6.0)]
+    assert c.merge(measured, [], 5, lambda p: p.name == "test_ci_quick_tests.py") == [(third, c.LONG), (other, 6.0)]

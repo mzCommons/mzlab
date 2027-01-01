@@ -327,3 +327,21 @@ fn both_roots_are_reported_only_when_both_lie_in_the_calibrated_span() {
     .both_roots_in(4.0, 1.0, 4.0)
     .is_none());
 }
+
+#[test]
+fn equal_responses_give_a_flat_line_not_one_of_rounding_noise() {
+    let x = [1.0, 2.0, 5.0, 10.0, 20.0];
+    let w = x.map(|v| 1.0 / v);
+    for model in [Model::Linear, Model::Quadratic] {
+        let f = fit(&x, &[0.1; 5], &w, model, false).unwrap();
+        assert_eq!(
+            (f.a, f.b, f.c, f.r2, f.s_yx),
+            (0.1, 0.0, 0.0, None, Some(0.0))
+        );
+        assert_eq!(f.inverse_on(0.1, 1.0, 20.0), None);
+        assert_eq!(f.inverse_on(0.2, 1.0, 20.0), None);
+    }
+    // through the origin the line still has a slope, but equal responses leave no R²
+    let f = fit(&x, &[0.1; 5], &w, Model::Linear, true).unwrap();
+    assert!(f.b > 0.0 && f.r2.is_none());
+}

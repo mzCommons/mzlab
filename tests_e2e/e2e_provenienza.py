@@ -65,6 +65,25 @@ try:
         def noroute():
             miss = pg.evaluate("window.MZLAB_LR_MISS || []"); assert not [m for m in miss if "provenance" in m], miss
         step("the engine answers api/provenance", noroute)
+        def xic_line(pg, mz):
+            """An XIC of a typed ion, its .xlsx: (window named by the Provenance sheet, image description, label of the trace)."""
+            open_xic(pg); pg.fill("#xic-mz", mz); pg.press("#xic-mz", "Enter"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='xic'&&p._a)")
+            with pg.expect_download() as d: dlmenu(pg, ".pnl.xic", "xlsx")
+            d.value.save_as("/tmp/prov_xic.xlsx"); rows = xlsx_rows("/tmp/prov_xic.xlsx", len(xlsx_sheets("/tmp/prov_xic.xlsx")))
+            tol = next(rw[1][1] for rw in rows if rw and rw[0] and rw[0][1] == "tolerance")
+            desc, label = pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');return [plotMeta(p)[1][1],p.traces[0].label]})()")
+            return tol, desc, label
+        def unit_xic():
+            tol, desc, _ = xic_line(pg, "200")
+            assert tol == "±0.5 Da", tol                      # the unit cell read, not the panel default of 1
+        step("XIC at unit resolution: the window read is named", unit_xic)
+        def hr_xic():
+            hr = D / "HR_DDA-Exploris-t0.mzML"; ds.hr_dda(hr, np.random.default_rng(3))
+            r.b.close(); pg2 = r.page(p); stage(pg2, [hr]); pg2.click("text=Load data"); ready(pg2)
+            tol, desc, label = xic_line(pg2, f"{ds.hr_parent_mz():.4f}")
+            ppm = float(label.split("\u00b1")[1].split()[0]); assert "ppm" in label and tol == f"±{ppm:g} ppm", (label, tol)
+            assert tol in desc and "+-1" not in desc, desc
+        step("XIC of an ion at high resolution: ppm, as the panel says", hr_xic)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

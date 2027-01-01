@@ -17,7 +17,7 @@ async function diffTrace(p, s, o0) {
   const o = { ...o0, clip: false };                               // the numbers are never clipped: «negativi a 0» is only a way of drawing
   if (p.type === "xic") {
     const tr = p.traces.find(t => t.id === s.tid) || {};
-    if (tr.mdf) return null;      // a mass-defect trace has no single m/z to subtract
+    if (tr.mdf || tr.lost) return null;      // a mass-defect trace has no single m/z to subtract
     const a = tr.ion && window.HR ? HR.xicArgs(f, tr, p) : [s.mz, tr.w ?? p.tol];
     const j = await memo(`dx${s.k}|${a[0]}|${a[1]}|${f.lv}${SUBREF.qs(o)}`, () => SUBREF.qs(o) ? J(`api/xic?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}${SUBREF.qs(o)}`) : xicBin(`api/xicbin?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}`));
     return j.traces[0];
@@ -96,7 +96,7 @@ async function rawSeries(p) {
   }
   const files = shownFor(p);
   if (p.type === "xic") {
-    const ts = p.traces, out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
+    const ts = p.traces.filter(t => !t.lost), out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
     sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
       color: st.color, dash: st.dash, w: st.w,

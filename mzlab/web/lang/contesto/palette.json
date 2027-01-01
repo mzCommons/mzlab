@@ -112,6 +112,7 @@
   "pal.calc.mdf": "Search row for a mass-defect window: {md} = the defect window, {mz} = the m/z range.",
   "pal.calc.mdfplot": "Search row that draws the mass-defect-filtered chromatogram of the open files in an XIC panel.",
   "pal.mdf.trace": "Name of the trace of that panel; {md} = the defect window, e.g. 0.90-0.99.",
+  "pal.mdf.lost": "Name and notice of a filtered trace from a work saved without its filter: nothing is drawn; {md} = the defect window its old name gave.",
   "pal.calc.mdf.rule": "Tooltip of the mass-defect row: how the defect is defined and the command that draws the chromatogram; {md} = the defect window.",
   "pal.grp.pinned": "Group title in Search: the searches the user pinned with the star, shown first when the field is empty.",
   "pal.pin.on": "Tooltip and name of the star button in Search when the typed text is not pinned.",

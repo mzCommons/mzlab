@@ -46,6 +46,8 @@ pub struct FinalReaction {
     /// A plain MS2 of version 66 or later keeps its isolation width in the reaction record (`unknown_double`): msconvert's offsets are half of it
     /// (ion trap and Orbitrap files), and every step of an MSn chain keeps its own. Older versions keep 1.0 there as a flag.
     pub width_in_reaction: bool,
+    /// From version 64 the stages before the last one of an MSn chain keep their width there too (msconvert's offsets on LTQ Velos and Elite MS3).
+    pub width_in_earlier_stages: bool,
 }
 
 impl Reaction {
@@ -72,9 +74,13 @@ impl Reaction {
     }
 }
 
+fn stored_width(rx: &Reaction) -> Option<f64> {
+    Some(rx.unknown_double).filter(|&w| w > 0.0 && w.is_finite())
+}
+
 /// The width a step's own reaction record gives, when the file's version keeps it there.
 fn own_width(rx: &Reaction, fin: &FinalReaction) -> Option<f64> {
-    Some(rx.unknown_double).filter(|&w| fin.width_in_reaction && w > 0.0 && w.is_finite())
+    stored_width(rx).filter(|_| fin.width_in_reaction)
 }
 
 impl ReactionInfo {
@@ -163,6 +169,9 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 // an earlier step says its activation itself or it is not known: the final step's is not lent to it
                 out.activation = rx.activation();
                 out.energy_is_nce = fin.energy_is_nce;
+                if !multiple && fin.width_in_earlier_stages {
+                    out.isolation_width = stored_width(rx);
+                }
                 return out.timed();
             }
             if valid == 1 {
@@ -258,6 +267,24 @@ mod tests {
             (Some(30.0), true, Some(1.2))
         );
         assert_eq!(r.raw_flags, 11);
+    }
+
+    #[test]
+    fn a_version_64_chain_has_the_width_of_its_earlier_stages_and_the_trailer_one_of_the_last() {
+        let (mut a, mut b) = (rx(500.0, 35.0, 1), rx(300.0, 45.0, 11));
+        (a.unknown_double, b.unknown_double) = (3.0, 2.0);
+        let widths = |on| -> Vec<_> {
+            let last = FinalReaction {
+                width_in_earlier_stages: on,
+                ..fin(45.0, true)
+            };
+            chain(&event(3, 4, 4, vec![a.clone(), b.clone()]), &last)
+                .iter()
+                .map(|r| r.isolation_width)
+                .collect()
+        };
+        assert_eq!(widths(true), [Some(3.0), Some(1.2)]);
+        assert_eq!(widths(false), [None, Some(1.2)]);
     }
 
     #[test]

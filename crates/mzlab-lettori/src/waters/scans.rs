@@ -164,6 +164,10 @@ impl WatersReader {
         let mut absent = false;
         let mut notes = Vec::new();
         for i in 0..self.funs.len() {
+            if self.funs[i].ext.sonar {
+                let n = self.funs[i].f.indice;
+                self.funs[i].sonar = super::sonar::of(&mut self.c, n);
+            }
             let f = &self.funs[i];
             if f.ext.sonar || f.cod.is_none() || f.dat.is_none() {
                 absent |= f.ext.mobilita && !f.ext.sonar;

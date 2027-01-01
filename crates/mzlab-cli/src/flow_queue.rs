@@ -8,6 +8,7 @@ use mzlab_core::error::Error;
 use mzlab_core::flow::sweep::trials;
 use mzlab_core::json::{parse, Value};
 use mzlab_core::jsonb;
+use mzlab_core::samples::is_device_name;
 
 use super::args::{args_of, Args};
 use super::{facts_of, run_with, sweep};
@@ -21,7 +22,7 @@ usage: mzlab-cli flow queue [JOBS.json] [--job JSON]... --out DIR [--in FOLDER].
 
   JOBS.json          {\"jobs\": [JOB, ...]}; a file of a job is a relative name under the folder of JOBS.json or of --in
   --job JSON         one more job, after those of JOBS.json (repeatable); its files are named as on a command line
-  JOB                {\"name\": \"noise\", \"args\": [...]}: `name` (a-z, 0-9, - and _) is its folder DIR/<name>; `args` are the arguments of `flow batch`
+  JOB                {\"name\": \"noise\", \"args\": [...]}: `name` (a-z, 0-9, - and _; not a Windows device name as con) is its folder DIR/<name>; `args` are the arguments of `flow batch`
                      (files and options), or of `flow sweep` when they hold --vary. --out, --json, --dry-run, --fresh, --workers, --budget-mb,
                      --max-runtime and --progress are options of the queue, not of a job
   --in FOLDER        where the files of JOBS.json are looked for first
@@ -40,8 +41,9 @@ example JOBS.json:
 
 The jobs run one at a time, in the order given. Run the same command again to resume: finished steps are not computed again. A state is `complete`,
 `partial` (results written, a file or a group failed), `error` (no result: see `error_key`), `stopped`, `not processed` or, with --dry-run, `planned`.
-exit codes: 0 every job complete, 1 a file or a group failed in a job, 2 usage (nothing is run), 3 a plan fails the check, 4 a file is unreadable,
-5 --tp molecule not usable, 6 cannot write, 9 time limit or Ctrl-C";
+exit codes: 0 every job complete, 1 a file or a group failed in a job, 2 usage, 3 a plan fails the check, 4 a file is unreadable,
+5 --tp molecule not usable, 6 cannot write, 9 time limit or Ctrl-C. A queue or an option of a job that cannot be read runs nothing; what only the plan
+of a job can refuse (a --set, a --vary) stops that job and the others run (--dry-run finds it first)";
 
 /// The most jobs one queue takes.
 const MOST: usize = 100;
@@ -114,6 +116,11 @@ fn own_of(args: Vec<String>) -> Result<Own, String> {
     if o.list.is_none() && o.jobs.is_empty() {
         return Err("flow queue needs JOBS.json or --job".into());
     }
+    if o.list.is_none() && !o.ins.is_empty() {
+        return Err(
+            "--in goes with JOBS.json: the files of --job are named as on a command line".into(),
+        );
+    }
     if o.out.is_none() && !o.dry {
         return Err("--out DIR is needed (or --dry-run)".into());
     }
@@ -132,6 +139,11 @@ fn spec(v: &Value, folders: &[PathBuf]) -> Result<Spec, String> {
     if !folder_name(name) {
         return Err(format!(
             "job \"{name}\": `name` is 1 to 64 of a-z, 0-9, - and _"
+        ));
+    }
+    if is_device_name(name) {
+        return Err(format!(
+            "job \"{name}\": Windows keeps this name for a device, take another"
         ));
     }
     let args = v.get("args").map(Value::arr).unwrap_or_default();
@@ -171,6 +183,10 @@ fn specs(o: &Own) -> Result<Vec<Spec>, Outcome> {
         let jobs = doc.get("jobs").map(Value::arr).unwrap_or_default();
         if jobs.is_empty() {
             return Err(usage(&format!("{}: no `jobs`", list.display())));
+        }
+        if let Some(d) = o.ins.iter().find(|d| !d.is_dir()) {
+            let e = Error::new("err.cli.file").with("path", d.display().to_string());
+            return Err(Outcome::fail_error(&e));
         }
         let beside = list.parent().filter(|p| !p.as_os_str().is_empty());
         let mut folders = o.ins.clone();
@@ -352,6 +368,21 @@ fn one(j: Job, dry: bool) -> Row {
     }
 }
 
+/// What is left to do, one line per job that is not complete: it is also the message of the `error/1` answer.
+fn left(rows: &[Row]) -> String {
+    let open = rows
+        .iter()
+        .filter(|r| !matches!(r.state, "complete" | "planned"));
+    open.map(|r| {
+        let key = r.error.as_ref().map_or("", |e| e.0.as_str());
+        format!("error: {}: {} {key}", r.name, r.state)
+            .trim_end()
+            .to_string()
+            + "\n"
+    })
+    .collect()
+}
+
 /// The `flowqueue/1` document and its text form.
 fn answer(rows: &[Row], code: u8) -> (String, String) {
     let doc = Value::Obj(vec![
@@ -449,6 +480,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     } else {
         Outcome::ok(Vec::new())
     };
+    if res.stderr.is_empty() {
+        res.stderr = left(&rows);
+    }
     res.stdout = if o.json { doc } else { text }.into_bytes();
     res.code = code;
     res

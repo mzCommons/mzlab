@@ -11,7 +11,7 @@ pub const HELP: &str = "mzlab-cli table kinetics: area and height of one feature
 
 usage: mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--json] [--out PATH]
 
-  TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
+  TABLE.mzfeat  the feature table of a `flow run`: the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): types, groups and times of the files; without it they are proposed from the file names (noted on stderr)
   --json        accepted: the answer is always JSON

@@ -23,7 +23,7 @@ const HELP: &str = "mzlab-cli table evidence: what mzLab already knows of a row,
 usage: mzlab-cli table evidence TABLE.mzfeat --rows ID[,ID...] [--candidates FILE.json]... [--formulas FILE.json]... [--samples FILE.json] [--json] [--out PATH]
        mzlab-cli table evidence TABLE.mzfeat --shortlist [--keep ID[,ID...]] [the same options]
 
-  TABLE.mzfeat    a feature table (`features`, `flow run`)
+  TABLE.mzfeat    the feature table of a `flow run`
   --rows IDS      the ids of the rows (the first column of the CSV)
   --candidates F  library matches of the rows (candidates/1, `table.match`); it can be repeated
   --formulas F    formula candidates of the rows (formulas/1, `formula.ms1` or `formula.ms2`); it can be repeated

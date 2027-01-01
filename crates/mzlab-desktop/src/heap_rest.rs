@@ -1,6 +1,5 @@
-//! Gives freed memory back to the system once the app rests (Linux). glibc keeps what a thread frees in the arena of that thread, and the index
-//! builds run on many threads: with some tens of files open, and also after they are closed, the process held several times what it used. The
-//! other systems give the pages back by themselves.
+//! Gives freed memory back to the system once the app rests (Linux; `mzlab_cli::entry::heap`). The index builds run on many threads: with some tens of
+//! files open, and also after they are closed, the process held several times what it used. Feature and Flow jobs ask too (`busy.rs`).
 
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::time::Duration;
@@ -31,11 +30,7 @@ fn wait(quiet: Duration, then: impl FnOnce()) {
 }
 
 fn trim() {
-    // SAFETY: `malloc_trim` takes the lock of each arena and only releases pages that hold no allocation
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    unsafe {
-        libc::malloc_trim(0);
-    }
+    mzlab_cli::entry::heap::give_back();
 }
 
 #[cfg(all(test, target_os = "linux", target_env = "gnu"))]
