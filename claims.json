@@ -1,1 +1,29 @@
-{}
+{
+  "FRAGSCAN-UNION": {
+    "branch": "claude/fragscan-union",
+    "created": 1798761893,
+    "expires": 1798772693,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_fragscan_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_union.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_parent.rs",
+      "crates/mzlab-core/src/rawms2_seen.rs",
+      "crates/mzlab-core/src/rawms2_union.rs",
+      "crates/mzlab-core/src/rawms2_union_tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/raw-ms2-1.json",
+      "flow/lazy/flow-web-fragscan.js",
+      "tests/flow_fragscan_node.js",
+      "tests/test_flow_fragscan_web.py",
+      "tests_e2e/e2e_flow_fragscan.py"
+    ],
+    "seen": 1798761893
+  }
+}
