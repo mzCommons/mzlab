@@ -18,6 +18,7 @@
   },
   "AGILENT-GC-CAP": {
     "branch": "claude/agilent-gc-method-10815",
+    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
     "created": 1798831726,
     "expires": 1798846126,
     "lease": 14400,
