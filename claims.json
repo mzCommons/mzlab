@@ -95,24 +95,6 @@
     ],
     "seen": 1798833130
   },
-  "SITE-FLOW-MRM-STUCK": {
-    "branch": "claude/site-mrm-samples",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798832888,
-    "expires": 1798847288,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-feat-wasm/src/run_mrm.rs",
-      "crates/mzlab-feat/src/mrm.rs",
-      "crates/mzlab-feat/src/mrm/step.rs",
-      "crates/mzlab-feat/src/mrm/step_tests.rs",
-      "flow/lazy/flow-web-transitions.js",
-      "tests_e2e/e2e_flow_mrm_samples.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798832888
-  },
   "WATERS-SCAN-HELPERS": {
     "branch": "claude/project-thread-idtd4q",
     "checkout": "1a9b115243d14e868b7940e4896fe16a",
