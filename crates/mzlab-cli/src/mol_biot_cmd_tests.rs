@@ -87,7 +87,7 @@ fn a_plan_with_the_list_gives_the_pinned_registry_from_the_csv_or_the_list() {
 #[test]
 fn the_exit_codes_are_the_ones_the_help_lists() {
     let code = |a: &[&str]| run(a).code;
-    assert_eq!(code(&["mol", "biot", "smiles:[Na+].[Cl-]"]), 1);
+    assert_eq!(code(&["mol", "biot", "smiles:[3H]C"]), 1); // a parent the card refuses: a tritium label
     assert_eq!(code(&["mol", "biot"]), 2);
     assert_eq!(code(&["mol", "biot", "smiles:C(("]), 2);
     assert_eq!(code(&["mol", "biot", "smiles:CCO", "--bogus"]), 2);
