@@ -34,6 +34,7 @@
   },
   "B10776": {
     "branch": "codex/b-10776-flow-focus",
+    "checkout": "2c373d6a2a57471d909ae3e294647a2e",
     "created": 1798817690,
     "expires": 1798832090,
     "lease": 14400,
