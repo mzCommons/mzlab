@@ -71,6 +71,7 @@
   },
   "MCP-OUT-JSON": {
     "branch": "claude/project-thread-753xe2",
+    "checkout": "1c594ecee7f34916b1f4026defb4690c",
     "created": 1798772076,
     "expires": 1798786476,
     "lease": 14400,
