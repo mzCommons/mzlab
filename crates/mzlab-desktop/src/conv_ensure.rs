@@ -19,7 +19,9 @@ impl State {
         let stem = |n: &str| Path::new(n).file_stem().map(|s| s.to_os_string());
         store.entries_kept().into_iter().find_map(|(page, e, _)| {
             let source = dataset_root(&e.nat?.members)?;
-            let same = stem(&page) == stem(name) && source.file_name()? == name;
+            // a Bruker data file kept alone (`X.yep`) is `X.d` to the page and to a plan
+            let alone = || source.is_file() && name.to_lowercase().ends_with(".d") && stem(name) == source.file_stem().map(|s| s.to_os_string());
+            let same = stem(&page) == stem(name) && (source.file_name()? == name || (mzlab_lettori::is_lone_bruker(&source) && alone()));
             same.then_some((page, source))
         })
     }

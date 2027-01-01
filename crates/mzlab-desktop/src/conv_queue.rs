@@ -316,7 +316,19 @@ impl Queue {
     }
 }
 
-/// The dataset a sample belongs to: the first member that is not a `.wiff.scan`, taken back up to the folder of a `.D`.
+/// Is the member `name` (`S1.d/analysis.yep`) the data file of a Bruker run kept alone at `path` (`S1.yep`), in no folder of that name?
+pub(crate) fn lone_bruker(name: &str, path: &Path) -> bool {
+    let parts: Vec<&str> = name.split(['/', '\\']).filter(|s| !s.is_empty()).collect();
+    let [folder, file] = parts[..] else {
+        return false;
+    };
+    let data = file.eq_ignore_ascii_case("analysis.yep") || file.eq_ignore_ascii_case("analysis.baf");
+    let parent = path.parent().and_then(Path::file_name);
+    data && !parent.is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(folder))
+}
+
+/// The dataset a sample belongs to: the first member that is not a `.wiff.scan`, taken back up to the folder of a `.D`. The data file of a Bruker run kept
+/// alone (`S1.yep` read as `S1.d/analysis.yep`) is in no such folder: it is the dataset itself.
 pub(crate) fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
     let (name, path) = members
         .iter()
@@ -327,6 +339,9 @@ pub(crate) fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
         .filter(|s| !s.is_empty())
         .count()
         .saturating_sub(1);
+    if lone_bruker(name, path) {
+        return Some(path.clone());
+    }
     let mut root = path.clone();
     for _ in 0..up {
         root = root.parent()?.to_path_buf();

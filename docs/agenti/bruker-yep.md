@@ -21,6 +21,7 @@
 - The serial number tells the series: `HCTrf` is an amaZon, `HCT` an HCT, `esquire` an esquire.
 
 ## Checks
+- A data file kept alone (`S1.yep`, `S1.baf`) is the run `S1.d` to the page: the app takes it from the command line and the file dialog (`mzlab_lettori::is_lone_bruker`), and Flow and the last session read the file itself (`conv_queue::lone_bruker`).
 - `tests/bruker_yep.rs` and `robustness_bruker_keys.rs` run on `tests/common_yep` (a writer of runs with invented numbers); `tests/test_lettori_parita_yep.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_bruker_yep.py`.
 - Against msconvert (HCT ultra, MS and MS2): every spectrum has the same points, intensities, times and precursors; m/z within 0.05 ppm, the precision of its 32-bit masses.
 - Eight runs from public deposits (HCT in negative mode, amaZon with changing polarity, amaZon ETD) open whole, with no reference to compare.
