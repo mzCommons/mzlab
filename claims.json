@@ -99,6 +99,7 @@
   },
   "LIBRARY-DIALOG-NAME": {
     "branch": "codex/library-dialog-name",
+    "checkout": "67febd9c47524ae09a67e296b4655590",
     "created": 1798791928,
     "expires": 1798806328,
     "lease": 14400,
