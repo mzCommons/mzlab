@@ -156,8 +156,7 @@ fn lacks_line(f: &Fun, header: Option<&WatersHeader>) -> bool {
     f.cod.is_some()
         && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
         && !header.is_some_and(|h| {
-            h.tarature.contains_key(&f.f.indice)
-                || h.get(&line).is_some_and(|v| v.trim() == "0")
+            h.tarature.contains_key(&f.f.indice) || h.get(&line).is_some_and(|v| v.trim() == "0")
         })
 }
 
