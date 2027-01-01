@@ -13,5 +13,19 @@
       "crates/mzlab-desktop/tests/rpc.rs"
     ],
     "seen": 1798775622
+  },
+  "B10445": {
+    "branch": "codex/b-10445-truncated",
+    "created": 1798776296,
+    "expires": 1798790696,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_centroid_tests.rs",
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/mod.rs"
+    ],
+    "seen": 1798776296
   }
 }
