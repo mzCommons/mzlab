@@ -94,6 +94,11 @@ fn add(p: Partial) {
     SEEN.with(|s| s.borrow_mut().push(p));
 }
 
+/// The lines of the partial reads this command has recorded so far.
+pub(crate) fn said_lines() -> Vec<String> {
+    SEEN.with(|s| s.borrow().iter().map(|p| p.message.clone()).collect())
+}
+
 /// How many partial reads this thread has recorded so far.
 pub(crate) fn count() -> usize {
     SEEN.with(|s| s.borrow().len())

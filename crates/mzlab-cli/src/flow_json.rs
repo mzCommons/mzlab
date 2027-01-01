@@ -25,8 +25,6 @@ pub(crate) struct Style {
     pub json: bool,
     pub jsonl: bool,
     pub events: bool, // `--events`: the `flowlive/1` events of the run on stdout
-    /// The caller has already said each file read in part (`flow batch` reads every file first): the steps do not say it again.
-    pub cut_said: bool,
 }
 
 fn params_obj(o: &mut Out, params: &[(&str, String)]) {

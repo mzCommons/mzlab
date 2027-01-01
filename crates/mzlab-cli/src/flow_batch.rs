@@ -168,8 +168,6 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
         let workers = ctx.a.workers.min(g.files.len().max(1) * plan.steps.len());
         let style = Style {
             jsonl: ctx.a.jsonl,
-            // the facts of the page are read by the page: then nothing was said here
-            cut_said: ctx.a.host.is_none(),
             ..Style::default()
         };
         let from = ctx.lent.iter().map(|d| d.join(&g.id).join("run"));
