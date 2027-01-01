@@ -158,6 +158,18 @@
     ],
     "seen": 1798776476
   },
+  "SAMPLE-DECIMAL-RANGE": {
+    "branch": "codex/sample-decimal-range",
+    "created": 1798776642,
+    "expires": 1798791042,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_ordine.py"
+    ],
+    "seen": 1798776642
+  },
   "THERMO-ZERO-TRAILER": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
