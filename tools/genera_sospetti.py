@@ -286,7 +286,7 @@ def _form(smiles: str) -> str:
 
 def cas_sidecar(susdat: Path) -> bytes:
     """The records of SusDat that carry a CAS number (CAS_RN, CAS_RN_Dashboard or CAS_RN_PubChem), one line per CAS and record, sorted:
-    `cas key ms_key formula mass form ms_smiles` (tab separated; `ms_key` and `ms_smiles` only where the MS-ready skeleton differs from the one listed).
+    `cas key ms_key formula mass form ms_smiles` (tab separated; `ms_key` and `ms_smiles` only where the MS-ready skeleton differs from the one listed, `ms_smiles` also for a salt without an MS-ready key).
     The Rust resolver decides which record wins and refuses a CAS with two skeletons."""
     out = set()
     for r in _rows(susdat):
@@ -295,10 +295,12 @@ def cas_sidecar(susdat: Path) -> bytes:
         if len(key) != 27 or key[14] != "-":
             continue
         diff = len(msk) == 27 and msk[:14] != key[:14]
+        smiles, ms_smiles = (r.get("SMILES") or "").strip(), (r.get("MS_Ready_SMILES") or "").strip()
+        ion = not msk and "." in smiles and bool(ms_smiles) and "." not in ms_smiles     # a salt whose MS-ready ion SusDat gives without a key
         for col in ("CAS_RN", "CAS_RN_Dashboard", "CAS_RN_PubChem"):
             for cas in CAS_RE.findall((r.get(col) or "").replace("\u2010", "-")):
                 out.add("\t".join((cas, key, msk if diff else "", (r.get("Molecular_Formula") or "").strip(), (r.get("Monoiso_Mass") or "").strip(),
-                                   _form(r.get("SMILES") or ""), (r.get("MS_Ready_SMILES") or "").strip() if diff else "")))
+                                   _form(r.get("SMILES") or ""), ms_smiles if diff or ion else "")))
     return ("# " + CAS_FORMAT + "\n" + "\n".join(sorted(out)) + "\n").encode("utf-8")
 
 

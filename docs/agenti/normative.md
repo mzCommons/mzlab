@@ -27,6 +27,7 @@ The pure part, with no network or disk, lives in `crates/mzlab-feat/src/normativ
 
 ## `resolve` (`resolve.rs`)
 Order: `law` (InChIKey given by the act), `susdat` (StdInChIKey and MS_Ready), `pubchem` (CAS → CID → parent → PUG properties in batches of 100, only for the CAS values SusDat does not have), `dsstox` (only where the list gives a DTXSID), `curated` (`overrides.tsv`: `list_id;entry_ref;cas;inchikey;reason`), otherwise `unresolved`. Key: first block of the MS-ready InChIKey (`inchikey_skeleton`). A CAS with two skeletons is `unresolved`, with both in `unresolved.tsv`. `form`: salt (dot in the SMILES, positive charge, listed CID ≠ parent), anion, parent, as_listed.
+A `curated` key takes its structure from SusDat where it has it; a salt whose MS-ready structure is the ion alone takes formula and mass of the ion.
 
 ## Output (`build.rs`)
 - `lists/<ID>.csv`: schema A1 plus `entry_ref;ec;dtxsid;form;status`, separator `;`, rows sorted by (`entry_ref`, skeleton, name), readable by `reglists::schema::read_list`. `status` is the row type: `screenable`, `group`, `uvcb`, `inorganic`, `unresolved`. Formula and mass come from SusDat if the recorded form is the MS-ready skeleton, otherwise they are computed from the MS-ready SMILES (`mzlab_feat::chem`).
