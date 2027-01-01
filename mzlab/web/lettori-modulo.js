@@ -61,7 +61,7 @@ function glance(/** @type {string} */ xml) {
   const at = xml.indexOf("<binaryDataArrayList"), head = at < 0 ? xml : xml.slice(0, at);
   if (at >= 0 && MOBILITY_ARRAY.test(xml.slice(at))) return null;
   const value = (/** @type {string} */ acc) => (/value="([^"]*)"/.exec((head.split(`accession="${acc}"`)[1] || "").split(">")[0]) || ["", ""])[1];
-  const id = (/ id="([^"]*)"/.exec(head.slice(head.lastIndexOf("<spectrum "))) || ["", ""])[1];
+  const tag = (head.match(/<spectrum\s[^>]*/g) || []).pop() || "", id = (/\sid="([^"]*)"/.exec(tag) || ["", ""])[1];      // the id may come first or after `index`
   return { id, time: value("MS:1000016"), key: [value("MS:1000511"), value("MS:1000016"), value("MS:1000827")].join("|"), drift: /accession="MS:(1002476|1002815)"/.test(head) };
 }
 /** the ids `function=F process=P scan=N` and `N+1` of one Waters block */
@@ -69,20 +69,25 @@ const nextInBlock = (/** @type {string} */ a, /** @type {string} */ b) => {
   const [x, y] = [a, b].map(id => /^(function=.*) scan=(\d+)$/.exec(id));
   return !!x && !!y && x[1] === y[1] && +y[2] === +x[2] + 1;
 };
-/** true when two whole spectra in a row of the text are drift bins of one scan, which the module adds (the twin of mzml_bins.rs `in_head`) */
+/** true when two spectra in a row of the text are drift bins of one scan, which the module adds; the last may be cut once its arrays have begun (the twin of mzml_bins.rs `in_head`) */
 function driftBins(/** @type {string} */ text) {
+  const parts = text.split("</spectrum>"), next = parts.pop() || "";
+  if (!parts.length) return false;
+  if (next.includes("<binaryDataArrayList")) parts.push(next);
   let before = null;
-  for (const xml of text.split("</spectrum>").slice(0, -1)) {
+  for (const xml of parts) {
     const now = glance(xml);
     if (before && now && before.time && before.key === now.key && (before.drift && now.drift || nextInBlock(before.id, now.id))) return true;
     before = now;
   }
   return false;
 }
-/** true when the text holds a single whole spectrum that the next one may be a bin of (the twin of mzml_bins.rs `may_open_a_frame`) */
+/** true when the next spectrum may be a bin of the last whole one and the text ends before it says so: read further (the twin of mzml_bins.rs `may_open_a_frame`) */
 function mayOpenAFrame(/** @type {string} */ text) {
-  const parts = text.split("</spectrum>"), first = parts.length === 2 ? glance(parts[0]) : null;
-  return !!first && (first.drift || first.id.startsWith("function="));
+  const parts = text.split("</spectrum>"), next = parts.pop() || "";
+  if (!parts.length || next.includes("<binaryDataArrayList") || next.includes("</spectrumList>")) return false;
+  const last = glance(parts[parts.length - 1]);
+  return !!last && (last.drift || last.id.startsWith("function="));
 }
 /** true when the bytes the module looks at (`mzml_enc.rs` recognize, 64 KB) are all ASCII */
 const asciiHead = async (/** @type {Blob} */ f) => new Uint8Array(await f.slice(0, HEAD).arrayBuffer()).every(b => b < 128);

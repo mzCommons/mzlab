@@ -20,7 +20,7 @@ use mzlab_core::source;
 use mzlab_core::wiff::dad::DadData;
 
 use super::cut_end::cut_mzml;
-use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
+use super::mzml_extra::{by_id, extra_di, known_parents};
 use super::mzml_header::header_from;
 use super::np_rewrite::{self, root_tag};
 
@@ -316,9 +316,8 @@ impl NumpressReader {
             known_parents(&mut extra.precursors, &self.indice, ids);
         }
         if self.binned {
-            // the other arrays of the bins have no one value for an added point
             arrays.clear();
-            extra.frame = self.add_bins(k, &mut s)?;
+            self.merge_bins(k, &mut s, &mut extra)?;
             drop(mobility);
         } else {
             #[cfg(feature = "mobility")]
@@ -397,11 +396,7 @@ impl Reader for NumpressReader {
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
-        let byte = self.head_byte(k)?;
-        Ok(param_list(&byte)
-            .into_iter()
-            .map(|p| field(&p.name, p.value, p.units.as_deref(), Some(&p.acc)))
-            .collect())
+        self.header_of(k)
     }
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
@@ -489,7 +484,7 @@ pub(crate) fn open_data(
     let groups = Mzml::new(Loan(&mut *data), dim)
         .run_head(0)
         .unwrap_or_default();
-    Ok(Box::new(NumpressReader {
+    let mut reader = NumpressReader {
         data,
         dim,
         campioni: vec![Sample {
@@ -516,7 +511,11 @@ pub(crate) fn open_data(
         last: RefCell::new(None),
         format: external.as_ref().map_or("mzml-numpress", |e| e.1),
         external: external.map(|e| e.0),
-    }))
+    };
+    if reader.binned {
+        reader.settle_tics();
+    }
+    Ok(Box::new(reader))
 }
 
 #[cfg(test)]

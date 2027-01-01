@@ -1,11 +1,12 @@
 //! An mzML of an ion-mobility run with one spectrum per drift bin (msconvert without `--combineIonMobilitySpectra`), or of a SONAR run with one per
 //! quadrupole position: the bins of one frame and one precursor window are one scan, as the readers of the makers' files and the combined mzML give it.
 //! Read bin by bin, every chromatogram is a comb and every area wrong.
-use super::NumpressReader;
+use super::super::mzml_extra::param_list;
+use super::{field, NumpressReader};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Spectrum, MOBILITY_ARRAY_ACCESSIONS};
-use mzlab_core::mzmlwrite::{Column, Frame, DRIFT_ARRAY};
-use mzlab_core::readers::{Position, ScanEntry};
+use mzlab_core::mzmlwrite::{Column, Frame, SpectrumExtra, DRIFT_ARRAY};
+use mzlab_core::readers::{Field, Position, ScanEntry};
 use mzlab_core::scantable::Row;
 
 /// An isolation window this wide (m/z) is one of all ions or of DIA.
@@ -27,15 +28,96 @@ impl NumpressReader {
         self.byte(from + head)
     }
 
-    /// Puts into `s`, the spectrum of scan `k`, the points of all its bins, and gives them with their mobility.
-    pub(super) fn add_bins(&mut self, k: usize, s: &mut Spectrum) -> Result<Option<Frame>> {
+    /// Makes of `s` and `extra`, read from one bin of scan `k`, those of the scan: the points of all the bins with their mobility, and no value of one
+    /// bin alone (the other arrays, read from one bin, have no value for an added point: the caller drops them).
+    pub(super) fn merge_bins(
+        &mut self,
+        k: usize,
+        s: &mut Spectrum,
+        extra: &mut SpectrumExtra,
+    ) -> Result<()> {
         let mut points = Points::default();
         for r in self.rows_of(k)? {
             let byte = self.byte(r)?;
             let (part, ..) = self.readable(&byte, k)?;
             points.add(&part, self.rows.get(r).and_then(|r| r.mob));
         }
-        Ok(points.into_scan(s))
+        extra.frame = points.into_scan(s);
+        extra.tic = self.indice.get(k).map(|e| e.tic).filter(|v| *v > 0.0);
+        extra.base_peak = None;
+        // every point has its own drift in the frame
+        let drift = |a: &str| a == "MS:1002476" || a == "MS:1002815";
+        extra.scan_params.retain(|p| !drift(&p.accession));
+        Ok(())
+    }
+
+    /// Settles the TIC of the scans of several bins where their headers do not: bins with none give the sum of their points; bins that all state one
+    /// TIC state the total of the frame (msconvert, Waters and Bruker), unless every bin holds that much on its own (bins that state their own TIC and
+    /// happen to be equal), and then the scan has their sum. The latter reads up to the first bin that tells them apart.
+    pub(super) fn settle_tics(&mut self) {
+        for k in 0..self.scans.len() {
+            let Ok(of) = self.rows_of(k) else { continue };
+            let bins = self.rows.get(of.clone()).unwrap_or_default();
+            let tic = bins.first().map_or(0.0, |r| r.tic);
+            let none = bins.iter().any(|r| r.tic.to_bits() == 0);
+            let one = bins.iter().all(|r| r.tic.to_bits() == tic.to_bits()) && tic > 0.0;
+            if bins.len() < 2 || !(none || one) {
+                continue;
+            }
+            let (count, mut total, mut own) = (bins.len(), 0.0, one);
+            for r in of {
+                let sum = self
+                    .byte(r)
+                    .and_then(|b| self.readable(&b, k))
+                    .map(|(s, ..)| {
+                        (0..s.intensity.len())
+                            .map(|i| s.intensity_f64(i))
+                            .sum::<f64>()
+                    });
+                total += sum.as_ref().map_or(0.0, |v| *v);
+                // msconvert prints six digits
+                own = own && sum.is_ok_and(|v| (v - tic).abs() <= 1e-4 * tic);
+                if !own && !none {
+                    break;
+                }
+            }
+            let settled = if none {
+                Some(total)
+            } else {
+                own.then_some(tic * count as f64)
+            };
+            if let (Some(e), Some(v)) = (self.indice.get_mut(k), settled) {
+                e.tic = v;
+            }
+        }
+    }
+
+    /// The header values of scan `k`: those of the bin that stands for it; of several bins, the TIC is that of all of them and the values of one bin go.
+    pub(super) fn header_of(&mut self, k: usize) -> Result<Vec<Field>> {
+        const ONE_BIN: [&str; 6] = [
+            "MS:1000504",
+            "MS:1000505",
+            "MS:1000528",
+            "MS:1000527",
+            "MS:1002476",
+            "MS:1002815",
+        ];
+        let byte = self.head_byte(k)?;
+        let mut fields: Vec<Field> = param_list(&byte)
+            .into_iter()
+            .map(|p| field(&p.name, p.value, p.units.as_deref(), Some(&p.acc)))
+            .collect();
+        if self.binned {
+            let tic = self.indice.get(k).map_or(0.0, |e| e.tic);
+            let is = |f: &Field, acc: &str| f.cv.as_deref() == Some(acc);
+            fields.retain(|f| {
+                !ONE_BIN.iter().any(|a| is(f, a)) && (tic > 0.0 || !is(f, "MS:1000285"))
+            });
+            for f in fields.iter_mut().filter(|f| is(f, "MS:1000285")) {
+                f.valore = tic.to_string();
+            }
+        }
+        Ok(fields)
     }
 }
 
@@ -99,7 +181,9 @@ fn drop_strays(rows: &[Row], v: &mut Vec<(u32, u32)>) {
     let mut keep = Vec::with_capacity(v.len());
     for frame in v.chunk_by(|a, b| {
         row(a).zip(row(b)).is_some_and(|(a, b)| {
-            a.level == b.level && a.rt.to_bits() == b.rt.to_bits() && a.filter == b.filter
+            (a.level, a.polarity) == (b.level, b.polarity)
+                && a.rt.to_bits() == b.rt.to_bits()
+                && a.filter == b.filter
         })
     }) {
         let windows = frame.iter().any(|g| row(g).is_some_and(named));
@@ -132,14 +216,14 @@ fn next_in_block(a: &str, b: &str) -> bool {
         && na.parse::<u64>().ok().and_then(|n| n.checked_add(1)) == nb.parse().ok()
 }
 
-/// The same precursor window and energy. msconvert draws a window of all ions up to the highest mass of each bin, so wide windows with one low end are one.
+/// The same precursor window and energy. msconvert draws a window of all ions up to the highest mass of each bin, so two wide windows with one low end are one.
 fn same_window(a: &Row, b: &Row) -> bool {
     let ((wa, ea), (wb, eb)) = (a.isolation(), b.isolation());
     if ea != eb {
         return false;
     }
     match (wa, wb) {
-        (Some(x), Some(y)) if (x.1 - x.0).max(y.1 - y.0) >= WIDE => (x.0 - y.0).abs() < 0.01,
+        (Some(x), Some(y)) if (x.1 - x.0).min(y.1 - y.0) >= WIDE => (x.0 - y.0).abs() < 0.01,
         _ => a.precursor() == b.precursor() && wa == wb,
     }
 }
@@ -243,8 +327,21 @@ fn glance(xml: &str) -> Option<Glance<'_>> {
     if MOBILITY_ARRAY_ACCESSIONS.iter().any(|a| named(arrays, a)) {
         return None;
     }
-    let tag = head.rsplit_once("<spectrum ").map_or("", |x| x.1);
-    let id = tag.split_once(" id=\"").map_or("", |x| x.1);
+    // the id may come first or after `index`, on one line or more
+    let after = |(i, m): (usize, &str)| head.get(i + m.len()..);
+    let tag = head
+        .rmatch_indices("<spectrum")
+        .filter_map(after)
+        .find(|t| t.starts_with(|c: char| c.is_ascii_whitespace()))
+        .unwrap_or("");
+    let id = tag
+        .match_indices("id=\"")
+        .find(|&(i, _)| {
+            tag.get(..i)
+                .is_some_and(|b| b.ends_with(|c: char| c.is_ascii_whitespace()))
+        })
+        .and_then(|(i, m)| tag.get(i + m.len()..))
+        .unwrap_or("");
     Some(Glance {
         id: id.split('"').next().unwrap_or(""),
         level: value_of(head, "accession=\"MS:1000511\""),
@@ -254,22 +351,25 @@ fn glance(xml: &str) -> Option<Glance<'_>> {
     })
 }
 
-/// Yes when `text` holds a single whole spectrum that the next one may be a bin of, so the head must be read further.
+/// Yes when the next spectrum may be a bin of the last whole one of `text` and `text` ends before it says so: the head must be read further.
 pub(super) fn may_open_a_frame(text: &str) -> bool {
-    let Some((first, rest)) = text.split_once("</spectrum>") else {
+    let Some((whole, next)) = text.rsplit_once("</spectrum>") else {
         return false;
     };
-    !rest.contains("</spectrum>")
-        && glance(first).is_some_and(|g| g.drift || g.id.starts_with("function="))
+    let last = whole.rsplit("</spectrum>").next().unwrap_or(whole);
+    !next.contains("<binaryDataArrayList")
+        && !next.contains("</spectrumList>")
+        && glance(last).is_some_and(|g| g.drift || g.id.starts_with("function="))
 }
 
-/// Yes when two whole spectra in a row of `text`, the head of an mzML, are bins of one scan.
+/// Yes when two spectra in a row of `text`, the head of an mzML, are bins of one scan. The last may be cut, once its arrays have begun.
 pub(super) fn in_head(text: &str) -> bool {
-    let Some((whole, _)) = text.rsplit_once("</spectrum>") else {
+    let Some((whole, next)) = text.rsplit_once("</spectrum>") else {
         return false;
     };
+    let cut = Some(next).filter(|t| t.contains("<binaryDataArrayList"));
     let mut before: Option<Glance> = None;
-    for xml in whole.split("</spectrum>") {
+    for xml in whole.split("</spectrum>").chain(cut) {
         let now = glance(xml);
         let bins = before.as_ref().zip(now.as_ref()).is_some_and(|(a, b)| {
             !a.time.is_empty()
