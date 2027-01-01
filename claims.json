@@ -14,6 +14,7 @@
   },
   "C-UI-10580-10520": {
     "branch": "codex/ion-polarity-10580-10520",
+    "checkout": "77debaf31fe24338858ce5b993388c34",
     "created": 1798810511,
     "expires": 1798824911,
     "lease": 14400,
