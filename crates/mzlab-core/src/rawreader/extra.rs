@@ -477,7 +477,8 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
     let blank = params.is_none() && l.raw.trailer_blank(&mut l.src, first + idx);
     e.params = user_params(&l.raw, params, &m, row);
     if blank {
-        e.params.push((DAMAGED_HEADER.to_string(), "trailer".into()));
+        e.params
+            .push((DAMAGED_HEADER.to_string(), "trailer".into()));
     }
     if !row && !s.profile {
         e.arrays
