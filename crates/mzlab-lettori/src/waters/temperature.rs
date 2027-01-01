@@ -85,12 +85,15 @@ impl WatersReader {
         lock.or_else(|| factor(f, r, cal).ok().flatten())
     }
 
-    /// Whether a scan of the folder is corrected for the temperature of the flight tube.
+    /// Whether a scan of the folder is corrected for the temperature of the flight tube: one that asks without what the correction needs is not.
     pub(super) fn warmed(&self) -> bool {
         let locked = matches!(self.lock, State::Applies(_)) && !self.uncorrected;
+        let cal = calibrated_at(&self.testata);
         self.funs.iter().any(|f| {
-            let left = |r: &super::idx::Row| r.calibrated() || locked && r.measured_profile();
-            f.scanning_warm() && f.righe.iter().any(|r| r.count > 0 && !left(r))
+            f.righe.iter().enumerate().any(|(k, r)| {
+                let lock = locked && r.measured_profile();
+                r.count > 0 && !lock && factor(f, k, cal).is_ok_and(|x| x.is_some())
+            })
         })
     }
 }

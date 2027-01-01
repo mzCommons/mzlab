@@ -497,7 +497,7 @@ pub use text::{generic_name, generic_term, generic_user_name};
 #[allow(unused_imports)]
 pub(crate) use text::{esc_into, xml_char};
 pub use text::esc;
-use text::xml_id;
+pub use text::xml_id;
 use text::{component_list, header_term, instrument_terms};
 #[cfg(test)]
 mod tests;

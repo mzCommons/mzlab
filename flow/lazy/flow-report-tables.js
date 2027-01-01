@@ -11,6 +11,13 @@
   /** @typedef {{ files: Map<string, any>, names: Map<string, string>, place: Map<string, any> }} Ctx */
 
   const shown = (/** @type {any} */ v) => v === null || v === undefined || v === "" ? "—" : typeof v === "number" ? String(Number(v.toPrecision(6))) : String(v);
+  /** The ticks at `lo`, the middle and `hi` as [value, label]: three digits, more while a label would sit off its place, so a narrow range (a retention time, an m/z) never reads one number three times. */
+  const ticks = (/** @type {number} */ lo, /** @type {number} */ hi) => {
+    const at = [lo, (lo + hi) / 2, hi];
+    let digits = 3;
+    while (digits < 15 && at.some(v => Math.abs(Number(v.toPrecision(digits)) - v) > (hi - lo) / 50)) digits++;
+    return at.map(v => /** @type {[number, string]} */ ([v, String(Number(v.toPrecision(digits)))]));
+  };
   /** the words of a reason of the engine; a code without words is shown as it is @param {string} code */
   const why = code => { const key = `flow.report.why.${code}`, words = I18N.t(key); return words === key ? code.replaceAll("_", " ") : words; };
   const whys = (/** @type {string[]} */ codes) => [...new Set(codes || [])].map(why).join("; ");
@@ -180,7 +187,7 @@
     }
     const line = { stroke: "currentColor", "stroke-width": 1 }, words = { fill: "currentColor", "font-size": 12 };
     pic.append(svg("path", { d: `M${L} ${T}V${H - B}H${W - R}`, fill: "none", ...line }));
-    for (const v of [y0, (y0 + y1) / 2, y1]) pic.append(svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", ...words }, String(Number(v.toPrecision(3)))));
+    for (const [v, label] of ticks(y0, y1)) pic.append(svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", ...words }, label));
     for (const v of new Set([all[0].control.order, all[all.length - 1].control.order])) pic.append(svg("text", { x: x(v), y: H - B + 15, "text-anchor": "middle", ...words }, String(v)));
     pic.append(svg("text", { x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle", ...words }, t("injectionOrder")));
     // the corrected series first, so that the observed one stays on top
@@ -209,7 +216,7 @@
 
   // a view of another file adds itself here and builds on the same table
   U.reportViews = /** @type {Record<string, (host: HTMLElement, payload: any, c: Ctx) => void>} */ ({ blank, quality });
-  U.reportKit = { table, signal, why, whys, svg, shown, nameOf };
+  U.reportKit = { table, signal, why, whys, svg, shown, nameOf, ticks };
   /** The view of a report, in `host`. @param {HTMLElement} host @param {string} id @param {any} payload @param {any} inputs the `inputs` of flow-reports/1 @param {any} doc the attrib/1 of the run */
   U.reportTables = (host, id, payload, inputs, doc) => {
     // the table of the run comes last: its rows win over those of the other tables

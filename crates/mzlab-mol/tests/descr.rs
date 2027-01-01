@@ -184,3 +184,20 @@ fn charged_and_odd_nitrogen_and_oxygen_follow_the_ertl_table() {
         );
     }
 }
+
+#[test]
+fn a_five_valent_nitrogen_gives_the_same_numbers_as_the_charged_form() {
+    for (drawn, charged) in [
+        ("O=N(=O)c1ccccc1", "O=[N+]([O-])c1ccccc1"),
+        ("CN(C)(C)=O", "C[N+](C)(C)[O-]"),
+        ("O=n1ccccc1", "[O-][n+]1ccccc1"),
+        ("CN=[N]#N", "CN=[N+]=[N-]"),
+        ("O=N(=O)NC(=N)N", "O=[N+]([O-])NC(=N)N"),
+    ] {
+        let of = |s: &str| {
+            let m = mzlab_mol::Mol::from_smiles(s).unwrap_or_else(|e| panic!("{s}: {e}"));
+            m.descriptors()
+        };
+        assert_eq!(of(drawn), of(charged), "{drawn}");
+    }
+}

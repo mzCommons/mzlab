@@ -161,6 +161,8 @@ fn without_a_calibration_temperature_the_run_says_so() {
         n.contains("not applied to 2 scans (no calibration temperature"),
         "{n}"
     );
+    // nothing was corrected: the run must not say so
+    assert_eq!(run_param(&mut *l), None);
 }
 
 #[test]
@@ -180,7 +182,16 @@ fn a_cut_or_impossible_temperature_is_counted() {
             n.contains("not applied to 2 scans (no usable temperature"),
             "{n}"
         );
+        assert_eq!(run_param(&mut *l).as_deref(), Some("applied"));
     }
+}
+
+#[test]
+fn a_run_in_which_every_request_fails_does_not_say_applied() {
+    let mut l = folder(0x18, &[(1, f32::NAN, COEF); 3], Some(CAL), false);
+    close(&mz(&mut *l), &[300.0, 301.0, 302.0]);
+    assert!(notices(&mut *l).contains("not applied to 3 scans (no usable temperature"));
+    assert_eq!(run_param(&mut *l), None);
 }
 
 #[test]

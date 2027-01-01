@@ -380,3 +380,35 @@ fn the_ions_of_a_vendor_file_are_read_from_it() {
     let mz = v.get("spectrum").and_then(|s| s.get("mz")).unwrap().arr();
     assert!(!mz.is_empty());
 }
+
+#[test]
+fn counts_of_an_unknown_scale_are_never_called_mau() {
+    // two optical spectra at 200 and 201 nm, in detector counts, of a program whose scale is not known
+    let row = |i: usize, y: &str| {
+        format!(
+            "<spectrum index=\"{i}\" id=\"uv={i}\" defaultArrayLength=\"2\"><cvParam accession=\"MS:1000804\"/><cvParam accession=\"MS:1000016\" value=\"{i}\" unitName=\"minute\"/><binaryDataArrayList count=\"2\"><binaryDataArray encodedLength=\"24\"><cvParam accession=\"MS:1000523\"/><cvParam accession=\"MS:1000617\"/><binary>AAAAAAAAaUAAAAAAACBpQA==</binary></binaryDataArray><binaryDataArray encodedLength=\"24\"><cvParam accession=\"MS:1000523\"/><cvParam accession=\"MS:1000515\" unitAccession=\"MS:1000131\" unitName=\"number of detector counts\"/><binary>{y}</binary></binaryDataArray></binaryDataArrayList></spectrum>"
+        )
+    };
+    let text = format!(
+        "<mzML><run><spectrumList count=\"2\">{}{}</spectrumList></run></mzML>",
+        row(0, "AAAAAACIs0AAAAAAAFi7QA=="),
+        row(1, "AAAAAABAj0AAAAAAAECfQA==")
+    );
+    let dir = std::env::temp_dir().join(format!("mzlab-uv-counts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("counts.mzML");
+    std::fs::write(&file, text).unwrap();
+    let f = file.to_string_lossy().into_owned();
+    for args in [
+        vec!["dad", "spectrum", &f, "--rt", "0"],
+        vec!["dad", "trace", &f, "--nm", "200"],
+        vec!["trace", "chrom", &f, "--id", "uv:twc"],
+    ] {
+        let o = crate::execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let out = String::from_utf8(o.stdout).unwrap();
+        assert_eq!(o.code, 0, "{args:?} {}", o.stderr);
+        assert!(!out.contains("\"mAU\""), "{out}");
+        assert!(out.contains("unit\":\"counts\""), "{out}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

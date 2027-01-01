@@ -446,10 +446,14 @@ impl<M: Module> Reader for ExternalReader<M> {
         let lacking = self.missing(c);
         // a sample with no scan (MRM) declares cycles, not rows
         let declared = self.m.declared(c)?.map(|d| d as usize);
-        let declared = declared.filter(|&d| n > 0 && d >= n);
+        let declared = declared.filter(|&d| d > 0 && d >= n);
         let of = |old: usize, cause| {
             let d = declared.unwrap_or(old);
-            Losses::of(d, d.saturating_sub(lacking), cause)
+            let l = Losses::of(d, d.saturating_sub(lacking), cause);
+            match n == 0 && declared.is_some() {
+                true => l.in_cycles(),
+                false => l,
+            }
         };
         Ok(match self.m.cause(c)?.as_str() {
             EVENTS_REFUSED => Losses::of(n, n.saturating_sub(lacking), EVENTS_REFUSED),

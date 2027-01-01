@@ -370,7 +370,7 @@ I18N.add("en", {
   "feat.src.list": "measured from the list",
   "feat.src.file": "imported table",
   "feat.src.mzfinder": "Tabui table",
-  "feat.unmatched": "Files without a column in the table (area 0): {list}.",
+  "feat.unmatched": "Left out, no column in the table: {list}.",
   "feat.col.det": "With area",
   "feat.more": "…and {n} more features.",
   "feat.row.aria": "Show the time profile of the ion m/z {mz}, RT {rt}",

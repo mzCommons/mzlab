@@ -296,6 +296,10 @@ fn the_table_header_has_the_fields_of_the_full_header() {
         let Ok(mut l) = readers::open(fs, &Limits::sito()) else {
             continue;
         };
+        // a `.raw` that lost its index is read by its points alone: no level, and no header to compare
+        if l.index(0).unwrap().iter().all(|e| e.livello == 0) {
+            continue;
+        }
         let full = l.mzml_header(0).unwrap().expect("full header");
         let leggera = l.table_header(0).unwrap().expect("light header");
         let fields = |h: &mzlab_core::mzmlwrite::Header| {

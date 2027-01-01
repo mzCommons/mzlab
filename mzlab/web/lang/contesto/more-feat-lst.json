@@ -101,7 +101,7 @@
   "feat.err.lines": "Error below the ion list. {n} = invalid lines, {list} = numbers of the first lines.",
   "feat.err.many": "Error: list too long, not measured. {n} = ions in the list, {max} = maximum number of ions at a time.",
   "feat.sum": "Summary of the table. {n} = features, {m} = files, {src} = origin (sentence).",
-  "feat.unmatched": "Warning. {list} = names of the files without a column.",
+  "feat.unmatched": "Warning. {list} = names of the open files that the counts leave out.",
   "feat.more": "Note below the preview. {n} = features not shown.",
   "feat.row.aria": "Accessible label of a table row. {mz} = m/z, {rt} = RT.",
   "feat.progress": "Progress. {i} = current ion, {n} = total.",

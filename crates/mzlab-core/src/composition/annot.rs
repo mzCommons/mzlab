@@ -1,7 +1,7 @@
 //! Formulas of the peaks of an MS2 spectrum (`ms2-annot/1`): every fragment is a sub-formula of the precursor ion (its elements and counts, so a
 //! fragment never uses an atom the precursor lacks), found per peak by a bounded search (no full grid, no combination limit). Constraints keep noise
 //! and nonsense out (element ranges, DBE, electron parity, S/N, relative intensity). Losses are taken against a reference: the precursor or any peak.
-//! Candidates and evidence only; the chemist decides. The query and the JSON are in `composition::annot_route`.
+//! A fragment can keep any charge from 1 to the precursor's. Candidates and evidence only; the chemist decides. The query and the JSON are in `composition::annot_route`.
 
 use crate::elements::{fmt, parse_formula, Formula, ELECTRON};
 use crate::error::{Error, Result};
@@ -57,6 +57,8 @@ pub struct Cand {
     pub err_ppm: f64,
     pub dbe: Option<f64>,
     pub ee: bool,
+    /// Signed charge of this reading of the peak: 1 to the precursor's charge.
+    pub z: i32,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -305,32 +307,62 @@ fn elements_for(ion: &Ion, o: &Opts) -> (Vec<El>, El) {
     )
 }
 
-/// The candidates of one m/z, sorted by error (ties: even-electron first, then the formula text).
+/// The candidates of one m/z, sorted by error (ties: even-electron first, then the lower charge, then the formula text).
 pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
     candidates_within(ion, mz, o, &mut REQUEST_CAP.clone())
 }
 
 /// `candidates` that draws its search calls from `budget` (at most `WORK_CAP` for this peak): a spent budget gives no candidates and `truncated`.
 fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Cand>, bool) {
-    let zz = f64::from(ion.z.abs());
     let tol_mz = if o.ppm {
         mz * o.tol * 1e-6
     } else {
         o.tol * 1e-3
     };
-    let target = mz * zz + f64::from(ion.z) * ELECTRON;
+    let grant = (*budget).min(WORK_CAP);
+    let mut left = grant;
+    let mut cut = false;
+    let mut out: Vec<Cand> = Vec::new();
+    // A fragment of a multiply charged ion often keeps fewer charges: read at the precursor's charge alone, `F+` passes for `(2F)2+`.
+    let heaviest = mass_of_counts(&ion.counts);
+    for n in 1..=ion.z.abs() {
+        if n > 1 && (mz - tol_mz) * f64::from(n) > heaviest + 1.0 {
+            break;
+        }
+        cut |= at_charge(ion, mz, o, n * ion.z.signum(), &mut left, &mut out);
+    }
+    *budget -= grant - left;
+    crate::sortc::slice_by(&mut out, |a, b| {
+        a.err_mda
+            .abs()
+            .total_cmp(&b.err_mda.abs())
+            .then(b.ee.cmp(&a.ee))
+            .then(a.z.abs().cmp(&b.z.abs()))
+            .then_with(|| fmt(&a.counts).cmp(&fmt(&b.counts)))
+    });
+    out.truncate(o.max.max(1));
+    (out, cut)
+}
+
+/// Appends to `out` the sub-formulas that read `mz` as an ion of signed charge `z`; true when the search was cut.
+fn at_charge(ion: &Ion, mz: f64, o: &Opts, z: i32, work: &mut u64, out: &mut Vec<Cand>) -> bool {
+    let zz = f64::from(z.abs());
+    let tol_mz = if o.ppm {
+        mz * o.tol * 1e-6
+    } else {
+        o.tol * 1e-3
+    };
+    let target = mz * zz + f64::from(z) * ELECTRON;
     // A little slack keeps a formula at the edge of the window from being cut by rounding; the error is checked again below.
     let (a, b) = (
         target - tol_mz * zz - WINDOW_SLACK,
         target + tol_mz * zz + WINDOW_SLACK,
     );
-    let grant = (*budget).min(WORK_CAP);
-    let Some(mut s) = Search::new(ion, o, (a, b), grant) else {
-        return (Vec::new(), false);
+    let Some(mut s) = Search::new(ion, o, (a, b), *work) else {
+        return false;
     };
     s.run(0, 0.0, &mut Vec::new());
-    *budget -= grant - s.work;
-    let mut out: Vec<Cand> = Vec::new();
+    *work = s.work;
     for (c, hn) in &s.found {
         let mut f: Formula = s
             .els
@@ -346,7 +378,7 @@ fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Can
             continue;
         }
         let dbe = twice_dbe(&f);
-        let known = even_electron(&f, ion.z);
+        let known = even_electron(&f, z);
         let ee = known.unwrap_or(true);
         let ok = dbe.is_none_or(|t| t as f64 / 2.0 >= o.dbe.0 && t as f64 / 2.0 <= o.dbe.1)
             && match o.parity {
@@ -357,7 +389,7 @@ fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Can
         if !ok {
             continue;
         }
-        let m = (mass_of_counts(&f) - f64::from(ion.z) * ELECTRON) / zz;
+        let m = (mass_of_counts(&f) - f64::from(z) * ELECTRON) / zz;
         if (mz - m).abs() > tol_mz * (1.0 + 1e-12) + 1e-9 / zz {
             continue;
         }
@@ -368,17 +400,10 @@ fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Can
             err_ppm: (mz - m) / m * 1e6,
             dbe: dbe.map(|t| t as f64 / 2.0),
             ee,
+            z,
         });
     }
-    crate::sortc::slice_by(&mut out, |a, b| {
-        a.err_mda
-            .abs()
-            .total_cmp(&b.err_mda.abs())
-            .then(b.ee.cmp(&a.ee))
-            .then_with(|| fmt(&a.counts).cmp(&fmt(&b.counts)))
-    });
-    out.truncate(o.max.max(1));
-    (out, s.cap)
+    s.cap
 }
 
 /// Every peak of `peaks` (m/z, intensity): noise by the cuts, then its candidates.

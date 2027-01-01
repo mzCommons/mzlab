@@ -31,6 +31,8 @@ mod rest;
 mod study;
 #[path = "import_text.rs"]
 mod text;
+#[path = "import_web.rs"]
+mod web;
 pub(crate) use text::COLUMNS_LINE;
 
 /// The free column of a replicate written as a label instead of a number.
@@ -188,6 +190,8 @@ fn read_rows(
     mappings: &mut Vec<String>,
 ) -> Result<Vec<Row>> {
     let (text, declared) = text::split(text)?;
+    // the old site table never declared its columns: a declared one is read by the usual rules
+    let plain = declared.is_empty();
     for column in declared {
         if table.column(&column.name).is_none() {
             table.columns.push(column);
@@ -208,7 +212,7 @@ fn read_rows(
         clocks,
         studied,
         rest,
-    } = header::read(table, &recs, &fields, add, log, mappings)?;
+    } = header::read(table, &recs, &fields, add, plain, log, mappings)?;
     let rows: Result<Vec<Row>> = recs[1..]
         .iter()
         .enumerate()

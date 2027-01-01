@@ -2,6 +2,8 @@
 //! The arrays are one placeholder per spectrum (`MS:1002841` = `data:N` or `peaks:N`) that `fill::Fill` replaces with the real arrays when the reader asks for the spectrum.
 use std::fmt::Write;
 
+use mzlab_core::mzmlwrite::xml_id;
+
 use super::auxiliary::Aux;
 use super::child::{Precursors, Products, Scans};
 use super::head::{esc, param_xml, polarity_xml};
@@ -219,7 +221,7 @@ pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
             source.1
         );
         if let Some(d) = &dp[k] {
-            let _ = write!(xml, " dataProcessingRef=\"{}\"", esc(d));
+            let _ = write!(xml, " dataProcessingRef=\"{}\"", xml_id(d));
         }
         xml.push('>');
         xml.push_str(&own[k]);

@@ -93,15 +93,15 @@ impl Traces {
         Ok(())
     }
 
-    /// Gives each channel the energy, the dwell time and the compound of its transition in the method of the run: the same event and place, and the same masses to the
-    /// hundredth the records keep. A channel the method does not hold stays as it is.
+    /// Gives each channel the energy, the dwell time and the compound of its transition in the method of the run: the same event and place, and the same masses within
+    /// the rounding of the records (some keep steps of 0.05, the method ten-thousandths). A channel the method does not hold stays as it is.
     pub(super) fn name(&mut self, m: &[Vec<Transition>]) {
         for s in &mut self.series {
             let event = (s.event as usize).checked_sub(1);
             let Some(rows) = event.and_then(|e| m.get(e)) else {
                 continue;
             };
-            let near = |a: f64, b: f64| (a - b).abs() < 0.011;
+            let near = |a: f64, b: f64| (a - b).abs() < 0.026;
             if let Some(t) = rows
                 .get(s.place)
                 .filter(|t| near(t.q1, s.q1) && near(t.q3, s.q3))
@@ -282,5 +282,28 @@ mod tests {
         r[36] = 7;
         assert_eq!(polarity_tlm(&r), 0);
         assert!(record(&raw[..raw.len() - 3], 0).is_none());
+    }
+
+    #[test]
+    fn the_method_names_a_channel_whose_masses_the_record_rounds() {
+        let mut t = Traces::default();
+        let channel = Channel {
+            event: 1,
+            place: 0,
+            q1: 20125,
+            q3: 10005,
+            pol: 0,
+        };
+        t.add(channel, 100.0, 1.0, 5.0, &Limits::default()).unwrap();
+        let row = Transition {
+            q1: 201.2658,
+            q3: 100.0449,
+            ce: Some(12.5),
+            name: "invented".into(),
+            ..Default::default()
+        };
+        t.name(&[vec![row]]);
+        assert_eq!(t.series[0].settings, " ce=12.5");
+        assert_eq!(t.series[0].name, " name=invented");
     }
 }

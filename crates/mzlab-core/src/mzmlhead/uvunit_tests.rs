@@ -1,4 +1,5 @@
-//! UV numbers of converted mzML: micro-AU from msconvert and ThermoRawFileParser become mAU, every other file reads as it is. Invented values.
+//! Detector numbers of converted mzML: micro-AU from msconvert and ThermoRawFileParser become mAU and the CAD of msconvert becomes
+//! picoampere again, every other file reads as it is. Invented values.
 
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
@@ -116,7 +117,7 @@ fn a_single_channel_of_msconvert_is_not_the_total() {
     let absorbance = (ABSORBANCE, "absorbance unit");
     let chroms = [
         trace("UV 2", "MS:1000813", absorbance),
-        trace("CAD 1", "MS:1000235", ("UO:0000070", "picoampere")),
+        trace("CAD 1", "MS:1000235", ("UO:0010054", "picoampere")),
     ];
     let bytes = file(PWIZ, THERMO, COUNTS, "", &chroms);
     let mut m = mz(bytes);
@@ -150,5 +151,23 @@ fn counts_of_an_unknown_writer_are_named_as_counts() {
         let mut m = mz(file(software, THERMO, COUNTS, "", &[]));
         let list = listed(&mut m);
         assert_eq!(m.uv_counts(&list[0]).unwrap(), unknown, "{software}");
+    }
+}
+
+#[test]
+fn the_cad_of_msconvert_is_picoampere_again() {
+    let cad = [trace("CAD 1", "MS:1000235", ("UO:0010054", "picoampere"))];
+    let mut m = mz(file(PWIZ, THERMO, COUNTS, "", &cad));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram(&c).unwrap().1, vec![3e9, 4e9]);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "pA");
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3e9, 4e9], "pA"));
+    // another writer, or msconvert on data of another vendor
+    for (software, format) in [(TRFP, THERMO), ("MS:1000799", THERMO), (PWIZ, WATERS)] {
+        let mut m = mz(file(software, format, COUNTS, "", &cad));
+        let c = m.chromatograms(0).unwrap().remove(0);
+        let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+        assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], "picoampere"));
     }
 }

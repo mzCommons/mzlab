@@ -3,7 +3,7 @@
 // They stand on the table of flow-report-tables.js. Every number, decision and reason is the engine's (flow_reports/<report>.rs); nothing is computed here.
 (() => {
   "use strict";
-  const G = /** @type {any} */ (window), U = G.QTOOLS.guided, { node } = U, { table, signal, why, whys, svg, shown, nameOf } = U.reportKit;
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided, { node } = U, { table, signal, why, whys, svg, shown, nameOf, ticks } = U.reportKit;
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const reason = (/** @type {string} */ code) => code ? why(code) : "";
   const yes = (/** @type {any} */ v) => v === true ? t("yes") : v === false ? t("no") : null;
@@ -20,8 +20,8 @@
     pic.style.cssText = "width:100%;max-width:60rem;color:var(--ink)";
     const words = { fill: "currentColor", "font-size": 12 };
     pic.append(svg("path", { d: `M${L} ${T}V${H - B}H${W - R}`, fill: "none", stroke: "currentColor", "stroke-width": 1 }));
-    for (const v of [x0, (x0 + x1) / 2, x1]) pic.append(svg("text", { x: x(v), y: H - B + 15, "text-anchor": v === x0 ? "start" : v === x1 ? "end" : "middle", ...words }, String(Number(v.toPrecision(3)))));
-    for (const v of [y0, (y0 + y1) / 2, y1]) pic.append(svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", ...words }, String(Number(v.toPrecision(3)))));
+    for (const [v, label] of ticks(x0, x1)) pic.append(svg("text", { x: x(v), y: H - B + 15, "text-anchor": v === x0 ? "start" : v === x1 ? "end" : "middle", ...words }, label));
+    for (const [v, label] of ticks(y0, y1)) pic.append(svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", ...words }, label));
     pic.append(svg("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", ...words }, nameX), svg("text", { x: 12, y: (T + H - B) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(T + H - B) / 2})`, ...words }, nameY));
     for (const [v, name] of guides) pic.append(svg("path", { d: `M${L} ${y(v)}H${W - R}`, stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }), svg("text", { x: W - R - 2, y: y(v) - 4, "text-anchor": "end", ...words }, name));
     for (const p of points) {
