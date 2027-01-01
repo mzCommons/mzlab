@@ -1,0 +1,39 @@
+# Probe, never merged: the published 1.4.3 updates itself to the published 1.5.0 on each system. No secret, no key, nothing is published.
+name: probe-update-150
+
+on:
+  push:
+    branches: [claude/project-thread-6mlpzh]
+    paths: [.github/workflows/probe-update-150.yml, .github/probe150/**]
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-latest, windows-11-arm, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Window libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-0 libgtk-3-0 openbox wmctrl xvfb
+      - name: Published 1.4.3 to published 1.5.0
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            export APPIMAGE_EXTRACT_AND_RUN=1
+            xvfb-run -a -s '-screen 0 1500x1000x24' sh -c 'openbox >/dev/null 2>&1 & sleep 2; exec python .github/probe150/probe.py'
+          else
+            python -X utf8 .github/probe150/probe.py
+          fi
