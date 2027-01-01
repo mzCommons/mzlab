@@ -72,7 +72,8 @@ usage: mzlab-cli file mzml INPUT... --out FOLDER [--force] [--json] [--dry-run]
 The elements are copied, not read and written back: every spectrum, chromatogram, array, parameter and instrument stays as it is. New are the index and its
 checksum, the wrong `count` values (`counts`), the repeated or missing ids (`ids`), the old names of terms (`terms`), the encoding (UTF-8) and one
 processingMethod that records the rewrite. A file cut short or damaged keeps every whole spectrum and chromatogram: `lost` counts the others, `cut` says that
-the file ended before its end. `mzlab-cli file validate` checks the result.
+the file ended before its end. One whose arrays cannot be decoded (broken base64 or zlib, m/z and intensity of two lengths) is left out and counted too.
+`mzlab-cli file validate` checks the result.
 
 progress goes to stderr (one line per file), stdout lists the files; exit codes: 0 done, 1 a file failed (the others are written), 2 usage, 3 written, but an input was damaged
 (a warning says what is missing), 4 an input is missing or is not an mzML, 6 a file exists (no --force) or cannot be written";
