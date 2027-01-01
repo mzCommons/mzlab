@@ -412,8 +412,8 @@ pub(crate) fn read_counted<R: ReadAt>(
         spare: Vec::new(),
     };
     let (mut table, losses) = counted(&mut src, budget)?;
-    undeclared::mark_lock_mass(&mut src, &mut table);
-    undeclared::name_functions(&mut table.rows);
+    let doubt = undeclared::mark_lock_mass(&mut src, &mut table);
+    undeclared::name_functions(&mut table.rows, &doubt);
     resolution::from_data(&mut src, &mut table);
     Ok((table, losses))
 }
