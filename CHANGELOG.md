@@ -183,6 +183,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Flow now uses the mass calibration of the run to choose the parent row when the choice is uncertain, and the report says where the value came from.
 
 ### Fixed
+- Bruker: the MS2 spectra of a timsTOF and of the older Q-TOF that record no dissociation mode now say collision-induced dissociation in the mzML, as msconvert writes them, instead of an unnamed method.
 - **A spectrum over a time window never mixes polarities** in the CLI and for AI agents: with positive and negative scans in turn, `spectrum get`, `export`, `match` and `compare` averaged both. They now ask for `--polarity +` or `-`, as the site, which shows each polarity on its own. AI agents can also give `-`, which every command refused before. The same for the profile and centroid events of a Shimadzu run.
 - **Exported XIC tables name the window really read** (`±0.5 Da`, `±5 ppm`): the first line of the CSV and the `Provenance` sheet of the Excel file said `1 Da` for every XIC. The data points were right (#10454).
 - A timsTOF run with broadband or in-source CID was listed as PRM, with the placeholder mass of the file as precursor. It is now all-ion fragmentation: the window is the scan range and no ion is selected (#10469).
