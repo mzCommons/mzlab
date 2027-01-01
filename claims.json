@@ -92,6 +92,7 @@
   },
   "UI-GROUP-E": {
     "branch": "codex/e-group-e",
+    "checkout": "8020cc2d5f57412cb8d293cb045bc231",
     "created": 1798803209,
     "expires": 1798817609,
     "lease": 14400,
