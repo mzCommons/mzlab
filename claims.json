@@ -80,6 +80,18 @@
     ],
     "seen": 1798789388
   },
+  "HASH-VIEW-FALLBACK": {
+    "branch": "codex/hash-view-fallback",
+    "created": 1798789786,
+    "expires": 1798804186,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/stato.js",
+      "tests_e2e/e2e_hash_view_fallback.py"
+    ],
+    "seen": 1798789786
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
