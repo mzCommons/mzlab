@@ -63,6 +63,7 @@
   },
   "DOC-EXAMPLES-CHECK": {
     "branch": "claude/project-thread-imblp5",
+    "checkout": "5674abe11f804754a5491907cd3259d2",
     "created": 1798779743,
     "expires": 1798794143,
     "lease": 14400,
