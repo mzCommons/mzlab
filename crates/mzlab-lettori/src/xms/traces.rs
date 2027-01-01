@@ -35,7 +35,7 @@ fn id(s: &Series) -> String {
             let ce = ce.map_or(String::new(), |v| format!(" ce={v}"));
             format!("SRM SIC Q1={q1} Q3={q3}{ce}")
         }
-        Some((Some(q), _)) | Some((_, Some(q))) => format!("SIC {q}"),
+        Some((Some(q), _)) | Some((_, Some(q))) => format!("SIM SIC Q1={q}"),
         _ => String::new(),
     };
     out.push_str(match s.first.event.polarity {

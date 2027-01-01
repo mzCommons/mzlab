@@ -13,7 +13,7 @@ use mzlab_core::sortc::slice_by;
 
 const UNITS: &str = "number of detector counts";
 
-/// The id of a channel of an SRM function: `SRM SIC Q1=277.1 Q3=71 ce=34 polarity=negative function=1 offset=0 name=ALA` (a SIR channel: `SIC 277.1 function=… offset=…`).
+/// The id of a channel of an SRM function: `SRM SIC Q1=277.1 Q3=71 ce=34 polarity=negative function=1 offset=0 name=ALA` (a SIR channel, no Q3, as msconvert names it: `SIM SIC Q1=277.1 function=… offset=…`).
 /// `srm` tells the two apart: see `product`.
 /// Q1 and Q3 are the shortest decimals that give back the `f32` of `_FUNCTNS.INF`; `polarity=` only when `_extern.inf` says one, as in the other SRM readers.
 fn channel_id(
@@ -26,7 +26,7 @@ fn channel_id(
 ) -> String {
     let mut id = match q {
         Some((q1, q3)) if srm => format!("SRM SIC Q1={q1} Q3={q3}"),
-        Some((q1, _)) => format!("SIC {q1}"),
+        Some((q1, _)) => format!("SIM SIC Q1={q1}"),
         None => "SRM SIC".to_string(),
     };
     if let Some(ce) = ce.filter(|&x| x > 0.0) {

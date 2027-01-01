@@ -11,6 +11,8 @@ Pull requests do not add lines here: see `docs/release/changelog.d/README.md`. B
 - **The parent ions in every MS2 scan, several files together**: with two files or more, the document of `tp.fragscan` and `raw ms2 parent` also puts the groups of the files together (a product seen in several files, with the same count for the moved ions beside it), on the site, in the app and in the command (#10356).
 
 ### Fixed
+- Waters SIR functions, and the single ions of Varian and Bruker `.xms` runs, are shown on the site and in the app: their traces are now named `SIM SIC Q1=…`, as msconvert names them, and before they were not listed at all.
+- A transition with masses of seven or more figures (288.9833 > 122.9267) ticked in the list of the MRM panel or of the chromatogram is the one drawn; before, every transition stayed in the panel and the chromatogram showed none.
 - Bruker: the MS2 spectra of a timsTOF and of the older Q-TOF that record no dissociation mode now say collision-induced dissociation in the mzML, as msconvert writes them, instead of an unnamed method.
 - A XIC keeps the window chosen by hand (ppm or Da), and a mass defect filter, when the work is opened again. Works saved up to 1.4.3 take the window named in the title of the trace; a mass defect trace of theirs is not drawn and asks to be set again (#10643).
 

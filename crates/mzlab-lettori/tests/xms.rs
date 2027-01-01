@@ -88,7 +88,10 @@ fn a_full_scan_is_a_spectrum_and_a_single_ion_a_chromatogram() {
     assert_eq!(got, want);
     assert!(!s.profile);
     assert_eq!(e[1].base_peak, Some(31.0));
-    assert_eq!(names(&mut *l), ["TIC", "BPC", "SIC 207 polarity=positive"]);
+    assert_eq!(
+        names(&mut *l),
+        ["TIC", "BPC", "SIM SIC Q1=207 polarity=positive"]
+    );
     let tic = l.chromatogram(0, "TIC").unwrap();
     assert_eq!((tic.time.len(), tic.intensity[1]), (8, e[1].tic));
 }

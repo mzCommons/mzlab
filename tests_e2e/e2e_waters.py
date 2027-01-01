@@ -121,6 +121,39 @@ try:
             own.close()
         step("«Go to scan N» passes over the lock mass scan of that number, as the command line does", lambda: scan_number("lockrun"))
         step("the same in a product ion run, where the scans of the sample are MS2 and the lock mass scans MS1", lambda: scan_number("msmsrun", product_of=500.0))
+        def opened(folder):
+            own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
+            own.set_input_files("#pickdir", str(folder)); own.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+            own.click("#opbtn"); own.wait_for_function("E.pending.length === 0 && E.files.length >= 1 && document.querySelector('.pnl canvas')", timeout=120000)
+            return own
+        def long_masses():
+            """Masses of seven figures: the transition ticked in a list is the one drawn, in the MRM panel and beside the TIC."""
+            run = waters_sintetico.write(tmp / "longmass", "long.raw", mrm=((288.9833, 122.9267), (304.9782, 124.9421))); own = opened(run.parent)
+            def pick(panel):
+                own.click(f"{panel} .canb"); row = own.locator(f'{panel} .can-pop .can-row[data-group^="srm|"]').first; row.click()
+            drawn = "async t => { const p = E.panels.find(x => x.type === t); const s = await CANALI.series(p, E.files.filter(f => f.kind === (t === 'mrm' ? 'mrm' : 'full'))); return s.map(x => x.x.length); }"
+            own.wait_for_selector(".pnl:not(.chrom) .canb", timeout=120000); pick(".pnl:not(.chrom)")
+            shown = "() => { const p = E.panels.find(x => x.type === 'mrm'); return { tr: p.tr, leg: p.leg.innerText }; }"
+            try: own.wait_for_function("() => { const p = E.panels.find(x => x.type === 'mrm'); return Array.isArray(p.tr) ? p.tr.length === 1 : !!p.tr; }", timeout=20000)
+            except Exception: raise AssertionError(own.evaluate(shown)) from None
+            keys = own.evaluate("async () => (await (await fetch('api/mrm?k=' + E.files.find(f => f.kind === 'mrm').k)).json()).files[0].transitions.map(t => trKey(t))")
+            tr = own.evaluate("[].concat(E.panels.find(x => x.type === 'mrm').tr)"); assert tr == keys[:1] == ["288.983>122.927"], (tr, keys)
+            pick(".pnl.chrom")
+            try: own.wait_for_function(f"async () => (await ({drawn})('chrom')).length === 2", timeout=20000)
+            except Exception: raise AssertionError(own.evaluate(drawn, "chrom")) from None
+            own.close()
+        step("a transition with masses of seven figures ticked in a list is the one drawn", long_masses)
+        def sir():
+            """An SIR folder opens with its ion, as msconvert's file of it does, and the trace is the one `trace chrom` gives."""
+            run = waters_sintetico.write_sir(tmp / "sirrun"); own = opened(run.parent)
+            try: own.wait_for_function("E.files[0].kind === 'mrm' && E.files[0].sim === 1", timeout=60000)
+            except Exception: raise AssertionError(own.evaluate("({ kind: E.files[0].kind, sim: E.files[0].sim })")) from None
+            got = own.evaluate("async () => (await (await fetch('api/mrm?k=0')).json()).files[0].transitions.map(t => [t.q1, t.q3, t.y])")
+            r = subprocess.run([*cli_command(), "trace", "chrom", str(run), "--id", "sim:SIM SIC Q1=163 polarity=negative function=1 offset=0", "--whole"], capture_output=True, text=True, timeout=600)
+            assert r.returncode == 0, r.stderr[-400:]
+            assert got == [[163, None, [y for _, y in json.loads(r.stdout)["points"]]]], got
+            own.close()
+        step("an SIR folder shows the trace of its ion, as the command line does", sir)
         def drift():
             """The mobility map of an ion-mobility folder, read in place through the module `waters`, is the one of the CLI. A page of its own: a high resolution run is set aside in a low resolution session."""
             run = waters_sintetico.write_drift(tmp / "drift"); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
