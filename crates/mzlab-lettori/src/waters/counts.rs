@@ -125,7 +125,8 @@ fn channel_notes(f: &Fun) -> Vec<String> {
     v
 }
 
-/// Whether the run has lost the calibration of a function read as spectra: no `_HEADER.TXT`, or one of a calibrated run without that function's line.
+/// Whether the run has lost the calibration of a function read as spectra: no `_HEADER.TXT`, or one of a calibrated run without that function's line
+/// (missing or unreadable). A header with zero bytes is taken as of a calibrated run.
 /// An instrument never calibrated writes a header with no `Cal Function` line, no `Cal Date` and no coefficient: nothing is lost there.
 fn no_calibration(funs: &[Fun], header: Option<&WatersHeader>) -> bool {
     header.is_none_or(was_calibrated) && funs.iter().any(|f| lacks_line(f, header))
@@ -137,7 +138,8 @@ fn was_calibrated(header: &WatersHeader) -> bool {
         v.split(',')
             .any(|c| c.trim().parse::<f64>().is_ok_and(|x| x != 0.0))
     };
-    header.get("Cal Date").is_some()
+    header.zeroed
+        || header.get("Cal Date").is_some()
         || header
             .entries
             .iter()
@@ -147,12 +149,15 @@ fn was_calibrated(header: &WatersHeader) -> bool {
             .any(|k| header.get(k).is_some_and(coefficient))
 }
 
-/// Function `f` has scans stored as measured, and no `Cal Function` line to calibrate them with.
+/// Function `f` has scans stored as measured, and no `Cal Function` line that can be read to calibrate them with (a lone number is one: no calibration).
 fn lacks_line(f: &Fun, header: Option<&WatersHeader>) -> bool {
     let line = format!("Cal Function {}", f.f.indice);
     f.cod.is_some()
         && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
-        && header.and_then(|h| h.get(&line)).is_none()
+        && !header.is_some_and(|h| {
+            h.tarature.contains_key(&f.f.indice)
+                || h.get(&line).is_some_and(|v| v.parse::<f64>().is_ok())
+        })
 }
 
 /// The scanning functions without their line in `header`: MassLynx writes one for each function, so the header was cut at the end of a line.
@@ -161,7 +166,7 @@ fn uncalibrated(funs: &[Fun], header: &WatersHeader) -> Vec<String> {
         .filter(|f| lacks_line(f, Some(header)))
         .map(|f| f.f.indice)
         .map(|k| {
-            format!("function {k}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial")
+            format!("function {k}: no calibration line in _HEADER.TXT that can be read, m/z without the calibration polynomial")
         })
         .collect()
 }
