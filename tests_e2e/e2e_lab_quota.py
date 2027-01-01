@@ -1,4 +1,4 @@
-"""My lab reports failed writes and accepts the same CSV again after recovery."""
+"""My lab reports failed writes (CSV import, edit, Add, Remove), keeps showing the saved rows and accepts the same action after recovery."""
 # covers: mzlab/web/liste-lab.js, mzlab/web/liste.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -51,5 +51,38 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(notices).to_contain_text("1 row imported")
             rows = page.evaluate("LISTE.labRows()")
             assert len(rows) == 2 and rows[0] == before[0] and rows[1]["name"] == "Synthetic"
+
+            # a manual edit, «Add» and «Remove» that cannot be written: said, and the table keeps the saved rows
+            page.evaluate("""() => {
+                const set = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(k, v) {
+                    if (k === NOMI.KEY("contaminants")) throw new DOMException("Full", "QuotaExceededError");
+                    return set.call(this, k, v);
+                };
+                window.restoreStorage = () => { Storage.prototype.setItem = set; };
+            }""")
+            name = page.locator('#lib-cont [data-c="name"][data-i="1"]')
+            pol = page.locator('#lib-cont [data-c="polarity"][data-i="1"]')
+            unsaved = notices.get_by_text("Not saved")
+            name.fill("Edited")
+            name.press("Tab")
+            expect(unsaved).to_have_count(1)
+            expect(name).to_have_value("Synthetic")
+            pol.select_option("1")
+            expect(unsaved).to_have_count(2)
+            expect(pol).to_have_value("0")
+            page.click("#lib-cont #lab-add")
+            expect(unsaved).to_have_count(3)
+            page.click('#lib-cont [data-del="1"]')
+            expect(unsaved).to_have_count(4)
+            expect(page.locator("#lib-cont [data-del]")).to_have_count(2)
+            assert page.evaluate("LISTE.labRows()") == rows
+            page.evaluate("restoreStorage()")
+            name.fill("Edited")
+            name.press("Tab")
+            assert page.evaluate("LISTE.labRows()")[1]["name"] == "Edited"
+            page.click('#lib-cont [data-del="1"]')
+            expect(page.locator("#lib-cont [data-del]")).to_have_count(1)
+            assert page.evaluate("LISTE.labRows()") == before
         finally:
             run.close()

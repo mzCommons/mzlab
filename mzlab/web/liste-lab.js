@@ -8,13 +8,14 @@ const say = (/** @type {string} */ m) => { if (typeof toast === "function") toas
 
 /**
  * @typedef {{ mz: number, name: string, formula: string, polarity: number, note: string }} LabRow
- * @typedef {{ rows: () => LabRow[], save: (rows: LabRow[]) => boolean, add: (mz: number, o?: Record<string, unknown>) => void, csv: (rows: LabRow[]) => string, readCsv: (text: string) => Promise<any>, max: number }} Lab
+ * @typedef {{ rows: () => LabRow[], save: (rows: LabRow[]) => boolean, add: (mz: number, o?: Record<string, unknown>) => boolean, csv: (rows: LabRow[]) => string, readCsv: (text: string) => Promise<any>, max: number }} Lab
  */
 
-/** Draws the section into `box` and wires it; every change is saved at once and the table is drawn again. */
+/** Draws the section into `box` and wires it; every change is saved at once. A write the browser refuses is said, and the table keeps showing the saved rows. */
 export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
   /** focuses the first of these that the drawn table holds */
   const focus = (/** @type {string[]} */ ...sel) => { for (const s of sel) { const el = /** @type {HTMLElement | null} */ (box.querySelector(s)); if (el) { el.focus(); return; } } };
+  const failed = () => say(t("lst.lab.saveFailed"));
   const draw = () => {
     const rows = lab.rows();
     const row = (/** @type {LabRow} */ r, /** @type {number} */ i) => h`<tr><td><input data-i="${i}" data-c="mz" data-num=">0" value="${r.mz}" style="width:84px" aria-label="m/z"></td><td><input data-i="${i}" data-c="name" value="${r.name}" aria-label="${t("lst.col.name")}"></td><td><input data-i="${i}" data-c="formula" value="${r.formula}" style="width:110px" aria-label="${t("lst.col.formula")}"></td>
@@ -26,16 +27,20 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
       ${raw(rows.map(row).join("") || h`<tr><td colspan="6" class="muted">${t("lst.lab.empty")}</td></tr>`)}</table></div>`;
     box.querySelectorAll("[data-c]").forEach(el => { const inp = /** @type {HTMLInputElement} */ (el); inp.onchange = () => {
       const r = lab.rows(), x = /** @type {Record<string, any>} */ (r[+/** @type {string} */ (inp.dataset.i)]); if (!x) return;
-      const c = /** @type {string} */ (inp.dataset.c); x[c] = c === "mz" ? numIt(inp.value) || x.mz : c === "polarity" ? +inp.value : inp.value; lab.save(r);
+      const c = /** @type {string} */ (inp.dataset.c), old = String(c === "polarity" ? x.polarity || 0 : x[c] ?? "");
+      x[c] = c === "mz" ? numIt(inp.value) || x.mz : c === "polarity" ? +inp.value : inp.value;
+      if (!lab.save(r)) { inp.value = old; failed(); }
     }; });
     box.querySelectorAll("[data-del]").forEach(el => { /** @type {HTMLElement} */ (el).onclick = () => {
-      const r = lab.rows(), i = +/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.del); r.splice(i, 1); lab.save(r); draw();
+      const r = lab.rows(), i = +/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.del); r.splice(i, 1); if (!lab.save(r)) { failed(); return; } draw();
       // the keyboard stays in the list: the row that took this place, the one above, or «Add»
       focus(`[data-del="${i}"]`, `[data-del="${i - 1}"]`, "#lab-add");
     }; });
     /** @type {HTMLElement} */ (box.querySelector("#lab-add")).onclick = () => {
-      const n = lab.rows().length; lab.add(100.0, { name: t("lst.lab.newName") }); draw();
-      const i = lab.rows().length > n ? /** @type {HTMLInputElement | null} */ (box.querySelector(`[data-c="mz"][data-i="${n}"]`)) : null;
+      const n = lab.rows().length;
+      if (!lab.add(100.0, { name: t("lst.lab.newName") })) { failed(); return; }
+      draw();
+      const i = /** @type {HTMLInputElement | null} */ (box.querySelector(`[data-c="mz"][data-i="${n}"]`));
       if (i) { i.focus(); i.select(); } else focus("#lab-add");
     };
     /** @type {HTMLElement} */ (box.querySelector("#lab-xl")).onclick = () => { if (typeof dl === "function") dl("lab_contaminants.csv", lab.csv(lab.rows()), "text/csv", { table: "lab-contaminants" }); };
