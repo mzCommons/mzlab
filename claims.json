@@ -1,6 +1,7 @@
 {
   "CHROM-TRACE-KEYS": {
     "branch": "codex/chrom-keys-10576",
+    "checkout": "f3ff37395c244316861b2cd37823d7d7",
     "created": 1798787277,
     "expires": 1798801677,
     "lease": 14400,
