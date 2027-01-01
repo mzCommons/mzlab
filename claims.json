@@ -1,1 +1,20 @@
-{}
+{
+  "CLI-HUNT-0101": {
+    "branch": "claude/project-thread-r6ow4d",
+    "created": 1798769894,
+    "expires": 1798784294,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch_plan.rs",
+      "crates/mzlab-cli/src/flow_queue.rs",
+      "crates/mzlab-cli/src/flow_queue_tests.rs",
+      "crates/mzlab-cli/src/flow_sweep_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_help_tests.rs",
+      "crates/mzlab-core/src/flow/batch.rs",
+      "crates/mzlab-core/src/json.rs",
+      "crates/mzlab-core/src/samples/file_names.rs"
+    ],
+    "seen": 1798769894
+  }
+}
