@@ -29,6 +29,7 @@
   },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
+    "checkout": "d94c7072b450498689b1aa31218e5a27",
     "created": 1798835405,
     "expires": 1798849805,
     "lease": 14400,
