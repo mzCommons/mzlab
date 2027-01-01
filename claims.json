@@ -49,19 +49,5 @@
       "tests_e2e/e2e_view_layout.py"
     ],
     "seen": 1798823389
-  },
-  "XIC-POLARITY-HINT": {
-    "branch": "codex/xic-hint-10719",
-    "checkout": "067d55844417467e9dc8030d712b9f6f",
-    "created": 1798823130,
-    "expires": 1798837530,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/empty-hint.js",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "tests_e2e/e2e_empty_hint.py"
-    ],
-    "seen": 1798823130
   }
 }
