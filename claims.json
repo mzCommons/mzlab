@@ -1,6 +1,7 @@
 {
   "APP-LINUX-THEME": {
     "branch": "claude/project-thread-8zoprz",
+    "checkout": "1bda865fe74942bfb25ee16c43e4463d",
     "created": 1798833823,
     "expires": 1798862623,
     "lease": 28800,
