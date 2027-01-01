@@ -108,7 +108,8 @@ fn headers(l: &Losses) -> Option<Value> {
         return Some(part("profile", SKIPPED, left, l.cause));
     }
     if l.cause == Losses::RAW_ZEROED {
-        let left = "a block of zeros lies inside the points of a scan: its values there are missing";
+        let left =
+            "a block of zeros lies inside the points of a scan: its values there are missing";
         return Some(part("spectra", SKIPPED, left, l.cause));
     }
     let detail = l.headers_text(" scans");
