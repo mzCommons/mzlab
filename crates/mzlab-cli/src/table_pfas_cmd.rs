@@ -15,7 +15,7 @@ usage: mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json]
 
   TABLE         the `features` CSV or a .mzfeat; over max_features rows, those with the largest area are looked at and a warning says so
   --ms2 FILE    an mzML or .mzidx with MS1 and MS2 scans (repeat --ms2 for each file); without it only the formula, MD/C and m/C are given
-  --set N=V     ion (default [M-H]-), tol_ppm 3 (composition), ms2_tol_ppm 5, min_rel 1 (% of the base peak), prec_tol 0.02 (Da), rt_tol 0.5 (min),
+  --set N=V     ion (default [M-H]-), tol_ppm 3 (composition), ms2_tol_ppm 5 and ms2_tol_da 0.002 (a product ion matches within the wider), min_rel 1 (% of the base peak), prec_tol 0.02 (Da), rt_tol 0.5 (min),
                 max_features 5000, max_candidates 50, min_f 3 (fluorines a formula needs), scans 3 (nearest scans searched per file), elements C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1
   --json        the pfas/1 document (the default; stable keys, no final newline)
   --dry-run     print pfas-plan/1 and compute nothing

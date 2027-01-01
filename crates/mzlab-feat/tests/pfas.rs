@@ -105,9 +105,9 @@ fn the_formula_md_c_and_the_best_scan_with_its_evidence_are_in_the_document() {
             .map(|h| h.get("id").and_then(Value::str).unwrap().to_string())
             .collect::<Vec<_>>()
     };
-    assert_eq!(ids("fragments"), ["CF3", "C2F5", "C3F7", "C4F9"]);
+    assert_eq!(ids("fragments"), ["CF3", "C2F5", "C3F7", "C4F9", "C7F15"]);
     assert_eq!(ids("losses"), ["CO2"]);
-    assert_eq!((f(ms2, "cf2_pairs"), f(ms2, "evidence")), (3.0, 6.0));
+    assert_eq!((f(ms2, "cf2_pairs"), f(ms2, "evidence")), (3.0, 7.0));
     assert!(ms2
         .get("fragments")
         .unwrap()
@@ -136,10 +136,15 @@ fn a_parameter_changes_the_evidence_and_the_polarity_counts() {
         .clone();
     assert_eq!(
         ms2.get("fragments").unwrap().arr().len(),
-        2,
+        3,
         "only the peaks over 50 % of the base peak are searched"
     );
-    let pos = doc(&[("ion".to_string(), mzlab_core::jsonb::text("[M+H]+"))]);
+    // a cation and the anion of the same formula are 1.1 mDa apart: under 5 ppm for a long chain and inside the floor of `ms2_tol_da`
+    let pos = doc(&[
+        ("ion".to_string(), mzlab_core::jsonb::text("[M+H]+")),
+        weak("ms2_tol_da", 0.0),
+        weak("ms2_tol_ppm", 2.0),
+    ]);
     let a = &pos.get("features").unwrap().arr()[0];
     let none = a.get("ms2").unwrap().is_null()
         || a.get("ms2")
@@ -188,7 +193,7 @@ fn a_long_table_keeps_its_largest_ions_and_says_how_many_rows_it_has() {
     );
     let rows = d.get("features").unwrap().arr();
     assert!(rows[0].get("ms2").unwrap().is_null());
-    assert_eq!(f(rows[1].get("ms2").unwrap(), "evidence"), 6.0);
+    assert_eq!(f(rows[1].get("ms2").unwrap(), "evidence"), 7.0);
     assert_eq!(
         ids(&run(table, 4.0)).len(),
         4,
@@ -272,7 +277,10 @@ fn chlorinated(m2: f64) -> (f64, Vec<u8>) {
     let mz = 8.0 * 12.0 + 34.968_852_68 + 14.0 * F + 2.0 * 15.994_914_62 + E;
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     w.open_spectra(3).unwrap();
-    for (i, (rt, y)) in [(4.98, 6e5), (5.0, 1e6), (5.02, 7e5)].into_iter().enumerate() {
+    for (i, (rt, y)) in [(4.98, 6e5), (5.0, 1e6), (5.02, 7e5)]
+        .into_iter()
+        .enumerate()
+    {
         let peaks = [(mz, y as f32), (mz + 1.997_05, (y * m2) as f32)];
         w.spectrum(&spec(i, 1, rt, None, &peaks)).unwrap();
     }

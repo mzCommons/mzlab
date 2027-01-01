@@ -8,7 +8,7 @@ use crate::flow_ms2::{read_table, Data, Named, Table};
 use crate::flow_pfas_chlorine::{self as chlorine_row, formula_fields};
 use crate::flow_pfas_scans::{scans_of, Target};
 use crate::pfas::label::{self, Partners};
-use crate::pfas::{chlorine, pick_formula, search, Candidate, Evidence, Hit, LABELLED};
+use crate::pfas::{chlorine, pick_formula, search, Candidate, Evidence, Hit, Tol, LABELLED};
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
@@ -26,6 +26,7 @@ pub struct Params {
     pub ion: String,
     pub tol_ppm: f64,
     pub ms2_tol_ppm: f64,
+    pub ms2_tol_da: f64,
     pub min_rel: f64,
     pub prec_tol: f64,
     pub rt_tol: f64,
@@ -52,6 +53,7 @@ impl Params {
                 .to_string(),
             tol_ppm: num("tol_ppm", 3.0),
             ms2_tol_ppm: num("ms2_tol_ppm", 5.0),
+            ms2_tol_da: num("ms2_tol_da", 0.002),
             min_rel: num("min_rel", 1.0),
             prec_tol: num("prec_tol", 0.02),
             rt_tol: num("rt_tol", 0.5),
@@ -79,6 +81,7 @@ impl Params {
         for (k, v) in [
             ("tol_ppm", self.tol_ppm),
             ("ms2_tol_ppm", self.ms2_tol_ppm),
+            ("ms2_tol_da", self.ms2_tol_da),
             ("min_rel", self.min_rel),
             ("prec_tol", self.prec_tol),
             ("rt_tol", self.rt_tol),
@@ -319,7 +322,11 @@ pub fn pfas_ms2_rows(
         let mut best: Option<(usize, Evidence)> = None;
         for &(_, j) in cand.iter().take(p.scans) {
             let s = &ms2[j];
-            let ev = search(&s.mz, &s.y, mz, p.pol(), p.ms2_tol_ppm, p.min_rel);
+            let tol = Tol {
+                ppm: p.ms2_tol_ppm,
+                da: p.ms2_tol_da,
+            };
+            let ev = search(&s.mz, &s.y, mz, p.pol(), tol, p.min_rel);
             if best.as_ref().is_none_or(|b| ev.n() > b.1.n()) {
                 best = Some((j, ev));
             }

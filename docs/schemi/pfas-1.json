@@ -11,11 +11,12 @@
     "params": {
       "type": "object",
       "description": "The values used (defaults included).",
-      "required": ["ion", "tol_ppm", "ms2_tol_ppm", "min_rel", "prec_tol", "rt_tol", "max_features", "max_candidates", "min_f", "scans", "elements"],
+      "required": ["ion", "tol_ppm", "ms2_tol_ppm", "ms2_tol_da", "min_rel", "prec_tol", "rt_tol", "max_features", "max_candidates", "min_f", "scans", "elements"],
       "properties": {
         "ion": {"type": "string"},
         "tol_ppm": {"type": "number"},
         "ms2_tol_ppm": {"type": "number"},
+        "ms2_tol_da": {"type": "number", "description": "A product ion matches within the wider of ms2_tol_ppm and this."},
         "min_rel": {"type": "number"},
         "prec_tol": {"type": "number"},
         "rt_tol": {"type": "number"},

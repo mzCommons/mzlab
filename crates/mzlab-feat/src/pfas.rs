@@ -31,17 +31,25 @@ const fn frag(id: &'static str, parts: &'static [(&'static str, u32)], pol: i8) 
     }
 }
 
-pub const FRAGMENTS: [Fragment; 10] = [
+pub const FRAGMENTS: [Fragment; 18] = [
     frag("CF3", &[("C", 1), ("F", 3)], -1),
     frag("C2F5", &[("C", 2), ("F", 5)], -1),
     frag("C3F7", &[("C", 3), ("F", 7)], -1),
     frag("C4F9", &[("C", 4), ("F", 9)], -1),
+    frag("C5F11", &[("C", 5), ("F", 11)], -1),
+    frag("C6F13", &[("C", 6), ("F", 13)], -1),
+    frag("C7F15", &[("C", 7), ("F", 15)], -1),
+    frag("C8F17", &[("C", 8), ("F", 17)], -1),
     frag("FSO3", &[("F", 1), ("S", 1), ("O", 3)], -1),
     frag("SO3", &[("S", 1), ("O", 3)], -1),
     frag("CF3", &[("C", 1), ("F", 3)], 1),
     frag("C2F5", &[("C", 2), ("F", 5)], 1),
     frag("C3F7", &[("C", 3), ("F", 7)], 1),
     frag("C4F9", &[("C", 4), ("F", 9)], 1),
+    frag("C5F11", &[("C", 5), ("F", 11)], 1),
+    frag("C6F13", &[("C", 6), ("F", 13)], 1),
+    frag("C7F15", &[("C", 7), ("F", 15)], 1),
+    frag("C8F17", &[("C", 8), ("F", 17)], 1),
 ];
 
 const fn loss(
@@ -181,9 +189,22 @@ impl Evidence {
     }
 }
 
-/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with polarity `pol`. `tol_ppm` is the tolerance on a
+/// The tolerance on a product ion: `ppm` of its m/z, or `da` when that is wider (a low m/z is off by about the same millidaltons as a high one, many ppm).
+#[derive(Clone, Copy)]
+pub struct Tol {
+    pub ppm: f64,
+    pub da: f64,
+}
+
+impl Tol {
+    fn at(self, mz: f64) -> f64 {
+        (self.ppm * 1e-6 * mz).max(self.da)
+    }
+}
+
+/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with polarity `pol`. `tol` is the tolerance on a
 /// product ion, `min_rel` the smallest peak in % of the base peak; the closest peak inside the tolerance counts (the first on a tie).
-pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: f64) -> Evidence {
+pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol: Tol, min_rel: f64) -> Evidence {
     let top = y.iter().fold(0.0_f64, |a, v| a.max(*v));
     let pk: Vec<(f64, f64)> = mz
         .iter()
@@ -195,9 +216,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
         let mut best: Option<(f64, f64)> = None;
         for &p in &pk {
             let d = p.0 - target;
-            if d.abs() <= tol_ppm * 1e-6 * target
-                && best.is_none_or(|b| d.abs() < (b.0 - target).abs())
-            {
+            if d.abs() <= tol.at(target) && best.is_none_or(|b| d.abs() < (b.0 - target).abs()) {
                 best = Some(p);
             }
         }
@@ -248,7 +267,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
     let step = cf2();
     for i in 0..pk.len() {
         for j in i + 1..pk.len() {
-            if (pk[j].0 - pk[i].0 - step).abs() <= tol_ppm * 1e-6 * pk[j].0 {
+            if (pk[j].0 - pk[i].0 - step).abs() <= tol.at(pk[j].0) {
                 ev.cf2 += 1;
             }
         }
