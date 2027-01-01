@@ -43,7 +43,7 @@ fn characters_outside_xml_char_never_reach_the_file() {
     let xml = String::from_utf8(b.clone()).unwrap();
     let bad: Vec<char> = xml.chars().filter(|&c| !xml_char(c)).collect();
     assert!(bad.is_empty(), "characters XML 1.0 forbids: {bad:?}");
-    assert!(xml.contains("method \u{FFFD}\u{FFFD}\u{FFFD} block"));
+    assert!(xml.contains("method &#xFFFD;&#xFFFD;&#xFFFD; block"));
     let r = mzml_validate::validate(&b[..]).unwrap();
     assert!(r.is_valid(), "{:?}", r.problems);
 }
@@ -52,7 +52,7 @@ fn characters_outside_xml_char_never_reach_the_file() {
 fn a_model_known_only_as_text_is_not_a_cv_term_name() {
     let xml = String::from_utf8(written(&vendor_header())).unwrap();
     // the term keeps its CV name, the text is a userParam after every cvParam of the configuration (the serial number included: the schema's param group order)
-    assert!(xml.contains("accession=\"MS:1000031\" name=\"instrument model\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000529\" name=\"instrument serial number\" value=\"SN\u{FFFD}1\"/><userParam name=\"instrument model\" value=\"&lt;unknown&gt; &amp; &quot;model&quot;\"/>"), "{xml}");
+    assert!(xml.contains("accession=\"MS:1000031\" name=\"instrument model\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000529\" name=\"instrument serial number\" value=\"SN&#xFFFD;1\"/><userParam name=\"instrument model\" value=\"&lt;unknown&gt; &amp; &quot;model&quot;\"/>"), "{xml}");
     let b = xml.into_bytes();
     let n = b.len() as u64;
     let meta = Mzml::new(b, n).metadata().unwrap();

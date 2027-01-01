@@ -44,7 +44,7 @@ async function evidence(/** @type {any} */ blob) {
   if (blob.mzlabDad !== undefined) return blob.mzlabDad || null;
   if (!blob.size) return null;
   const m = /name="mzLab dad delay" value="([^"]*)"/.exec(await blob.slice(0, 3 << 20).text());
-  return m ? JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : null;
+  return m ? JSON.parse(m[1].replace(/&#x([0-9A-F]+);/g, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : null;
 }
 
 /** after a file with a delay asked: one line of evidence (or that this writer did not apply it), under the choice and as a note of the loading box */
