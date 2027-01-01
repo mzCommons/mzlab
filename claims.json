@@ -80,6 +80,7 @@
   },
   "UI-SAMPLE-OVERFLOW": {
     "branch": "claude/project-thread-daeswu",
+    "checkout": "223176deee1c4c678096675f93666bd0",
     "created": 1798806532,
     "expires": 1798835332,
     "lease": 28800,
