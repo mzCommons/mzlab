@@ -1,29 +1,4 @@
 {
-  "APP-LINUX-THEME": {
-    "branch": "claude/project-thread-8zoprz",
-    "checkout": "1bda865fe74942bfb25ee16c43e4463d",
-    "created": 1798832965,
-    "expires": 1798861765,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/crash_note.rs",
-      "crates/mzlab-desktop/src/idxbuild.rs",
-      "crates/mzlab-desktop/src/idxbuild_names.rs",
-      "crates/mzlab-desktop/src/idxbuild_tests.rs",
-      "crates/mzlab-desktop/src/panic_exit.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/tests/e2e_quit.py",
-      "crates/mzlab-desktop/tests/panic_exit.rs",
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/data-bar.md",
-      "docs/release/changelog.d/claude-project-thread-8zoprz.md",
-      "docs/users/download.md",
-      "mzlab/web/tema-morbido.js",
-      "tests_e2e/e2e_tema_morbido.py"
-    ],
-    "seen": 1798832965
-  },
   "APP-MZML-SAVE": {
     "branch": "claude/app-mzml-save-10842",
     "checkout": "7904e566a0ed46a682c1af3a62f1a533",
