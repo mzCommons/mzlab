@@ -90,6 +90,7 @@
   },
   "UI-DISABLED-KEYS": {
     "branch": "codex/disabled-keys-10803",
+    "checkout": "c52535aac72f46ad89d93592a87584d4",
     "created": 1798835607,
     "expires": 1798842807,
     "lease": 7200,
