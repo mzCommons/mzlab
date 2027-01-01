@@ -63,7 +63,7 @@ fn anion(n: u32) -> f64 {
 fn fragments_and_losses_are_counted_with_their_error() {
     let mz = [anion(1), anion(2), anion(3), anion(4), 368.97657, 250.1234];
     let y = [30.0, 40.0, 100.0, 60.0, 80.0, 90.0];
-    let ev = search(&mz, &y, 412.9664, -1, TOL, 1.0);
+    let ev = search(&mz, &y, 412.9664, 1, -1, TOL, 1.0);
     let ids: Vec<&str> = ev.frags.iter().map(|h| h.id).collect();
     // the product of the CO2 loss is also the C7F15- fragment
     assert_eq!(ids, ["CF3", "C2F5", "C3F7", "C4F9", "C7F15"]);
@@ -75,6 +75,7 @@ fn fragments_and_losses_are_counted_with_their_error() {
         &[101.0233, 155.5, 210.7, 288.1],
         &[100.0, 40.0, 30.0, 20.0],
         412.9664,
+        1,
         -1,
         TOL,
         1.0,
@@ -82,12 +83,12 @@ fn fragments_and_losses_are_counted_with_their_error() {
     assert_eq!(other.n(), 0);
     // a short cation is far in ppm from the anion of the same formula (a long one is not)
     let exact = Tol { ppm: 5.0, da: 0.0 };
-    assert!(search(&mz[..3], &y[..3], 412.9664, 1, exact, 1.0)
+    assert!(search(&mz[..3], &y[..3], 412.9664, 1, 1, exact, 1.0)
         .frags
         .is_empty());
     // a peak under min_rel is not searched
     let weak = [0.5, 0.5, 0.5, 0.5, 100.0, 90.0];
-    let ev = search(&mz, &weak, 412.9664, -1, TOL, 1.0);
+    let ev = search(&mz, &weak, 412.9664, 1, -1, TOL, 1.0);
     let ids: Vec<&str> = ev.frags.iter().map(|h| h.id).collect();
     assert_eq!(ids, ["C7F15"]);
 }
@@ -97,7 +98,7 @@ fn fragments_and_losses_are_counted_with_their_error() {
 fn a_low_mass_fragment_and_a_long_chain_are_found() {
     let ids = |mz: &[f64], prec: f64, tol: Tol| -> Vec<&str> {
         let y = vec![100.0; mz.len()];
-        let ev = search(mz, &y, prec, -1, tol, 1.0);
+        let ev = search(mz, &y, prec, 1, -1, tol, 1.0);
         ev.frags.iter().map(|h| h.id).collect()
     };
     let sulfonate = [79.956_1, 98.954_6];
@@ -107,4 +108,12 @@ fn a_low_mass_fragment_and_a_long_chain_are_found() {
     assert_eq!(ids(&chain, 312.972_8, TOL), ["C2F5", "C5F11"]);
     // 3 mDa is another ion
     assert!(ids(&[anion(5) + 0.003], 312.972_8, TOL).is_empty());
+    // a fragment heavier than its ion comes from another one of a wide window, unless the ion has two charges
+    assert!(ids(&[anion(5)], 200.0, TOL).is_empty());
+    assert_eq!(
+        search(&[anion(5)], &[100.0], 200.0, 2, -1, TOL, 1.0)
+            .frags
+            .len(),
+        1
+    );
 }

@@ -202,9 +202,17 @@ impl Tol {
     }
 }
 
-/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with polarity `pol`. `tol` is the tolerance on a
+/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with charge `z` and polarity `pol`. `tol` is the tolerance on a
 /// product ion, `min_rel` the smallest peak in % of the base peak; the closest peak inside the tolerance counts (the first on a tie).
-pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol: Tol, min_rel: f64) -> Evidence {
+pub fn search(
+    mz: &[f64],
+    y: &[f64],
+    prec: f64,
+    z: u8,
+    pol: i8,
+    tol: Tol,
+    min_rel: f64,
+) -> Evidence {
     let top = y.iter().fold(0.0_f64, |a, v| a.max(*v));
     let pk: Vec<(f64, f64)> = mz
         .iter()
@@ -222,6 +230,9 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol: Tol, min_rel: f64)
         }
         best
     };
+    // a product ion cannot be heavier than its ion: a wide isolation window (all-ions) also holds what breaks off heavier ions
+    let ceiling = prec * f64::from(z.max(1));
+    let fits = |m: f64| m <= ceiling + tol.at(ceiling);
     let mut ev = Evidence {
         frags: vec![],
         losses: vec![],
@@ -230,7 +241,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol: Tol, min_rel: f64)
     };
     for f in FRAGMENTS.iter().filter(|f| f.pol == pol) {
         let m = fragment_mz(f);
-        if let Some(p) = near(m) {
+        if let Some(p) = near(m).filter(|p| fits(p.0)) {
             ev.frags.push(Hit {
                 id: f.id,
                 label: f.label,
@@ -267,7 +278,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol: Tol, min_rel: f64)
     let step = cf2();
     for i in 0..pk.len() {
         for j in i + 1..pk.len() {
-            if (pk[j].0 - pk[i].0 - step).abs() <= tol.at(pk[j].0) {
+            if fits(pk[j].0) && (pk[j].0 - pk[i].0 - step).abs() <= tol.at(pk[j].0) {
                 ev.cf2 += 1;
             }
         }

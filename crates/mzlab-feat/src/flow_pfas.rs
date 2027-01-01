@@ -134,6 +134,12 @@ fn feature(t: &Table, n: usize) -> (String, f64, f64) {
     (cell(t, n, t.id).to_string(), num(t.mz), num(t.rt))
 }
 
+/// The charge of a row without its sign; 1 when the table has none.
+fn charge(t: &Table, n: usize) -> u8 {
+    let z = t.charge.and_then(|k| cell(t, n, k).parse::<i8>().ok());
+    z.map_or(1, |z| z.unsigned_abs().max(1))
+}
+
 pub(crate) fn candidates(p: &Params, mz: f64) -> Result<Vec<Candidate>> {
     let o = Opts {
         elements: Some(parse_elements(&p.elements)?),
@@ -295,9 +301,10 @@ pub fn pfas_ms2_rows(
     (held, cap): (usize, usize),
 ) -> Result<Vec<String>> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
-    let targets: Vec<Target> = examined(&t, p.max_features)
-        .into_iter()
-        .map(|n| {
+    let rows_of = examined(&t, p.max_features);
+    let targets: Vec<Target> = rows_of
+        .iter()
+        .map(|&n| {
             let (_, mz, rt) = feature(&t, n);
             let tol = mz * p.tol_ppm * 4.0 / 3.0 * 1e-6;
             Target { mz, rt, tol }
@@ -326,7 +333,15 @@ pub fn pfas_ms2_rows(
                 ppm: p.ms2_tol_ppm,
                 da: p.ms2_tol_da,
             };
-            let ev = search(&s.mz, &s.y, mz, p.pol(), tol, p.min_rel);
+            let ev = search(
+                &s.mz,
+                &s.y,
+                mz,
+                charge(&t, rows_of[at]),
+                p.pol(),
+                tol,
+                p.min_rel,
+            );
             if best.as_ref().is_none_or(|b| ev.n() > b.1.n()) {
                 best = Some((j, ev));
             }
