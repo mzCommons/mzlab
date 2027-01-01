@@ -40,6 +40,7 @@
   },
   "DIA-MS2-TRACE-COMB": {
     "branch": "claude/project-thread-n972cv",
+    "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
     "created": 1798828041,
     "expires": 1798842441,
     "lease": 14400,
