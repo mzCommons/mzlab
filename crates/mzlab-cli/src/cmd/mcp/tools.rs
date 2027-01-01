@@ -271,6 +271,8 @@ fn push_flag(
                 };
                 let value = if path {
                     inside(root, &s)?
+                } else if flag == "--polarity" && s == "-" {
+                    s // the negative polarity, not the standard input
                 } else {
                     plain(root, &s)?
                 };
