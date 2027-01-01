@@ -12,5 +12,20 @@
       "tests_e2e/e2e_flow_report_follow.py"
     ],
     "seen": 1798788865
+  },
+  "SHIM-QGD-ZERO": {
+    "branch": "claude/project-thread-w8unfw",
+    "created": 1798789979,
+    "expires": 1798800779,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798789979
   }
 }
