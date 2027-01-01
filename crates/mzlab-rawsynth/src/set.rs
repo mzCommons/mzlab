@@ -9,6 +9,9 @@ use crate::packet::{FtPacket, Orbitrap, Profile, Window, LAYOUT};
 use crate::writer::{IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
 use std::io::Cursor;
 
+mod long;
+pub use long::{long_profile, long_traps};
+
 /// One file of the set.
 pub struct SetFile {
     pub name: &'static str,
@@ -107,26 +110,6 @@ fn profile_scan(shift: f64) -> FtPacket {
         noise: noise(),
         ..FtPacket::default()
     }
-}
-
-/// A full scan whose one profile chunk fills several disk blocks, then an ordinary one (not in [`files`]: for the tests of a zeroed block). `trap`: the
-/// packet of an ion trap (kind 19), whose profile stores its zeros, so the healthy run holds zeroed blocks.
-pub fn long_profile(trap: bool) -> SetFile {
-    let mut long = profile_scan(0.0);
-    if trap {
-        (long.centroids, long.resolutions, long.noise) = (Vec::new(), Vec::new(), Vec::new());
-    }
-    if let Some(p) = &mut long.profile {
-        let value = |i: u32| if trap { 0.0 } else { 1.0 + (i % 97) as f32 };
-        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, (0..6000).map(value).collect())];
-    }
-    let scans = [(long, full(true)), (profile_scan(0.5), full(true))];
-    let name = if trap {
-        "long_trap.raw"
-    } else {
-        "long_profile.raw"
-    };
-    file(name, "a long profile", EXPLORIS, &scans, |_| {})
 }
 
 fn full(profile: bool) -> Event {

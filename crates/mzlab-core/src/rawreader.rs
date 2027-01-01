@@ -35,6 +35,7 @@ mod labels;
 mod memory;
 mod pda;
 mod stream;
+mod zeros;
 
 const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
 
@@ -82,8 +83,8 @@ pub struct RawReader {
     headers: BTreeSet<usize>,
     /// Rows whose packet failed inside `scan_profile` (counted once by `readers_finite::Finished`).
     profile_err: BTreeSet<usize>,
-    /// A decoded scan whose packet holds a zeroed disk block (`RawFileReader::zeroed_block`): its values are missing with nothing else to show it.
-    zeroed: bool,
+    /// The zeroed disk blocks of the scans decoded (`zeros`).
+    zeroed: zeros::Zeros,
     /// The metadata and trailer of the scan decoded last (`raw::Kept`): its extra fields, asked next by a scan table, read them instead of decoding again.
     kept: Option<(usize, crate::raw::Kept)>,
     /// The points of the last survey scans the MS2 name as parent (row, m/z, intensity), for `MS:1000042` (`extra::keep_parent`).
@@ -170,7 +171,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         damaged,
         headers,
         profile_err: BTreeSet::new(),
-        zeroed: false,
+        zeroed: zeros::Zeros::default(),
         kept: None,
         parent_points: extra::Parents::new(),
     }))
@@ -224,12 +225,6 @@ impl RawReader {
         u32::try_from(k).map_err(|_| raw_error("scan number"))
     }
 
-    fn look_for_zeros(&mut self, k: usize) {
-        if !self.zeroed {
-            self.zeroed = u32::try_from(k).is_ok_and(|i| self.raw.zeroed_block(&mut self.src, i));
-        }
-    }
-
     /// Scan `k` of sample `c` decoded, with the profile points when `profilo` and otherwise the centroids the file holds; a scan whose packet cannot be
     /// read gives its row with no points and is counted (`damaged`).
     fn decodificata(&mut self, c: usize, k: usize, profilo: bool) -> Result<(Spectrum, bool)> {
@@ -238,7 +233,7 @@ impl RawReader {
         let (s, bad, kept) = crate::raw::scan_or_row_kept(&self.raw, &mut self.src, idx, profilo)
             .ok_or_else(|| raw_error("scan cannot be decoded"))?;
         self.kept = kept.map(|m| (k, m));
-        self.look_for_zeros(k);
+        self.zeroed.look(&self.raw, &mut self.src, k);
         if bad && !self.profile_err.contains(&k) {
             self.damaged.insert(k);
         }
@@ -268,7 +263,7 @@ impl Reader for RawReader {
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.decodificata(c, k, false).map(|(s, _)| s)
     }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize, k: usize, _s: &Spectrum) -> Result<()> { self.look_for_zeros(k); Ok(()) }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize, k: usize, _s: &Spectrum) -> Result<()> { self.zeroed.look(&self.raw, &mut self.src, k); Ok(()) }
 
     fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
         let (s, bad) = self.decodificata(c, k, true)?;
@@ -284,7 +279,7 @@ impl Reader for RawReader {
     fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
         let idx = self.row(k)?;
-        self.look_for_zeros(k);
+        self.zeroed.look(&self.raw, &mut self.src, k);
         let arrays = (!self.damaged.contains(&k) && !self.profile_err.contains(&k))
             .then(|| extract_arrays(&self.raw, &mut self.src, idx))
             .flatten();
@@ -368,7 +363,7 @@ impl Reader for RawReader {
         } else {
             losses
         };
-        Ok(losses.with_zeroed_block(self.zeroed))
+        Ok(losses.with_zeroed_block(self.zeroed.lost()))
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

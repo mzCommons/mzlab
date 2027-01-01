@@ -24,7 +24,7 @@ fn filled(run: &mut dyn Reader) -> usize {
 
 #[test]
 fn a_zeroed_block_inside_a_profile_is_said() {
-    let mut bytes = mzlab_rawsynth::set::long_profile(false).bytes;
+    let mut bytes = mzlab_rawsynth::set::long_profile().bytes;
     let raw = opentfraw::RawFileReader::open(std::io::Cursor::new(bytes.clone())).unwrap();
     let e = &raw.scan_index[0];
     let block = ((raw.data_addr + e.offset) as usize).next_multiple_of(4096) + 4096;
@@ -43,8 +43,21 @@ fn a_zeroed_block_inside_a_profile_is_said() {
 }
 
 #[test]
-fn the_zeros_a_trap_profile_stores_are_not_a_loss() {
-    let mut run = open(mzlab_rawsynth::set::long_profile(true).bytes);
-    assert_eq!(filled(run.as_mut()), 0);
-    assert_eq!(run.losses(0).unwrap(), Losses::complete(2));
+fn the_zeros_trap_profiles_often_store_are_not_a_loss() {
+    for blank in [&[true][..], &[true; 20][..]] {
+        let mut run = open(mzlab_rawsynth::set::long_traps(blank).bytes);
+        let n = blank.len() + 1;
+        (0..n).for_each(|k| drop(run.scan(0, k).unwrap()));
+        assert_eq!(run.losses(0).unwrap(), Losses::complete(n), "{blank:?}");
+    }
+}
+
+#[test]
+fn a_rare_zeroed_block_in_trap_profiles_is_said() {
+    let mut blank = [false; 30];
+    blank[14] = true;
+    let mut run = open(mzlab_rawsynth::set::long_traps(&blank).bytes);
+    (0..31).for_each(|k| drop(run.scan(0, k).unwrap()));
+    let lost = run.losses(0).unwrap();
+    assert_eq!((lost.cause, lost.partial()), (Losses::RAW_ZEROED, true));
 }
