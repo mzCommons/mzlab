@@ -355,3 +355,23 @@ fn exported_rows_distinguish_products_and_scan_polarities() {
     assert!(sheet.contains(";negative;"));
     assert!(sheet.contains(";positive;"));
 }
+
+#[test]
+fn a_file_the_manifest_names_by_its_dataset_is_recorded_as_that_one() {
+    let files = [
+        ("one.mzML", mzml(&[srm(A, 300.1, 100.1, &[(3.0, 9e3)])])),
+        ("two.mzML", mzml(&[srm(A, 300.1, 100.1, &[(3.02, 5e3)])])),
+    ];
+    let manifest = r#"[{"name":"one.mzML","len":1,"sha256":"ab12"},{"name":"two.mzML","len":1}]"#;
+    let shells = manifest_shells(manifest);
+    assert_eq!(shells.len(), 2);
+    assert!(shells[1].is_none());
+    let mut srcs: Vec<Source> = files.iter().map(|f| (f.0, Data::Bytes(&f.1))).collect();
+    let made = mrm_table_of(&[], &mut srcs, &shells, CAP).unwrap();
+    let meta = String::from_utf8_lossy(&made.table);
+    assert!(meta.contains(r#"{"name":"one.mzML","sha256":"ab12"}"#));
+    assert!(meta.contains(&format!(
+        r#"{{"name":"two.mzML","sha256":"{}"}}"#,
+        mzlab_core::budget::sha256_hex(&files[1].1)
+    )));
+}

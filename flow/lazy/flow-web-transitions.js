@@ -22,16 +22,19 @@
     // the files go to the worker as Blobs and are read there by blocks, after the estimate: nothing is packed or copied here
     return { blobs, names: names.map((/** @type {string} */ r) => r.slice(5)) };
   };
-  /** `read({ blobs, manifest })` over the files of `src`, a vendor one as its mzML; the copies written for it go when it ends, also on an error @param {{ blobs: any[], names: string[] }} src @param {(s: any) => Promise<any>} read */
+  /** the SHA-256 the sample list gives the file `name` open in Data, empty when it has none @param {string} name */
+  const shaOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.find((/** @type {any} */ f) => f && !f.gone && String(f.file).split("#")[0] === name)?.sha256 : "") || "";
+  /** `read({ blobs, manifest })` over the files of `src`, a vendor one as its mzML; the copies written for it go when it ends, also on an error. The manifest of a vendor file names the dataset of its sample list
+   * (`sha256`), so the table records that one and not the temporary mzML @param {{ blobs: any[], names: string[] }} src @param {(s: any) => Promise<any>} read */
   const withMzml = async (src, read) => {
-    const rb = G.MZLAB_RUST, blobs = [], made = [];
+    const rb = G.MZLAB_RUST, blobs = [], made = [], shas = /** @type {string[]} */ ([]);
     try {
       for (const [k, name] of src.names.entries()) {
         let b = src.blobs[k];
-        if (rb.isNative && rb.isNative(name)) { b = await rb.nativeToMzml(name, b.size); made.push(b); }
+        if (rb.isNative && rb.isNative(name)) { shas[k] = shaOf(name); b = await rb.nativeToMzml(name, b.size); made.push(b); }
         blobs.push(b);
       }
-      return await read({ blobs, manifest: JSON.stringify(blobs.map((b, k) => ({ name: src.names[k], len: b.size }))) });
+      return await read({ blobs, manifest: JSON.stringify(blobs.map((b, k) => ({ name: src.names[k], len: b.size, ...(shas[k] ? { sha256: shas[k] } : {}) }))) });
     } finally { for (const b of made) await rb.nativeDrop(b); }
   };
   /** the parameters of the instance over the defaults of its step @param {any} x @param {any} inst */
@@ -62,7 +65,7 @@
 
   /** features.mrm @param {any} x @param {any} spec @param {any} inst */
   const mrm = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), path = J().DIR + spec.key + ".mzfeat", said = await J().sha(spec.key);
+    const j = J().job(spec), p = await kit().getPool(), path = J().DIR + spec.key + ".mzfeat", said = await J().sha(spec.key + "\n2");      // 2: the tables of 1.5.0 named the temporary mzML
     // the warnings are written last: a table without them is one whose page closed in between, and it is made again
     const hit = await J().has(p, path) ? await J().recall(p, said, inst.id) : null;
     if (hit) { note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
