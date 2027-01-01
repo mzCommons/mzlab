@@ -15,7 +15,7 @@ usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] [--tol N] 
 
   FORMULA        the neutral formula of the precursor (`C13H21NO3`; `\"C13H21NO3 [M+H]+\"` is read too)
   --spectrum F   the MS2 peaks (- = standard input), at most 5000: one `mz intensity` pair per line, or the spectrum/1 JSON of `mzlab-cli spectrum get`
-  --adduct A     the adduct of the precursor (default [M+H]+); fragments carry its charge
+  --adduct A     the adduct of the precursor (default [M+H]+); a fragment keeps 1 to all of its charges
   --tol N        tolerance (default: 5 ppm with --res hr, 300 mDa with --res lr)
   --unit U       ppm (default) or mda, the unit of --tol
   --res R        hr (default) or lr: the tolerance when --tol is not given
@@ -33,7 +33,8 @@ usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] [--tol N] 
   --out PATH     write there instead of the standard output
 
 The answer is `ms2-annot/1`: {tag, key, precursor, ref, settings, counts, peaks: [{i, mz, y, status (ok|noise|unassigned), delta, hint, cands: [{formula, mz,
-err_ppm, err_mda, dbe, ee, loss}]}]}. A peak that no sub-formula inside the limits explains is `unassigned` and has no formula. Exit codes: 2 a bad option,
+err_ppm, err_mda, dbe, ee, loss}]}]}. A peak that no sub-formula inside the limits explains is `unassigned` and has no formula. With a precursor of charge 2 or
+more each candidate also says its `charge`, and a loss is given only between ions of one charge. Exit codes: 2 a bad option,
 number or request; 4 a file that cannot be read; 6 --out.";
 
 /// A number option: the refusal names it, where the one of the request reader cannot.
