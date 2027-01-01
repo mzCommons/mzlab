@@ -149,6 +149,7 @@
   },
   "PROV-XIC-TOL": {
     "branch": "claude/project-thread-t8pkdo",
+    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
     "created": 1798776788,
     "expires": 1798787588,
     "lease": 10800,
