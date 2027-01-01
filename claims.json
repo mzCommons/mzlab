@@ -77,6 +77,27 @@
     ],
     "seen": 1798772276
   },
+  "CUT-FILE-APP-INDEX": {
+    "branch": "claude/cut-file-cached-warning",
+    "created": 1798778867,
+    "expires": 1798786067,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_centroid.rs",
+      "crates/mzlab-cli/src/flow_convert_notes.rs",
+      "crates/mzlab-cli/src/flow_out.rs",
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "crates/mzlab-cli/tests/cut_file_warning.rs",
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/mzml.rs"
+    ],
+    "seen": 1798778867
+  },
   "MZML-DAD-HEADER": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
