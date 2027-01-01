@@ -1,6 +1,7 @@
 {
   "CUT-NOTICE-SMALL": {
     "branch": "claude/project-thread-vzntsv",
+    "checkout": "b0515a9df56e437292467b32fc0b0c2c",
     "created": 1798790445,
     "expires": 1798804845,
     "lease": 14400,
