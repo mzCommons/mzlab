@@ -375,6 +375,9 @@ fn rows(mut t: Aligned, sets: &mut Sets, votes: &Votes) -> Aligned {
 /// of the first alignment, so its map never learns it.
 pub(crate) fn drift_map(fine: &Aligned, coarse: &Aligned, p: &FamAlignParams) -> RtMap {
     let near = rt_map(fine, p);
+    if !wide_applies(&p.ion) {
+        return near;
+    }
     let rt = RtParams {
         max_spread: p.warp.coarse_gap.max(p.rt.max_spread),
         ..p.rt
@@ -391,6 +394,12 @@ pub(crate) fn drift_map(fine: &Aligned, coarse: &Aligned, p: &FamAlignParams) ->
     } else {
         near
     }
+}
+
+/// The wide map and the warning of `rtfar` need m/z in ppm: at unit resolution many ions share a nominal mass, so the anchors and the landmarks of a
+/// wide search are often different compounds.
+pub(crate) fn wide_applies(ion: &AlignParams) -> bool {
+    ion.ppm >= 0.0
 }
 
 /// Fewest anchors the wide map must bring together to be taken.
@@ -424,6 +433,8 @@ pub fn align_ions(files: &[&FileFeatures], p: &FamAlignParams, rt: &RtParams) ->
 pub fn align_families(files: &[&FileFeatures], p: &FamAlignParams) -> Result<Aligned> {
     let map = if p.warp.on() {
         crate::rtwarp::warp_map(files, &p.ion, &p.rt, &p.warp)?
+    } else if p.use_rtmap && !wide_applies(&p.ion) {
+        rt_map(&align_grouped(files, &p.ion, None, false)?.table, p)
     } else if p.use_rtmap {
         let fine = align_grouped(files, &p.ion, None, false)?.table;
         let coarse = crate::rtwarp::coarse(&p.ion, &p.warp);

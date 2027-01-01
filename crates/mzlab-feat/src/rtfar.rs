@@ -80,7 +80,7 @@ fn worst(lm: &[Vec<(f64, f64)>], map: Option<&RtMap>, ppm: f64, limit: f64) -> O
 /// Whether the stored series `src` is too far apart in RT for the alignment of `r`; says it in the evidence of the recipe (`rt_far`).
 pub fn far_files(src: &mut dyn Stored, budget: &MemBudget, r: &Recipe) -> Result<Option<Far>> {
     let n = src.count();
-    if n < 2 || r.join.is_some() {
+    if n < 2 || r.join.is_some() || !crate::famalign::wide_applies(&r.align.ion) {
         return Ok(None);
     }
     let ppm = r.align.ion.ppm;

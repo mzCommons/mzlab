@@ -450,6 +450,9 @@ fn first_map(
     if !w.on() && !r.align.use_rtmap {
         return Ok(RtMap::default());
     }
+    if !w.on() && !crate::famalign::wide_applies(&r.align.ion) {
+        return Ok(crate::famalign::rt_map(&pass(r.align.ion)?, &r.align));
+    }
     let coarse = pass(crate::rtwarp::coarse(&r.align.ion, w))?;
     if w.on() {
         return Ok(crate::rtwarp::map_from_table(&coarse, rt, w));

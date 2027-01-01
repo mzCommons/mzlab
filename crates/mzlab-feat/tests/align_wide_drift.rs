@@ -2,6 +2,7 @@
 //! a series without drift keeps the table it had. Invented peaks.
 
 use mzlab_feat::align::AlignParams;
+use mzlab_feat::axis::da;
 use mzlab_feat::famalign::{align_families, FamAlignParams};
 use mzlab_feat::table::{FileFeatures, FLAG_GOOD, ROLE_M};
 
@@ -80,4 +81,21 @@ fn close_isomers_stay_apart_under_the_wide_map() {
     let a = with_isomers(|t| t);
     let growing = with_isomers(|t| t * 1.03);
     assert_eq!(rows(&a, &growing, true), IONS + IONS.div_ceil(10));
+}
+
+/// At unit resolution many ions share a nominal mass, so a wide search anchors different compounds: the table stays that of the first map.
+#[test]
+fn unit_resolution_does_not_take_the_wide_map() {
+    let a = file(|t| t);
+    let growing = file(|t| t * 1.03);
+    let unit = FamAlignParams {
+        use_rtmap: true,
+        ion: AlignParams {
+            ppm: da(0.35),
+            max_ppm_span: da(0.7),
+            ..AlignParams::default()
+        },
+        ..FamAlignParams::default()
+    };
+    assert!(align_families(&[&a, &growing], &unit).unwrap().len() > IONS + 40);
 }
