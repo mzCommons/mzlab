@@ -75,14 +75,14 @@ function liveTrace(p, it) {
   return s && rows.length === 1 && (s.ion || s.name) === it.ion && !isHid(p,s) && !hrTrace(s) ? s : null;
 }
 
-/** The engine reports the apex as an exact RT sample, and both inclusive end indices.
+/** The engine reports the top of the peak as an exact RT sample (an end included), and both inclusive end indices.
  * An edge shared with an adjacent peak is not an overlap.
  * @param {Bag} r @param {Bag} o @param {Bag} m @param {number[]} x */
 function matchPeak(r, o, m, x) {
   const [lo,hi] = m.indices;
   if (!Array.isArray(r?.peaks) || !r.params || r.peaks.some((/** @type {Bag} */ k) =>
       !Number.isSafeInteger(k?.lo) || !Number.isSafeInteger(k.hi) || k.lo < 0 || k.hi >= x.length ||
-      x[k.lo] !== k.t0 || x[k.hi] !== k.t1 || !(k.t0 < k.rt && k.rt < k.t1))) return {status:"review"};
+      x[k.lo] !== k.t0 || x[k.hi] !== k.t1 || !(k.t0 <= k.rt && k.rt <= k.t1))) return {status:"review"};
   const hits = r.peaks.filter((/** @type {Bag} */ k) => k.lo < hi && k.hi > lo);
   if (!hits.length) return {status:"missing"};
   const k = hits[0];
@@ -106,8 +106,8 @@ export async function recalculateLr(p, it) {
       !Array.isArray(m.indices) || m.indices.length !== 2 || !m.indices.every(Number.isSafeInteger) ||
       !Array.isArray(m.neighbors) || !m.neighbors.every(Number.isFinite)) return "review";
   const [lo,hi] = m.indices, [x0,x1] = m.search, {x,y} = s;
-  if (!x || x[lo] !== o.a || x[hi] !== o.b || !(o.a < o.rt && o.rt < o.b) ||
-      o.rt < x0 || o.rt > x1 || x.indexOf(o.rt,lo) === -1) return "review";
+  if (!x || x[lo] !== o.a || x[hi] !== o.b || !(o.a <= o.rt && o.rt <= o.b) ||
+      o.b < x0 || o.a > x1 || x.indexOf(o.rt,lo) === -1) return "review";
   const before = intSnap(p), ep = engineParams(PK);
   const current = () => E.files[it.k] === file && liveTrace(p,it) === s && it.peakHistory === h &&
     s.x === x && s.y === y && intSnap(p) === before && JSON.stringify(engineParams(PK)) === JSON.stringify(ep);

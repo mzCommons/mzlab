@@ -44,7 +44,7 @@ fn end_name(e: End) -> &'static str {
 }
 
 /// Which quantity each key is (the same names `peak table` uses: its `area` is `area_signed`, its `area_pos` is `area`, its `sn_engine` is `sn`).
-const DEFINITIONS: &str = "{\"area\":\"counts x s above the straight line b0-b1 of the window, the part under it left out (peak table: area_pos)\",\"below\":\"the part of the trace under that line\",\"area_signed\":\"area minus below (peak table: area)\",\"area_zero\":\"counts x s above zero\",\"sn\":\"height over the noise of the whole trace (params.noise; peak table: sn_engine, not its snr)\"}";
+const DEFINITIONS: &str = "{\"rt\":\"min of the highest point above the line b0-b1, where height is read (peak table: apex_rt)\",\"area\":\"counts x s above the straight line b0-b1 of the window, the part under it left out (peak table: area_pos)\",\"below\":\"the part of the trace under that line\",\"area_signed\":\"area minus below (peak table: area)\",\"area_zero\":\"counts x s above zero\",\"sn\":\"height over the noise of the whole trace (params.noise; peak table: sn_engine, not its snr)\"}";
 
 /// The result as the JSON the page (`lr_auto_integrate` of mzlab-wasm) and `mzlab-cli peak auto-lr` both print, the same bytes: the parameters used
 /// (`half_auto` true when the half window was chosen here, `baseline` always "engine": this route never reads the page's baseline setting) and every
@@ -82,7 +82,7 @@ pub fn lr_auto_json_gated(
             let checks = cs.map_or(String::new(), |cs| format!(",\"shape_checks\":{}", checks_json(cs)));
             format!(
                 "{{\"lo\":{},\"hi\":{},\"t0\":{},\"t1\":{},\"rt\":{},\"b0\":{},\"b1\":{},\"area\":{},\"below\":{},\"area_zero\":{},\"height\":{},\"sn\":{},\"state\":\"{}\",\"end0\":\"{}\",\"end1\":\"{}\",\"clamp0\":\"{}\",\"clamp1\":\"{}\",\"area_signed\":{}{checks}}}",
-                k.lo, k.hi, rt[k.lo], rt[k.hi], rt[k.apex], k.base_lo, k.base_hi, k.area, k.below, k.area_zero, k.height, k.sn, state, end_name(k.end_lo), end_name(k.end_hi),
+                k.lo, k.hi, rt[k.lo], rt[k.hi], rt[k.top], k.base_lo, k.base_hi, k.area, k.below, k.area_zero, k.height, k.sn, state, end_name(k.end_lo), end_name(k.end_hi),
                 clamp_name(k.clamp_lo), clamp_name(k.clamp_hi), k.area - k.below
             )
         })

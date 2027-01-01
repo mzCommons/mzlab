@@ -104,6 +104,9 @@ pub struct LrAutoPeak {
     pub lo: usize,
     pub hi: usize,
     pub apex: usize,
+    /// The highest raw point above the line, where `height` is read: the time given for the peak, as `peak table` does. `apex` is that of the
+    /// smoothed copy.
+    pub top: usize,
     pub base_lo: f64,
     pub base_hi: f64,
     pub area: f64,
@@ -473,6 +476,7 @@ fn measure(
         lo,
         hi,
         apex,
+        top: r.apex,
         base_lo,
         base_hi,
         area: above(r),
