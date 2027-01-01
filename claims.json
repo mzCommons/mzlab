@@ -124,6 +124,18 @@
     ],
     "seen": 1798794610
   },
+  "LRAUTO-EMPTY-PEAK": {
+    "branch": "claude/lrauto-empty-peak",
+    "created": 1798795363,
+    "expires": 1798809763,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs"
+    ],
+    "seen": 1798795363
+  },
   "PFAS-CL-P-FORMULA": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "074d7b83fc8640e6ab1b78be1f331d39",
