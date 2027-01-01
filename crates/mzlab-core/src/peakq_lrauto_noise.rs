@@ -1,5 +1,6 @@
 //! What `lr_auto_integrate` reads off a trace before it looks for peaks: its noise, the counts of one ion and the automatic smoothing.
 
+use super::LrAutoPeak;
 use crate::ionstat::accepted_quantum;
 use crate::peak1d::{outside_peaks, PEAK_RUN};
 use crate::peakq_auto::background;
@@ -183,6 +184,8 @@ pub(super) struct Ground {
     pub above: Vec<f64>,
     /// The trace above the first fit, before the level was read again between the peaks.
     pub first: Vec<f64>,
+    /// The plain fit where it swung under the trace and `level` is it raised to the lowest point; `above` and `first` are read over this one.
+    pub swung: Option<Vec<f64>>,
 }
 
 /// The noise and the background under the peaks. The noise without the peaks (`noises`) and the fit that a tall peak cannot lift (`TALL`) need a
@@ -190,11 +193,15 @@ pub(super) struct Ground {
 /// analog and pressure traces, a hump of chemical noise) is no such trace and keeps the noise of the whole trace and the plain fit.
 pub(super) fn ground(y: &[f64]) -> Ground {
     let (all, noise) = noises(y);
+    // beside a tall peak a fit swings below the lowest point of the trace: no line is drawn down there
+    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
     let plain = || {
-        let (level, above) = background(y, all, f64::INFINITY, LONG_LR);
+        let (fit, above) = background(y, all, f64::INFINITY, LONG_LR);
+        let level: Vec<f64> = fit.iter().map(|b| b.max(least)).collect();
         Ground {
             noise: all,
             ion: None,
+            swung: fit.iter().any(|b| *b < least).then_some(fit),
             level,
             first: above.clone(),
             above,
@@ -205,8 +212,6 @@ pub(super) fn ground(y: &[f64]) -> Ground {
         return plain();
     }
     let (mut level, _) = background(y, noise, TALL * noise, LONG_LR);
-    // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
-    let least = y.iter().copied().fold(f64::INFINITY, f64::min);
     level.iter_mut().for_each(|b| *b = b.max(least));
     let over = |b: &[f64]| y.iter().zip(b).map(|(v, b)| v - b).collect::<Vec<f64>>();
     let first = over(&level);
@@ -231,5 +236,28 @@ pub(super) fn ground(y: &[f64]) -> Ground {
         above: over(&level),
         level,
         first,
+        swung: None,
     }
+}
+
+/// The gate of a candidate at `a`: the smoothed copy there, or a maximum of the narrow copy within the half window `m` of it, reaches `min`.
+pub(super) fn stands(s: &[f64], sharp: &[f64], a: usize, m: usize, min: f64) -> bool {
+    let top = |i: usize| sharp[i] >= sharp[i - 1] && sharp[i] >= sharp[i + 1];
+    s[a] >= min
+        || (a.saturating_sub(m).max(1)..(a + m + 1).min(s.len() - 1))
+            .any(|i| sharp[i] >= min && top(i))
+}
+
+/// Where the fit swung under the trace a peak may have passed the gate on the swing. One whose line was raised (it is not in `as_fitted`) stays
+/// when its own height reaches `min`, or the gate does over the level of the lines (`det`, the trace above it).
+pub(super) fn drop_swung(
+    peaks: &mut Vec<LrAutoPeak>,
+    as_fitted: &[LrAutoPeak],
+    det: &[f64],
+    (m, narrow): (usize, usize),
+    min: f64,
+) {
+    let (s, sharp) = (savgol(det, 2 * m + 1, 2), savgol(det, 2 * narrow + 1, 2));
+    peaks
+        .retain(|k| k.height >= min || as_fitted.contains(k) || stands(&s, &sharp, k.apex, m, min));
 }

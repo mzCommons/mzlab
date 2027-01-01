@@ -3,7 +3,8 @@
 use super::*;
 use crate::mzidx::build_mzml_to_vec;
 use crate::mzml::Spectrum;
-use crate::mzmlwrite::{Header, MzmlWriter};
+use crate::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
+use crate::routes::{Query, Routes};
 use crate::upload::prepare;
 
 fn index(filters: &[&str]) -> Index<Vec<u8>> {
@@ -201,4 +202,127 @@ fn ranges_that_follow_each_other_or_overlap_stay_apart() {
     ];
     let all: Vec<(&str, i8)> = ms2.repeat(3).into_iter().map(|f| (f, 1)).collect();
     assert_eq!(cycles_of(2, &all), None);
+}
+
+/// A run of `cycles` cycles: one survey, then an MS2 scan for each window (centre, 25 m/z wide). Only the window at 437.5 holds the fragment at
+/// m/z 150, whose height in cycle `c` is `100 * (c + 1)`.
+fn windowed(cycles: usize, centres: &[f64]) -> Routes<Vec<u8>> {
+    traps(cycles, centres, false)
+}
+
+/// `windowed` with the MS2 scans named as a SCIEX names them, `EPI`, and (`filled`) a fill time of its own for each, as a QTRAP trap has.
+fn traps(cycles: usize, centres: &[f64], filled: bool) -> Routes<Vec<u8>> {
+    let per = centres.len() + 1;
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(cycles * per).unwrap();
+    for i in 0..cycles * per {
+        let (c, k) = (i / per, i % per);
+        let centre = k.checked_sub(1).map(|k| centres[k]);
+        let frag = if centre == Some(437.5) {
+            100.0 * (c + 1) as f32
+        } else {
+            0.0
+        };
+        let s = Spectrum {
+            index: i,
+            id: format!("scan={}", i + 1),
+            level: 1 + u8::from(k > 0),
+            rt: i as f64,
+            polarity: 1,
+            precursor: centre,
+            mz: vec![150.0, 300.0],
+            intensity: vec![frag, 10.0],
+            ..Default::default()
+        };
+        let extra = SpectrumExtra {
+            iso_half: centre.map(|_| 12.5),
+            ce: centre.map(|_| 30.0),
+            params: centre
+                .map(|_| (crate::wiff::modes::SCAN_TYPE_PARAM.into(), "EPI".into()))
+                .into_iter()
+                .collect(),
+            fill_ms: (filled && centre.is_some()).then_some(1.0 + i as f64),
+            ..Default::default()
+        };
+        w.spectrum_with(&s, &extra).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let bytes = w.finish().unwrap();
+    let p = prepare(&mut bytes.clone(), bytes.len() as u64, "run").unwrap();
+    let ix = build_mzml_to_vec(&p.table, &bytes, 64 << 20).unwrap().0;
+    let size = ix.len() as u64;
+    Routes::new(Index::open(ix, size).unwrap())
+}
+
+#[test]
+fn the_ms2_trace_of_a_dia_run_has_a_point_per_cycle() {
+    let mut r = windowed(6, &[412.5, 437.5, 462.5]);
+    let (rt, y) = r.xic_raw(150.0, 0.01, 2).unwrap();
+    assert_eq!(rt, [2.0, 6.0, 10.0, 14.0, 18.0, 22.0]);
+    assert_eq!(y, [100.0, 200.0, 300.0, 400.0, 500.0, 600.0]);
+    assert_eq!(
+        r.sweep_traces(&[150.0], &[0.01], 2, None).unwrap()[0],
+        r.xic(150.0, 0.01, 2).unwrap()
+    );
+    assert_eq!(r.idx.trace_adds(2, None), ",\"isolation_windows\":3");
+    let tic = r.chrom_raw(&Query::parse("level=2&kind=tic")).unwrap();
+    assert_eq!(tic.unwrap().0, rt);
+    // one precursor keeps the scans of its window
+    let one = r.chrom_raw(&Query::parse("level=2&kind=tic&prec=437.5"));
+    let (rt, y) = one.unwrap().unwrap();
+    assert_eq!(rt, [2.0, 6.0, 10.0, 14.0, 18.0, 22.0]);
+    assert_eq!(y, [110.0, 210.0, 310.0, 410.0, 510.0, 610.0]);
+    let (rt, _) = r
+        .chrom_raw(&Query::parse("level=2&kind=tic&prec=462.5"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(rt, [3.0, 7.0, 11.0, 15.0, 19.0, 23.0]);
+    // the scan a click on the trace opens is the one of the cycle that has the ion
+    let q = Query::parse("level=2&rt=3.0&mz=150&tol=0.01");
+    let near = r.handle("/api/nearest_scan", &q).unwrap().unwrap();
+    assert!(near.contains("\"sid\":2,"), "{near}");
+    // the survey trace is what it was
+    assert_eq!(r.xic_raw(300.0, 0.01, 1).unwrap().0.len(), 6);
+}
+
+#[test]
+fn trap_scans_filled_for_different_times_keep_a_point_each() {
+    let mut r = traps(6, &[412.5, 437.5, 462.5], true);
+    assert_eq!(r.xic_raw(150.0, 0.01, 2).unwrap().0.len(), 18);
+}
+
+#[test]
+fn a_run_with_one_window_keeps_a_point_per_scan() {
+    let mut r = windowed(6, &[437.5]);
+    assert_eq!(r.xic_raw(150.0, 0.01, 2).unwrap().0.len(), 6);
+    assert_eq!(r.idx.trace_adds(2, None), "");
+}
+
+/// Windows `(low edge, energy)` of the MS2 scans in turn, and the cycle each falls in.
+fn turns_of(windows: &[(i64, i64)]) -> Vec<u32> {
+    let all: Vec<(Window, i8)> = (windows.iter())
+        .map(|&(lo, ce)| (Some((lo, lo + 25, ce)), 1))
+        .collect();
+    by_window(&all).0
+}
+
+#[test]
+fn a_cycle_ends_at_a_window_it_already_has() {
+    let (a, b, c) = ((400, 30), (425, 30), (450, 30));
+    assert_eq!(turns_of(&[a, b, c, a, b, c]), [0, 0, 0, 1, 1, 1]);
+    // energies stepped one after the other stay in the cycle, energies that alternate by cycle do not
+    let (a2, b2) = ((400, 45), (425, 45));
+    assert_eq!(
+        turns_of(&[a, a2, b, b2, a, a2, b, b2]),
+        [0, 0, 0, 0, 1, 1, 1, 1]
+    );
+    assert_eq!(turns_of(&[a, b, a2, b2]), [0, 0, 1, 1]);
+    // one window is no cycle, and a scan without a window stands alone
+    assert_eq!(turns_of(&[a, a2, a, a2]), [0, 1, 2, 3]);
+    let w = |lo| (Some((lo, lo + 25, 30)), 1);
+    assert_eq!(
+        by_window(&[w(400), (None, 1), w(425), w(450)]).0,
+        [0, 1, 2, 2]
+    );
+    assert_eq!(by_window(&[w(400), (w(425).0, -1), w(450)]).0, [0, 1, 2]);
 }

@@ -25,6 +25,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_avvio_shell": {"sito"},
     "e2e_boot_late_modules": {"sito"},
     "e2e_bruker_flex": {"sito"},
+    "e2e_bruker_index_helpers": {"sito"},
     "e2e_data_panel_fill": {"synth"},
     "e2e_estrai_ms2": {"synth"},
     "e2e_etichetta_tipo": {"synth"},

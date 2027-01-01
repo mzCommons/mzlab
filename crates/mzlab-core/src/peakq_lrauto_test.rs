@@ -475,3 +475,35 @@ fn a_tall_peak_before_a_long_tail_keeps_its_row() {
         );
     }
 }
+
+/// Two tall peaks, a few counts elsewhere and, at point 240, a bump of `small` counts: the background fit of such a trace swings below zero at its
+/// end.
+fn swung(small: f64) -> LrAuto {
+    let rt: Vec<f64> = (0..280).map(|i| i as f64 * 0.01).collect();
+    let mut x = 0u32;
+    let y: Vec<f64> = (0..280)
+        .map(|i| {
+            x = (x * 75 + 74) % 65537;
+            let g = |c: f64, h: f64, s: f64| h * (-0.5 * ((i as f64 - c) / s).powi(2)).exp();
+            let tall = g(60.0, 100_000.0, 5.0) + g(120.0, 80_000.0, 5.0);
+            (tall + g(240.0, small, 1.5)).round() + f64::from(x % 13)
+        })
+        .collect();
+    run(&rt, &y)
+}
+
+/// The empty trace above the swung fit was reported as a third peak (height under the noise times `sn`, apex on a point with nothing above its
+/// line).
+#[test]
+fn a_background_that_swings_below_the_trace_makes_no_peak() {
+    let out = swung(0.0);
+    let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
+    assert_eq!(apexes, [60, 120], "{:?}", out.peaks);
+}
+
+#[test]
+fn a_small_peak_whose_line_did_not_move_stays_beside_the_swing() {
+    let out = swung(40.0);
+    let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
+    assert_eq!(apexes, [60, 120, 241], "{:?}", out.peaks);
+}

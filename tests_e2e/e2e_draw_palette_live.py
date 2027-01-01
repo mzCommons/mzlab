@@ -15,6 +15,13 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         buttons = frame.locator("#tp-bar [data-palette]")
         buttons.first.wait_for(timeout=10000)
         assert buttons.count() == 4
+        buttons.first.press("Control+Shift+k")
+        assert not page.locator("#pal-in").is_visible()
+        for key in ("Control+k", "Meta+k"):
+            buttons.first.press(key)
+            expect(page.locator("#pal-in")).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(page.locator("#pal-in")).not_to_be_visible()
         for i in range(4):
             button = buttons.nth(i)
             assert button.is_visible()

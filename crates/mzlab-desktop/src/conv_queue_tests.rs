@@ -157,6 +157,14 @@ fn the_root_of_a_dataset_is_found_from_its_members() {
         ("x.wiff".to_string(), PathBuf::from("/s/x.wiff")),
     ];
     assert_eq!(dataset_root(&w), Some(PathBuf::from("/s/x.wiff")));
+    // a Bruker data file kept alone is its own dataset, not the folder it is in; inside its `.d` the folder is
+    for (name, at, root) in [
+        ("x.d/analysis.yep", "/s/x.yep", "/s/x.yep"),
+        ("x.d/analysis.baf", "/s/x.d/analysis.baf", "/s/x.d"),
+    ] {
+        let m = vec![(name.to_string(), PathBuf::from(at))];
+        assert_eq!(dataset_root(&m), Some(PathBuf::from(root)), "{at}");
+    }
 }
 
 fn queued(c: &Queue, name: &str, root: &str, stamp: (u64, u64)) {

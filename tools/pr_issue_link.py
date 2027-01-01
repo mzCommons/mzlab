@@ -61,6 +61,15 @@ def changelog(body, author):
             "without it the release notes show the title and the change does not count towards the next release (docs/agenti/release.md, 3d).")
 
 
+def changelog_edit(files, author):
+    """A sentence when a PR that is not a release edits CHANGELOG.md, or ''. `files`: the answer of `pulls/N/files`."""
+    release = any(f["status"] == "removed" and f["filename"].startswith(changelog_prs.FRAGMENTS + "/") for f in files)
+    if (author or "").endswith("[bot]") or release or not any(f["filename"] == "CHANGELOG.md" for f in files):
+        return ""
+    return ("PR-CHANGELOG: this PR edits CHANGELOG.md, which conflicts with the other PRs that do. The `## Changelog` line of the body is enough; "
+            "a longer text goes in a file of docs/release/changelog.d (python3 tools/changelog_fragment.py). A branch older than that folder can stay as it is.")
+
+
 def fetch(repo, number):
     out = subprocess.run(["gh", "api", f"repos/{repo}/pulls/{number}"], capture_output=True, text=True, check=True).stdout
     pr = json.loads(out)
@@ -87,11 +96,12 @@ def main(argv=None):
     print(msg)
     if not ok and a.annotate:
         print(f"::warning title=PR-ISSUE-LINK::{msg.replace('%', '%25').replace(chr(10), '%0A')}", file=sys.stderr)
-    note = changelog(body, author)
-    if note:
-        print(note)
-        if a.annotate:
-            print(f"::warning title=PR-CHANGELOG::{note}", file=sys.stderr)
+    files = changelog_prs.api(f"repos/{a.repo}/pulls/{a.pr}/files?per_page=100") if a.repo and a.pr else []
+    for note in (changelog(body, author), changelog_edit(files, author)):
+        if note:
+            print(note)
+            if a.annotate:
+                print(f"::warning title=PR-CHANGELOG::{note}", file=sys.stderr)
     return 1 if (not ok and a.strict) else 0
 
 

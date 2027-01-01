@@ -78,7 +78,7 @@ COMMANDS.handler("app.settings", {
     uipSetOpening(openingAnimation !== false);
     Object.assign(UIP, { theme, pal, palAuto: palAuto !== false, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "day", xicFull: xicFull === true, uvLens: uvLens !== false }); QA11Y.write(a11y); uipSave(); uipApply();
     CACHE.clear(); SC.m.clear(); SC.n.clear();
-    const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { open.remove(); uipOpen(btn); }
+    const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { uipDismiss?.(); uipOpen(btn); }
   },
 });
 /** @param {() => void} f */
@@ -163,9 +163,10 @@ function aiAppsRow(T, esc) {
   const app = !!window.MZLAB_DESKTOP, tip = T(app ? "aiapps.open.tip" : "aiapps.open.site");
   return `<div class="imp-fld imp-solo"><button id="uip-aiapps" type="button" title="${esc(tip)}"${app ? ' aria-haspopup="dialog"' : ' aria-disabled="true" style="opacity:.45;cursor:default"'}>${T("aiapps.open")}</button></div>`;
 }
-/** @type {((e: KeyboardEvent) => void) | null} */ let uipEsc = null;
+/** @type {(() => void) | null} */ let uipDismiss = null;
 function uipOpen(btn) {
-  const old = Q("#uipset"); if (old) { old.remove(); return; }
+  // Desktop actions can remove the panel directly. Only a live panel makes this a toggle.
+  if (uipDismiss) { const open = Q("#uipset"); uipDismiss(); if (open) return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
   const mem = window.MZLAB_RUST && window.MZLAB_RUST.budgetRow && uipAdminOn() ? window.MZLAB_RUST.budgetRow() : null;      // memory budget of the engine: only a read-only record, in the administrator's diagnostics
   const files = typeof E !== "undefined" && E.files ? E.files : [], hr = files.some(f => window.HR && HR.isHr(f)), a11y = QA11Y.read();
@@ -227,20 +228,26 @@ function uipOpen(btn) {
     if (typeof renderFileList === "function" && E.files.length) renderFileList();
     if (typeof redrawAll === "function") redrawAll();
   };
-  on("#uip-ppm", "change", e => { uipDo(() => { UIP.hrPpm = Math.min(50, Math.max(1, numIt(e.target.value) || 5)); }); e.target.value = UIP.hrPpm; hrChanged(); });
-  on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(numIt(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
-  on("#uip-reset", "click", () => { uipRestore(); d.remove(); uipOpen(btn); });
+  on("#uip-ppm", "change", e => { uipDo(() => { UIP.hrPpm = Math.min(50, Math.max(1, CAMPI.num(e.target.value) || 5)); }); e.target.value = UIP.hrPpm; hrChanged(); });
+  on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(CAMPI.num(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
+  // Keyboard-only visits may never send another pointerdown to release the closed window.
+  const dismiss = () => {
+    stopOutside(); document.removeEventListener("keydown", escape);
+    window.CLOSABLE?.remove(d); d.remove(); uipDismiss = null;
+  };
+  uipDismiss = dismiss;
+  const close = () => { dismiss(); if (btn.isConnected) btn.focus(); };
+  const escape = (/** @type {KeyboardEvent} */ e) => { if (d.isConnected && e.key === "Escape" && !document.querySelector("dialog:modal")) close(); };
+  document.addEventListener("keydown", escape);
+  on("#uip-reset", "click", () => { uipRestore(); dismiss(); uipOpen(btn); });
   on("#uip-wipe", "click", () => QQRESET.forgetAll());
-  const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
   on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
-  if (uipEsc) document.removeEventListener("keydown", uipEsc);      // one at a time: with the mouse alone the listener of every closed window stayed, and the window with it
-  document.addEventListener("keydown", uipEsc = e => { if (d.isConnected && e.key === "Escape" && !document.querySelector("dialog:modal")) close(); });       // Esc closes the settings and gives the focus back to the gear
   // Tab stays in the open panel (it goes round): outside, the focus would go under it, where Esc does not close it
   d.addEventListener("keydown", e => {
     const l = [...d.querySelectorAll("button,input,select,summary")].filter(x => !x.disabled && x.offsetParent && (x.type !== "radio" || x.checked)), end = l[e.shiftKey ? 0 : l.length - 1];
     if (e.key === "Tab" && document.activeElement === end) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
   });
-  closeOutside(d, e => TEMASOFT.busy() || btn.contains(e.target) || !!e.target.closest("dialog"));
+  const stopOutside = closeOutside(d, e => TEMASOFT.busy() || btn.contains(e.target) || !!e.target.closest("dialog"), dismiss);
   (d.querySelector("input:checked") || d.querySelector("input,button")).focus();
 }
 
