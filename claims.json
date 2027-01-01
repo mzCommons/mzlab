@@ -48,18 +48,6 @@
     ],
     "seen": 1798772276
   },
-  "C-UI-10401": {
-    "branch": "codex/draw-search-10401",
-    "checkout": "fed8c565539b4b45b29e9d4bae1f7470",
-    "created": 1798774975,
-    "expires": 1798789375,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/disegno-keys.js"
-    ],
-    "seen": 1798774975
-  },
   "C-UI-10430": {
     "branch": "codex/drop-errors-10430",
     "checkout": "5ccfe83f75764a25a1bcea9e8db4e49c",
