@@ -91,5 +91,22 @@
       "tests_e2e/e2e_remove_all_pending.py"
     ],
     "seen": 1798782701
+  },
+  "SAMPLE-IMPORT-WEB-TABLE": {
+    "branch": "claude/project-thread-bwjbx3",
+    "created": 1798783234,
+    "expires": 1798797634,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/src/samples/import_header.rs",
+      "crates/mzlab-core/src/samples/import_web.rs",
+      "crates/mzlab-core/tests/samples3/import_web.rs",
+      "crates/mzlab-core/tests/samples3/mod.rs",
+      "docs/agenti/sample-table.md"
+    ],
+    "seen": 1798783234
   }
 }
