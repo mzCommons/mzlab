@@ -1,4 +1,22 @@
 {
+  "APP-UPDATE-FULL-DISK": {
+    "branch": "claude/project-thread-9z0tdv",
+    "created": 1798793505,
+    "expires": 1798807905,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/assoc_linux.rs",
+      "crates/mzlab-desktop/src/assoc_os.rs",
+      "crates/mzlab-desktop/src/selfupdate.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/selfupdate_pending.rs",
+      "crates/mzlab-desktop/src/selfupdate_pending_tests.rs",
+      "crates/mzlab-desktop/src/selfupdate_tests.rs",
+      "crates/mzlab-desktop/tests/assoc.rs"
+    ],
+    "seen": 1798793505
+  },
   "BRUKER-ACTIVATION": {
     "branch": "claude/project-thread-egn9c0",
     "checkout": "c91e039227af405e8783a0917f13a7a5",
