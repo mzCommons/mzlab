@@ -149,6 +149,7 @@ impl<R: ReadAt> Routes<R> {
                 .ms2_transitions(q.get("level").and_then(|v| v.parse().ok()).unwrap_or(2))
                 .map(Some),
             "/api/spectrum" => r.spectrum(q),
+            "/api/riladder" => r.ri_ladder(q).map(Some),
             "/api/dda" => r.dda(q),
             "/api/dda_window" => r.dda_window(q),
             "/api/spectra" => r.spectra_profile(q),

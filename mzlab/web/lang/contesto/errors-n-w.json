@@ -35,6 +35,8 @@
   "err.scan.level": "CLI error of spectrum get: --ms-level is absent and the file has several MS levels, none of them 1; {levels} = the levels present, {hint} = the flag to give (--ms-level N).",
   "err.scan.precursors": "CLI error of spectrum export and spectrum match with --rt A,B: the MS2 scans of the window have different precursors; {precursors} = their m/z values.",
   "err.scan.unknown": "CLI error: no scan has the number given to --scan; {id} = that number.",
+  "err.ri.ladder": "The file given as the alkane series is not a ri-ladder/1 document or an n-alkane in it is not usable; {why} = what is wrong.",
+  "err.ri.noSeries": "No series of n-alkanes was recognised in the run chosen for the retention indices; {found} = number of alkane-like peaks that form a chain.",
   "err.spectrum.rebin": "Usage error of spectrum get --bin and of rebin= on api/spectrum: the value is neither nominal nor 0.1; {value} = the text given.",
   "err.spectrum.rebin.hr": "spectrum get --bin or rebin= on api/spectrum asked of a high-resolution file, whose spectrum is not cut into nominal bins.",
   "err.spectrum.compare.param": "Usage error of spectrum compare --set: {name} = the parameter name given, which is neither tol nor ce_tol.",

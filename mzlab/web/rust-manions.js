@@ -15,13 +15,14 @@ export async function manIons(m, choices) {
 }
 
 /** api/manint and api/mantraces (op "manint"): the table of `rotte` (or of `raw` with the ion scale); with `rtref` (MZ@RT[:SPAN], peak table --rt-ref) the engine's
- * evidence moves each sample's windows first and adds the column rt_shift_min: the calls of manint_rtref::table_any of the app. "E" + JSON = the user's error.
- * @param {any} m  @param {() => Promise<any>} rotte  @param {{manual_rtref: (f: string, s: string) => string, manual_rtref_windows: (w: string, e: string) => string, manual_rtref_column: (c: string, e: string) => string}} eng */
+ * evidence moves each sample's windows first and adds the column rt_shift_min, and with `alkanes` (a `ri-ladder/1`) the last column ri is added: the calls of manint_rtref::table_any of the app. "E" + JSON = the user's error.
+ * @param {any} m  @param {() => Promise<any>} rotte  @param {{manual_rtref: (f: string, s: string) => string, manual_rtref_windows: (w: string, e: string) => string, manual_rtref_column: (c: string, e: string) => string, manual_alkanes_column: (c: string, l: string) => string}} eng */
 export async function manTable(m, rotte, eng) {
   const table = async (/** @type {string} */ w) => m.ions ? manIons({ ...m, windows: w }, false) : (await rotte()).manual_table(m.files, w, !!m.sums);
-  if (!m.rtref) return table(m.windows);
+  const indexed = (/** @type {string} */ t) => !m.alkanes || t[0] === "E" ? t : eng.manual_alkanes_column(t, m.alkanes);
+  if (!m.rtref) return indexed(await table(m.windows));
   const ev = eng.manual_rtref(m.files, m.rtref); if (ev[0] === "E") return ev;
   const w = eng.manual_rtref_windows(m.windows, ev); if (w[0] === "E") return w;
   const t = await table(w);
-  return t[0] === "E" ? t : eng.manual_rtref_column(t, ev);
+  return indexed(t[0] === "E" ? t : eng.manual_rtref_column(t, ev));
 }

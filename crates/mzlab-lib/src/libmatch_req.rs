@@ -2,7 +2,7 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`) and `alkanes` (a `ri-ladder/1` object: without `ri` the index comes from `rt`, `query_ri` says it); the defaults are listed in the schema notes of `libraries.md`.
 //! With `min_shared=1` (default), exact hits need a shared peak and a best score of at least 0.1. Set `min_shared=0` to remove both filters.
 
 mod coisolation;
@@ -106,10 +106,12 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
     let isolation = isolation_query(&mut v)?;
     let survey = coisolation::report(&v, isolation.as_ref());
+    let query_ri = index_from_alkanes(&mut v)?;
     let mut doc = search_text(set, v)?;
     for (field, evidence) in [
         (",\"isolation\":", isolation),
         (",\"coisolation\":", survey),
+        (",\"query_ri\":", query_ri),
     ] {
         if let Some(value) = evidence {
             doc.pop();
@@ -119,6 +121,23 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         }
     }
     Ok(doc)
+}
+
+/// An EI request with `alkanes` (a `ri-ladder/1` object) and no `ri` takes the index of its `rt` from that series; `query_ri` of the answer says it
+/// (null outside the series or without a scan time: no index then).
+fn index_from_alkanes(v: &mut Value) -> Result<Option<Value>> {
+    if v["ei"] != Value::Bool(true) || !v["alkanes"].is_object() {
+        return Ok(None);
+    }
+    let series = mzlab_core::ri::Ladder::parse(v["alkanes"].to_string().as_bytes())
+        .map_err(|_| bad("alkanes"))?;
+    if !v["ri"].is_null() {
+        return Ok(None);
+    }
+    let index = v["rt"].as_f64().and_then(|t| series.shown_at(t));
+    let value = index.map_or(Value::Null, Value::from);
+    v["ri"] = value.clone();
+    Ok(Some(value))
 }
 
 // A file target need not be the midpoint of an asymmetric isolation interval.

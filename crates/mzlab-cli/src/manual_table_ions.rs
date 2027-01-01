@@ -196,6 +196,7 @@ pub(crate) fn table(
     warn: &mut String,
     to_json: fn(&str) -> String,
     rt_ref: Option<&str>,
+    ri: Option<&mzlab_core::ri::Ladder>,
 ) -> Result<String, mzlab_core::error::Error> {
     let doc = doc(scales);
     let csv = mzlab_core::manint::table_text_ions(files, windows, sums, &doc)?;
@@ -212,7 +213,7 @@ pub(crate) fn table(
         }
     }
     // the RT reference's column goes after the ion columns, its evidence after `ion_scale`
-    let csv = super::rt::column(csv, rt_ref)?;
+    let csv = super::rt::column(csv, rt_ref, ri)?;
     if !json {
         return Ok(csv);
     }

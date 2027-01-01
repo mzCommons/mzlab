@@ -74,6 +74,8 @@ pub(crate) mod ms2_link_cmd;
 pub(crate) mod panel_cmd;
 #[path = "peak_area_cmd.rs"]
 pub(crate) mod peak_area_cmd;
+#[path = "alkanes_cmd.rs"]
+pub(crate) mod alkanes_cmd;
 #[path = "peak_candidates_cmd.rs"]
 pub(crate) mod peak_candidates_cmd;
 #[path = "peak_qc_cmd.rs"]

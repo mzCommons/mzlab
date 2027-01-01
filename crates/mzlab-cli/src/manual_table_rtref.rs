@@ -4,6 +4,7 @@
 
 use mzlab_core::error::Result;
 use mzlab_core::manint_rtref::{column_text, evidence_json, measure_all};
+use mzlab_core::ri::Ladder;
 use mzlab_core::rtref::Spec;
 
 /// The value of the flag; a bad spec is a usage error (exit 2) worded by its key.
@@ -57,8 +58,8 @@ pub(super) fn prepare(
 }
 
 /// The answer of the table without the ion scale: the CSV with the column, or its `--json` with the member.
-pub(super) fn finish(csv: String, json: bool, ev: Option<&str>) -> Result<String> {
-    let csv = column(csv, ev)?;
+pub(super) fn finish(csv: String, json: bool, ev: Option<&str>, ri: Option<&Ladder>) -> Result<String> {
+    let csv = column(csv, ev, ri)?;
     Ok(if json {
         member(super::one::csv_to_json(&csv), ev)
     } else {
@@ -66,10 +67,14 @@ pub(super) fn finish(csv: String, json: bool, ev: Option<&str>) -> Result<String
     })
 }
 
-/// The CSV with the column `rt_shift_min` (unchanged without a reference).
-pub(super) fn column(csv: String, ev: Option<&str>) -> Result<String> {
-    match ev {
-        Some(e) => column_text(&csv, e),
+/// The CSV with the columns `rt_shift_min` (`--rt-ref`) and `ri` (`--alkanes`), each only with its option.
+pub(super) fn column(csv: String, ev: Option<&str>, ri: Option<&Ladder>) -> Result<String> {
+    let csv = match ev {
+        Some(e) => column_text(&csv, e)?,
+        None => csv,
+    };
+    match ri {
+        Some(l) => l.column_text(&csv),
         None => Ok(csv),
     }
 }
