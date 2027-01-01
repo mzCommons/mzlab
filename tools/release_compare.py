@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two mzlab-cli on the same real files: what the last published version read and the new one reads less, or with other numbers (job `compare` of release.yml).
+"""Two mzlab-cli on the same real files: what the last published version read or measured and the new one reads less, or with other numbers (job `compare`).
 
     python3 tools/release_compare.py fetch DIR                              # the public files: ProteoWizard's reader tests at a pinned commit (85 MB)
     python3 tools/release_compare.py run --old CLI --new CLI --files DIR    # a table on stdout; --json: release-compare/1; --report FILE.md: the table too
@@ -7,13 +7,16 @@
 About 50 short runs of Agilent, Bruker, MOBILion, PNNL, SCIEX, Shimadzu, Thermo and Waters. Each is converted to mzML by both programs and compared spectrum by
 spectrum. A stop: a file or a spectrum that no longer opens, fewer points, or another m/z, intensity, time, precursor, level or polarity (times are read in minutes,
 whatever unit the mzML states). A changed item that now
-equals the MSConvert mzML kept beside the run is a correction; that, and what the new version reads in addition, is only told. Any other change made on purpose goes
-in tools/release_compare_expected.json on main ({file: {from: the published version, why}}), so it counts for one release only. The files are not ours: they are fetched for each run and never kept or published.
+equals the MSConvert mzML kept beside the run is a correction; that, and what the new version reads in addition, is only told. These runs are too short to measure,
+so the feature tables and the quantitation are compared on the anonymous example runs of the repository: a row gone, new or with another value stops too. Any
+change made on purpose goes in tools/release_compare_expected.json on main ({file or "tables/NAME": {from: the published version, why}}), so it counts for one
+release only. The public runs are not ours: they are fetched for each run and never kept or published.
 Exit codes: 0 nothing lost or changed, 1 something is, 2 usage, 4 the files did not come. Needs numpy and git."""
 from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import html
 import json
 import re
@@ -35,6 +38,13 @@ READERS = "pwiz/data/vendor_readers"
 RUNS = {".d", ".raw", ".lcd", ".wiff", ".wiff2", ".mbi", ".uimf"}
 PPM, REL = 1e-6, 1e-3      # the same points move by less than 1 ppm; sums and times agree within 0.1 %
 MIN_RUNS = 40              # fewer files than this prove nothing: the source changed
+EXAMPLES = ROOT / "mzlab/web/esempi"
+LR = [f"FullScan-{t}min.mzML" for t in (0, 5, 10, 15, 30)]
+HR = [f"HRMS-{t}min.mzML" for t in (0, 10)]
+MRM = [f"MRM-Std-{c}ppm.mzML" for c in ("0.6", "2.4", "7.2", "18")] + [f"MRM-Sample-{t}min.mzML" for t in (0, 5, 10, 15, 30)]
+SETS = {"features, low resolution": ("features", LR), "features, high resolution": ("features", HR),
+        "quant targets, low resolution": ("targets", LR), "quant targets, high resolution": ("targets", HR), "peak table, MRM": ("peaks", MRM)}
+TARGETS = 20               # the strongest features of the last version are the targets, so no m/z is written here
 ITEM = re.compile(rb"<spectrum .*?</spectrum>|<chromatogram .*?</chromatogram>", re.S)
 
 
@@ -212,6 +222,110 @@ def one(run: Path, old: str, new: str, files: Path, tmp: str) -> dict:
     return row
 
 
+def same(a: str, b: str | None) -> bool:
+    try:
+        return not far(float(a), float(b), REL)
+    except (TypeError, ValueError):
+        return a == b
+
+
+def diff_rows(old: list[dict], new: list[dict], keys=(), near: dict | None = None, skip=()) -> dict[str, list]:
+    """({reason: [how many, the columns]}) of two tables. A row is found again by its `keys` (equal) and its `near` columns (within the tolerance); every other
+    column of the old row is then compared, numbers within REL. A column only the new table has is no difference."""
+    def num(x: str | None) -> float:
+        return float(x) if x else -1.0
+    near = near or {}
+    pool: dict[tuple, list] = {}
+    for r in new:
+        pool.setdefault(tuple(r.get(k) for k in keys), []).append(r)
+    gone, changed, columns = 0, 0, []
+    for a in old:
+        group = pool.get(tuple(a.get(k) for k in keys), [])
+        fit = [b for b in group if all(abs(num(a.get(c)) - num(b.get(c))) <= t for c, t in near.items())]
+        if not fit:
+            gone += 1
+            continue
+        b = min(fit, key=lambda x: sum(abs(num(a.get(c)) - num(x.get(c))) / t for c, t in near.items()))
+        group.remove(b)
+        other = [c for c, v in a.items() if c not in keys and c not in skip and not same(v, b.get(c))]
+        if other:
+            changed += 1
+            columns += [c.rpartition(":")[2] for c in other]
+    came = sum(len(v) for v in pool.values())
+    what = ", ".join(sorted(set(columns)))
+    return {why: [n, k] for why, n, k in (("rows gone", gone, ""), ("rows changed", changed, what), ("new rows", came, "")) if n}
+
+
+def measure(cli: str, kind: str, files: list[str], targets: Path | None, tmp: Path) -> tuple[int, list[dict]]:
+    """(exit code, the rows) of one table of one program."""
+    def run(*a: str) -> subprocess.CompletedProcess:
+        return subprocess.run([cli, *a], capture_output=True, timeout=600)
+    out = tmp / "table.csv"
+    out.unlink(missing_ok=True)
+    if kind == "features":
+        r = run("features", *files, "--out", str(out))
+    elif kind == "targets":
+        r = run("quant", "targets", "--targets", str(targets), *files, "--format", "csv", "--out", str(out))
+    else:
+        r = run("peak", "table", *files, "--auto")
+        if r.returncode in (0, 3):
+            (tmp / "windows.json").write_bytes(r.stdout)
+            r = run("peak", "table", *files, "--windows", str(tmp / "windows.json"), "--columns", "state")
+            out.write_bytes(r.stdout)
+    if r.returncode not in (0, 3) or not out.is_file():
+        return r.returncode or 1, []
+    return 0, list(csv.DictReader(out.read_text(encoding="utf-8-sig").splitlines()))
+
+
+def targets_of(rows: list[dict], path: Path) -> None:
+    """The targets table of the strongest features of `rows`."""
+    def height(r: dict) -> float:
+        return max((float(v or 0) for c, v in r.items() if c.endswith(":height")), default=0.0)
+    lines = ["id,mz,rt_min,rt_max"]
+    for i, r in enumerate(sorted(rows, key=height, reverse=True)[:TARGETS]):
+        rt = float(r["rt"])
+        lines.append(f"t{i + 1},{r['mz']},{max(0.0, rt - 0.3):.3f},{rt + 0.3:.3f}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def tables(old: str, new: str, examples: Path, tmp: Path) -> list[dict]:
+    """A row for each table of SETS. The targets of a set are made from the feature table of the last version, so both programs integrate the same windows."""
+    out, targets = [], {}
+    for name, (kind, names) in SETS.items():
+        files = [str(examples / n) for n in names]
+        row: dict = {"file": f"tables/{name}", "bad": {}, "items": 0}
+        out.append(row)
+        rows_old: list[dict] = []
+        rc_a = 1
+        if kind != "targets" or tuple(names) in targets:
+            rc_a, rows_old = measure(old, kind, files, targets.get(tuple(names)), tmp)
+        if not rows_old:
+            row["note"] = f"not compared: the last version makes no table (exit {rc_a})"
+            continue
+        if kind == "features":
+            targets[tuple(names)] = tmp / f"targets{len(targets)}.csv"
+            targets_of(rows_old, targets[tuple(names)])
+        rc_b, rows_new = measure(new, kind, files, targets.get(tuple(names)), tmp)
+        row["items"] = len(rows_old)
+        if rc_b:
+            row["bad"] = {"does not run": [1, f"exit {rc_b}"]}
+        elif kind == "features":
+            row["bad"] = diff_rows(rows_old, rows_new, near={"mz": 0.01, "rt": 0.05}, skip=("id", "mz", "rt"))
+        elif kind == "targets":
+            row["bad"] = diff_rows(rows_old, rows_new, keys=("file", "id"))
+        else:
+            row["bad"] = diff_rows(rows_old, rows_new, keys=("channel", "sample"), near={"apex_rt_min": 0.05})
+    return out
+
+
+def table_of_tables(rows: list[dict]) -> str:
+    out = ["", "## Tables and quantitation on the example runs", "", "| table | rows of the last version | difference | |", "|---|---|---|---|"]
+    for r in rows:
+        bad = "; ".join(f"{why}: {n}" + (f" ({k})" if k else "") for why, (n, k) in r["bad"].items()) or r.get("note", "none")
+        out.append(f"| {r['file']} | {r['items']} | {bad} | {'expected: ' + r['why'] if 'why' in r else 'STOP' if r['bad'] else ''} |")
+    return "\n".join(out) + "\n"
+
+
 def version(cli: str) -> str:
     return json.loads(subprocess.run([cli, "--version", "--json"], capture_output=True, text=True, check=True).stdout)["version"].partition("+")[0]
 
@@ -248,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("--old", "--new"):
         r.add_argument(name, required=True, metavar="CLI")
     r.add_argument("--files", type=Path, required=True, metavar="DIR", help="the folder of `fetch`")
+    r.add_argument("--examples", type=Path, default=EXAMPLES, metavar="DIR", help="the runs of the feature tables and the quantitation")
     r.add_argument("--expected", type=Path, default=EXPECTED, help="changes made on purpose")
     r.add_argument("--report", type=Path, metavar="FILE.md")
     r.add_argument("--json", action="store_true")
@@ -264,16 +379,23 @@ def main(argv: list[str] | None = None) -> int:
     if len(found) < MIN_RUNS:
         print(f"ERROR {len(found)} runs in {a.files}, expected at least {MIN_RUNS}: run `fetch` first", file=sys.stderr)
         return 4
+    missing = sorted({n for _, names in SETS.values() for n in names if not (a.examples / n).is_file()})
+    if missing:
+        print(f"ERROR {len(missing)} example runs are not in {a.examples}, first {missing[0]}", file=sys.stderr)
+        return 4
     old, new = (str(Path(shutil.which(x) or x).resolve()) for x in (a.old, a.new))
     previous, now = version(old), version(new)
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(3) as pool:
         rows = list(pool.map(lambda x: one(a.files.resolve() / x.relative_to(a.files), old, new, a.files.resolve(), tmp), found))
-    stops = judge(rows, json.loads(a.expected.read_text(encoding="utf-8")), previous)
-    text = table(rows, stops, previous, now)
+        measured = tables(old, new, a.examples.resolve(), Path(tmp))
+    expected = json.loads(a.expected.read_text(encoding="utf-8"))
+    stops, other = judge(rows, expected, previous), judge(measured, expected, previous)
+    text = table(rows, stops, previous, now) + (table_of_tables(measured) if measured else "")
     if a.report:
         a.report.write_text(text, encoding="utf-8")
-    print(json.dumps({"schema": "release-compare/1", "old": previous, "new": now, "stops": len(stops), "runs": rows}, indent=1) if a.json else text)
-    return 1 if stops else 0
+    result = {"schema": "release-compare/1", "old": previous, "new": now, "stops": len(stops) + len(other), "runs": rows, "tables": measured}
+    print(json.dumps(result, indent=1) if a.json else text)
+    return 1 if stops or other else 0
 
 
 if __name__ == "__main__":
