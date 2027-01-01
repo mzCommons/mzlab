@@ -32,6 +32,7 @@
   },
   "B710P": {
     "branch": "codex/b-10549-peaks",
+    "checkout": "f9ce3af2fbcc4299ab7ee704dd156d39",
     "created": 1798816125,
     "expires": 1798830525,
     "lease": 14400,
