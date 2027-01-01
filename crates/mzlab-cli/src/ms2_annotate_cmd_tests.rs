@@ -77,3 +77,40 @@ fn the_command_prints_the_engine_document_and_exits_are_pinned() {
     );
     std::fs::remove_dir_all(&d).ok();
 }
+
+#[test]
+fn the_analyzer_chooses_the_tolerance_only_when_nothing_else_does() {
+    let d = std::env::temp_dir().join(format!("ms2annot-an-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let doc = d.join("s.json");
+    // invented peaks, as `spectrum get` writes them
+    std::fs::write(
+        &doc,
+        r#"{"x_unit":"m/z","points":[[166.0863,100],[120.0808,900]],"evidence":{"scan":{"analyzer":"TOFMS"}}}"#,
+    )
+    .unwrap();
+    let settings = |extra: &[&str]| {
+        let mut a = vec![
+            "ms2",
+            "annotate",
+            "C9H11NO2",
+            "--spectrum",
+            doc.to_str().unwrap(),
+        ];
+        a.extend_from_slice(extra);
+        let out = String::from_utf8(run(&a).stdout).unwrap();
+        let from = out.find("\"settings\":{").unwrap() + "\"settings\":{".len();
+        out[from..from + out[from..].find(",\"max\"").unwrap()].to_string()
+    };
+    let tof = r#""tol":10,"unit":"ppm","analyzer":"TOFMS""#;
+    assert!(settings(&[]).starts_with(tof), "{}", settings(&[]));
+    assert!(settings(&["--analyzer", "ITMS"])
+        .starts_with(r#""tol":300,"unit":"mda","analyzer":"ITMS""#));
+    assert!(
+        settings(&["--analyzer", "FTMS"]).starts_with(r#""tol":5,"unit":"ppm","analyzer":"FTMS""#)
+    );
+    // what is asked for wins, and an analyzer nobody knows keeps 5 ppm
+    assert!(settings(&["--tol", "7"]).starts_with(r#""tol":7,"unit":"ppm","dbe""#));
+    assert!(settings(&["--res", "hr"]).starts_with(r#""tol":5,"unit":"ppm","dbe""#));
+    assert!(settings(&["--analyzer", "HRMS"]).starts_with(r#""tol":5,"unit":"ppm","dbe""#));
+}

@@ -107,10 +107,21 @@ try:
           await draw(_product);
         }""")
         wait_for_js(pg, "_product._a.ms2 && _product._tok === _product._a.figureToken")
+        form = pg.locator("#ms2-setup")
+        # The dialog starts from the analyzer of the file: TOF takes the product-ion tolerance of the engine, an unknown one 5 ppm.
+        pg.evaluate("() => { const s = _product._a.ms2; window._was = [s.res, s.file.prof2]; s.res = 'hr'; }")
+        for an, tol in [("TOFMS", "10"), ("?", "5")]:
+            pg.evaluate("an => { _product._a.ms2.file.prof2 = { hr: true, an, dec: 4, tol: 10, unit: 'ppm' }; }", an)
+            pg.evaluate("_spectrumMenu()")
+            enter("menu.ms2Formulas")
+            pg.keyboard.press("Enter")
+            assert form.locator("[name=tol]").input_value() == tol, an
+            form.locator("[data-cancel]").click()
+            wait_for_js(pg, "!document.querySelector('#ms2-setup')")
+        pg.evaluate("() => { const s = _product._a.ms2; [s.res, s.file.prof2] = _was; }")
         pg.evaluate("_spectrumMenu()")
         enter("menu.ms2Formulas")
         pg.keyboard.press("Enter")
-        form = pg.locator("#ms2-setup")
         form.locator("[name=formula]").fill("C9H11NO2")
         form.locator("[name=adduct]").fill("[M+H]+")
         form.locator("[name=minrel]").fill("1")
