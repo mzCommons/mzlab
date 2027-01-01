@@ -167,6 +167,19 @@
     ],
     "seen": 1798788014
   },
+  "SESSION-NULL-ROWS": {
+    "branch": "codex/session-null-rows",
+    "created": 1798788470,
+    "expires": 1798802870,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/nb-pendiente.js",
+      "tests_e2e/e2e_session_null_rows.py"
+    ],
+    "seen": 1798788470
+  },
   "SHIM-GARBLED-TIME-RUN": {
     "branch": "claude/project-thread-w8unfw",
     "checkout": "b977284706444e56b3cc3ff8f98c551e",
