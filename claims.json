@@ -74,6 +74,26 @@
     ],
     "seen": 1798771240
   },
+  "MZML-REWRITE-ARRAYS": {
+    "branch": "claude/project-thread-tg1dcn",
+    "created": 1798771912,
+    "expires": 1798800712,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mzpeak_help.rs",
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/check.rs",
+      "crates/mzlab-core/src/mzml_tests.rs",
+      "crates/mzlab-core/src/mzmlarray.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/arrays.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/mod.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/plan.rs",
+      "crates/mzlab-lettori/tests/mzml_rewrite.rs",
+      "docs/agenti/mzml-rewrite.md"
+    ],
+    "seen": 1798771912
+  },
   "SMILES-NOXIDE-H": {
     "branch": "claude/project-thread-8i6rnj",
     "checkout": "3cbbe9f23dbb414db1f43406af59da77",
