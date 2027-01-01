@@ -2,7 +2,7 @@
 
 Both sources are MSP files. A record goes into the package only when all of this holds, and every other record is only counted:
 - its own licence is CC0, CC BY or CC BY-SA (`LICENSE:` or, for MoNA, a `license=` in the comments); NC, no licence and unknown texts stay out;
-- it has no precursor, a positive ion mode, peaks, and it says EI or gives a retention index (the engine reads exactly these as GC-EI, see `crates/mzlab-lib/src/parse/rec.rs`).
+- it has no precursor, a positive ion mode, peaks, and it says EI or gives a retention index (the engine reads exactly these as GC-EI, see `crates/mzlab-lib/src/parse/ei.rs`).
 The kept records are written unchanged except for one `LICENSE:` line when only the comments name the licence, so each spectrum keeps its own licence.
 """
 from __future__ import annotations
@@ -167,7 +167,7 @@ def first_present(h: dict[str, str], keys: tuple[str, ...]) -> str | None:
 
 
 def names_ei(ion: str) -> bool:
-    """The lower-case ionization text names electron ionization: the word EI by itself (`EI`, `EI-B`, `EI+`, `GC-EI`), as `parse/rec.rs` reads it."""
+    """The lower-case ionization text names electron ionization: the word EI by itself (`EI`, `EI-B`, `EI+`, `GC-EI`), as `parse/ei.rs` reads it."""
     return "electron" in ion or "ei" in re.split(r"[^a-z0-9]+", ion)
 
 

@@ -28,6 +28,7 @@ fn scans(s: &Sample, level: u8, (lo, hi): (f64, f64)) -> Vec<(usize, &Scan)> {
         .map_or(0.6, |p| precursor_tol(p, hr.ppm));
     let all = s.routes.idx.scans.iter().enumerate();
     all.filter(|(_, c)| c.level == level && c.rt >= lo && c.rt <= hi)
+        .filter(|(_, c)| super::pol::reads(s, c.polarity))
         .filter(|(_, c)| match s.precursor {
             Some(p) if level > 1 => c.precursor.is_some_and(|x| (x - p).abs() <= tol),
             _ => true,
@@ -143,6 +144,32 @@ pub(super) fn document(
     Ok(o.raw("}").0.clone())
 }
 
+/// The members of a `spectrum/1` head that a later `spectrum export --spectrum` or `match` needs: the scans of a window (`first-last`), the polarity and
+/// charge every scan read states alike, and electron ionisation.
+pub(super) fn facts(s: &mut Sample, level: u8, sid: Option<usize>, window: (f64, f64)) -> String {
+    let list = match sid {
+        Some(i) => vec![(i, &s.routes.idx.scans[i])],
+        None => scans(s, level, window),
+    };
+    let mut out = String::new();
+    if let (None, Some(a), Some(b)) = (sid, list.first(), list.last()) {
+        let (a, b) = (a.1.number(a.0), b.1.number(b.0));
+        let range = if a == b {
+            a.to_string()
+        } else {
+            format!("{a}-{b}")
+        };
+        out = format!(",\"scans\":\"{range}\"");
+    }
+    if let Some(p) = agreed(&list, |c| Some(c.polarity).filter(|p| *p != 0)) {
+        out += &format!(",\"polarity\":{p}");
+    }
+    if let Some(z) = agreed(&list, |c| c.charge) {
+        out += &format!(",\"charge\":{z}");
+    }
+    out + super::export_cmd::ei_member(s)
+}
+
 /// The document of `--spectrum` with its peaks as `mz` and `it`. The one `spectrum get` writes (`points`) is rewritten, with the scan time and the precursor its
 /// evidence names; a JSON with no peak list is refused, because an empty spectrum would answer «no compound».
 pub(super) fn peak_doc(text: String) -> std::result::Result<String, Outcome> {
@@ -167,14 +194,33 @@ pub(super) fn peak_doc(text: String) -> std::result::Result<String, Outcome> {
         pairs.find(|(n, _)| *n == k)?.1.parse().ok()
     };
     let scan_rt = || evidence?.get("scan")?.get("rt_min")?.f64();
+    // `--peak auto`: the window asked is the range searched, the spectrum is that of the apex
+    let apex_rt = || evidence?.get("peak")?.get("apex")?.get("rt_min")?.f64();
     let middle = || Some((asked("rt0")? + asked("rt1")?) / 2.0);
     let stated = |k: &str| v.get(k).and_then(Value::f64);
     let mut o = Out::default();
     o.raw("{\"mz\":").floats(&mz).raw(",\"it\":").floats(&it);
     o.raw(",\"prec\":")
         .opt(stated("prec").or_else(|| asked("precursor")));
-    o.raw(",\"rt\":")
-        .opt(stated("rt").or_else(scan_rt).or_else(middle));
+    o.raw(",\"rt\":").opt(
+        stated("rt")
+            .or_else(apex_rt)
+            .or_else(scan_rt)
+            .or_else(middle),
+    );
     o.raw(",\"polarity\":").opt(stated("polarity"));
+    if let Some(z) = stated("charge") {
+        o.raw(",\"charge\":").num(z);
+    }
+    if v.get("ei").and_then(Value::bool) == Some(true) {
+        o.raw(",\"ei\":true");
+    }
+    let file = v.get("file").and_then(Value::str).unwrap_or("");
+    o.raw(",\"file\":").str(file);
+    let scan_no = || Some(evidence?.get("scan")?.get("scan_no")?.f64()?.to_string());
+    let scans = || Some(v.get("scans")?.str()?.to_string());
+    if let Some(n) = scan_no().or_else(scans) {
+        o.raw(",\"sid\":").str(&n);
+    }
     Ok(o.raw("}").0.clone())
 }

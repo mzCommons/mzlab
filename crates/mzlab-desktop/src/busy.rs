@@ -31,6 +31,10 @@ pub(crate) fn hold(k: Kind) -> Hold {
 impl Drop for Hold {
     fn drop(&mut self) {
         counter(self.0).fetch_sub(1, Ordering::SeqCst);
+        // the memory of a finished analysis goes back once the app rests
+        if matches!(self.0, Kind::Flow | Kind::Features) {
+            crate::heap_rest::soon();
+        }
     }
 }
 

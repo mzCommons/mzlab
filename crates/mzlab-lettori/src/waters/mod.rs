@@ -24,6 +24,7 @@ mod mobcal;
 mod mrm;
 mod scans;
 mod sides;
+mod sonar;
 mod temperature;
 mod uv;
 

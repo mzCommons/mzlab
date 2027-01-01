@@ -30,6 +30,25 @@ try:
             pg.wait_for_selector("#idn-mol svg", timeout=20000)
             pg.click("button[data-asg-cp=ik]"); assert pg.evaluate("window.__cp") == [IK], pg.evaluate("window.__cp")
         step("the card shows the 2D structure, the InChIKey and the SMILES; copy puts the InChIKey on the clipboard", card)
+        def copy_failure():
+            key = pg.locator("button[data-asg-cp=ik]")
+            smiles = pg.locator("button[data-asg-cp=smiles]")
+            assert key.inner_text() == "Copied"
+            pg.evaluate("""() => {
+                window.savedClipboard = navigator.clipboard;
+                Object.defineProperty(navigator, 'clipboard', {value: {writeText: async () => {
+                    throw new DOMException('Denied', 'NotAllowedError');
+                }}, configurable: true});
+            }""")
+            key.click()
+            assert key.inner_text() == "Copy failed", key.inner_text()
+            pg.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true})")
+            smiles.click()
+            assert smiles.inner_text() == "Copy failed", smiles.inner_text()
+            pg.evaluate("Object.defineProperty(navigator, 'clipboard', {value: window.savedClipboard, configurable: true})")
+            smiles.press("Enter")
+            assert smiles.inner_text() == "Copied" and pg.evaluate("window.__cp") == [IK, SMI]
+        step("a rejected or unavailable clipboard reports failure and a retry copies the SMILES", copy_failure)
         def assign():
             opts = pg.locator("#idn-lvl option").all_inner_texts(); assert opts and opts[0] == "No level", opts
             prop = pg.input_value("#idn-lvl"); assert prop, "the rules propose a level for the best candidate"
@@ -56,7 +75,7 @@ try:
             }
             for want, (prec, z, lib, adduct, entry, peaks) in cases.items():
                 pg.evaluate("async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', {id: l.id}); }")
-                text = f"Name: Case\nPrecursorMZ: {lib}\nIon_mode: Positive\nPrecursor_type: {adduct}\nNum Peaks: {len(entry)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in entry) + "\n\n"
+                text = f"Name: Case\nPrecursorMZ: {lib}\nIon_mode: Positive\nPrecursor_type: {adduct}\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: {len(entry)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in entry) + "\n\n"
                 pg.evaluate("async t => { await LIB.call('add', {file: new File([t], 'case.msp')}); }", text)
                 pg.evaluate("([peaks, prec, charge]) => { LIB.queryOf = () => ({peaks, prec, charge, pol: 1, f: E.files[E.cur], rt: 5.25}); }", [peaks, prec, z])
                 pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#idn-go[aria-disabled=false]", timeout=15000)

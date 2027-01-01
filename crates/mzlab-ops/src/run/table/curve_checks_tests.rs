@@ -55,8 +55,8 @@ fn each_batch_has_the_line_of_its_own_standards() {
     near(amount(&csv, "A,two-u,"), 4.0);
     assert!(csv.lines().next().unwrap().ends_with(",batch"));
     assert!(line(&csv, "A,two-u,").ends_with(",two"));
-    assert!(warn.is_empty(), "{warn:?}");
-    // 4.9 and 5.1 in both batches: no difference between them, sd 0.1414 inside
+    assert_eq!(warn, ["warn.flow.curve.limits"]); // an exact line: its ICH limits are about zero
+                                                  // 4.9 and 5.1 in both batches: no difference between them, sd 0.1414 inside
     near(n(&doc, &["qc_batches", "0", "mean"]), 5.0);
     near(n(&doc, &["qc_batches", "0", "bias_pct"]), 0.0);
     near(
@@ -108,7 +108,7 @@ fn a_batch_without_standards_gets_no_number_from_another() {
     );
     assert!(line(&csv, "A,two-u,").contains(",no_curve,"));
     near(amount(&csv, "A,one-u,"), 4.0);
-    assert_eq!(warn, ["warn.flow.curve.failed"]);
+    assert_eq!(warn, ["warn.flow.curve.failed", "warn.flow.curve.limits"]);
     let qc = ["curves", "1", "checks", "qc", "0"];
     assert_eq!(n(at(&doc, &qc), &["n"]), 2.0);
     assert_eq!(n(at(&doc, &qc), &["measured"]), 0.0);

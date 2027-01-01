@@ -168,3 +168,26 @@ fn with_no_ions_written_the_step_takes_them_from_the_infusion_of_the_table() {
     assert_eq!(run("both", PARENT_IONS, true), by_hand);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn two_sources_give_the_union_of_their_groups_as_the_command_does() {
+    let (d, f) = parent_run("fragscanunion", "a.mzML", true);
+    std::fs::copy(&f, d.join("b.mzML")).unwrap();
+    std::fs::write(d.join("parent.json"), PARENT).unwrap();
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"a.mzML","type":"mzml"}},{{"name":"b.mzML","type":"mzml"}},{{"name":"parent.json","type":"structure"}}],"steps":[
+        {{"id":"fs","step":"tp.fragscan@1","in":{{"source":["file:a.mzML","file:b.mzML"],"parent":"file:parent.json"}},"params":{{"ions":"{PARENT_IONS}"}}}}]}}"#
+    );
+    let work = d.join("work");
+    std::fs::create_dir_all(&work).unwrap();
+    let (_, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &work, 1, None).unwrap();
+    let got =
+        std::fs::read_to_string(work.join("fs.json")).unwrap_or_else(|e| panic!("{e}: {prov}"));
+    // the same product in both files is one group seen twice
+    assert!(
+        got.contains("\"union\":{\"op\":\"union\",\"n_files\":2"),
+        "{got}"
+    );
+    assert!(got.contains("\"n_files\":2,\"files\":[0,1]"), "{got}");
+    let _ = std::fs::remove_dir_all(&d);
+}

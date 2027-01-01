@@ -195,6 +195,15 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
 }
 /** Removes every file of the list (or of `fs`, a user group named `what`) with ONE «Removed · Undo» entry that takes them all back (same mechanism as removeFile). The whole list also takes the rows read but not open (rowRemoval). */
 function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string | null} */ what = null) {
+  // A reply can race cancellation. Discard it like a pending row closed with ×, outside the Undo snapshot.
+  if (!fs && CONVROWS.onCancel) {
+    CONVROWS.onCancel();
+    for (const { name } of CONVROWS.running()) CONVROWS.skip.add(name);
+    // Clear the entire batch with one repaint.
+    CONVROWS.rows.length = 0;
+    CONVROWS.ready();
+    CONVROWS.paint();
+  }
   const rows = fs ? [] : unopenedRows().map(rowRemoval);
   const files = (fs || E.files.filter(f => !f.gone)).map(fileRemoval);
   const rs = rows.concat(files); if (!rs.length) return;      // the rows first: the last step repaints

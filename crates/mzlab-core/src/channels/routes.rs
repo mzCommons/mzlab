@@ -232,6 +232,8 @@ impl<R: ReadAt> Routes<R> {
             };
             (rt, y) = (pick(&rt), pick(&y));
         }
+        // in time order before the smoothing, which takes neighbours
+        (rt, y) = crate::routes::time_order::in_time(rt, y);
         if let Some(k) = smooth {
             y = crate::peak1d::smooth(&y, k);
         }

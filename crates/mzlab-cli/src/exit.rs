@@ -70,6 +70,10 @@ const INPUT_KEYS: &[&str] = &[
     "err.publink.missing",
     "err.publink.closed",
     "err.publink.empty",
+    "lib.err.io",
+    "lib.err.corrupt",
+    "lib.err.archive",
+    "lib.err.version",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",

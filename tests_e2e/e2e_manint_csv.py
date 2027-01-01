@@ -1,6 +1,6 @@
 """The CSV and copy buttons of the card «Integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
 transitions (one table, joined), only transitions (the engine's bytes). Synthetic files. Needs the site and the .wasm (python tools/prepara_sito.py)."""
-# covers: mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce
+# covers: mzlab/web/integra-estremi.js, mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce
 import csv, io, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +69,20 @@ try:
             assert pg.evaluate("SAMPLES.kindOf(E.files.find(f => f.file === 'std.mzML'))") in ("std", "calibration")
             pg.evaluate(PEAK % "mrm")
             wait_for_js(pg, "!!MANINT.state().csv && MANTR.count() === 2 && document.querySelectorAll('#manint-b table').length === 2", timeout=60000)
+            # The baseline is near the panel bottom. Each endpoint action must be reachable there.
+            anchor = pg.locator(".iep.anc:not([hidden])").first
+            anchor.scroll_into_view_if_needed()
+            anchor.focus()
+            pg.keyboard.press("Shift+F10")
+            items = pg.locator(".iep-menu [role=menuitemradio]")
+            items.first.wait_for()
+            assert items.count() == 3
+            assert items.evaluate_all("""buttons => buttons.every(b => {
+                const r = b.getBoundingClientRect();
+                return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b;
+            })"""), "endpoint menu clipped by the panel or viewport"
+            pg.keyboard.press("Escape")
+            assert not items.count() and anchor.evaluate("b => document.activeElement === b")
             rows, _ = exports()
             mrm = [c for c in rows if c["sample"] == "std"]; tr = [c for c in rows if c["sample"] == "scan, one"]
             assert mrm and len(tr) == 2 and rows == mrm + tr, rows

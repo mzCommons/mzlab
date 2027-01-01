@@ -271,6 +271,8 @@ fn push_flag(
                 };
                 let value = if path {
                     inside(root, &s)?
+                } else if flag == "--polarity" && s == "-" {
+                    s // the negative polarity, not the standard input
                 } else {
                     plain(root, &s)?
                 };
@@ -317,7 +319,10 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         }
         push_flag(root, &u, &flag, val, &mut v)?;
     }
-    if (reads_json(e.name) || json_by_default(e.name)) && !v.iter().any(|a| a == "--json") {
+    if (reads_json(e.name) || json_by_default(e.name))
+        && !v.iter().any(|a| a == "--json")
+        && super::answer::adds_json(e.name, &v)
+    {
         v.push("--json".into());
     }
     Ok(v)

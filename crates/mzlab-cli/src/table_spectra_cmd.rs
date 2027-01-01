@@ -9,7 +9,7 @@ use mzlab_core::json::Out;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_ops::run::table::core;
 
-use super::table_row_cmd::{index_path, opener, read, samples_of, series_names};
+use super::table_row_cmd::{index_paths, opener, read, samples_of, series_names};
 use super::Entry;
 use crate::{extract, Outcome};
 
@@ -18,8 +18,8 @@ pub const HELP: &str = "mzlab-cli table spectra: the MS2 spectra of the rows of 
 usage: mzlab-cli table spectra TABLE.mzfeat --index DIR [--format mgf|unit|sirius] [--samples FILE.json] [--set NAME=VALUE...] [--dry-run] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table; it is read and never changed
-  --index DIR   the folder with the `.mzidx` of every file of the table, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`),
-                or the --out folder of `flow run`
+  --index DIR   the --out folder of a `flow run` (`idx-a.mzidx`), or a folder with the `.mzidx` of every file named
+                after it (`a.mzML` -> `a.mzidx`)
   --format F    mgf (default; FEATURE_ID and SCANS are the row id), sirius (the SIRIUS .ms, one `feature_<row id>` per row), or unit (the MGF of a
                 unit-resolution table: the window of a scan decides alone, and a comment gives the tolerance)
   --samples F   a samples/1 document, as in `table row` (default: proposed from the file names); it says which files are blanks
@@ -106,7 +106,7 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
 
 /// The index of every file of the table; those that are not there are named together, by raw file.
 fn indexes(dir: &Path, names: &[String]) -> Result<Vec<PathBuf>> {
-    let paths: Vec<PathBuf> = names.iter().map(|n| index_path(dir, n)).collect();
+    let paths = index_paths(dir, names);
     let away: Vec<&str> = names
         .iter()
         .zip(&paths)

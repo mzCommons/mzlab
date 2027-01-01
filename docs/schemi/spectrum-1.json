@@ -38,6 +38,22 @@
     "ms_level": {
       "type": "integer"
     },
+    "scans": {
+      "type": "string",
+      "description": "The scans of a window, `first-last` (one number for one scan); absent for a single scan, named by `evidence.scan`."
+    },
+    "polarity": {
+      "enum": [1, -1],
+      "description": "Polarity of the scans read; absent when the file does not state it or they differ."
+    },
+    "charge": {
+      "type": "integer",
+      "description": "Precursor charge of a single scan, when the file states it."
+    },
+    "ei": {
+      "const": true,
+      "description": "The file is electron ionisation: an export assumes no protonated molecule."
+    },
     "n_points": {
       "type": "integer"
     },

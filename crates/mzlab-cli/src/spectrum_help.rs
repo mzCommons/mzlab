@@ -2,7 +2,7 @@
 
 pub const HELP_GET: &str = "mzlab-cli spectrum get: one mass spectrum as JSON (spectrum/1) or CSV (mz,intensity), the answer of the page's api/spectrum.
 
-usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--precursor MZ] [--peak auto [--set NAME=VALUE]] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B[,C,D]] [--bin nominal|0.1 [--mz-offset DA|auto:MZ[@RT]]] [--deconvolve] [--profile] [--format json|csv] [--out PATH]
+usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--precursor MZ] [--polarity +|-] [--peak auto [--set NAME=VALUE]] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B[,C,D]] [--bin nominal|0.1 [--mz-offset DA|auto:MZ[@RT]]] [--deconvolve] [--profile] [--format json|csv] [--out PATH]
 
   --rt MIN    the scan nearest to MIN (minutes) at the level; the evidence names it
   --rt A,B    the mean spectrum of the scans between A and B (minutes)
@@ -17,6 +17,8 @@ usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level
               min_sn=3 and min_points=3 (the apex must reach them), tol_ppm (a high-resolution line takes off the strongest side line within it; the level's own
               5 or 10 ppm, printed in `evidence.peak.params`), min_net (least net of a line, counts per scan of the window; default at a profile or high-resolution level 3 x the sides' median line, in `evidence.peak.net_floor`; 0 keeps every line); repeatable or comma separated
   --precursor MZ the product-ion scans of this precursor only, in a window (--rt A,B); a window of several precursors is averaged with a warning
+  --polarity +|-  the scans of that polarity only. A run with positive and negative scans in turn needs it for a window: they are never averaged together
+              (exit 2, err.spectrum.polarities)
   --fill-ms T the fill time of a scan in ms for --sum and --peak auto when the file does not give it (the ions are null without it; the user states it, it is never guessed; the ions of ems and epi scans never follow it, see ions_by_quantum)
   --scan NO   the scan with that number (`spectrum list` prints it as scan_no); its level and precursor are used; no such scan: exit 5
   --ms-level N the level (default: the level of --scan; the file's only level; else 1, and a file without level 1 names its levels: exit 5)
@@ -57,6 +59,7 @@ pub(crate) const GET_VALUES: &[&str] = &[
     "--minus-rt",
     "--fill-ms",
     "--bin",
+    "--polarity",
     "--mz-offset",
     "--peak",
     "--set",

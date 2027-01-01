@@ -42,7 +42,8 @@ fn interp(t: &[f64], y: &[f64], at: f64) -> Option<f64> {
 /// The members of an `xic` answer after the head and the match: the product window, the quantum and the thresholds of the judge.
 fn xic_members(o: &mut Out, x: &crate::rawxic::Ask, qjson: &str) {
     o.raw(",\"da\":").num(x.da);
-    crate::rawxic_json::window_json(o, x);
+    // `tolerance` of the sample is the precursor one (`members_head`)
+    crate::rawxic_json::window_json(o, "product_tolerance", x);
     o.raw(",\"ion_quantum\":").raw(qjson);
     let t = &x.t;
     o.raw(",\"thresholds\":{\"min_sn\":")

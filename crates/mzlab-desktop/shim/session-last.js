@@ -95,7 +95,9 @@ export function mount(tau, toFile, give) {
     try { v = await tau.core.invoke("session_last"); } catch (_) { /* no session: no button */ }
     const open = document.querySelectorAll("#flst > :not(#fl-up)").length > 0;          // files already open: nothing to reopen
     const gone = v.missing || [], now = JSON.stringify([v, open]);
-const inUse = box.contains(document.activeElement) || !!box.querySelector("[aria-expanded=true]");
+    // A disabled row loses focus. Keep it through the startup timer and window focus refreshes.
+    if (!open && shown && box.querySelector("button:disabled")) return;
+    const inUse = box.contains(document.activeElement) || !!box.querySelector("[aria-expanded=true]");
     if (now === shown && inUse) return;                                                 // the open list and the keyboard focus stay; otherwise always a new button: update-restart.js waits for it
     shown = now;
     box.replaceChildren();
@@ -106,7 +108,7 @@ const inUse = box.contains(document.activeElement) || !!box.querySelector("[aria
         if (v.work && await workBack(g)) return true;
         const r = await tau.core.invoke("session_reopen");
         if (r.files.length) { await give(r.files.map(toFile)); shown = ""; return true; }     // drawn anew if the list of files is emptied later
-        g.toast(t("session.failed")); await draw();                                     // the last file left between the drawing of the button and the click
+        g.toast(t("session.failed")); shown = ""; await draw();                                     // the last file left between the drawing of the button and the click
         return false;
       });
       if (gone.length) {

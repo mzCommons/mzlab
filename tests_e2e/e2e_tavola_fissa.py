@@ -11,6 +11,22 @@ r = Run(port=8981, wd="/tmp/wd_tavola_fissa")
 try:
     with sync_playwright() as p:
         pg = r.page(p); ready(pg)
+        def keyboard():
+            pg.click("#np-pt")
+            pg.click("#refbody .pt-c[data-s=Cl]")
+            pg.hover("#refbody .pt-c[data-s=H]")
+            pg.keyboard.press("Tab")
+            assert pg.locator("#pt-info:focus").count() == 1
+            pg.keyboard.press("Shift+Tab")
+            assert pg.locator("#refbody .pt-c.pin[data-s=Cl]:focus").count() == 1
+            pg.keyboard.press("Enter")
+            assert pg.locator("#refbody .pt-c.pin").count() == 0
+            pg.keyboard.press("ArrowRight")
+            assert pg.locator("#refbody .pt-c[data-s=Ar]:focus").count() == 1
+            assert pg.locator('#refbody .pt-c[tabindex="0"]').count() == 1
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#np-pt:focus")
+        step("Tab returns to the clicked element even after hovering another tile", keyboard)
         def run(w, h):
             pg.set_viewport_size({"width": w, "height": h})
             pg.evaluate(f"document.querySelector('#refdlg') && document.querySelector('#refdlg').close()")

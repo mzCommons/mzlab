@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
+use mzlab_core::jsonb::{text, Obj};
 use mzlab_core::pace::Pace;
 use mzlab_core::stats::wspearman;
 use mzlab_core::tracestat::percentile;
@@ -201,6 +202,10 @@ fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set
                 };
                 let (y, why) = match (area, f.out) {
                     (_, Some(w)) => (None, Some(w)),
+                    // nothing was measured there (`na`): not a zero, whatever `missing` says
+                    (None, None) if a.is_some_and(|a| a.state == "na") => {
+                        (None, Some("not_measured"))
+                    }
                     (None, None) if set.zero_missing => (Some(0.0), None),
                     (None, None) => (None, Some("no_peak")),
                     (Some(v), None) => (Some(v / scale), None),
@@ -285,7 +290,7 @@ pub struct Job {
 }
 
 pub fn prepare(params: &[(String, Value)], areas: &[u8], samples: &[u8], uv: &[u8]) -> Result<Job> {
-    let set = settings(params)?;
+    let mut set = settings(params)?;
     let areas = parse_areas(areas)?;
     let uvp = if uv.iter().all(|b| b.is_ascii_whitespace()) {
         Vec::new()
@@ -293,6 +298,16 @@ pub fn prepare(params: &[(String, Value)], areas: &[u8], samples: &[u8], uv: &[u
         parse_uv(uv)?
     };
     let mut log: Vec<Choice> = Vec::new();
+    set.resolve(&areas)?;
+    for id in &set.absent {
+        choice(
+            &mut log,
+            "id_not_in_areas",
+            "",
+            id.clone(),
+            "asked for in ids or products, no row of the areas has it",
+        );
+    }
     let mut files = files_of(samples, &areas, &set, &mut log)?;
     let series = series_of(&files);
     if series.is_empty() {
@@ -354,6 +369,15 @@ impl Job {
                 }
             }
         }
+        // an id asked for that the areas do not have is a fit that says so, not a row left out
+        for id in &set.absent {
+            let o = Obj::new()
+                .put("id", text(id))
+                .put("series", text(""))
+                .i("n", 0);
+            fits.push(o.put("error", text("not_in_areas")).done());
+            flags.push("notFitted");
+        }
         let unmatched: Vec<&Area> = self
             .areas
             .iter()
@@ -410,8 +434,9 @@ fn warn_keys(
         ),
         (
             "warn.flow.kinetics.missing",
-            pts.iter()
-                .any(|p| p.area.is_none() && p.out.is_none_or(|w| w == "no_peak")),
+            pts.iter().any(|p| {
+                p.area.is_none() && p.out.is_none_or(|w| w == "no_peak" || w == "not_measured")
+            }),
         ),
         ("warn.flow.kinetics.fewPoints", flags.contains(&"fewPoints")),
         ("warn.flow.kinetics.notFitted", flags.contains(&"notFitted")),

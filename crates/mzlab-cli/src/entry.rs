@@ -6,6 +6,8 @@ use std::ffi::OsString;
 
 #[path = "batch_interrupt.rs"]
 pub(crate) mod batch_interrupt;
+#[path = "entry_heap.rs"]
+pub mod heap;
 #[path = "interrupt_clean.rs"]
 mod interrupt_clean;
 

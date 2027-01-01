@@ -44,11 +44,11 @@ pub(super) fn run(params: &[(&str, &str)], resp: &str, stds: &str) -> (Value, St
     (parse(json.as_bytes()).unwrap(), csv, warn)
 }
 
-fn num(v: &Value, k: &str) -> f64 {
+pub(super) fn num(v: &Value, k: &str) -> f64 {
     v.get(k).and_then(Value::f64).unwrap_or(f64::NAN)
 }
 
-fn close(got: f64, want: f64) {
+pub(super) fn close(got: f64, want: f64) {
     assert!(
         (got - want).abs() <= 1e-9 * want.abs().max(1.0),
         "{got} != {want}"
@@ -90,7 +90,14 @@ fn an_exact_line_back_calculates_its_standards_and_flags_the_unknowns() {
     assert_eq!(u1[10], "ok");
     assert_eq!(note_of(line(&csv, "A,u2,")), "above_range");
     assert_eq!(note_of(line(&csv, "A,b,blank,")), "below_range");
-    assert_eq!(warn, ["warn.flow.curve.range", "warn.flow.curve.blank"]);
+    assert_eq!(
+        warn,
+        [
+            "warn.flow.curve.range",
+            "warn.flow.curve.blank",
+            "warn.flow.curve.limits"
+        ]
+    );
     // the same inputs give the same bytes
     let a = curve_text(&[], r.as_bytes(), s.as_bytes()).unwrap();
     let b = curve_text(&[], r.as_bytes(), s.as_bytes()).unwrap();
@@ -248,7 +255,7 @@ fn ich_is_null(c: &Value, key: &str) -> bool {
         .is_some_and(Value::is_null)
 }
 
-fn log_has(doc: &Value, choice: &str, reason: &str, note: &str) -> bool {
+pub(super) fn log_has(doc: &Value, choice: &str, reason: &str, note: &str) -> bool {
     doc.get("log").unwrap().arr().iter().any(|l| {
         l.get("choice").and_then(Value::str) == Some(choice)
             && l.get("reason").and_then(Value::str) == Some(reason)
