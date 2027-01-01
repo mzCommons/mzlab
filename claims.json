@@ -1,4 +1,16 @@
 {
+  "B10406": {
+    "branch": "codex/b-10406-tp-message",
+    "created": 1798774462,
+    "expires": 1798788862,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs"
+    ],
+    "seen": 1798774462
+  },
   "C-UI-10401": {
     "branch": "codex/draw-search-10401",
     "checkout": "fed8c565539b4b45b29e9d4bae1f7470",
