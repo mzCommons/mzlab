@@ -308,9 +308,28 @@ fn zoom(r: &ScanEntry) -> bool {
     r.filtro.contains(" Z ")
 }
 
-/// The charge a zoom scan measured for the ion of the MS2 right after it: an ion trap leaves 0 in the trailer of the MS2, and msconvert gives the zoom's.
+/// The row of the zoom scan of the MS2 in row `k`: the one right before it, or before the other MS2 of the same ion (an LCQ takes a centroid and then a
+/// profile MS2 after one zoom).
+fn zoom_row(index: &[ScanEntry], k: usize) -> Option<usize> {
+    // level, precursors and energies of the filter: without the words of the acquisition, and without the scan range, which the charge can change
+    let ion = |r: &ScanEntry| {
+        let (_, t) = r.filtro.split_once(" ms")?;
+        Some(t.split(" [").next().unwrap_or(t).to_string())
+    };
+    let own = ion(&index[k])?;
+    let mut j = k.checked_sub(1)?;
+    while !zoom(&index[j]) {
+        if ion(&index[j]).as_ref() != Some(&own) {
+            return None;
+        }
+        j = j.checked_sub(1)?;
+    }
+    Some(j)
+}
+
+/// The charge a zoom scan measured for the ion of the MS2 after it: an ion trap leaves 0 in the trailer of the MS2, and msconvert gives the zoom's.
 fn zoom_charge(l: &mut RawReader, k: usize, mz: Option<f64>) -> Option<i32> {
-    let j = k.checked_sub(1).filter(|&j| zoom(&l.indice[j]))?;
+    let j = zoom_row(&l.indice, k)?;
     let idx = l.row(j).ok()?;
     let entry = l.raw.scan_index.get(idx as usize)?;
     if !(entry.low_mz..=entry.high_mz).contains(&mz?) {

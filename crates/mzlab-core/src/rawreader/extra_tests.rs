@@ -216,6 +216,24 @@ fn the_parent_is_the_last_row_one_level_up() {
 }
 
 #[test]
+fn the_zoom_scan_serves_every_ms2_of_its_ion() {
+    let scan = |level: u8, filter: &str| crate::readers::ScanEntry {
+        filtro: filter.to_string(),
+        ..row(level)
+    };
+    let rows = [
+        scan(1, "+ p d Z ms [495.00-505.00]"),
+        scan(2, "+ c d Full ms2 500.00@cid35.00 [150.00-1000.00]"),
+        scan(2, "+ p d Full ms2 500.00@cid35.00 [150.00-1750.00]"),
+        scan(2, "+ p d Full ms2 620.00@cid35.00 [150.00-1300.00]"),
+    ];
+    assert_eq!(super::zoom_row(&rows, 1), Some(0));
+    assert_eq!(super::zoom_row(&rows, 2), Some(0));
+    assert_eq!(super::zoom_row(&rows, 3), None);
+    assert_eq!(super::zoom_row(&rows, 0), None);
+}
+
+#[test]
 fn a_run_with_no_level_above_has_no_parents_in_one_pass() {
     let rows: Vec<_> = (0..50_000).map(|_| row(2)).collect();
     assert!(super::parents(&rows).iter().all(Option::is_none));
