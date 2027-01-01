@@ -30,7 +30,7 @@ DBEQ = {"C": 1.0, "H": -0.5, "N": 0.5, "O": 0.0, "S": 0.0, "P": 0.5, "F": -0.5, 
         "Se": 0.0, "Zn": 0.0, "Mn": 0.0}
 VALENCE = {"C": 4, "H": 1, "N": 3, "O": 2, "S": 2, "P": 3, "F": 1, "Cl": 1, "Br": 1, "I": 1, "Si": 4, "Na": 1, "K": 1,
            "Se": 2, "Zn": 2, "Mn": 2}
-DEFAULT_ELEMENTS = {"C": (0, 100), "H": (0, 200), "N": (0, 10), "O": (0, 15), "S": (0, 3), "P": (0, 3), "F": (0, 6), "Cl": (0, 3), "Br": (0, 2)}
+DEFAULT_ELEMENTS = {"C": (0, 60), "H": (0, 120), "N": (0, 10), "O": (0, 12), "S": (0, 3), "P": (0, 3), "F": (0, 6), "Cl": (0, 3), "Br": (0, 2)}
 # adducts: name -> (atoms added to the neutral M, charge). "ion as it is": the formula IS the ion (M+•, an even-electron cation, an anion)
 ADDUCT_ATOMS = {
     "[M+H]+": ({"H": 1}, 1), "[M+NH4]+": ({"N": 1, "H": 4}, 1), "[M+Na]+": ({"Na": 1}, 1), "[M+K]+": ({"K": 1}, 1),

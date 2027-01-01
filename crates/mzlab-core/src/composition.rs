@@ -69,11 +69,12 @@ const VALENCE: [(&str, i64); 16] = [
     ("Zn", 2),
     ("Mn", 2),
 ];
+/// The ranges of the site's formula panels (`ELEM.DEFAULT_ELS`, elementare.js): the same list everywhere.
 pub(crate) const DEFAULT_ELEMENTS: [(&str, i64, i64); 9] = [
-    ("C", 0, 100),
-    ("H", 0, 200),
+    ("C", 0, 60),
+    ("H", 0, 120),
     ("N", 0, 10),
-    ("O", 0, 15),
+    ("O", 0, 12),
     ("S", 0, 3),
     ("P", 0, 3),
     ("F", 0, 6),
