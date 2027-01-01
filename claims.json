@@ -25,6 +25,22 @@
     ],
     "seen": 1798789786
   },
+  "INDEX-RUN-NAMES": {
+    "branch": "claude/project-thread-hjw5x3",
+    "created": 1798790412,
+    "expires": 1798804812,
+    "lease": 14400,
+    "owner": "claude-reports",
+    "paths": [
+      "crates/mzlab-cli/src/flow_why.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd_tests.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd.rs",
+      "crates/mzlab-feat/src/card/section.rs",
+      "crates/mzlab-feat/src/slots.rs"
+    ],
+    "seen": 1798790412
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
