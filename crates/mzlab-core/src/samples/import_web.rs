@@ -1,4 +1,4 @@
-//! The table the site saved up to mzLab 1.4.3: eight fixed columns, then the shown columns of the loading table under their English labels. Each label
+//! The table the site saved up to mzLab 1.4: eight fixed columns, then the shown columns of the loading table under their English labels. Each label
 //! goes where the page writes it today (`samples-io.js`), so an old table opens with no duplicate columns and "Replicate" does not clash with `replicate`.
 //! Today's export starts with the same eight columns but declares its free ones, and a declared column is never read here.
 

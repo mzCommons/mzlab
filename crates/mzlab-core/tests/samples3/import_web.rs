@@ -1,4 +1,4 @@
-//! `sample import` of the table the site saved up to mzLab 1.4.3: the labels of the loading table go where the page writes them today. Invented values.
+//! `sample import` of the table the site saved up to mzLab 1.4: the labels of the loading table go where the page writes them today. Invented values.
 
 use super::import::{run, sample};
 use mzlab_core::samples;
@@ -10,7 +10,7 @@ fn run_adding(text: &str) -> Value {
 }
 
 #[test]
-fn a_table_saved_by_the_site_of_1_4_3_imports_into_the_same_columns() {
+fn a_table_saved_by_the_site_of_1_4_imports_into_the_same_columns() {
     let text = "filename\tsample_type\ttime\ttime_unit\tconcentration\tconcentration_unit\treplicate\ttime_confirmed\t\
         Comment\tDilution factor\tInjection volume (µL)\tReplicate\tVial / position\tOperator\tInstrument\tPolarity\tAcquisition date/time\ttime\n\
         a.mzML\tsample\t10\tmin\t\t\t\tno\tfirst run\t2\t5\tR1\tA1\top\tinst\tpos\t2026-12-01\tlate\n";
