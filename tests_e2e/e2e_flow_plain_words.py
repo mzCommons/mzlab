@@ -185,8 +185,8 @@ try:
             assert d.value.suggested_filename == "flow-g1.csv"      # the example files have a molecule: the table with its products (#7858)
             steps_of.locator("summary").press("Enter")
             with pg.expect_download() as d: steps_of.get_by_role("button", name="Save grp.json").click()
-            assert d.value.suggested_filename == "grp.json", d.value.suggested_filename
-            wide = review.evaluate("d => d.scrollWidth <= d.clientWidth ? null : [d.scrollWidth, d.clientWidth, [...d.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > d.getBoundingClientRect().right).slice(0, 4).map(e => e.tagName + '.' + e.className + ' ' + e.textContent.slice(0, 60))]"); assert wide is None, wide
+            assert d.value.suggested_filename == "flow-g1-grp.json", d.value.suggested_filename      # the group is in the name (#10375)
+            assert review.evaluate("d => d.scrollWidth <= d.clientWidth")
             tab("Identify").click(); review.get_by_role("button", name="Choose a library").click()
             expect(pg.locator("#flow-review-title")).to_have_text("Files and settings"); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); pg.context.close()
         def gone():
