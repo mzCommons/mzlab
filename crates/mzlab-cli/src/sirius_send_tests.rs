@@ -209,5 +209,11 @@ fn a_dry_run_counts_the_peaks_and_contacts_nobody() {
     assert_eq!(run(&["sirius", "send", f, "--name", "a b"]).code, 2);
     assert_eq!(run(&["sirius", "send"]).code, 2);
     assert_eq!(run(&["sirius", "send", "/nonexistent/x.ms"]).code, 4);
+    // the options of `send` are refused by `status`, which would not read them
+    for extra in [&["--name", "p"][..], &["--dry-run"]] {
+        let o = run(&[&["sirius", "status"][..], extra].concat());
+        assert_eq!(o.code, 2);
+        assert!(o.stderr.contains("sirius send"), "{}", o.stderr);
+    }
     std::fs::remove_file(&file).unwrap();
 }

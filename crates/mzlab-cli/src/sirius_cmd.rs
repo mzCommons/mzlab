@@ -78,6 +78,14 @@ pub fn status(args: Vec<String>) -> Outcome {
         Ok(q) => q,
         Err(o) => return o,
     };
+    if let Some(o) = ["--name", "--dry-run"]
+        .iter()
+        .find(|o| q.a.last(o).is_some())
+    {
+        return Outcome::fail(&format!(
+            "sirius status takes no {o}: it is for sirius send"
+        ));
+    }
     if !q.a.pos.is_empty() {
         return Outcome::fail("sirius status takes no file");
     }

@@ -237,3 +237,13 @@ fn the_products_of_the_workbook_come_from_the_table_of_the_link_step() {
     assert_eq!(crate::flow_report::linked("{}"), None);
     assert_eq!(crate::flow_report::linked("not json"), None);
 }
+
+#[test]
+fn the_options_of_a_library_revision_say_they_need_lib() {
+    for option in ["--old-lib", "--in", "--search"] {
+        let args = ["flow", "report", "run", option, "x"].map(String::from);
+        let o = crate::execute(&args);
+        assert_eq!(o.code, 2, "{option}");
+        assert!(o.stderr.contains("with --lib"), "{}", o.stderr);
+    }
+}
