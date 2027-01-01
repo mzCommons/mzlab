@@ -34,6 +34,7 @@
   },
   "C-UI-10513": {
     "branch": "codex/quit-dialog-10513",
+    "checkout": "a843988d603741aebf3b49c83ed4e755",
     "created": 1798782046,
     "expires": 1798796446,
     "lease": 14400,
