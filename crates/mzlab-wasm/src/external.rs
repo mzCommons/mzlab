@@ -3,7 +3,7 @@
 //! the contract is in `Replies` and does not touch JS, so it is tried natively with a fake `Module`; `JsModule` is the one that calls the functions. The index and the scans cross as
 //! one byte array each (`mzlab_core::transport`), the rest as JSON.
 use std::cell::RefCell;
-use std::collections::{hash_map::Entry, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
@@ -404,17 +404,7 @@ impl<M: Module> Reader for ExternalReader<M> {
         }
         Ok(self.indexes.get(&c).map_or(&[][..], Vec::as_slice))
     }
-    /// A timsTOF module decodes every MS2 frame for the TIC of `index`: its rows alone are asked until someone reads that column.
-    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> {
-        let sums = matches!(self.format, Format::Altro("bruker-tdf" | "bruker-tsf"));
-        if !sums || self.indexes.contains_key(&c) {
-            return self.index(c);
-        }
-        if let Entry::Vacant(v) = self.rows.entry(c) {
-            v.insert(Replies::index(&self.m.index_rows(c)?)?);
-        }
-        Ok(self.rows.get(&c).map_or(&[][..], Vec::as_slice))
-    }
+    #[rustfmt::skip]    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> { self.light_rows(c) }
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index_rows(c) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = self.m.scan_spectrum(c, k)?;
@@ -524,6 +514,7 @@ impl<M: Module> Reader for ExternalReader<M> {
 }
 
 mod js;
+mod rows;
 pub(crate) use js::JsModule;
 
 #[cfg(test)]
