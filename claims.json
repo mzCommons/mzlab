@@ -1,16 +1,4 @@
 {
-  "C-UI-10572": {
-    "branch": "codex/report-stop-10572",
-    "created": 1798787129,
-    "expires": 1798801529,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "flow/lazy/flow-reports-desktop.js",
-      "tests_e2e/e2e_flow_reports_app.py"
-    ],
-    "seen": 1798787129
-  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
