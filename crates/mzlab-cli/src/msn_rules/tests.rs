@@ -329,3 +329,19 @@ fn groups_gives_the_rules_of_each_loss_with_what_the_structure_says() {
     let o = run(&["msn", "rules", &f]);
     assert!(rows(&o)[0].get("groups").is_none());
 }
+
+/// One `--smiles` would replace the structure of every record, and a mistyped activation would skip them all.
+#[test]
+fn a_structure_for_many_records_and_an_unknown_activation_are_refused() {
+    let t = registry("SYN-B", "LC-ESI-QFT", "HCD", "[M+H]+", "CC(=O)Nc1ccccc1");
+    let (f, g) = (write_outputs("b1.txt", &t), write_outputs("b2.txt", &t));
+    let two = run(&["msn", "rules", &f, &g, "--smiles", "CCCCCCCC"]);
+    assert_eq!(two.code, 2, "{}", two.stderr);
+    assert!(two.stderr.contains("one record"), "{}", two.stderr);
+    assert!(!String::from_utf8_lossy(&two.stdout).contains("msn-rules/1"));
+    let one = run(&["msn", "rules", &f, "--smiles", "CCCCCCCC"]);
+    assert_eq!(one.code, 0, "{}", one.stderr);
+    let typo = run(&["msn", "rules", &f, "--activation", "hdc"]);
+    assert_eq!(typo.code, 2, "{}", typo.stderr);
+    assert!(typo.stderr.contains("cid or hcd"), "{}", typo.stderr);
+}

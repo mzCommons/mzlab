@@ -22,7 +22,7 @@ usage: mzlab-cli msn rules RECORD... [--list FILE] [--smiles S] [--activation A]
        mzlab-cli msn rules sum DOC... [--out PATH]
 
   RECORD...         MassBank records (one spectrum each) or MSP files; --list: a file with one path per line
-  --smiles S        the structure, when the record has none (one record)
+  --smiles S        the structure of the record, instead of the one it holds; one record only
   --activation A    cid (trap type) or hcd (beam type), for a file that does not say (MSP)
   --rules           also the peaks explained with the rules of the formula and of the structure, and the peaks per rule id
   --groups          per loss of the precursor that a cited rule names: the rules with what the structure of the record says of each, and per group
@@ -73,7 +73,13 @@ fn parse_args(mut a: impl Iterator<Item = String>) -> Result<Option<Args>, Strin
             "--help" | "-h" => return Ok(None),
             "--list" => r.list = Some(PathBuf::from(value(a.next(), &x)?)),
             "--smiles" => r.smiles = Some(value(a.next(), &x)?),
-            "--activation" => r.att = Some(value(a.next(), &x)?),
+            "--activation" => {
+                let v = value(a.next(), &x)?;
+                if !v.eq_ignore_ascii_case("cid") && !v.eq_ignore_ascii_case("hcd") {
+                    return Err(format!("--activation needs cid or hcd, not {v:?}"));
+                }
+                r.att = Some(v);
+            }
             "--rules" => r.rules = true,
             "--groups" => r.groups = true,
             "--decoy" => {
@@ -236,6 +242,11 @@ fn rows(a: &Args) -> Result<String, Outcome> {
     }
     if files.is_empty() {
         return Err(Outcome::fail("a record is needed"));
+    }
+    // one structure would be judged against every record of the run, in place of its own
+    if a.smiles.is_some() && files.len() > 1 {
+        let m = format!("--smiles is for one record, this run has {}", files.len());
+        return Err(Outcome::fail(&m));
     }
     let (mut read_items, mut skipped): (Vec<Registry>, BTreeMap<String, Skip>) =
         (vec![], BTreeMap::new());

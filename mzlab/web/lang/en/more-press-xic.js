@@ -504,5 +504,6 @@ I18N.add("en", {
   "warn.msngrafo.userConflict": "The formula chosen for m/z {node} conflicts with its precursor",
   "warn.msngrafo.isolatedUnexplained": "An isolated precursor (m/z {node}) has no candidate formula and was dropped",
   "warn.msngrafo.mostUnexplained": "Most of the fragment intensity has no candidate formula: check the ion formula and the adduct",
+  "warn.msngrafo.noActivation": "No spectrum of this file has the chosen activation: the graph has no fragments",
   "warn.msngrafo.structMixture": "The structure is a mixture or a salt: it is not cleaved"
 });
