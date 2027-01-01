@@ -43,5 +43,33 @@
       "tests/rotte_wasm_node.js"
     ],
     "seen": 1798837282
+  },
+  "RAW-SRM-AS-MS2": {
+    "branch": "claude/project-thread-d7zva2",
+    "created": 1798838678,
+    "expires": 1798849478,
+    "lease": 10800,
+    "owner": "claude-thermo",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/idxsample.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/iteminfo/facts.rs",
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/iteminfo/whole.rs",
+      "crates/mzlab-core/src/iteminfo_tests.rs",
+      "crates/mzlab-core/src/itemroutes.rs",
+      "crates/mzlab-core/src/lr.rs",
+      "crates/mzlab-core/tests/lr_parity.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/raw-ms2.md",
+      "mzlab/explore.py",
+      "mzlab/reader/profile.py",
+      "mzlab/web/lr-sessione.js",
+      "mzlab/web/lr.js"
+    ],
+    "seen": 1798838678
   }
 }
