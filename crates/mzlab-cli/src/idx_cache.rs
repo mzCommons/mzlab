@@ -135,6 +135,9 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
             .ok_or("--cache needs a folder")?
             .clone();
         args.drain(i..i + 2);
+        if found.is_some() {
+            return Err("--cache is given twice: it takes one value".into());
+        }
         found = Some(store::folder(&v)?);
     }
     let env = match std::env::var_os("MZLAB_CACHE").filter(|v| !v.is_empty()) {
