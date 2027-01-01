@@ -104,12 +104,15 @@ export function sync(p, spec) {
 /** the control outside the panel that a spec names @param {Spec} sp */
 const outEl = sp => typeof sp.out === "function" ? sp.out() : sp.out ? document.querySelector(sp.out) : null;
 
+/** Both ends of a fixed arrow must intersect the viewport. @param {DOMRect} r */
+const onScreen = r => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+
 /** the control the prompt points at, if it is there (and, outside the panel, on screen) @param {any} p */
 function target(p) {
   const s = /** @type {State | undefined} */ (p._eh), sp = s && s.spec, t = sp ? sp.out ? outEl(sp) : sp.target ? p.el.querySelector(sp.target) : null : null;
   if (!t) return null;
   const r = t.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return null;
-  return sp && sp.out && !(r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) ? null : t;
+  return sp && sp.out && !onScreen(r) ? null : t;
 }
 
 /** the layer an outside control's arrow is drawn in: the panel clips its children, this one is fixed on the page @param {State} s */
@@ -146,6 +149,7 @@ function layout(p) {
   const clearArrow = () => { for (const e of [s.ln, s.hd, fx?.ln, fx?.hd]) e?.removeAttribute("d"); if (!fx && s.fx) s.fx.svg.remove(), s.fx = null; };
   if (!t || narrow) return clearArrow();
   const tb = t.getBoundingClientRect(), gr = go.getBoundingClientRect(), qx = fx ? 0 : ox, qy = fx ? 0 : oy;      // the fixed layer is in viewport coordinates, the panel's in its own
+  if (fx && !onScreen(gr)) return clearArrow();
   const none = () => { s.tx.textContent = out ? plain : T(sp.above || sp.key); clearArrow(); };      // no room for an arrow: the line says «above» (or the plain words) and that is all
   if (tb.bottom <= gr.top - GAP) {
     const tcx = tb.left + tb.width / 2 - qx, sx = Math.min(Math.max(tcx, gr.left - qx + 16), gr.right - qx - 16);
