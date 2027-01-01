@@ -150,28 +150,6 @@
     ],
     "seen": 1798778925
   },
-  "MZML-DRIFT-BINS": {
-    "branch": "claude/project-thread-mww7d7",
-    "checkout": "be204da39f9f40d9a2abe8668a7d325e",
-    "created": 1798779230,
-    "expires": 1798793630,
-    "lease": 14400,
-    "owner": "drift-bins-thread",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-lettori/src/open/mzml_bins.rs",
-      "crates/mzlab-lettori/src/open/mzml_bins_tests.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs",
-      "crates/mzlab-lettori/src/open/np_recognize.rs",
-      "docs/agenti/readers-open.md",
-      "mzlab/web/lettori-modulo.js",
-      "tests_e2e/e2e_lettori_modulo.py",
-      "tests_e2e/formati_aperti.py"
-    ],
-    "seen": 1798779230
-  },
   "NORM-LIST-VALUES": {
     "branch": "claude/project-thread-bergis",
     "checkout": "37068b960dae42c398c205fb2b061414",
