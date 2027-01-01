@@ -26,18 +26,6 @@
     ],
     "seen": 1798790598
   },
-  "C-UI-10598": {
-    "branch": "codex/watch-log-10598",
-    "created": 1798790617,
-    "expires": 1798805017,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/selfupdate.rs",
-      "crates/mzlab-desktop/src/selfupdate_log_tests.rs"
-    ],
-    "seen": 1798790617
-  },
   "CURVE-LOD-WEIGHTED": {
     "branch": "claude/curve-lod-weighted",
     "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
