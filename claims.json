@@ -1,4 +1,33 @@
 {
+  "CLI-HELP-COMPLETE": {
+    "branch": "claude/project-thread-t3sg69",
+    "created": 1798798853,
+    "expires": 1798827653,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "crates/mzlab-cli/src/catalog/full.rs",
+      "crates/mzlab-cli/src/cmd/help_text.rs",
+      "crates/mzlab-cli/src/cmd/help_text_tests.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/cmd/msn.rs",
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/flow_report.rs",
+      "crates/mzlab-cli/src/flow_report_tests.rs",
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/sirius_cmd.rs",
+      "crates/mzlab-cli/src/sirius_send_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/manual/cli/ref-dad.md",
+      "docs/manual/cli/ref-db.md",
+      "docs/manual/cli/ref-lib.md",
+      "docs/manual/cli/ref-msn.md",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1798798853
+  },
   "E-GROUP-B": {
     "branch": "codex/e-group-b",
     "checkout": "ecf781bf555b4463a3d37adcbc038a3c",
