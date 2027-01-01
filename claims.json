@@ -151,24 +151,5 @@
       "tests_e2e/e2e_dda_profile_ms2.py"
     ],
     "seen": 1798784613
-  },
-  "TIMS-WIDTH-DAMAGED": {
-    "branch": "claude/project-thread-6mka31",
-    "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
-    "created": 1798784381,
-    "expires": 1798798781,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/bruker/extra.rs",
-      "crates/mzlab-lettori/src/bruker/header.rs",
-      "crates/mzlab-lettori/src/bruker/spectra.rs",
-      "crates/mzlab-lettori/src/bruker/tables.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/tests/bruker_all_ions.rs",
-      "docs/agenti/bruker-baf.md"
-    ],
-    "seen": 1798784381
   }
 }
