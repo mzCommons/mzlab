@@ -29,6 +29,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 
 ## Spectra (`row.rs`)
 - Names: `TOF MS`, `TOF MS2 m/z@energy`, `TOF bbCID MS2 @energy`, `TOF isCID MS2 @energy`, `FTICR MS`. Scan modes 4 and 5 (in-source and broad-band CID) without a precursor are MS2 with the whole scan range as window and no selected ion, as msconvert writes them.
+- Dissociation: the word of `MSMS_FragmentationMode_Act`, in-source CID by the scan mode. A Q-TOF whose file has no such variable (older programs) has only its collision cell: CID, as msconvert writes it. An FT-ICR is left unnamed. A timsTOF (`.tdf`, `.tsf`) words none either and is CID too (`bruker/extra.rs`), but not a timsOmni.
 - `scan=N` is the number in the file; the order is by time.
 
 ## Checks
