@@ -1,0 +1,2 @@
+- `lettori-agilent` cap 786,432 -> 864,256 B for a new function: the gas chromatograph of an Agilent GC method (oven program, inlet, column; #10815). It stays in the reader because it reads a report inside the same `.d`.
+- CI builds after `wasm-opt`: 821,232 B on `main` (303f60f93, already 4.4 % over the old cap) -> 831,836 B with this function (+1.3 %). 864,256 B is under the limit of one rise (1.10 x 786,432).

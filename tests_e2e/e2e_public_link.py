@@ -147,6 +147,28 @@ try:
             pg.keyboard.press("Enter"); pg.wait_for_selector("#pl-list li", timeout=60000); pg.keyboard.press("Escape")
             pg.wait_for_selector("#publinkdlg", state="hidden"); wait_for_js(pg, "!location.search.includes('open=')", timeout=10000)
         step("?open= opens the dialog with the code in the field, asks nothing by itself and leaves the address after", address)
+
+        def cancelled_listing():
+            pg.add_init_script("""window.MZLAB_PUBLIC = {
+              list: () => new Promise((resolve, reject) => { window.rejectListing = reject; }),
+              stop: () => { window.stopped = true; }
+            }""")
+            pg.goto(pg.url.split("?")[0].split("#")[0] + "?open=zenodo%3A7000001")
+            pg.wait_for_selector("#publinkdlg[open]", timeout=60000)
+            pg.click("#pl-go")
+            pg.wait_for_function("!!window.rejectListing")
+            pg.click("#pl-no")
+            pg.wait_for_function("window.stopped === true")
+            pg.evaluate("window.PUBLINK.show()")
+            pg.fill("#pl-in", "zenodo:7000002")
+            pg.evaluate("() => window.rejectListing(new Error('old listing'))")
+            assert pg.get_attribute("#pl-in", "aria-invalid") != "true"
+            assert "old listing" not in pg.inner_text("#pl-msg")
+            pg.click("#pl-go")
+            pg.evaluate("() => window.rejectListing(new Error('current listing'))")
+            pg.wait_for_function("document.querySelector('#pl-msg').textContent === 'current listing'")
+        step("only the current desktop listing can report errors after Cancel", cancelled_listing)
+
 finally:
     for h in held:
         try: h.abort()

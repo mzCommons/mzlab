@@ -78,6 +78,41 @@ fn massbank_is_checked_and_written() {
 }
 
 #[test]
+fn massbank_names_the_ion_source_of_the_instrument_type() {
+    let of = |itype: &str| doc("massbank", &MB.replace("LC-ESI-QFT", itype), SPEC);
+    for (itype, source) in [
+        ("LC-ESI-QFT", "ESI"),
+        ("GC-EI-QQ", "EI"),
+        ("LC-APCI-QTOF", "APCI"),
+        ("MALDI-TOF", "MALDI"),
+    ] {
+        let t = text(&of(itype));
+        let line = format!("AC$MASS_SPECTROMETRY: IONIZATION {source}\n");
+        assert!(t.contains(&line), "{itype}: {t}");
+    }
+    for bad in ["LC-ESI-", "LC-XYZ-QTOF", "QTOF"] {
+        assert!(of(bad).get("text").unwrap().is_null(), "{bad}");
+    }
+}
+
+#[test]
+fn the_suggested_instrument_type_follows_the_source() {
+    let of = |json: &str| {
+        let d = parse(options_text(json).unwrap().as_bytes()).unwrap();
+        d.get("instrument_type")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(of(r#"["quadrupole","orbitrap"]"#), "LC-ESI-QFT");
+    assert_eq!(
+        of(r#"{"analyzers":["time-of-flight"],"source":"EI"}"#),
+        "GC-EI-QTOF"
+    );
+    assert_eq!(of(r#"{"analyzers":[],"source":"APCI"}"#), "LC-APCI-");
+}
+
+#[test]
 fn massbank_warns_about_a_far_precursor() {
     let s = SPEC.replace("195.0877,\"rt\"", "196.0877,\"rt\"");
     let d = doc("massbank", MB, &s);

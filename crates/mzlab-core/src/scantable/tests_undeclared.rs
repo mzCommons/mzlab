@@ -192,6 +192,6 @@ fn one_ms1_function_and_functions_in_turn_of_time_keep_the_empty_filter() {
             0.0
         };
     }
-    super::undeclared::name_functions(&mut rows);
+    super::undeclared::name_functions(&mut rows, &[]);
     assert!(rows.iter().all(|r| r.filter.is_empty()));
 }

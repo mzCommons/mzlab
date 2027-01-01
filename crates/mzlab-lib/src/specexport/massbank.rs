@@ -30,6 +30,17 @@ fn err(id: &'static str) -> Note {
     Note(id, Vec::new())
 }
 
+/// The ion source an instrument type names (`LC-ESI-QTOF`, `GC-EI-QQ`, `MALDI-TOF`...), `None` when it does not read as one.
+fn ion_source(itype: &str) -> Option<&str> {
+    let rest = itype
+        .strip_prefix("LC-")
+        .or_else(|| itype.strip_prefix("GC-"))
+        .unwrap_or(itype);
+    let (source, analyzer) = rest.split_once('-')?;
+    let known = ["ESI", "APCI", "APPI", "EI", "CI", "MALDI", "FAB"].contains(&source);
+    (known && word(analyzer, 64)).then_some(source)
+}
+
 fn ce_text(s: &Spec) -> Option<String> {
     s.ce.map(|c| {
         if s.nce {
@@ -86,7 +97,7 @@ fn check(p: &Value, s: &Spec, w: &mut Written) {
         e.push(err("err.export.instrument"));
     }
     let itype = g("itype");
-    if !(itype.len() > 7 && itype.starts_with("LC-ESI-") && word(&itype[7..], 64)) {
+    if ion_source(&itype).is_none() {
         e.push(err("err.export.itype"));
     }
     let shift = adduct_shift(&prec_type);
@@ -117,7 +128,7 @@ fn acquisition(
     l: &mut Vec<String>,
     s: &Spec,
     pk: &[(f64, f64)],
-    (prec_type, ce): (&str, Option<&str>),
+    (prec_type, ce, ion): (&str, Option<&str>, &str),
 ) {
     let top = pk.iter().fold(0.0_f64, |t, x| t.max(x.1));
     if let Some(c) = ce {
@@ -129,7 +140,7 @@ fn acquisition(
             s.act.to_uppercase()
         ));
     }
-    l.push("AC$MASS_SPECTROMETRY: IONIZATION ESI".into());
+    l.push(format!("AC$MASS_SPECTROMETRY: IONIZATION {ion}"));
     if let Some(rt) = s.rt {
         l.push(format!(
             "AC$CHROMATOGRAPHY: RETENTION_TIME {} min",
@@ -221,7 +232,8 @@ fn body(p: &Value, s: &Spec) -> String {
             }
         ),
     ];
-    acquisition(&mut l, s, &pk, (&prec_type, ce.as_deref()));
+    let ion = ion_source(&itype).unwrap_or("ESI"); // `check` has refused any other type
+    acquisition(&mut l, s, &pk, (&prec_type, ce.as_deref(), ion));
     l.join("\n") + "\n"
 }
 

@@ -44,8 +44,8 @@
     },
     "instrument_type": {
       "type": "string",
-      "pattern": "^LC-ESI-",
-      "description": "`LC-ESI-QFT`, `LC-ESI-ITFT`, `LC-ESI-QTOF`, `LC-ESI-IT`, or `LC-ESI-` (to be completed) when the analyzers do not say."
+      "pattern": "^(LC-ESI|LC-APCI|LC-APPI|GC-EI|GC-CI|MALDI|FAB)-",
+      "description": "The source the file names (`LC-ESI` when it names none; `LC-APCI`, `GC-EI`, `GC-CI`...) and the analyzers: `LC-ESI-QFT`, `GC-EI-QTOF`...; the part after the last `-` is empty when the analyzers do not say."
     }
   }
 }

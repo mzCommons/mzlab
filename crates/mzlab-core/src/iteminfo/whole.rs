@@ -29,6 +29,7 @@ pub(crate) struct Whole {
     pub mobs: usize,
     /// Electron ionisation: the header or a scan filter says it (`ei.rs`).
     pub ei: bool,
+    source: Option<&'static str>,
     /// `profile` or `centroid`, of the first MS1 scans and of the first product ions.
     pub mode1: Option<&'static str>,
     pub mode2: Option<&'static str>,
@@ -158,6 +159,7 @@ impl Whole {
             mobility,
             mobs,
             ei: facts.ei || scans.iter().any(|s| crate::ei::in_filter(&s.filter)),
+            source: facts.source,
             mode1: spectrum_mode(&one),
             mode2: spectrum_mode(&two),
         }
@@ -249,9 +251,7 @@ impl Whole {
         }
         self.write_mobility(o);
         // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
-        if self.ei {
-            o.raw(",\"ei\":true");
-        }
+        write_ion(o, self.ei, self.source);
         o.raw(",\"mode1\":");
         match self.mode1 {
             Some(m) => o.str(m),
@@ -306,4 +306,14 @@ pub(super) fn write_profile(o: &mut Out, p: &Profile) {
         } else {
             "}"
         });
+}
+
+/// `ei` and `source`, each only when the file says it: the page writes no "ESI" that the file does not name.
+fn write_ion(o: &mut Out, ei: bool, source: Option<&str>) {
+    if ei {
+        o.raw(",\"ei\":true");
+    }
+    if let Some(s) = source.or(ei.then_some("EI")) {
+        o.raw(",\"source\":").str(s);
+    }
 }

@@ -131,6 +131,15 @@ def restored_copy(pg):
         with new.expect_navigation(timeout=60000): new.click("#uip-import-go")
     ready_page(new); stage(new, [EX / n for n in MRM]); wait_for_js(new, "E.files.length === 3 && OPENNOW.busy() === 0 && E.panels.length > 0", 60000)
     wait_for_js(new, files, 30000)
+def switch_stopped(pg):
+    """The app stopped by force during a switch of resolution, before the next full save: the reopened work opens what the switch was opening."""
+    stage(pg, [EX / HR[0], *[EX / n for n in MRM]]); wait_for_js(pg, "OPENNOW.busy() === 0 && OPENNOW.world() === true && !!document.querySelector('#hrmix:not([hidden])')", 60000)
+    pg.evaluate("() => uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    # as on a long list: no pause for the delayed saves; only the immediate ones of the switch itself (closing a world, its first file open) arrive
+    pg.evaluate("() => { const save = window.uiSave; let left = 2; window.uiSave = now => { if (now && left-- > 0) save(true); }; document.querySelector('#hrmix-lr').click(); }")
+    wait_for_js(pg, "OPENNOW.world() === false && OPENNOW.busy() === 0", 60000)
+    pg.evaluate("() => { window.uiSave = () => {}; }"); pg.reload(); ready_page(pg)
+    wait_for_js(pg, f"OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).map(f => f.file).sort().join() === {json.dumps(','.join(sorted(MRM)))}", 60000)
 def two_tabs():
     r = Run(port=8888, wd="/tmp/wd_session_files_8888"); chrom = "E.panels.find(p => p.type === 'chrom')"; shown = "document.querySelector('#nb-tabs')"
     saved = lambda: [[p.get("note"), len(p.get("ints") or [])] for p in one.evaluate(SAVED)["ui"]["panels"] if p["type"] == "chrom"]
@@ -258,6 +267,7 @@ step("channels numbered another way: each integration goes back to its transitio
 step("a file missing at the reload: the rest opens, a notice names it, its part comes back with it", lambda: session(8884, missing))
 step("the time cursor and the optional columns of the integrations table come back after a reload", lambda: session(8894, view_kept))
 step("a saved copy restored in a new browser: the chart draws every ticked file", lambda: session(8896, restored_copy))
+step("a switch of resolution stopped by force: the reopened work opens the files of the switch", lambda: session(8897, switch_stopped))
 step("two tabs: the second does not erase the work of the first, the user chooses", two_tabs)
 step("two tabs saving at the same moment, one closed: every change stays", closed_tab)
 step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))
