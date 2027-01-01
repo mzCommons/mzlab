@@ -103,7 +103,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("lib import", "mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries", crate::lib_find_cmd::import::run).schema("lib-import/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
     Entry::new("lib sources", "mzlab-cli lib sources   public libraries", crate::lib_default_cmd::sources).schema("lib-sources/1").exits(&[0, 2]),
-    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match", crate::spectrum_cmd::match_run)
+    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=T,tol_unit=ppm|da,frag_da=F,top=15,analogs=false]   MS2 library match", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum export", "mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export", crate::spectrum_cmd::export),

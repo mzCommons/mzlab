@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- `spectrum match` on a file (CLI, MCP) takes its default tolerances from the resolution of the file, as the site does, and says them. On an ion trap it searched with 10 ppm and found nothing (#10548).
 - `ion formula` (CLI, MCP) searches the same default element ranges as the site (C 0-60, H 0-120, O 0-12). It used wider ones, so its candidate list could differ from the one of the site for the same m/z (#10514).
 - **The sample table as a file** is read and written the same way in the site, the app and `mzlab-cli` (new `sample export`). Missing values (`NA`, `n.d.`), new columns and dates are kept, with a preview before anything changes. An empty cell now keeps the old value: write `NA` to clear one. Two headers for one value are refused.
 - **Compare values** on the Flow page (site and app): choose a parameter, for example the noise floor, and write its values. mzLab runs Flow once for each value and one table says what changed: features, products, names and MS2. Open the results of any run from the table, or save the comparison as CSV. Steps the runs share are computed once (#10256).

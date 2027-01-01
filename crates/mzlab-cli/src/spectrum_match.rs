@@ -12,6 +12,9 @@ use super::At;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
+#[path = "spectrum_match_tol.rs"]
+mod tol;
+
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
 usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--polarity +|-] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
@@ -22,7 +25,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
   --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`), or the one `spectrum get` writes
                 (e.g. after `--minus-rt`, to search a spectrum without its background)
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
-  --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
+  --set N=V     tol (precursor window), tol_unit (ppm or da), frag_da. From FILE the defaults follow its resolution, as on the site (the note on stderr says them):
+                high 5 ppm and 10 ppm of the highest peak (at least 0.005 Da), unit 0.5 Da and 0.5 Da. With --spectrum: 10 ppm and 0.01 Da.
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
                 min_shared (default 1) requires a shared peak and a best score of at least 0.1 for exact matches.
                 Use --set min_shared=0 to include all exact hits within the precursor window, subject to top,
@@ -362,7 +366,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let mut from = None;
+    let (mut from, mut res) = (None, None);
     let spectrum = match (p.get("--spectrum"), p.pos.as_slice()) {
         (Some(f), []) => match std::fs::read_to_string(f).map(super::window::peak_doc) {
             Ok(Ok(t)) => Ok(t),
@@ -391,15 +395,12 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Err(e) => return Outcome::fail(&e),
             };
             from = Some((file.clone(), sample));
-            extract::with_tmp("spectrum-match", |tmp| {
-                let mut s = extract::open_sample(&file, sample, tmp)?;
-                (s.precursor, s.routes.pol) = only;
-                spectrum_of(&mut s, &at, level)
-            })
+            tol::read(&file, sample, only, &at, level, &mut res)
         }
         _ => return Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE"),
     };
-    let (set, warn) = with_survey(set, &spectrum, from.as_ref(), p.get("--blank"));
+    let (set, mut warn) = with_survey(set, &spectrum, from.as_ref(), p.get("--blank"));
+    let set = tol::of_file(set, res, &spectrum, &mut warn);
     let doc = spectrum.and_then(|sp| request(&sp, &set)).and_then(|req| {
         mzlab_lib::libmatch_req::match_files(&libs, &req).map_err(mzlab_lib::error::to_core)
     });

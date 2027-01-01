@@ -122,7 +122,7 @@ See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-ge
 MS2 library match.
 
 ```
-mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]
+mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=T,tol_unit=ppm|da,frag_da=F,top=15,analogs=false]
 ```
 
 | Argument | Kind | Required |

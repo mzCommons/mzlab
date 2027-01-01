@@ -10,6 +10,7 @@ use crate::json::{round, Out};
 mod facts;
 mod parts;
 mod whole;
+pub use whole::levels_hr;
 pub(crate) use facts::{add_mrm, facts_with, scanless, total_alone};
 pub use facts::{facts_from, Analog, Facts};
 use parts::shifts;

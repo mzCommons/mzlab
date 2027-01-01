@@ -39,6 +39,15 @@ fn is_sim(s: &Scan) -> bool {
         .any(|w| w.eq_ignore_ascii_case("sim"))
 }
 
+/// (survey, product ions): is each level read at high resolution, as `prof1` / `prof2` of the file say.
+pub fn levels_hr(scans: &[Scan]) -> (bool, bool) {
+    let of = |survey: bool| {
+        let v: Vec<&Scan> = scans.iter().filter(|s| (s.level == 1) == survey).collect();
+        mass_profile(&v).hr
+    };
+    (of(true), of(false))
+}
+
 fn resolution(v: &[&Scan]) -> Option<f64> {
     let mut r: Vec<f64> = v
         .iter()
