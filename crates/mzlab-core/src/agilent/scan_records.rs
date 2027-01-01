@@ -57,12 +57,7 @@ pub fn parse(
             .offset
             .checked_add(rec.bytes as u64)
             .is_some_and(|e| e <= data_len(&rec));
-        // a record of zeros is a sector lost in the copy, not a scan at time 0;
-        // an impossible MS level or negative/multi-bit ScanType is likewise a corrupted record
-        let bad_meta = !(0..=10).contains(&rec.level)
-            || rec.scan_type < 0
-            || (rec.scan_type > 0 && (rec.scan_type as u32).count_ones() > 1);
-        if !rec.time_min.is_finite() || bad_meta || r.iter().all(|b| *b == 0) {
+        if is_no_scan(layout, r, &rec) {
             no_time += 1;
         } else if !inside {
             past += 1;
@@ -78,6 +73,20 @@ pub fn parse(
     let attese = scans.unwrap_or(0).max(whole + usize::from(fragment));
     let astray = crate::agilent::points_check::leave_out_of_time(&mut out);
     Ok((out, attese - whole + past, damaged + no_time + astray))
+}
+
+/// Whether the bytes of a record are no scan: zeros (a sector lost in the copy, not a scan at time 0), no time, an impossible MS level, a negative or
+/// multi-bit `ScanType`, or a negative identifier, place or size.
+fn is_no_scan(layout: &Layout, r: &[u8], rec: &ScanRec) -> bool {
+    let negative = ["ScanID", "PointCount", "ByteCount", "SpectrumOffset"]
+        .iter()
+        .any(|n| layout.int(r, n).is_some_and(|v| v < 0));
+    negative
+        || !rec.time_min.is_finite()
+        || !(0..=10).contains(&rec.level)
+        || rec.scan_type < 0
+        || (rec.scan_type > 0 && (rec.scan_type as u32).count_ones() > 1)
+        || r.iter().all(|b| *b == 0)
 }
 
 /// What a record says of the ions of its scan: zero in a scan without any.

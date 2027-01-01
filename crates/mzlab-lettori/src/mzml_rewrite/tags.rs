@@ -3,6 +3,7 @@ use std::io::BufRead;
 use std::ops::Range;
 
 use mzlab_core::error::Result;
+use mzlab_core::mzml::windows_1252;
 use mzlab_core::mzmlwrite::esc;
 
 use super::xml;
@@ -73,7 +74,9 @@ impl<R: BufRead> Tags<R> {
                 break true;
             }
         };
-        *tag = String::from_utf8(t).map_err(xml)?;
+        // `Mend` lends a comment or an instruction as it is: its stray bytes are read as those of a tag
+        *tag = String::from_utf8(t)
+            .unwrap_or_else(|e| e.as_bytes().iter().map(|&b| windows_1252(b)).collect());
         if whole {
             unprefix(tag);
         }

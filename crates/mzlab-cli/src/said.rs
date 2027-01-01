@@ -33,6 +33,13 @@ pub(crate) fn say(text: &str) {
     }
 }
 
+/// Warns, when `unknown`, that a UV answer is in counts of a scale the file does not give.
+pub(crate) fn uv_counts(unknown: bool) {
+    if unknown {
+        say(mzlab_core::mzmlhead::UV_COUNTS_WARNING);
+    }
+}
+
 /// The lines of `text` a reader of the result has to know (`warn.file.truncated: ...` is the line of a read in part): progress, recipes and timings are
 /// left out.
 pub(crate) fn notable(text: &str) -> impl Iterator<Item = String> + '_ {

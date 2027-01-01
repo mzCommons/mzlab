@@ -155,6 +155,12 @@ fn group_parts(
     };
     let (mut iso, mut charge) = (vec![0u8; n], vec![0i8; n]);
     let (iso_edges, left) = iso::isotopes(t, p, &corr, &mut iso, &mut charge);
+    // a family table holds one row per envelope: its isotope rows are gone, and the charge the files read with them is in the table
+    for (z, &read) in charge.iter_mut().zip(&t.meta.charge) {
+        if *z == 0 {
+            *z = read.saturating_abs();
+        }
+    }
     let (mut ion, mut neutral) = (vec![None; n], vec![f64::NAN; n]);
     let ion_edges = net::identities(t, p, &corr, &iso, &charge, &mut ion, &mut neutral);
     let group = net::components(n, iso_edges.iter().chain(&ion_edges).map(|e| (e.a, e.b)));

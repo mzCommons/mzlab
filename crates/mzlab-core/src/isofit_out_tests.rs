@@ -203,20 +203,16 @@ fn a_multiply_protonated_ion_is_read_beyond_the_catalogue() {
     assert_eq!((n["H"], z), (17, 5));
     let (n, z) = ion_of("C10H12Cl2N2O", "[M-3H]3-").unwrap();
     assert_eq!((n["H"], z), (9, -3));
-    for bad in [
-        "[M+5H]4+",
-        "[M+5H]5-",
-        "[M+1H]1+",
-        "[M+05H]5+",
-        "[M+5Na]5+",
-        "[M+5H]",
-    ] {
+    for bad in ["[M+5H]4+", "[M+5H]5-", "[M+1H]1+", "[M+05H]5+", "[M+5H]"] {
         assert_eq!(
             ion_of("C10H12Cl2N2O", bad).unwrap_err().key,
             "err.adduct.unknown",
             "{bad}"
         );
     }
+    // other cations beyond the catalogue are read by their terms too
+    let (n, z) = ion_of("C10H12Cl2N2O", "[M+5Na]5+").unwrap();
+    assert_eq!((n["Na"], n["H"], z), (5, 12, 5));
     assert_eq!(
         ion_of("CH4", "[M-6H]6-").unwrap_err().key,
         "err.iso.adductTooMany"

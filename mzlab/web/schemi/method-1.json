@@ -435,6 +435,10 @@
         "duration_min": {
           "type": "number"
         },
+        "column": {
+          "type": "string",
+          "description": "The column as the method names it."
+        },
         "pressure_max": {
           "type": "object",
           "properties": {
@@ -491,6 +495,19 @@
               "description": "Where the value comes from: read (a stream and field of the file, named in at) or inferred (computed from values read, at says how). Absent: the reader names no source."
             },
             "flow": {
+              "type": "object",
+              "required": ["kind", "at"],
+              "properties": {
+                "kind": {
+                  "enum": ["read", "inferred"]
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "description": "Where the value comes from: read (a stream and field of the file, named in at) or inferred (computed from values read, at says how). Absent: the reader names no source."
+            },
+            "column": {
               "type": "object",
               "required": ["kind", "at"],
               "properties": {

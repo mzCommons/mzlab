@@ -268,7 +268,6 @@ EU_PPP	substance 500	Calcium phosphide	1305-99-3	not in SusDat; not in PubChem
 EU_PPP	substance 502	Capric acid (CAS 334-48-5)		no CAS number in the text
 EU_PPP	substance 505	Captan		no CAS number in the text
 EU_PPP	substance 51	Potassium hydrogen carbonate	298-14-6	SusDat: two skeletons BVKZGUZCCUSVTD and TYJJADVDDVDEDZ; not in PubChem
-EU_PPP	substance 517	Carvone	244-16-8	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 EU_PPP	substance 518	Casein		no CAS number in the text
 EU_PPP	substance 519	Cetrimide		no CAS number in the text
 EU_PPP	substance 521	Chinomethionat (aka quinomethionate)		no CAS number in the text
@@ -292,7 +291,6 @@ EU_PPP	substance 576	Cresylic acid		no CAS number in the text
 EU_PPP	substance 578	Cufraneb		no CAS number in the text
 EU_PPP	substance 579	Cumylphenol		no CAS number in the text
 EU_PPP	substance 58	Primisulfuron		no CAS number in the text
-EU_PPP	substance 586	Cycloxydim	205-02-1	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 EU_PPP	substance 597	DADZ (zinc-dimethylditiocarbamate)		no CAS number in the text
 EU_PPP	substance 600	DDT		no CAS number in the text
 EU_PPP	substance 601	delta-endotoxin of Bacillus thuringiensis		no CAS number in the text
@@ -312,7 +310,6 @@ EU_PPP	substance 703	Imicyafos	140163-89-9	not in SusDat; not in PubChem
 EU_PPP	substance 706	Propolis (Water soluble extract)		no CAS number in the text
 EU_PPP	substance 748	Formetanate	23422-53-9	SusDat: two skeletons MYPKGPZHHQEODQ and RMFNNCGOSPBBAD; not in PubChem
 EU_PPP	substance 750	Fosamine	59682-52-9	not in SusDat; not in PubChem
-EU_PPP	substance 754	Fuberidazole	878-19-1	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 EU_PPP	substance 757	Furconazole		no CAS number in the text
 EU_PPP	substance 76	Propineb	9016-72-2	not in SusDat; not in PubChem
 EU_PPP	substance 760	Garlic extract		no CAS number in the text
@@ -383,7 +380,6 @@ EPA_CCL5	CCL 5, no. 48	Per-and polyfluoroalkyl substances (PFAS)		no CAS number 
 EPA_CCL6_DRAFT	CCL 6 draft, no. 41	Iodide	20461-54-5	not in SusDat; not in PubChem
 EPA_CCL6_DRAFT	CCL 6 draft, no. 53	Nonylphenol	25154-52-3	SusDat has the number but no InChIKey; not in PubChem
 EPA_CCL6_DRAFT	CCL 6 draft, no. 67	Tolyltriazole	29385-43-1	SusDat has the number but no InChIKey; not in PubChem
-EPA_CCL6_DRAFT	CCL 6 draft, no. 68	Tri-allate	2302-17-5	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 EU_POPS_2019_1021	Reg. (EU) 2019/1021, Annex I Part A, no. 2	Pentabromodiphenyl ether C12H5Br5O	32534-81-9	SusDat has the number but no InChIKey; not in PubChem
 EU_POPS_2019_1021	Reg. (EU) 2019/1021, Annex I Part A, no. 28	Polychlorinated naphthalenes	70776-03-3	not in SusDat; not in PubChem
 EU_POPS_2019_1021	Reg. (EU) 2019/1021, Annex I Part A, no. 33	Methoxychlor ‘Methoxychlor’ refers to any possible isomer of dimethoxydiphenyltrichloroethane or any combination thereof.	1348358-72-4	not in SusDat; not in PubChem
@@ -1432,14 +1428,11 @@ US_CWA_TOXIC	40 CFR 401.15, no. 63	Trichloroethylene		no CAS number in the text
 US_CWA_TOXIC	40 CFR 401.15, no. 64	Vinyl chloride		no CAS number in the text
 US_CWA_TOXIC	40 CFR 401.15, no. 8	Benzene		no CAS number in the text
 US_CWA_TOXIC	40 CFR 401.15, no. 9	Benzidine		no CAS number in the text
-US_SDWA_MCL	40 CFR 141.61, no. 102	Glyphosate	1071-53-6	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 US_SDWA_MCL	40 CFR 141.61, no. 109	Hazard Index PFAS (HFPO-DA, PFBS, PFHxS, and PFNA)		no CAS number in the text
 US_SDWA_MCL	40 CFR 141.61, no. 113	PFNA	72007-68-2	not in SusDat; not in PubChem
 US_SDWA_MCL	40 CFR 141.61, no. 18	Xylenes (total)	1330-20-7	SusDat has the number but no InChIKey; not in PubChem
 US_SDWA_MCL	40 CFR 141.61, no. 46	Diquat	85-00-7	SusDat: two skeletons ODPOAESBSUKMHD and SYJFEGQWDCRVNX; not in PubChem
-US_SDWA_MCL	40 CFR 141.61, no. 55	Hexachlorocyclopentadiene	77-47-3	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 US_SDWA_MCL	40 CFR 141.61, no. 75	Xylene	1330-20-7	SusDat has the number but no InChIKey; not in PubChem
-US_SDWA_MCL	40 CFR 141.61, no. 79	Aldicarb sulfone	1646-87-4	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
 US_SDWA_MCL	40 CFR 141.61, no. 99	Diquat	85-00-7	SusDat: two skeletons ODPOAESBSUKMHD and SYJFEGQWDCRVNX; not in PubChem
 US_CERCLA	40 CFR 302.4, no. 1011	Sodium bifluoride	1333-83-1	not in SusDat; not in PubChem
 US_CERCLA	40 CFR 302.4, no. 1012	Sodium bisulfite	7631-90-5	SusDat: two skeletons DWAQJAXMDSEUJJ and LSNNMFCWUKXFEE; not in PubChem
@@ -2182,5 +2175,3 @@ US_CERCLA	40 CFR 302.4, no. 917	Potassium arsenate	7784-41-0	not in SusDat; not 
 US_CERCLA	40 CFR 302.4, no. 97	Arsenic disulfide	12044-79-0	not in SusDat; not in PubChem
 US_CERCLA	40 CFR 302.4, no. 974	Pyrethrins	8003-34-7	not in SusDat; not in PubChem
 US_CERCLA	40 CFR 302.4, no. 987	Radionuclides (including radon)		no CAS number in the text
-US_CERCLA	40 CFR 302.4, no. 996	Selenium dioxide	7746-08-4	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
-US_CERCLA	40 CFR 302.4, no. 997	Selenium oxide	7746-08-4	not in SusDat; not in PubChem; the check digit of the CAS number is wrong (typo in the text?)
