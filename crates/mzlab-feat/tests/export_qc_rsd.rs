@@ -162,3 +162,38 @@ fn filled_qc_evidence_counts_only_measured_contributors_by_export_id() {
     assert!(evidence(&s, None).arr().is_empty());
     assert_eq!(t.area, raw);
 }
+
+#[test]
+fn the_sheet_rows_of_the_page_keep_the_family_size_of_each_row() {
+    let (mut t, s) = (table(), samples());
+    // one family of three ions, then two of one
+    t.member_start = vec![0, 3, 4, 5];
+    t.member_mz = vec![200.0, 201.0, 222.0, 250.0, 300.0];
+    t.member_rt = vec![5.0; 5];
+    t.member_role = vec![0; 5];
+    let v = view::build(&t, &s, &Method::None, &[]).unwrap();
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: Some(&v),
+        table_sha256: "ab",
+        polarity: 1,
+    };
+    let mut with = String::new();
+    mzlab_feat::export::xlsx_rows_qc_to(&c, &mut |p| with.push_str(p));
+    let doc = mzlab_core::json::parse(with.as_bytes()).unwrap();
+    let rows = doc
+        .get("hojas")
+        .unwrap()
+        .at(0)
+        .unwrap()
+        .get("filas")
+        .unwrap();
+    let head = rows.at(0).unwrap().arr();
+    let at = head.iter().position(|h| h.str() == Some("family_size"));
+    let at = at.unwrap_or_else(|| panic!("no family_size in {with}"));
+    let sizes: Vec<f64> = (rows.arr().iter().skip(1))
+        .map(|r| r.at(at).unwrap().f64().unwrap())
+        .collect();
+    assert_eq!(sizes, [3.0, 1.0, 1.0]);
+}

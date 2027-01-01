@@ -54,7 +54,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, fgrp?: number | null, fhead?: boolean, fsize?: number, fmembers?: FtRow[] | null, fdoc?: any, fshow?: boolean, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, family: number | null, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, fgrp?: number | null, fhead?: boolean, fsize?: number, fmembers?: FtRow[] | null, fdoc?: any, fshow?: boolean, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -63,8 +63,8 @@
     const at = head.indexOf("qc_rsd_area"), nm = head.indexOf("qc_rsd_norm");
     const qc = at < 0 ? null : { area: r[at] ?? null, height: r[at + 1] ?? null, norm: nm < 0 ? null : r[nm] ?? null, n: r[head.indexOf("qc_n")] ?? 0 };
     // the user tags (PIPETAG) come as the last column `tags`, words joined by `;`, only when the view has tags
-    const tg = head.indexOf("tags"), mb = head.findIndex(h => /^mobility_(k0|ms)$/.test(h));      // the mobility (PIPEMOB): its column, then width and CCS
-    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), mob: mb < 0 ? null : [r[mb] ?? null, r[mb + 1] ?? null, r[mb + 2] ?? null], qc };
+    const tg = head.indexOf("tags"), fs = head.indexOf("family_size"), mb = head.findIndex(h => /^mobility_(k0|ms)$/.test(h));      // the mobility (PIPEMOB): its column, then width and CCS
+    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), family: fs < 0 ? null : r[fs], mob: mb < 0 ? null : [r[mb] ?? null, r[mb + 1] ?? null, r[mb + 2] ?? null], qc };
   }
 
   /** the groups of rows of one RT from `roots` (row id -> the end of its chain of companion_of, F.rtGroups): each row of a group of two or more gets its number (by the RT of
