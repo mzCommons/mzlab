@@ -1,20 +1,4 @@
 {
-  "B10776": {
-    "branch": "codex/b-10776-flow-focus",
-    "checkout": "2c373d6a2a57471d909ae3e294647a2e",
-    "created": 1798817690,
-    "expires": 1798832090,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-course.js",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_trend_point.py"
-    ],
-    "seen": 1798817690
-  },
   "MSN-GRAPH-EXPORT-RESPONSE": {
     "branch": "codex/graph-export-10793",
     "checkout": "46de5aefbba34c7b91925a1b14c84f33",
