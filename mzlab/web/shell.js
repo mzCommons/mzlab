@@ -141,10 +141,10 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
   el.querySelectorAll("[data-exp]").forEach((/** @type {CampoDati} */ x)=>x.onchange=()=>expSet([x.dataset.exp],x.value===x.dataset.auto?null:x.value));
   el.querySelectorAll("[data-k]").forEach((/** @type {CampoDati} */ x)=>{
     x.onchange=()=>{const f=F[+x.dataset.i],k=x.dataset.k,keep=document.activeElement===x?{name:f.name,k}:null;let v=x.value;
-      if(k==="time"||k==="conc"){const dk=k==="time"&&RUOLI.roleOf(f)==="dark";v=parseDecimal(x.value,dk);if(Number.isNaN(v)){if(x.hasAttribute("aria-invalid"))return;
+      if(k==="time"||k==="conc"){const dk=k==="time"&&RUOLI.roleOf(f)==="dark",n=parseDecimal(x.value,dk);v=k==="time"?timeStored(n,tunitGet()):n;
+        if(v!=null&&!Number.isFinite(v)){if(x.hasAttribute("aria-invalid"))return;
         const error=document.createElement("div");error.id="sample-error-"+k+"-"+x.dataset.i;error.setAttribute("role","alert");error.textContent=I18N.t("load.table.num.bad");x.after(error)
-        x.setAttribute("aria-invalid","true");x.setAttribute("aria-describedby",error.id);x.classList.add("bad");return
-      }x.removeAttribute("aria-invalid");if(k==="time")v=dk?darkTime(timeStored(v,tunitGet())):timeStored(v,tunitGet())}
+        x.setAttribute("aria-invalid","true");x.setAttribute("aria-describedby",error.id);x.classList.add("bad");return}x.removeAttribute("aria-invalid");if(dk)v=darkTime(v)}
       if(k==="type"){f.ed=1;f.gR=false;RUOLI.setRole(f,x.value)}else f[k]=k==="use"?x.checked:v;if(k==="time"){f.gT=false;f.tc=1}if(k==="ser"){f.ser=String(v).trim();f.sed=1}
       if(k==="conc"){f.gC=false;f.alt=null}
       if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.alt=altFrom(f);f.gC=f.conc!=null||!!f.alt}if(!isCal(f)){f.conc=f.alt=null;f.gC=false}}
