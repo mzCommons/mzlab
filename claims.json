@@ -14,6 +14,18 @@
     ],
     "seen": 1798836042
   },
+  "DATA-VENDOR-NAME": {
+    "branch": "codex/vendor-name-10809",
+    "created": 1798836178,
+    "expires": 1798843378,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_wiff_choose.py"
+    ],
+    "seen": 1798836178
+  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "created": 1798834415,
