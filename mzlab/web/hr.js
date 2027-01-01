@@ -2,17 +2,17 @@
 "use strict";
 // High resolution: how precisely m/z values are written and compared (classic script, loaded after explore.js).
 // The server sends, for every file, the mass profile of its survey scans (`prof1`) and of its product-ion scans (`prof2`):
-// {hr, an, dec, tol, unit}. Everything in the page that decides decimals, a tolerance or the grouping of m/z goes through HR.prof().
+// {hr, an, dec, tol, unit} and, on a profile, `win` (the XIC half window in ppm). Everything in the page that decides decimals, a tolerance or the grouping of m/z goes through HR.prof().
 // The 3200 QTRAP files have the low-resolution profile (1 decimal, the unit window of the XIC): nothing changes for them.
 const HR = (() => {
-  const LOW = { hr: false, an: "?", dec: 1, tol: 0.5, unit: "Da" };
+  const LOW = { hr: false, an: "?", dec: 1, tol: 0.5, xic: 0.5, unit: "Da" };
   const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
   // profile of file f at a level (1 survey, 2 product ions); `f` may be undefined (no file yet): low resolution
   function prof(f, level) {
     const lv = level || (f && f.lv) || 1, p = f && (lv > 1 ? f.prof2 : f.prof1);
     if (!p) return LOW;
     // ion trap: 2 decimals, 0.5 Da (as Thermo's default), not high resolution
-    if (!p.hr) return p;
+    if (!p.hr) return { ...p, xic: p.tol };
     // `xic` is the half window of an XIC: a profile file gives the width of its peaks (`win`) until the user sets another ppm
     const tol = num(UIP.hrPpm, 1, 50, p.tol);
     return { ...p, dec: Math.round(num(UIP.hrDec, 3, 5, p.dec)), tol, xic: +UIP.hrPpm === 5 && p.win || tol, unit: "ppm" };
