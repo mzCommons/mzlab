@@ -246,7 +246,7 @@ def test_draw_edit_patches_through_wasm_equal_the_cli_and_the_app_fixture(pkg, t
 def _props_molfile():
     """A V2000 molfile of ten carbons, all 13C, two of them charged, as a writer with eight entries to a line gives it (two `M  ISO` lines)."""
     atoms = "".join("    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n" for _ in range(10))
-    iso = "M  ISO  8" + "".join(f" {i:>3} 13" for i in range(1, 9)) + "\nM  ISO  2   9  13  10  13\n"
+    iso = "M  ISO  8" + "".join(f" {i:>3}  13" for i in range(1, 9)) + "\nM  ISO  2   9  13  10  13\n"
     return "\n  props\n\n 10  0  0  0  0  0  0  0  0  0999 V2000\n" + atoms + iso + "M  CHG  2   1   1   2  -1\nM  END\n"
 
 
