@@ -78,5 +78,17 @@
       "tests/rotte_wasm_node.js"
     ],
     "seen": 1798837282
+  },
+  "SITE-MRM-ONE-SAMPLE": {
+    "branch": "claude/mrm-one-sample-file",
+    "created": 1798837904,
+    "expires": 1798852304,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "flow/lazy/flow-web-transitions.js",
+      "tests_e2e/e2e_flow_mrm_samples.py"
+    ],
+    "seen": 1798837904
   }
 }
