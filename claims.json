@@ -30,19 +30,5 @@
       "crates/mzlab-core/tests/samples3/import_web.rs"
     ],
     "seen": 1798793219
-  },
-  "WATERS-CAL-LINE-BROKEN-SILENT": {
-    "branch": "claude/waters-cal-line-broken",
-    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
-    "created": 1798792604,
-    "expires": 1798807004,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/counts.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/tests/waters_losses.rs"
-    ],
-    "seen": 1798792604
   }
 }
