@@ -4,6 +4,10 @@
 
 use crate::mzmlarray::Inflate;
 mod build;
+#[cfg(any(not(target_family = "wasm"), feature = "valida"))]
+mod check;
+#[cfg(any(not(target_family = "wasm"), feature = "valida"))]
+pub use check::{unreadable, ArrayText};
 mod events;
 pub(crate) use build::{decode_head, trace, unit_of};
 pub(crate) mod help;

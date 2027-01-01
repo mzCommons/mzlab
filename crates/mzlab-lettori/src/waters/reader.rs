@@ -111,12 +111,12 @@ impl Reader for WatersReader {
         let (livello, polarity, rt, precursor) = (v.livello, v.polarita, v.rt, v.precursore);
         let id = v.id.clone();
         let filter = v.filtro.clone();
-        let ratio = self.ratio(rt).filter(|_| row.measured_profile());
+        let scale = self.scale(self.map[k].0, r, rt);
         let b = self.c.read_from(dat, off, len)?;
         let drift = self.funs[self.map[k].0].drift.as_ref();
         // the mobility frames match the points that have counts
         let (mut mz, mut intensity) = decode(cod, &b, &tar, profile && drift.is_none())?;
-        if let Some(x) = ratio {
+        if let Some(x) = scale {
             mz.iter_mut().for_each(|m| *m *= x);
         }
         let frame = drift.and_then(|d| d.frame(&mut self.c, r, &mz, &mut intensity));
@@ -139,6 +139,7 @@ impl Reader for WatersReader {
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.ready()?;
         let ratio = self.indice.get(k).and_then(|v| self.ratio(v.rt));
+        let cal = super::temperature::calibrated_at(&self.testata);
         let (f, r, v) = self.entry(c, k)?;
         let field = |name: &str, value: String, units: Option<&str>| Field {
             name: name.into(),
@@ -199,6 +200,8 @@ impl Reader for WatersReader {
         }
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
+        let locked = ratio.is_some() && f.righe[r].measured_profile();
+        out.extend(super::temperature::said(f, r, cal.filter(|_| !locked)));
         if let Some(x) = ratio.filter(|_| f.righe[r].measured_profile()) {
             out.push(field(
                 "lock mass correction (ppm)",
@@ -297,7 +300,7 @@ fn energy(f: &Fun, r: usize) -> Option<f64> {
 
 impl WatersReader {
     /// What the m/z of the scans stored as measured is multiplied by at `rt`, when the folder is corrected.
-    fn ratio(&self, rt: f64) -> Option<f64> {
+    pub(super) fn ratio(&self, rt: f64) -> Option<f64> {
         match &self.lock {
             lockmass::State::Applies(l) if !self.uncorrected => Some(l.ratios.at(rt)),
             _ => None,

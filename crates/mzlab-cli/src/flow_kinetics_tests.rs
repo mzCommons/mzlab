@@ -252,3 +252,53 @@ fn the_committed_series_gives_the_golden_file() {
     assert!(prov.contains("warn.flow.kinetics.notFitted"), "{prov}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn a_decay_over_before_the_second_time_is_said_to_be_a_lower_limit() {
+    // "fast" is gone by the second time (k = 2 /min, read every 5 min or more): any faster k gives the same areas; "slow" is measured
+    let times = [0_u32, 5, 10, 20, 30, 60];
+    let files: Vec<(String, String, String)> = times
+        .iter()
+        .map(|t| (format!("A_t{t}.mzML"), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    let mut areas = String::from("file,id,area\n");
+    for t in times {
+        let t_f = f64::from(t);
+        let fast = if t > 5 {
+            0.0
+        } else {
+            1.0e6 * (-2.0 * t_f).exp()
+        };
+        areas += &format!(
+            "A_t{t}.mzML,fast,{fast}\nA_t{t}.mzML,slow,{}\n",
+            1.0e6 * (-0.05 * t_f).exp()
+        );
+    }
+    let (text, warnings) = mzlab_ops::run::table::kinetics::kinetics_text(
+        &[],
+        areas.as_bytes(),
+        samples.as_bytes(),
+        &[],
+    )
+    .unwrap();
+    let v = mzlab_core::json::parse(text.as_bytes()).unwrap();
+    let note = |id: &str| {
+        let fit = v
+            .get("fits")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|f| f.get("id").unwrap().str() == Some(id))
+            .unwrap();
+        fit.get("note").unwrap().str().unwrap().to_string()
+    };
+    assert_eq!(
+        (note("fast").as_str(), note("slow").as_str()),
+        ("too_fast", "")
+    );
+    assert!(
+        warnings.contains(&"warn.flow.kinetics.tooFast".to_string()),
+        "{warnings:?}"
+    );
+}

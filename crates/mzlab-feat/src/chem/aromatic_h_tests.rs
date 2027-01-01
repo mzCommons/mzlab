@@ -396,3 +396,35 @@ fn many_data_groups_are_read_in_one_pass() {
     assert_eq!(m.atoms[0].h, 1);
     assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
 }
+
+/// An N-oxide drawn with a pentavalent N (`n(=O)`, RDKit reads it as [n+][O-]) has no extra hydrogen, as SMILES and as a molfile.
+#[test]
+fn an_n_oxide_written_with_a_double_bond_has_no_extra_hydrogen() {
+    for (smiles, h) in [
+        ("O=n1ccccc1", vec![0, 0, 1, 1, 1, 1, 1]),
+        ("Cc1ccccn1=O", vec![3, 0, 1, 1, 1, 1, 0, 0]),
+        ("O=n1ccncc1", vec![0, 0, 1, 1, 0, 1, 1]),
+    ] {
+        let feat = graph::Mol::parse(smiles).unwrap();
+        let mol = mzlab_mol::Mol::from_smiles(smiles).unwrap();
+        let of_mol: Vec<u32> = mol.atoms.iter().map(|a| u32::from(a.h)).collect();
+        let of_feat: Vec<u32> = feat.atoms.iter().map(|a| a.h).collect();
+        assert_eq!((of_feat, of_mol), (h.clone(), h), "{smiles}");
+    }
+    // pyridine N-oxide with aromatic bonds (type 4) and the O on a double bond
+    let text = mf(
+        &["N", "C", "C", "C", "C", "C", "O"],
+        &[
+            (1, 2, 4),
+            (2, 3, 4),
+            (3, 4, 4),
+            (4, 5, 4),
+            (5, 6, 4),
+            (6, 1, 4),
+            (1, 7, 2),
+        ],
+        &[],
+    );
+    let h = vec![0, 1, 1, 1, 1, 1, 0];
+    assert_eq!(both(&text), (h.clone(), h));
+}

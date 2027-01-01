@@ -89,8 +89,10 @@ fn an_added_collision_is_a_second_term_of_the_same_precursor() {
         let ac = v[0].activation.iter().map(|a| a.0.clone());
         ac.collect::<Vec<_>>()
     };
-    assert_eq!(terms(Activation::HCD), ["MS:1000598", "MS:1002678"]);
-    assert_eq!(terms(Activation::CID), ["MS:1000598", "MS:1002679"]);
+    let ethcd = ["MS:1000598", "MS:1000422", "MS:1002678"];
+    assert_eq!(terms(Activation::HCD), ethcd);
+    let etcid = ["MS:1000133", "MS:1000598", "MS:1002679"];
+    assert_eq!(terms(Activation::CID), etcid);
 }
 
 #[test]

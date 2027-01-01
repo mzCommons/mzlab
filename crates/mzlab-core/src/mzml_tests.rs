@@ -80,6 +80,15 @@ fn zlib_errors_keep_their_keys_and_details() {
     // 3 values declared, far more inflated: a bomb passes a fixed limit, neither a zlib error nor the memory one the pool retries
     let bomb = deflate(&vec![0u8; 8 << 20]);
     assert_eq!(key(&bomb), ("error.fixedLimit".into(), String::new()));
+    // a few values over the declared ones (a corrupt stream, a wrong count) cost that spectrum alone
+    let longer = deflate(&[0u8; 80]);
+    assert_eq!(
+        key(&longer),
+        (
+            "err.file.zlib".into(),
+            "more data than the array declares".into()
+        )
+    );
 }
 
 /// An mzML of `n` spectra (their size varies with the index) with a chromatogram and an analyzer among them; spectrum `bad` has a corrupt array.
