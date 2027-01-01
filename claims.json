@@ -135,6 +135,7 @@
   },
   "NORM-LIST-VALUES": {
     "branch": "claude/project-thread-bergis",
+    "checkout": "37068b960dae42c398c205fb2b061414",
     "created": 1798779948,
     "expires": 1798801548,
     "lease": 21600,
