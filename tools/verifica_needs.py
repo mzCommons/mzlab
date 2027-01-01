@@ -1,6 +1,7 @@
 """What each e2e needs besides a browser, read by tools/verifica.py. One entry a line, in alphabetical order: add yours in its place (default: no needs).
 
-"veri" = the asserts depend on the real lab data (skipped with synthetic data); "dam" = needs a .dam method file (QQQ_DAM); "sito" = builds the static site (no network);
+"veri" = the asserts depend on the real lab data (skipped with synthetic data); "synth" = loads a file, or expects a value, that only the synthetic set has: it gets that set
+whatever data are around; "dam" = needs a .dam method file (QQQ_DAM); "sito" = builds the static site (no network);
 "wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`;
 `sito-e2e` of sito-rust.yml runs the `sito` and `wasm` ones a pull request names).
 - The Flow tests of «This browser» (`sito`) build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it.
@@ -24,10 +25,16 @@ NEEDS: dict[str, set[str]] = {
     "e2e_avvio_shell": {"sito"},
     "e2e_boot_late_modules": {"sito"},
     "e2e_bruker_flex": {"sito"},
+    "e2e_data_panel_fill": {"synth"},
+    "e2e_estrai_ms2": {"synth"},
+    "e2e_etichetta_tipo": {"synth"},
     "e2e_imzml": {"sito"},
     "e2e_bruker_native": {"sito"},
     "e2e_bruker_yep": {"sito"},
     "e2e_agilent_ims": {"sito"},
+    "e2e_ms2_titoli": {"synth"},
+    "e2e_panel_rows": {"synth"},
+    "e2e_redo_after_view_undo": {"synth"},
     "e2e_uimf": {"sito"},
     "e2e_mbi": {"sito"},
     "e2e_tofwerk": {"sito"},
