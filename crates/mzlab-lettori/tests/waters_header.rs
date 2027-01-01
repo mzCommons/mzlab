@@ -36,7 +36,12 @@ fn a_calibration_line_that_cannot_be_read_is_told() {
     let first = text.replace("Cal Function 1: 0,1,T1", "Cal Function 1: -0.5");
     assert_ne!(first, text);
     let first = first.into_bytes();
-    for (name, h) in [("cut", cut), ("holes", holes), ("wiped", wiped), ("first", first)] {
+    for (name, h) in [
+        ("cut", cut),
+        ("holes", holes),
+        ("wiped", wiped),
+        ("first", first),
+    ] {
         let m = method(h);
         assert!(m.contains(lost), "{name}: {m}");
     }
