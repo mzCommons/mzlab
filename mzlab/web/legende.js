@@ -71,6 +71,12 @@ function scheduleLegendPlacement() {
 }
 // Scroll already runs before paint. Waiting another frame leaves controls behind the sticky header.
 document.addEventListener("scroll", clearStickyBars, { passive: true });
+// The results card schedules its own scroll on reveal. Queue after that callback,
+// even if a plot redraw already queued placement earlier in the same frame.
+const manualResults = document.getElementById("manint");
+if (manualResults) new MutationObserver(() => {
+  if (!manualResults.hidden) FRAME.next(clearStickyBars);
+}).observe(manualResults, { attributes: true, attributeFilter: ["hidden"] });
 
 /** The list `lst` of the chip of legend `L` opens on the side that has room inside the PLOT AREA of the canvas (never over the header, the axis labels or the readout), is as tall and as wide as that room and scrolls. */
 function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {HTMLElement} */ lst) {
