@@ -1,6 +1,7 @@
 {
   "AGILENT-GC-WINDOW": {
     "branch": "claude/agilent-gc-method-10815",
+    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
     "created": 1798824000,
     "expires": 1798838400,
     "lease": 14400,
