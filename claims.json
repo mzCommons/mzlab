@@ -22,6 +22,7 @@
   },
   "PEPTIDE-CSV-RESPONSE": {
     "branch": "codex/peptide-csv-10753",
+    "checkout": "f03c226efdb748f897e3f744a4edb0bc",
     "created": 1798813354,
     "expires": 1798827754,
     "lease": 14400,
