@@ -12,9 +12,7 @@ const riscaldaDi = () => /** @type {any} */ (window).RISCALDA;
 /** the names, in lower case, of the other files of a run: the .wiff.scan of a .wiff, the .ibd of an .imzML, the spectra of a .dx */
 const scansOf = (/** @type {string} */ name) => { const n = name.toLowerCase(); return n.endsWith(".wiff") ? [n + ".scan"] : n.endsWith(".imzml") ? [n.replace(/imzml$/, "ibd")] : n.endsWith(".dx") ? ["scan", "peak", "profile"].map(e => n.replace(/dx$/, `ms${e}.bin`)) : []; };
 
-const CartPP = (() => {
-  const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
-  const HIDDEN = n => n[0] === "." || n === "__MACOSX";
+const folderFileKind = (() => {
   // Same registry as folder_cmd.rs: spectra saved as text (docs/agenti/peak-text.md) lie beside their run and are no runs. The page inflates mzXML.gz before handing it to the reader.
   /** @type {Record<string, {ext: string[]}>} */
   const families = typeof window !== "undefined" && window.LETTORI_FAM || {};
@@ -24,12 +22,18 @@ const CartPP = (() => {
   }
   /** @type {[string, RegExp][]} */
   const TIPI = [["method", /\.(dam|exp|lcm)$/i], ["library", /\.(msp|msl|mgf|mzlib|jsonl|ndjson)$/i], ["table", /\.(csv|tsv)$/i]];
-  const kindOf = name => {
+  return name => {
     const lower = name.toLowerCase();
     for (const suffix of runs) if (lower.endsWith(suffix)) return "data";
     for (const [t, re] of TIPI) if (re.test(name)) return t;
     return null;
   };
+})();
+
+const CartPP = (() => {
+  const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
+  const HIDDEN = n => n[0] === "." || n === "__MACOSX";
+  const kindOf = folderFileKind;
   // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing) unless it is a folder of runs (two inside and no main file of its own, `folder::holds_runs`), a folder that holds a _FUNCnnn.DAT (Waters),
   // a Bruker flex sample (a folder of spots such as `0_B1`, or one spot: `mzlab_lettori::folder::has_spots`)
   const subs = async h => { const out = []; for await (const [n, e] of h.entries()) out.push({ n, e, dir: e.kind === "directory" }); return out; };
