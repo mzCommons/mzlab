@@ -38,6 +38,7 @@
   },
   "MZML-SRM-POSITIVE-POLARITY": {
     "branch": "claude/project-thread-j7mqzp",
+    "checkout": "fbcd396db17c477781a20ad8713731f8",
     "created": 1798783201,
     "expires": 1798812001,
     "lease": 28800,
