@@ -34,6 +34,21 @@ def unknown_site(pg):
     assert pg.inner_text("#pep-ions tbody tr:nth-child(1) .pep-r") == "S Phospho"
     pg.select_option("#pep-form", "2"); b = pg.evaluate(bold); assert b and a != b, (a[:3], b[:3])
     assert pg.inner_text("#pep-ions tbody tr:nth-child(6) .pep-r") == "Y Phospho" and pg.evaluate("document.activeElement.id") == "pep-form"
+def invalid_csv(pg):
+    messages, files = pg.evaluate("""async () => {
+        const {fetch, toast, saveBlob} = window, messages = [], files = [];
+        window.toast = message => messages.push(message);
+        window.saveBlob = (_, name) => files.push(name);
+        try {
+            for (const [status, body] of [[200, "<html>Unavailable</html>"], [206, "series,number,charge,loss,mz,forms\\n"], [200, ""]]) {
+                window.fetch = async () => new Response(body, {status});
+                await document.querySelector("#pep-csv").onclick();
+            }
+            return [messages, files];
+        } finally { Object.assign(window, {fetch, toast, saveBlob}); }
+    }""")
+    assert not files, files
+    assert messages == ["Could not save the peptide CSV. Try again."] * 3, messages
 def csv_of_the_cli(pg):
     with pg.expect_download() as d: pg.click("#pep-csv")
     want = next(c["answer"] for c in FIXTURE if '"csv"' in c["request"])
@@ -63,6 +78,7 @@ try:
         pg = r.page(p, device_scale_factor=1); ready(pg)
         steps("known site: mass and ladder of the engine", lambda: known_site(pg))
         steps("unknown site: forms, bold fragments, focus kept", lambda: unknown_site(pg))
+        steps("CSV rejects HTML, partial and empty responses", lambda: invalid_csv(pg))
         steps("CSV: the bytes of the command", lambda: csv_of_the_cli(pg))
         steps("a text that is not read", lambda: refusal(pg))
         for w, h, th in ((1440, 900, "light"), (1280, 800, "dark"), (1024, 768, "light"), (768, 1024, "dark")):

@@ -139,9 +139,16 @@ const PEPTIDE = (() => {
       if (window.toast) window.toast(I18N.t(ok ? "draw.copy.done" : "draw.copy.fail"));
     };
     /** @type {HTMLElement} */ (root.querySelector("#pep-csv")).onclick = async () => {
-      const r = await ask(body({ format: "csv" })), text = await r.text();
-      if (r.ok) saveBlob(new Blob([text], { type: "text/csv" }), `peptide-${(doc?.sequence || "").slice(0, 40)}.csv`);
-      else if (window.toast) window.toast(I18N.err(JSON.parse(text)).message);
+      const sequence = doc?.sequence;
+      try {
+        const r = await ask(body({ format: "csv" })), text = await r.text();
+        if (text.trimStart().startsWith("{")) {
+          const error = JSON.parse(text);
+          if (error.error || error.error_key) return window.toast?.(I18N.err(error).message);
+        }
+        if (r.status !== 200 || !/^series,number,charge,loss,mz,forms\r?\n/.test(text)) throw new Error();
+        saveBlob(new Blob([text], { type: "text/csv" }), `peptide-${(sequence || "").slice(0, 40)}.csv`);
+      } catch { window.toast?.(I18N.t("pep.csv.failed")); }
     };
     run(root);
   }

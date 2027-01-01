@@ -16,6 +16,7 @@ I18N.add("en", {
   "pep.loss.tip": "Also the fragments that lost water, ammonia or a part of a modification",
   "pep.copy": "Copy",
   "pep.copy.tip": "Copy the fragment table for a spreadsheet",
+  "pep.csv.failed": "Could not save the peptide CSV. Try again.",
   "pep.csv.tip": "Save every fragment as CSV",
   "pep.mass": "Monoisotopic mass",
   "pep.noFormula": "No formula: a mass was given as a number",
