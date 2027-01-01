@@ -73,6 +73,7 @@
   },
   "C-UI-10554": {
     "branch": "codex/c-group-c",
+    "checkout": "13be7f88aa62482aa3bd451b80da58f7",
     "created": 1798802082,
     "expires": 1798816482,
     "lease": 14400,
