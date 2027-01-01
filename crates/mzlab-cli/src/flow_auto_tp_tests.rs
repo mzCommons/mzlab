@@ -220,9 +220,8 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
     for (plan, confirmed) in [(&un, false), (&ok, true)] {
         let rows = mzlab_core::samples::from_json(plan.groups[0].samples_json.as_bytes()).unwrap();
         assert!(!rows.is_empty());
-        assert!(rows
-            .iter()
-            .all(|r| r.time_confirmed == (confirmed && r.time_min.is_some())));
+        let expected = |r: &mzlab_core::samples::Sample| confirmed && r.time_min.is_some();
+        assert!(rows.iter().all(|r| r.time_confirmed == expected(r)));
     }
     let judged = ["tpk", "tpo", "tpe"];
     assert!(judged.iter().all(|i| steps_of(&ok).iter().any(|s| s == i)));
