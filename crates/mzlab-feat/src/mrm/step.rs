@@ -92,7 +92,7 @@ fn layers(files: Vec<Vec<Channel>>, signs: &Signs) -> BTreeMap<LayerId, Vec<Vec<
             };
             let id = (key(c.q1), key(q3));
             let both = signs.get(&id).is_some_and(|s| s.1);
-            let sign = if both { c.polarity.unwrap_or(1) } else { 0 };
+            let sign = if both { c.polarity.unwrap_or(0) } else { 0 };
             let times = seen.entry((id.0, id.1, sign)).or_insert(0);
             let layer = out
                 .entry((sign, *times))
@@ -223,7 +223,10 @@ pub fn mrm_table_of(
                 if sign != 0 {
                     sign
                 } else {
-                    signs.get(&(key(q1), key(q3))).map_or(0, |s| s.0)
+                    signs
+                        .get(&(key(q1), key(q3)))
+                        .filter(|s| !s.1)
+                        .map_or(0, |s| s.0)
                 }
             })
             .collect();

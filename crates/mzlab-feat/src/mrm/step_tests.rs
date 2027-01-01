@@ -211,6 +211,20 @@ fn the_polarity_splits_only_the_transitions_acquired_in_both() {
             vec![CELL_ABSENT, CELL_DETECTED]
         ]
     );
+    let mixed = run(
+        &[
+            ("p.mzML", one(pos)),
+            ("n.mzML", one(neg)),
+            ("bare.mzML", one(A)),
+        ],
+        &[],
+    )
+    .unwrap();
+    let mixed = table(&mixed);
+    assert_eq!(mixed.len(), 3);
+    for (row, sign) in mixed.transition_polarity.iter().enumerate() {
+        assert_eq!(*sign == 0, mixed.state[mixed.cell(row, 2)] == CELL_DETECTED);
+    }
     // a series in one polarity says it in its recipe
     let made = run(&[("n.mzML", one(neg))], &[]).unwrap();
     let text = String::from_utf8_lossy(&made.table).into_owned();
