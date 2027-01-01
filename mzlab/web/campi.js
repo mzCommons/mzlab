@@ -59,12 +59,20 @@
   const typing = new WeakSet();   // typed in, no change event yet
   /** @type {(() => void) | null} */
   let owed = null;
-  /** @type {any} */
-  let down = null;   // what the mouse button or the finger is on: a redraw before the release takes it away and the click is lost
-  document.addEventListener("pointerdown", e => { down = e.target; }, true);
-  for (const k of ["pointerup", "pointercancel", "contextmenu"]) document.addEventListener(k, () => { down = null; if (owed) later(); }, true);
-  // a list that opens on the press may give no release: its choice ends the press (the change of a field left by the press is not it)
-  document.addEventListener("change", e => { if (e.target === down) down = null; }, true);
+  // a long table is drawn in pieces and its fields are wired with the last one: a change made before that is said again then
+  const late = new Set();
+  document.addEventListener("change", e => {
+    const x = /** @type {any} */ (e.target);
+    if (x.onchange || !x.matches?.("#flist [data-k], #flist [data-xk], #tunit, #cunit")) return;
+    late.add(x);
+    const again = (/** @type {number} */ left) => {
+      if (!x.onchange && x.isConnected && left) return FRAME.next(() => again(left - 1));
+      late.delete(x);
+      if (x.onchange && x.isConnected) x.dispatchEvent(new Event("change", { bubbles: true }));
+      if (owed) later();
+    };
+    FRAME.next(() => again(600));
+  }, true);
   document.addEventListener("input", e => { if (e.target) typing.add(e.target); }, true);
   document.addEventListener("change", e => { if (e.target) typing.delete(e.target); }, true);
   const later = () => setTimeout(() => {
@@ -79,8 +87,9 @@
   /** true = `box` is being used (a field typed in, a press not yet released): `draw` runs after that @param {Element | null} box @param {() => void} draw */
   function hold(box, draw) {
     const a = /** @type {HTMLInputElement} */ (document.activeElement);
+    // pressed (a redraw would take the click away) or holding a change its field has not heard yet
+    if (FRAME.held(box, later) || [...late].some(x => box?.contains(x))) { owed = draw; return true; }
     owed = null;
-    if (box?.contains(down)) { owed = draw; return true; }
     // a number field with half a number («1e») has an empty value
     if (!(box?.contains(a) && (a.type === "text" || a.type === "number") && typing.has(a) && (a.value !== a.defaultValue || a.validity.badInput))) return false;
     owed = draw;
