@@ -17,7 +17,7 @@
   /** the mzML files of the port `source`, open in Data, with their manifest; null when one is not there or they are too much for this page @param {any} inst */
   const sources = inst => {
     const names = F.refs(inst, "source").map(String), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf;
-    const blobs = blobOf && names.length && names.every((/** @type {string} */ r) => r.startsWith("file:")) ? names.map((/** @type {string} */ r) => blobOf(r.slice(5))) : [];
+    const blobs = blobOf && names.length && names.every((/** @type {string} */ r) => r.startsWith("file:")) ? names.map((/** @type {string} */ r) => blobOf(F.inData(r.slice(5)))) : [];
     if (!blobs.length || blobs.some((/** @type {any} */ b) => !b) || blobs.reduce((/** @type {number} */ n, /** @type {any} */ b) => n + b.size, 0) > MAX_MZML) return null;
     // the files go to the worker as Blobs and are read there by blocks, after the estimate: nothing is packed or copied here
     return { blobs, names: names.map((/** @type {string} */ r) => r.slice(5)) };
@@ -31,7 +31,8 @@
     try {
       for (const [k, name] of src.names.entries()) {
         let b = src.blobs[k];
-        if (rb.isNative && rb.isNative(name)) { shas[k] = shaOf(name); b = await rb.nativeToMzml(name, b.size); made.push(b); }
+        const held = F.inData(name);      // the plan names a one-sample vendor file as the disk does, Data as its mzML
+        if (rb.isNative && rb.isNative(held)) { shas[k] = shaOf(held); b = await rb.nativeToMzml(held, b.size); made.push(b); }
         blobs.push(b);
       }
       return await read({ blobs, manifest: JSON.stringify(blobs.map((b, k) => ({ name: src.names[k], len: b.size, ...(shas[k] ? { sha256: shas[k] } : {}) }))) });
