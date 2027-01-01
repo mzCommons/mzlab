@@ -40,21 +40,6 @@
     ],
     "seen": 1798819718
   },
-  "FEAT-FAMILY-APART": {
-    "branch": "claude/project-thread-1qloze",
-    "checkout": "00865570aaae49e7ab2db278a6af2d47",
-    "created": 1798819923,
-    "expires": 1798834323,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-feat/src/famalign.rs",
-      "crates/mzlab-feat/tests/famalign.rs",
-      "docs/agenti/mzfeat-broad.md"
-    ],
-    "seen": 1798819923
-  },
   "PROV-INTEGRATIONS-FILE": {
     "branch": "claude/project-thread-racj5g",
     "checkout": "8259fe5f6e9b462c8d22f90a8d15ad13",
