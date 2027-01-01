@@ -29,6 +29,7 @@ pub struct Response<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Excluded {
     Control,
+    Reinjection,
     UnconfirmedPhase,
     NoUnit,
     NoVariable,
@@ -167,7 +168,9 @@ fn units(
     let mut found: BTreeMap<(String, String), Vec<(usize, f64)>> = BTreeMap::new();
     for (i, s) in samples.iter().enumerate() {
         let name = text_of(s, unit);
-        let why = if !matches!(s.kind.as_str(), "sample" | "t0") {
+        let why = if s.kind == "reinjection" {
+            Excluded::Reinjection
+        } else if !matches!(s.kind.as_str(), "sample" | "t0") {
             Excluded::Control
         } else if !s.phase.is_empty() && !s.phase_confirmed {
             Excluded::UnconfirmedPhase

@@ -22,8 +22,12 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     for (const key of ["sample_id", "experiment_id", "condition_id", "reactor_id", "phase_id", "injection_id", "channel_id", "sub_sample", "polarity", "group", "missing", "provenance"]) {
       if (e[key] != null) ids[key] = e[key];
     }
+    if (e.reinjection) ids.reinjection = true;
     return ids;
   }
+  /** what the statistics need to tell a re-injection from a replicate, one entry per file; nothing when no file is a re-injection */
+  const injections = (/** @type {any[]} */ files) => files.some(f => f.cx?.reinjection)
+    ? files.map(f => ({ reinjection: !!f.cx?.reinjection, sample: f.cx?.sample_id || "", series: f.cx?.series || "" })) : undefined;
   /** the samples/1 role of a file: the one set, else the one the name suggests (QC, dark), else the base type */
   function kindOf(/** @type {any} */ f) {
     if (f.role) return f.role === "calibration" ? "std" : f.role === "t0" ? "sample" : f.role;
@@ -84,6 +88,6 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }
-  return { KINDS, known, BASE, QROLE, TIMED, post, kindOf, entry, number, session, doc, fields, canonical };
+  return { KINDS, known, BASE, QROLE, TIMED, post, kindOf, entry, number, session, doc, fields, canonical, injections };
 })());
 window.SAMPLES_DOC = SAMPLES_DOC;

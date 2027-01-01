@@ -314,19 +314,21 @@ try:
             pg.evaluate(new)
             assert not any(n in t for n, t in zip(need, shown())), "a table is loaded and a section still asks for it"
         step("HR: another table clears the lists and the PCA of the old one, and the sections ask for a table only without one", new_table)
-        def no_column():
+        def table(skip):
+            """A feature table with one column per open file but `skip`, typed in the file input; its columns."""
             names = pg.evaluate("SAMPLES.files().map(f=>f.file)")
+            blank = "PCA_Blank_1.mzML"
+            cols = [n for n in names if n != skip]
+            csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in cols) + "\n"
+            csv += "".join(f"{i + 1},{m},{rt}," + ",".join("100" if n == blank else str(1000 * (i + 1) + 97 * k) for k, n in enumerate(cols)) + "\n" for i, (m, rt) in enumerate(PC_IONS))
+            pg.evaluate("document.querySelector('#feat-sum').textContent = ''")
+            pg.set_input_files("#feat-file", {"name": "t.csv", "mimeType": "text/csv", "buffer": csv.encode()})
+            wait_for_js(pg, "document.querySelector('#feat-sum').textContent !== ''")
+            return cols
+        def run_blank():
+            pg.click("#blank-go"); wait_for_js(pg, "document.querySelector('#blank-res').textContent || document.querySelector('#blank-msg').textContent")
+        def no_column():
             blank, left = "PCA_Blank_1.mzML", "PCA_t90_a.mzML"
-            def table(skip):
-                cols = [n for n in names if n != skip]
-                csv = "row ID,row m/z,row retention time," + ",".join(n + " Peak area" for n in cols) + "\n"
-                csv += "".join(f"{i + 1},{m},{rt}," + ",".join("100" if n == blank else str(1000 * (i + 1) + 97 * k) for k, n in enumerate(cols)) + "\n" for i, (m, rt) in enumerate(PC_IONS))
-                pg.evaluate("document.querySelector('#feat-sum').textContent = ''")
-                pg.set_input_files("#feat-file", {"name": "t.csv", "mimeType": "text/csv", "buffer": csv.encode()})
-                wait_for_js(pg, "document.querySelector('#feat-sum').textContent !== ''")
-                return cols
-            def run_blank():
-                pg.click("#blank-go"); wait_for_js(pg, "document.querySelector('#blank-res').textContent || document.querySelector('#blank-msg').textContent")
             cols = table(left)
             assert pg.evaluate("TABELLA.table.files") == cols and len(pg.evaluate("TABELLA.matrix()")[0]) == 8, "no column, no zeros"
             assert pg.evaluate("TABELLA.leftOut()") == [left]
@@ -342,6 +344,22 @@ try:
             pg.click("#pca-go"); pg.wait_for_selector("#pca-scores", timeout=60000)
             assert [s["step"] for s in pg.evaluate("PCA.result.r.steps")][1] == "blank" and not pg.evaluate("PCA.result.r.steps[1].applied"), "no blank, no blank filter"
         step("HR: a file with no column stays out of the blank filter, the comparison and the PCA, and each section names it", no_column)
+        def reinjected():
+            first, again = "PCA_t30_a.mzML", "PCA_t30_b.mzML"
+            table("")   # every file has a column again
+            pg.click("#pca-go"); pg.wait_for_selector("#pca-scores", timeout=60000)
+            assert pg.evaluate("PCA.result.r.n_samples") == 8
+            # an imported sample table says that one file is the re-injection of another
+            pg.evaluate("""async ([a, b]) => { await loadScript('samples-io.js');
+                SAMPLE_IO.apply(await SAMPLE_IO.plan(`file,sample_id,reinjection\\n${a},S9,false\\n${b},S9,true`, 't.csv', false, SAMPLES.files())); }""", [first, again])
+            wait_for_js(pg, "SAMPLES.files().some(f => f.cx && f.cx.reinjection)")
+            run_blank()
+            assert pg.evaluate("BIANCO.result.r.reinjections") is not None and again in pg.inner_text("#blank-res")
+            pg.click("#pca-go"); wait_for_js(pg, "PCA.result && PCA.result.r.n_samples === 7")
+            assert again in pg.inner_text("#pca-res") and pg.locator("#pca-scores circle, #pca-scores path").count() == 7
+            pg.click("#ref-go"); wait_for_js(pg, "RIFERIMENTO.result && RIFERIMENTO.result.r.reinjections")
+            assert again in pg.inner_text("#ref-res")
+        step("HR: a re-injection is not a replicate in the blank filter and the PCA, and each section names it", reinjected)
 finally:
     r3.close()
 for s in steps: print(s)

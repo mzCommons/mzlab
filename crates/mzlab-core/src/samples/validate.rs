@@ -187,7 +187,7 @@ pub fn validate(cs: &[Sample]) -> Vec<Warning> {
         .map(|c| {
             (
                 c.reinjection,
-                Some(c.sample_id.as_str()).filter(|s| !s.is_empty()),
+                Some(super::vial(&c.sample_id, c.reinjection)).filter(|s| !s.is_empty()),
             )
         })
         .collect();
