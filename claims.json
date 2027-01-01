@@ -1,16 +1,4 @@
 {
-  "C-UI-10532": {
-    "branch": "codex/busy-open-10532",
-    "created": 1798783711,
-    "expires": 1798798111,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/predefinito.js",
-      "tests_e2e/e2e_predefinito.py"
-    ],
-    "seen": 1798783711
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
