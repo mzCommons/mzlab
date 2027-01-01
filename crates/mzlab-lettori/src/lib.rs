@@ -514,6 +514,7 @@ pub fn found_in_folders() -> Vec<&'static str> {
 
 mod pick;
 pub use pick::riconosci;
+#[cfg(feature = "tutte")]
 pub use renamed::is_lone_bruker;
 mod reasons;
 pub use reasons::reasons;
