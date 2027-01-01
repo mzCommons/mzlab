@@ -90,6 +90,7 @@
   },
   "MS2-ANNOT-FRAGMENT-CHARGE": {
     "branch": "claude/project-thread-3gqcyh",
+    "checkout": "b379bdbc2a8f410787bca7cda6c82818",
     "created": 1798780484,
     "expires": 1798794884,
     "lease": 14400,
