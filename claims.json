@@ -208,21 +208,6 @@
     ],
     "seen": 1798799247
   },
-  "NIGHT-STABLE": {
-    "branch": "release/1.5",
-    "checkout": "130fb1d55e884160b62b284cea015058",
-    "created": 1798799147,
-    "expires": 1798806347,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/famalign.rs",
-      "crates/mzlab-feat/src/family/roles.rs",
-      "crates/mzlab-feat/src/family/roles_tests.rs",
-      "crates/mzlab-feat/tests/famalign.rs"
-    ],
-    "seen": 1798799147
-  },
   "RT-MAP-BLIND": {
     "branch": "claude/project-thread-xilti4",
     "checkout": "c304a20848d84838aaf3c341b5bc9c4f",
