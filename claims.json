@@ -155,6 +155,18 @@
     ],
     "seen": 1798793386
   },
+  "WORLD-SWITCH-REPAINT": {
+    "branch": "claude/project-thread-1zwrji",
+    "created": 1798795016,
+    "expires": 1798809416,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "mzlab/web/sim-ui.js",
+      "tests_e2e/e2e_carico_lrhr.py"
+    ],
+    "seen": 1798795016
+  },
   "XIC-SESSION-WINDOW": {
     "branch": "claude/xic-saved-window-10643",
     "checkout": "36ed897817184dfabc468578f51fe907",
