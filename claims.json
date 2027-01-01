@@ -98,5 +98,20 @@
       "tests_e2e/e2e_dda_ms2_marca.py"
     ],
     "seen": 1798835030
+  },
+  "STARTUP-FIRST-FILE-5": {
+    "branch": "claude/project-thread-sy96kz",
+    "created": 1798835254,
+    "expires": 1798842454,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-hidden.md",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_waits_for_files.py",
+      "tests_e2e/e2e_libreria_contaminanti.py"
+    ],
+    "seen": 1798835254
   }
 }
