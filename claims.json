@@ -29,6 +29,7 @@
   },
   "MSN-OPTIONS-FOLLOWUP": {
     "branch": "claude/msn-options-followup",
+    "checkout": "1c594ecee7f34916b1f4026defb4690c",
     "created": 1798813681,
     "expires": 1798820881,
     "lease": 7200,
