@@ -304,6 +304,7 @@ impl Rows {
             lock: r.kind == Some(crate::idxread::LOCK),
             sim: crate::ionscale::has_sim(&r.filter) || r.kind == Some("ER"),
             filter: r.filter.to_string(),
+            iso: r.isolation().0,
         })
     }
 }

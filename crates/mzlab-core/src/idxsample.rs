@@ -48,10 +48,15 @@ impl<R: ReadAt> Index<R> {
         }
     }
 
-    /// The survey scans of the section `pol`, by the rule that made it.
+    /// The scans of a level and polarity part, in file order: those the section of the two holds.
+    pub(crate) fn level_scans(&self, level: u8, pol: Option<i8>) -> impl Iterator<Item = &Scan> {
+        (self.scans.iter()).filter(move |s| {
+            s.level == level && pol.is_none_or(|p| s.polarity == p || s.polarity == 0)
+        })
+    }
+
     pub(crate) fn survey_scans(&self, pol: Option<i8>) -> impl Iterator<Item = &Scan> {
-        (self.scans.iter())
-            .filter(move |s| s.level == 1 && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+        self.level_scans(1, pol)
     }
 
     /// A view of the section `si` as a section of its own, with `n` places.
