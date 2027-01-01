@@ -18,6 +18,23 @@ pub(super) struct Read {
     pub(super) rest: rest::Columns,
 }
 
+/// What the headers write, each once: `temp` and `temp (K)`, or `concentration` and `dose`, are refused, as the second would win without a word.
+#[derive(Default)]
+struct Targets(BTreeSet<(bool, String)>);
+
+impl Targets {
+    /// `column`: a free column, else a field of the sample.
+    fn claim(&mut self, column: bool, name: &str, header: &str) -> Result<()> {
+        let name = if name == "dose" {
+            "concentration"
+        } else {
+            name
+        };
+        let new = self.0.insert((column, name.to_string()));
+        new.then_some(()).ok_or_else(|| bad(1, header))
+    }
+}
+
 /// The declared column a header names: by its name, or as `name (unit)`.
 fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
     let h = header.trim();
@@ -57,6 +74,7 @@ pub(super) fn read(
     let mut studied = study::Columns::default();
     let mut rest = rest::Columns::default();
     let mut seen = BTreeSet::new();
+    let mut targets = Targets::default();
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
             && fields[..i].contains(&fields[i])
@@ -69,6 +87,7 @@ pub(super) fn read(
         if fields[i].is_none()
             && let Some(column) = column_of(table, h)
         {
+            targets.claim(true, &column.name, h)?;
             mappings.push(mapping(h, &column.name, column.kind.name()));
             columns.push((i, column.clone()));
             continue;
@@ -78,17 +97,21 @@ pub(super) fn read(
             Some(_) => None,
         };
         if let Some(field) = clock.or(studied.take(i, h)?) {
+            targets.claim(false, field, h)?;
             mappings.push(mapping(h, field, "field"));
             continue;
         }
         if identity.contains(&Some(i)) {
             mappings.push(mapping(h, fields[i].unwrap(), "identity"));
         } else if named.contains(&Some(i)) {
+            targets.claim(false, fields[i].unwrap(), h)?;
             mappings.push(mapping(h, fields[i].unwrap(), "field"));
         } else if let Some(field) = rest.take(i, h) {
+            targets.claim(false, field, h)?;
             mappings.push(mapping(h, field, "field"));
         } else if add && fields[i].is_none() {
             let column = new_column(h.trim(), recs, i);
+            targets.claim(true, &column.name, h)?;
             mappings.push(mapping(h, &column.name, column.kind.name()));
             table.columns.push(column.clone());
             columns.push((i, column));

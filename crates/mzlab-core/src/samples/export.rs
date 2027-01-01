@@ -135,12 +135,11 @@ fn write(t: &Table, sep: char) -> String {
     let traced = t.samples.iter().any(|c| !c.provenance.is_empty());
     let sep_s = sep.to_string();
     let mut head: Vec<String> = fields.iter().map(|f| f.to_string()).collect();
+    // `temp` in K is headed `temp (K)`, unless another column has that name: then by its name alone, the unit is on the `#` line
     head.extend(free.iter().map(|c| {
-        let name = match &c.unit {
-            Some(u) => format!("{} ({u})", c.name),
-            None => c.name.clone(),
-        };
-        quote(&name, sep, false)
+        let with_unit = c.unit.as_ref().map(|u| format!("{} ({u})", c.name));
+        let name = with_unit.filter(|n| t.column(n).is_none());
+        quote(name.as_ref().unwrap_or(&c.name), sep, false)
     }));
     if traced {
         head.push("provenance".into());

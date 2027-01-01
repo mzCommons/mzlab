@@ -1,6 +1,6 @@
 //! The metadata table as spreadsheets and older versions write it, read by `import`, and the columns `export` writes. Invented values only.
 
-use super::{route_all, table_from_value, table_to_json, Sample, Table};
+use super::{route_all, table_from_value, table_to_json, Cell, Column, ColumnType, Sample, Table};
 use crate::error::Error;
 use crate::json::{parse, Out, Value};
 
@@ -163,4 +163,75 @@ fn a_provenance_line_of_an_export_is_skipped() {
     )
     .unwrap();
     assert_eq!(table(&doc).samples[0].kind, "qc");
+}
+
+/// One file with a value of `temp` in K and the source of it.
+fn heated(unit: &str, value: f64, source: &str) -> Table {
+    let mut sample = Sample::new("a.mzML", "", 1);
+    sample.set_extra("temp", Cell::Number(value));
+    sample.provenance = vec![("temp".into(), source.into())];
+    let mut column = Column::new("temp", ColumnType::Number);
+    column.unit = Some(unit.into());
+    Table {
+        samples: vec![sample],
+        columns: vec![column],
+    }
+}
+
+fn exported(t: &Table) -> String {
+    let mut input = Out::default();
+    input.raw(r#"{"samples":"#).raw(&table_to_json(t)).raw("}");
+    let out = parse(route_all("export", &input.0).unwrap().as_bytes()).unwrap();
+    out.get("text").and_then(Value::str).unwrap().to_string()
+}
+
+#[test]
+fn two_headers_of_one_field_are_refused() {
+    let start = table_to_json(&heated("K", 1.0, "by hand"));
+    for head in [
+        "filename,temp,temp (K)",
+        "filename,temp (K),temp",
+        "filename,concentration,dose",
+        "filename,replicate,replicate_group",
+    ] {
+        let row = match head.ends_with("group") {
+            true => "a.mzML,A,B",
+            false => "a.mzML,3,4",
+        };
+        let e = import(&start, &format!("{head}\n{row}\n")).unwrap_err();
+        assert_eq!(e.key, "error.badCsv", "{head}");
+    }
+}
+
+#[test]
+fn a_column_that_is_not_used_keeps_the_source_of_the_value() {
+    let table_in_k = exported(&heated("K", 3.0, "src.csv row 2"));
+    let kept = heated("V", 99.0, "keep");
+    let done = import(&table_to_json(&kept), &table_in_k).unwrap();
+    let sample = &table(&done).samples[0];
+    assert_eq!(sample.extra_of("temp"), Some(&Cell::Number(99.0)));
+    assert!(sample.provenance.contains(&("temp".into(), "keep".into())));
+    // a value typed by hand has no source, and an ignored column gives it none
+    let mut bare = kept.clone();
+    bare.samples[0].provenance.clear();
+    let done = import(&table_to_json(&bare), &table_in_k).unwrap();
+    assert!(table(&done).samples[0]
+        .provenance
+        .iter()
+        .all(|(k, _)| k != "temp"));
+    // an empty cell keeps the value and its source
+    let emptied = table_in_k.replace(",3,", ",,").replace("\t3\t", "\t\t");
+    let done = import(&table_to_json(&heated("K", 99.0, "keep")), &emptied).unwrap();
+    let sample = &table(&done).samples[0];
+    assert!(sample.provenance.contains(&("temp".into(), "keep".into())));
+}
+
+#[test]
+fn a_column_named_like_another_with_its_unit_still_reads_back() {
+    let mut t = heated("K", 3.0, "by hand");
+    t.columns.push(Column::new("temp (K)", ColumnType::Number));
+    t.samples[0].set_extra("temp (K)", Cell::Number(4.0));
+    let text = exported(&t);
+    let done = import(&table_to_json(&t), &text).unwrap();
+    assert_eq!(table(&done), t, "{text}");
 }

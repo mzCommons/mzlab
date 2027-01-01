@@ -218,12 +218,21 @@ fn read_rows(
             }
             header::one_role(r, &fields, k + 2)?;
             let mut missing = Vec::new();
+            let extra = extras(r, &columns, k + 2, &mut missing)?;
+            let study = study::read(r, &studied, k + 2)?;
+            // a label in `replicate` and another one in `replicate_group`: one would write over the other
+            let label = |(name, v): &(String, Cell)| {
+                name == REPLICATE_GROUP && study.label().is_some_and(|l| display(v) != l)
+            };
+            if extra.iter().any(label) {
+                return Err(super::csv::bad(k + 2, REPLICATE_GROUP));
+            }
             Ok(Row {
-                extra: extras(r, &columns, k + 2, &mut missing)?,
+                extra,
                 missing,
                 rest: rest::read(r, &rest, k + 2)?,
                 phase: phase::read(r, &clocks, k + 2)?,
-                study: study::read(r, &studied, k + 2)?,
+                study,
                 n: k + 2,
                 hash: cell(r, hash).trim().into(),
                 sub: cell(r, sub).into(),
