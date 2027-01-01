@@ -122,6 +122,46 @@ fn calibration_uses_the_scan_coefficients_and_never_others() {
 }
 
 #[test]
+fn a_calibration_record_with_damaged_bytes_gives_no_mass() {
+    let xml = "<DefaultCalibration DefaultCalibrationID=\"1\"><Step Number=\"1\"><CalibrationFormula>Traditional</CalibrationFormula><ValueUseFlags>0</ValueUseFlags><Values><Value Number=\"1\">0.5</Value><Value Number=\"2\">2</Value></Values></Step></DefaultCalibration>";
+    let good = [
+        1.0f64, 1000.0, 2e4, 9e4, 3e-7, -2e-11, 3e-16, -3e-27, 0.0, 0.0,
+    ];
+    let file = |bad: &[(usize, f64)]| {
+        let mut cal = vec![0u8; MASS_CAL_HEAD];
+        for k in 0..5 {
+            let mut v = good;
+            v[0] += 1e-5 * f64::from(k);
+            bad.iter().filter(|_| k == 2).for_each(|&(i, x)| v[i] = x);
+            cal.extend(10u32.to_le_bytes());
+            v.iter().for_each(|x| cal.extend(x.to_le_bytes()));
+        }
+        cal
+    };
+    let has = |cal: &[u8], k: usize| {
+        let c = Calibration::parse(Some(cal), Some(xml.as_bytes()));
+        c.law(Some(1), Some(k), true).is_ok()
+    };
+    assert!((0..5).all(|k| has(&file(&[]), k)));
+    // a term of the polynomial, the slope or the offset: only that scan loses its masses
+    for bad in [
+        (6usize, 0.0),
+        (4, 1e-310),
+        (0, 1.02),
+        (1, 0.0),
+        (1, f64::NAN),
+    ] {
+        let cal = file(&[bad]);
+        let kept: Vec<bool> = (0..5).map(|k| has(&cal, k)).collect();
+        assert_eq!(kept, [true, true, false, true, true], "{bad:?}");
+    }
+    // a hole in the default calibration is a part lost, as a cut is
+    let holed = xml.replacen("0.5", "0\0\0", 1);
+    assert!(Calibration::parse(None, Some(holed.as_bytes())).cut);
+    assert!(!Calibration::parse(None, Some(xml.as_bytes())).cut);
+}
+
+#[test]
 fn a_profile_of_16_million_points_does_not_fit_the_site() {
     use crate::budget::{points_fit, NATIVE_BUDGET_MB, WASM_BUDGET_MB};
     // the largest block the header may claim: 16 + 4 n bytes under 64 MB, a stored stream of 24 bytes
