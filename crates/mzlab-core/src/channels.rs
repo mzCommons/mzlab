@@ -436,7 +436,11 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
         .filter(|c| matches!(c.famiglia, Famiglia::Ms | Famiglia::Dd))
         .collect();
     let t = |proposed, reason| ExperimentType { proposed, reason };
-    if scans.is_empty() {
+    // the SRM scans of a run with SRM channels are the points of those channels
+    if scans
+        .iter()
+        .all(|s| crate::acquisition::in_srm_trace(s, srm))
+    {
         // SIM channels are MS data: a SIM file is never "UV only" or "empty"
         return match (srm, sim, facts.pda, !facts.analog.is_empty()) {
             (true, ..) => t("lc-mrm", "srm_only"),

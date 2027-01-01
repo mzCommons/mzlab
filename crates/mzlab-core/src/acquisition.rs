@@ -34,6 +34,12 @@ pub fn is_srm(s: &Scan) -> bool {
         .any(|w| w.eq_ignore_ascii_case("srm"))
 }
 
+/// A scan that is a point of the SRM traces of its run, not a spectrum of its own. `has_srm`: the file has the SRM chromatograms (a Thermo .raw holds the
+/// scans and gives the traces too); without them the scans are all there is.
+pub fn in_srm_trace(s: &Scan, has_srm: bool) -> bool {
+    has_srm && is_srm(s)
+}
+
 /// An ordinary product-ion scan: no scan type of its own and not SRM.
 pub fn is_plain(s: &Scan) -> bool {
     s.kind_name().is_none() && !is_srm(s)
