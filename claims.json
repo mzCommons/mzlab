@@ -14,6 +14,7 @@
   },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
+    "checkout": "4a52aa867861452582c823f342a0981e",
     "created": 1798787317,
     "expires": 1798816117,
     "lease": 28800,
