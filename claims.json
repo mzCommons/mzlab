@@ -94,5 +94,23 @@
       "tests_e2e/e2e_manint_csv.py"
     ],
     "seen": 1798820253
+  },
+  "UV-DETECTOR-UNITS": {
+    "branch": "claude/project-thread-f0gthr",
+    "created": 1798820806,
+    "expires": 1798835206,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/lcms.rs",
+      "crates/mzlab-core/src/agilent/lcms_tests.rs",
+      "crates/mzlab-core/src/agilent/points_check.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead/uvunit.rs",
+      "crates/mzlab-core/src/mzmlhead/uvunit_tests.rs",
+      "docs/agenti/agilent-lcms.md",
+      "docs/agenti/dad.md"
+    ],
+    "seen": 1798820806
   }
 }
