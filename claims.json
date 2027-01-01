@@ -12,29 +12,6 @@
     ],
     "seen": 1798816935
   },
-  "DIA-MS2-TRACE-COMB": {
-    "branch": "claude/project-thread-n972cv",
-    "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
-    "created": 1798817751,
-    "expires": 1798832151,
-    "lease": 14400,
-    "owner": "claude-dia-data",
-    "paths": [
-      "crates/mzlab-core/src/idxcycle.rs",
-      "crates/mzlab-core/src/idxcycle_tests.rs",
-      "crates/mzlab-core/src/idxsample.rs",
-      "crates/mzlab-core/src/rawxic_reader.rs",
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-core/src/routes/chrom.rs",
-      "crates/mzlab-core/src/routes/nearest_scan.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "crates/mzlab-core/tests/reader_xic.rs",
-      "docs/agenti/faims.md",
-      "docs/agenti/xic-before-index.md"
-    ],
-    "seen": 1798817751
-  },
   "DRAW-OH-RADICAL": {
     "branch": "claude/project-thread-00pnuj",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
