@@ -43,6 +43,7 @@
   },
   "APP-MZML-SAVE": {
     "branch": "claude/app-mzml-save-10842",
+    "checkout": "7904e566a0ed46a682c1af3a62f1a533",
     "created": 1798833077,
     "expires": 1798847477,
     "lease": 14400,
