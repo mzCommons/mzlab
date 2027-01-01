@@ -40,21 +40,7 @@ fn curve<'a>(
     let Some((part, _)) = rest.split_once("</SingleFieldCcsCalibration>") else {
         return Err("the calibration has no end");
     };
-    let text = |tag: &str| -> Option<(&str, &str)> {
-        let v = part.split_once(&format!("<{tag}"))?.1;
-        let (attributes, v) = v.split_once('>')?;
-        Some((attributes, v.split_once(&format!("</{tag}>"))?.0.trim()))
-    };
-    let num = |tag: &str| text(tag)?.1.parse::<f64>().ok().filter(|v| v.is_finite());
-    let Some((attributes, gas)) = text("DriftGas") else {
-        return Err("no drift gas");
-    };
-    let mass = attributes
-        .split_once("mass=\"")
-        .and_then(|(_, v)| v.split('"').next()?.parse::<f64>().ok());
-    let (Some(mass), Some(tfix), Some(beta)) = (mass, num("TFix"), num("Beta")) else {
-        return Err("no gas mass, TFix or Beta");
-    };
+    let (gas, mass, tfix, beta) = values(part)?;
     // `ccs::Curve` takes the reduced mass with nitrogen
     let nitrogen = Gas::default().mass;
     if (mass - nitrogen).abs() > 0.1 {
@@ -72,6 +58,26 @@ fn curve<'a>(
         exponent: 1.0,
         t0: -tfix,
     }))
+}
+
+/// The drift gas, its mass, TFix and Beta of the single-field section.
+fn values(part: &str) -> Result<(&str, f64, f64, f64), &'static str> {
+    let text = |tag: &str| -> Option<(&str, &str)> {
+        let v = part.split_once(&format!("<{tag}"))?.1;
+        let (attributes, v) = v.split_once('>')?;
+        Some((attributes, v.split_once(&format!("</{tag}>"))?.0.trim()))
+    };
+    let num = |tag: &str| text(tag)?.1.parse::<f64>().ok().filter(|v| v.is_finite());
+    let Some((attributes, gas)) = text("DriftGas") else {
+        return Err("no drift gas");
+    };
+    let mass = attributes
+        .split_once("mass=\"")
+        .and_then(|(_, v)| v.split('"').next()?.parse::<f64>().ok());
+    let (Some(mass), Some(tfix), Some(beta)) = (mass, num("TFix"), num("Beta")) else {
+        return Err("no gas mass, TFix or Beta");
+    };
+    Ok((gas, mass, tfix, beta))
 }
 
 #[cfg(test)]

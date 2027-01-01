@@ -15,7 +15,10 @@ const CAL: &str = "<?xml version=\"1.0\"?><OverrideImsCalibration><FileVersion>1
 fn with(cal: Option<&str>) -> Members {
     let mut m = folder(&frames(), 1);
     if let Some(c) = cal {
-        m.push(("x.d/AcqData/OverrideImsCal.xml".into(), c.as_bytes().to_vec()));
+        m.push((
+            "x.d/AcqData/OverrideImsCal.xml".into(),
+            c.as_bytes().to_vec(),
+        ));
     }
     m
 }
@@ -81,9 +84,7 @@ fn without_a_usable_calibration_the_drift_times_stay() {
         assert!(!not_decoded(&with(cal)).contains("no CCS"));
     }
     let cut = &CAL[..CAL.len() - 40];
-    let helium = CAL
-        .replace("28.006148", "4.0026")
-        .replace(">N2<", ">He<");
+    let helium = CAL.replace("28.006148", "4.0026").replace(">N2<", ">He<");
     for (cal, why) in [
         (cut.to_string(), "the file is cut"),
         (helium, "the drift gas is not nitrogen"),
