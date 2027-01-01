@@ -86,6 +86,19 @@
     ],
     "seen": 1798821706
   },
+  "SAMPLE-TABLE-TYPING": {
+    "branch": "claude/project-thread-cqfpvx",
+    "created": 1798821734,
+    "expires": 1798832534,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/campi.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_table_typing.py"
+    ],
+    "seen": 1798821734
+  },
   "SIR-TRACES": {
     "branch": "claude/waters-sir-ions",
     "created": 1798820893,
