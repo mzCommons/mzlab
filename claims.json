@@ -88,22 +88,6 @@
     ],
     "seen": 1798777114
   },
-  "MZML-CONTROLLER-UV-3": {
-    "branch": "claude/mzml-controller-uv-10434",
-    "checkout": "4a52aa867861452582c823f342a0981e",
-    "created": 1798776684,
-    "expires": 1798805484,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_cmd.rs",
-      "crates/mzlab-cli/src/dad_tests.rs",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/spechead/lookup.rs",
-      "crates/mzlab-lettori/tests/mzml_controller_uv.rs"
-    ],
-    "seen": 1798776684
-  },
   "PANEL-STAT-FILES": {
     "branch": "claude/project-thread-8728w1",
     "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
