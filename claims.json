@@ -1,4 +1,27 @@
 {
+  "AGILENT-IMS-ALL-IONS": {
+    "branch": "claude/project-thread-sbi28o",
+    "created": 1798774844,
+    "expires": 1798803644,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/agilent/allions.rs",
+      "crates/mzlab-core/src/agilent/ims.rs",
+      "crates/mzlab-core/src/agilent/ims_method.rs",
+      "crates/mzlab-core/src/agilent/lccal.rs",
+      "crates/mzlab-core/src/agilent/lcms_tests.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_index.rs",
+      "crates/mzlab-core/src/agilent/scan_records.rs",
+      "crates/mzlab-lettori/tests/agilent_ims.rs",
+      "crates/mzlab-lettori/tests/common_ims/mod.rs",
+      "docs/agenti/agilent-ims.md",
+      "docs/agenti/agilent-lcms.md"
+    ],
+    "seen": 1798774844
+  },
   "BRUKER-ACTIVATION": {
     "branch": "claude/project-thread-egn9c0",
     "checkout": "c91e039227af405e8783a0917f13a7a5",
