@@ -292,19 +292,6 @@
     ],
     "seen": 1798795391
   },
-  "WORLD-SWITCH-REPAINT": {
-    "branch": "claude/project-thread-1zwrji",
-    "checkout": "06285179427e46739ae8d298d2bac8eb",
-    "created": 1798795241,
-    "expires": 1798809641,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "mzlab/web/sim-ui.js",
-      "tests_e2e/e2e_world_switch_repaint.py"
-    ],
-    "seen": 1798795241
-  },
   "XIC-SESSION-WINDOW": {
     "branch": "claude/xic-saved-window-10643",
     "checkout": "36ed897817184dfabc468578f51fe907",
