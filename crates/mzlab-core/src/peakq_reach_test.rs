@@ -20,7 +20,7 @@ fn reach_min_matches_the_walk() {
         let (l, r) = (reach_min(&ys, false), reach_min(&ys, true));
         for j in 0..n {
             let (mut lm, mut k) = (ys[j], j);
-            while k > 0 && ys[k - 1] <= ys[j] {
+            while k > 0 && ys[k - 1] < ys[j] {
                 k -= 1;
                 lm = lm.min(ys[k]);
             }
