@@ -63,6 +63,8 @@ pub(super) fn result(out: &mut Out, r: &Res, scored: bool) {
             .opt(r.iso_t)
             .raw(",\"frag\":")
             .opt(r.frag_t)
+            .raw(",\"plausibility\":")
+            .num(round(r.plaus, 4))
             .raw(",\"total\":")
             .num(r.total)
             .raw("}");

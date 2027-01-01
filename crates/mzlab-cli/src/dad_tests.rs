@@ -1,5 +1,9 @@
 use super::*;
+use std::fs::File;
+use std::sync::Arc;
+
 use mzlab_core::json::parse;
+use mzlab_core::mzmlhead::Mzml;
 
 fn example() -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -411,4 +415,93 @@ fn counts_of_an_unknown_scale_are_never_called_mau() {
         assert!(out.contains("unit\":\"counts\""), "{out}");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// One zstd frame holding `values` as little-endian f64, stored as a raw block.
+fn zstd_raw(values: &[f64]) -> Vec<u8> {
+    let data: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let mut out = vec![0x28, 0xB5, 0x2F, 0xFD, 0x20, data.len() as u8];
+    out.extend_from_slice(&((data.len() as u32) << 3 | 1).to_le_bytes()[..3]);
+    out.extend_from_slice(&data);
+    out
+}
+
+/// Two UV spectra with Numpress or zstd coded arrays, or one Numpress and one plain as msconvert mixes them, in counts of no known converter: the
+/// matrix holds both rows, from the reader of the file, and the counts are still named.
+#[test]
+fn a_numpress_or_zstd_mzml_has_its_whole_dad_matrix() {
+    use mzlab_core::{numarray::base64_of, numpress};
+    let array = |term: &str, kind: &str, bytes: Vec<u8>| {
+        let text = base64_of(&bytes);
+        format!("<binaryDataArray encodedLength=\"{}\"><cvParam accession=\"MS:1000523\"/><cvParam accession=\"{term}\"/><cvParam {kind}/><binary>{text}</binary></binaryDataArray>", text.len())
+    };
+    let (wl, counts_kind) = (
+        "accession=\"MS:1000617\"",
+        "accession=\"MS:1000515\" unitAccession=\"MS:1000131\"",
+    );
+    // wavelengths that Numpress cannot give back bit for bit: the coded row is still on the grid of the plain one
+    let nm = [200.1234567, 201.3, 202.6000001];
+    let y = [500.0, 600.0, 700.0];
+    for coding in ["numpress", "zstd", "mixed"] {
+        let spectrum = |k: usize| {
+            let (x_array, y_array) = if coding == "mixed" && k == 0 {
+                let plain = |v: &[f64]| v.iter().flat_map(|x| x.to_le_bytes()).collect();
+                (
+                    array("MS:1000576", wl, plain(&nm)),
+                    array("MS:1000576", counts_kind, plain(&y)),
+                )
+            } else if coding == "zstd" {
+                (
+                    array("MS:1003780", wl, zstd_raw(&nm)),
+                    array("MS:1003780", counts_kind, zstd_raw(&y)),
+                )
+            } else {
+                let x = numpress::encode_linear(&nm, numpress::linear_fixed_point(&nm));
+                let v = numpress::encode_slof(&y, numpress::slof_fixed_point(&y));
+                (
+                    array("MS:1002312", wl, x),
+                    array("MS:1002314", counts_kind, v),
+                )
+            };
+            format!(
+                "<spectrum index=\"{k}\" id=\"scan={}\" defaultArrayLength=\"3\"><cvParam accession=\"MS:1000804\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"{k}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{x_array}{y_array}</binaryDataArrayList></spectrum>",
+                k + 1,
+            )
+        };
+        // one MS scan first, coded as msconvert codes them: `ms-at` reads it through the same reader
+        let (mz, on) = if coding == "zstd" {
+            (
+                array("MS:1003780", "accession=\"MS:1000514\"", zstd_raw(&nm)),
+                array("MS:1003780", counts_kind, zstd_raw(&y)),
+            )
+        } else {
+            let x = numpress::encode_linear(&nm, numpress::linear_fixed_point(&nm));
+            let v = numpress::encode_slof(&y, numpress::slof_fixed_point(&y));
+            (
+                array("MS:1002312", "accession=\"MS:1000514\"", x),
+                array("MS:1002314", counts_kind, v),
+            )
+        };
+        let ms = format!("<spectrum index=\"0\" id=\"scan=9\" defaultArrayLength=\"3\"><cvParam accession=\"MS:1000511\" value=\"1\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"0\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{mz}{on}</binaryDataArrayList></spectrum>");
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("uv.mzML");
+        std::fs::write(
+            &file,
+            format!(
+                "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"3\">{ms}{}{}</spectrumList></run></mzML>",
+                spectrum(0),
+                spectrum(1)
+            ),
+        )
+        .unwrap();
+        let (d, counts) = dad_scaled(&file, None).unwrap();
+        assert_eq!(
+            (d.time_min.len(), d.wavelengths_nm.len()),
+            (2, 3),
+            "{coding}"
+        );
+        assert!(counts, "{coding}");
+        let o = dad(&["ms-at", &file.to_string_lossy(), "--rt", "0", "--json"]);
+        assert_eq!(o.code, 0, "{coding}: {}", o.stderr);
+    }
 }

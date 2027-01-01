@@ -627,6 +627,8 @@ class Run:
                 d["name"] = m.group(1).strip() if m else ""
                 dw = re.search(r'name="?MS_dwell_time"?\s+value="([^"]*)"', h)
                 d["dwell"] = _float(dw.group(1)) if dw else None
+                if not (cid.startswith("- ") or re.search(r"\bpolarity=(positive|negative)\b", cid)):   # msconvert marks a positive transition by its term alone
+                    d["pol"] = 1 if 'accession="MS:1000130"' in h else -1 if 'accession="MS:1000129"' in h else 0
             elif not any(f'accession="{a}"' in h for a in ("MS:1000235", "MS:1000627", "MS:1000628", "MS:1001473", "MS:1001472")):
                 d["kind"] = "analog"             # any other detector or device trace (flow, temperature...): it has no mass-spectrometer term
             n = re.search(r'defaultArrayLength="(\d+)"', h)

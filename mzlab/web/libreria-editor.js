@@ -95,7 +95,7 @@ async function run(/** @type {Editor} */ e) {
 }
 
 function draw(/** @type {Editor} */ e, /** @type {any} */ doc) {
-  const { body, form, sum, where, prev, next, save, add } = e.ui;
+  const { body, form, sum, where, prev, next, save, add, copy } = e.ui;
   const n = (/** @type {number} */ v) => G.I18N.num(v), out = doc.records - doc.kept, wrong = Object.entries(doc.issues).map(([k, v]) => `${word(ISSUES(), k)} ${n(/** @type {number} */ (v))}`);
   sum.textContent = [t("lib.edit.sum", { n: n(doc.records), kept: n(doc.kept), changed: n(doc.changed), out: n(out) }), wrong.length ? t("lib.edit.wrong", { list: wrong.join(", ") }) : ""].join(" ");
   body.replaceChildren(...doc.rows.map((/** @type {any} */ r) => {
@@ -109,7 +109,7 @@ function draw(/** @type {Editor} */ e, /** @type {any} */ doc) {
   }));
   where.textContent = doc.matching ? t("lib.edit.range", { a: n(e.from + 1), b: n(e.from + doc.rows.length), n: n(doc.matching) }) : t("lib.edit.none");
   prev.toggleAttribute("disabled", e.from === 0); next.toggleAttribute("disabled", e.from + PAGE >= doc.matching);
-  for (const b of [save, add]) b.toggleAttribute("disabled", doc.kept === 0);
+  for (const b of [save, add, copy]) b.toggleAttribute("disabled", doc.kept === 0);
 }
 
 /** The fields of one record under the table. */

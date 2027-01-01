@@ -78,3 +78,79 @@ fn a_last_sector_without_its_padding_is_not_a_cut() {
     let o = opened(&f[..f.len() - 193]);
     assert_eq!(o.cut_short(), Some(f.len() as u64));
 }
+
+/// A file of the right length that ends in 4096 zeros or more: the mini stream in the sectors 3 to 16 with `a` (300 bytes of 1) and then `b` (4,000 bytes,
+/// the first `written` of them 2 and the rest zeros).
+fn with_zero_end(written: usize) -> Vec<u8> {
+    let sized = |name: &str, typ, left, right, child, start: u32, size: u32| {
+        let mut e = entry(name, typ, left, right, child);
+        e[0x74..0x78].copy_from_slice(&start.to_le_bytes());
+        e[0x78..0x7C].copy_from_slice(&size.to_le_bytes());
+        e
+    };
+    let mut f = file(
+        9,
+        &[
+            sized("Root Entry", 5, NONE, NONE, 1, 3, 14 * 512),
+            sized("a", 2, NONE, 2, NONE, 0, 300),
+            sized("b", 2, NONE, NONE, NONE, 5, 4000),
+        ],
+    );
+    let word = |f: &mut Vec<u8>, at: usize, v: u32| f[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    word(&mut f, 512 + 8, END);
+    for sid in 3..17 {
+        let next = if sid < 16 { sid as u32 + 1 } else { END };
+        word(&mut f, 512 + 4 * sid, next);
+    }
+    word(&mut f, 0x3C, 2);
+    f.resize(512 * 18, 0);
+    for (first, n) in [(0u32, 5), (5, 63)] {
+        for k in 0..n {
+            let next = if k + 1 < n { first + k + 1 } else { END };
+            word(&mut f, 512 * 3 + 4 * (first + k) as usize, next);
+        }
+    }
+    let mini = 512 * 4;
+    f[mini..mini + 300].fill(1);
+    f[mini + 320..mini + 320 + written].fill(2);
+    f
+}
+
+/// A Shimadzu status stream is mostly zeros and can end the file: the zeros are its own. Written bytes up to the zeros are a copy not written to its end.
+#[test]
+fn zeros_of_a_small_stream_at_the_end_are_not_a_cut() {
+    let f = with_zero_end(200);
+    let o = Ole::open_cut(f, "x", &Limits::held()).unwrap();
+    assert_eq!((o.cut_short(), o.lost_streams()), (None, 0));
+    assert_eq!(o.read("b").unwrap().len(), 4000);
+    let f = with_zero_end(1728);
+    let o = Ole::open_cut(f, "x", &Limits::held()).unwrap();
+    assert!(o.cut_short().is_some() && o.lost_streams() == 1);
+}
+
+/// A file of 12,288 bytes whose table `b` (6,696 bytes in the sectors 2 to 15) ends 40 bytes past byte 8,192: its first `written` bytes are 2, the rest
+/// zeros, and free sectors follow.
+fn with_zero_table(written: usize) -> Vec<u8> {
+    let mut b = entry("b", 2, NONE, NONE, NONE);
+    b[0x74..0x78].copy_from_slice(&2u32.to_le_bytes());
+    b[0x78..0x7C].copy_from_slice(&6696u32.to_le_bytes());
+    let mut f = file(9, &[entry("Root Entry", 5, NONE, NONE, 1), b]);
+    for sid in 2..16u32 {
+        let next = if sid < 15 { sid + 1 } else { END };
+        let at = 512 + 4 * sid as usize;
+        f[at..at + 4].copy_from_slice(&next.to_le_bytes());
+    }
+    f.resize(12_288, 0);
+    f[1536..1536 + written].fill(2);
+    f
+}
+
+/// A table that ends in zeros just before and after the last boundary is whole; zeros that start well before it are a copy not written to its end.
+#[test]
+fn zeros_of_a_large_stream_at_the_end_are_not_a_cut() {
+    let o = Ole::open_cut(with_zero_table(6648), "x", &Limits::held()).unwrap();
+    assert_eq!((o.cut_short(), o.lost_streams()), (None, 0));
+    assert_eq!(o.read("b").unwrap().len(), 6696);
+    let o = Ole::open_cut(with_zero_table(6464), "x", &Limits::held()).unwrap();
+    assert!(o.cut_short().is_some() && o.lost_streams() == 1);
+}

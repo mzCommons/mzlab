@@ -4,7 +4,7 @@ members = ["crates/mzlab-core", "crates/mzlab-picchi", "crates/mzlab-bridge", "c
 exclude = ["crates/vendor/opentfraw", "crates/vendor/ruzstd", "crates/vendor/sci-form-embed"]
 
 [workspace.package]
-version = "1.4.3"
+version = "1.5.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT"

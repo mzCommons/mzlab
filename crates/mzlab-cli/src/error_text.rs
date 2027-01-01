@@ -2,6 +2,8 @@
 //! and the key kept in brackets so the message can still be searched or matched by scripts. A message that does not start with a known key passes
 //! unchanged (usage errors, file-system errors).
 
+use mzlab_core::readers::TRACES_ONLY;
+
 const CATALOG: &str = concat!(
     include_str!("../../../mzlab/web/lang/en/errors-a-m.js"),
     include_str!("../../../mzlab/web/lang/en/errors-file.js"),
@@ -53,6 +55,29 @@ fn text_in(catalog: &'static str, key: &str) -> Option<&'static str> {
 /// The catalogue text of `key` (the language of the terminal), `None` when the key has none.
 pub(crate) fn catalog_text(key: &str) -> Option<&'static str> {
     text_of(key)
+}
+
+/// `partial_read::finish`, then one `hint:` line on stderr for each cause that has a sentence in the catalogue.
+pub(crate) fn partial_finish(command: &str, o: &mut crate::Outcome) {
+    let seen = crate::partial_read::since(0);
+    crate::partial_read::finish(command, o);
+    let mut told: Vec<&str> = Vec::new();
+    for p in &seen {
+        // damaged chromatograms alone: the sentence is about them, not about spectra
+        let key = match p.losses.shown_cause() {
+            TRACES_ONLY => TRACES_ONLY,
+            _ => &p.cause,
+        };
+        if let Some(text) = key
+            .starts_with("warn.")
+            .then(|| catalog_text(key))
+            .flatten()
+            .filter(|t| !t.contains('{') && !told.contains(t))
+        {
+            o.stderr += &format!("hint: {text}\n");
+            told.push(text);
+        }
+    }
 }
 
 fn text_of(key: &str) -> Option<&'static str> {

@@ -137,21 +137,18 @@ fn version_value(v: Version) -> Value {
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
 pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Value {
     let unit = losses.unit_word();
-    let mut parts = vec![if losses.read < losses.declared || losses.traces > 0 {
-        part(
-            unit,
-            SKIPPED,
-            &format!("{} of {} {} read", losses.read, losses.declared, unit),
-            losses.cause,
-        )
+    // a file of no spectra has no count of them to give
+    let lost = losses.read < losses.declared;
+    let (state, cause) = if lost {
+        (SKIPPED, losses.cause)
     } else {
-        part(
-            unit,
-            READ,
-            &format!("{} of {} {} read", losses.read, losses.declared, unit),
-            "",
-        )
-    }];
+        (READ, "")
+    };
+    let counted = format!("{} of {} {} read", losses.read, losses.declared, unit);
+    let mut parts: Vec<Value> = (losses.declared > 0)
+        .then(|| part(unit, state, &counted, cause))
+        .into_iter()
+        .collect();
     if losses.traces > 0 {
         parts.push(part(
             "chromatograms",

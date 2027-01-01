@@ -143,7 +143,7 @@
   };
   const ready = lrInit();
   ready.catch(() => {});
-  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mobility|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|specions|injections|ionimage|tic_ion|mdf|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
+  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mobility|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|specions|injections|ionimage|tic_ion|mdf|riladder|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
 
   const realFetch = window.fetch.bind(window);
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });

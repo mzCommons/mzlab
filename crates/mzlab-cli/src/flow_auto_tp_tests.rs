@@ -194,16 +194,19 @@ fn a_unit_resolution_group_gets_the_weak_dig_apart_and_mrm_gets_no_chain() {
 
 #[test]
 fn kinetics_need_confirmed_roles_and_more_than_one_time() {
-    // one file: never
-    let one = run(
-        &[f("s_30min.mzML", "dda", "hr", 1)],
-        TpRequest {
-            roles_confirmed: true,
-            ..ethanol()
-        },
-    );
-    assert!(!steps_of(&one).contains(&"tpk".to_string()));
-    assert_eq!(one.groups[0].tp.as_ref().unwrap().kinetics, "no_times");
+    let confirmed = TpRequest {
+        roles_confirmed: true,
+        ..ethanol()
+    };
+    let one = run(&[f("s_30min.mzML", "dda", "hr", 1)], confirmed.clone());
+    let mut zeros = ["a.mzML", "b.mzML"].map(|name| f(name, "dda", "hr", 1));
+    zeros[0].time_min = Some(Some(-0.0));
+    zeros[1].time_min = Some(Some(0.0));
+    let same = run(&zeros, confirmed.clone());
+    for a in [&one, &same] {
+        assert!(!steps_of(a).contains(&"tpk".to_string()));
+        assert_eq!(a.groups[0].tp.as_ref().unwrap().kinetics, "no_times");
+    }
     // times in the names but not confirmed: no step
     let un = run(&hr_series(), ethanol());
     assert_eq!(
@@ -212,17 +215,17 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
     );
     assert!(!steps_of(&un).contains(&"tpk".to_string()));
     // confirmed: the step is planned and the plan still checks
-    let ok = run(
-        &hr_series(),
-        TpRequest {
-            roles_confirmed: true,
-            ..ethanol()
-        },
-    );
+    let ok = run(&hr_series(), confirmed);
     assert_eq!(ok.groups[0].tp.as_ref().unwrap().kinetics, "ready");
+    for (plan, confirmed) in [(&un, false), (&ok, true)] {
+        let rows = mzlab_core::samples::from_json(plan.groups[0].samples_json.as_bytes()).unwrap();
+        assert!(!rows.is_empty());
+        let expected = |r: &mzlab_core::samples::Sample| confirmed && r.time_min.is_some();
+        assert!(rows.iter().all(|r| r.time_confirmed == expected(r)));
+    }
     let judged = ["tpk", "tpo", "tpe"];
     assert!(judged.iter().all(|i| steps_of(&ok).iter().any(|s| s == i)));
-    for a in [&one, &un] {
+    for a in [&one, &same, &un] {
         assert!(!judged.iter().any(|i| steps_of(a).iter().any(|s| s == i)));
     }
     assert!(

@@ -16,6 +16,19 @@ const SCAN_BYTES: u64 = 1 << 18;
 /// Names the scans of the lock-mass function `LOCK`. A sparse MSe function has a high energy and follows the sample, so it stays MS2, and so does a
 /// function that does not prove both.
 pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) {
+    mark(t, &mut |r| tallest(src, (r.start, r.end)));
+}
+
+impl Table {
+    /// The two looks at the peaks that `scantable::read` takes, for a table built from a reader of an mzML (`mzidx_reader::closed`); `top` is the m/z
+    /// of the tallest peak of the scan with that native id.
+    pub(crate) fn look_at_peaks(&mut self, top: &mut dyn FnMut(&str) -> Option<f64>) {
+        mark(self, &mut |r| top(&r.native));
+        name_functions(&mut self.rows);
+    }
+}
+
+fn mark(t: &mut Table, top: &mut dyn FnMut(&Row) -> Option<f64>) {
     let rows = &t.rows;
     let head = |k: usize| Head {
         function: function(&rows[k].native),
@@ -31,7 +44,7 @@ pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) 
         window: t.window,
     };
     let found: Vec<String> = scans
-        .lock_functions(&mut |k| tallest(src, (rows[k].start, rows[k].end)))
+        .lock_functions(&mut |k| top(&rows[k]))
         .into_iter()
         .map(String::from)
         .collect();

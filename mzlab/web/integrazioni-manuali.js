@@ -16,10 +16,10 @@ const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), cut_pct: t("canali.manint.h.cut"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
   gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), noise_scans: t("noise.h.scans"), noise_sd: t("noise.h.sd"), noise_flag: t("noise.h.flag"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
-  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ...irHeads(t) });
+  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ri: t("canali.manint.h.ri"), ...irHeads(t) });
 /** The tooltips of the columns of a split window. */
 const TIPS = () => /** @type {Record<string, string>} */ ({ cut_pct: t("canali.manint.h.cut.tip"), shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
-  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ...irTips(t) });
+  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ri: t("canali.manint.h.ri.tip"), ...irTips(t) });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
 /** Any window of any panel names a noise region (the engine then says what it holds: `noise` column group). */
 const hasZones = () => typeof E !== "undefined" && E.panels.some((/** @type {any} */ p) => p.ints && p.ints.some((/** @type {any} */ it) => it.nz || (typeof noiseZone === "function" && noiseZone(p, it))));
@@ -203,7 +203,7 @@ document.addEventListener("filelist", () => qcalPut(document.getElementById("man
 function wireOpts(el) {
   el.querySelectorAll("input[data-opt]").forEach(i => i.addEventListener("change", () => {
     const k = /** @type {HTMLInputElement} */ (i).dataset.opt || "";
-    COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => { INTOPT[k] = /** @type {HTMLInputElement} */ (i).checked; }); st.sig = ""; soon();
+    COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => { INTOPT[k] = /** @type {HTMLInputElement} */ (i).checked; }); st.sig = ""; soon(); uiSave();
   }));
   el.querySelectorAll("button[data-nz]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
@@ -345,22 +345,22 @@ async function summaries() {
 const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct?.toFixed(1) ?? "–", x: v.max_abs_diff_pct?.toFixed(1) ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
-  const n = ++st.busy;
-  if (!st.recs.length) { st.csv = ""; return true; }
+  const n = ++st.busy; if (!st.recs.length) { st.csv = ""; return true; }
   try {
-    const r = await fetch(`api/manint?k=${st.ks.join(",")}&sums=0&tm=${encodeURIComponent(st.times)}&kd=${encodeURIComponent(kindsOf(st.ks))}&w=${encodeURIComponent(withCols(st.windows))}`);
+    const r = await fetch(`api/manint?k=${st.ks.join(",")}&sums=0&tm=${encodeURIComponent(st.times)}&kd=${encodeURIComponent(kindsOf(st.ks))}&w=${encodeURIComponent(withCols(st.windows))}${alkanes() ? `&alkanes=${encodeURIComponent(alkanes())}` : ""}`);
     const text = r.ok ? await r.text() : "";
     if (n === st.busy) st.csv = text;
     return r.ok;
   } catch (_) { if (n === st.busy) st.csv = ""; return false; }
 }
 
+const alkanes = () => { const a = G.MZLAB_ALKANES; return a && !a.f.gone && E.files.includes(a.f) ? JSON.stringify(a.doc) : ""; };      // the series picked in ident-ei.js while its file is open; "" = no column RI
 /** The table follows the integrations (asked again only when a window, a baseline or a file changes) and the work area. */
 async function sync() {
   if (!G.MANTR && E.panels.some(p => p && p.ints && p.ints.length && !ESP.mrm(p))) await loadScript("m:integrazioni-tracce.js");
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
-  const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + kindsOf(ks) + colors + windows + optCols() + recs.some(r => !r.fol && r.it.batch);   // the time points of the samples as the table of the files has them
+  const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + kindsOf(ks) + colors + windows + optCols() + alkanes() + recs.some(r => !r.fol && r.it.batch);   // the time points of the samples as the table of the files has them
   if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
     if (!await ask()) {
@@ -519,6 +519,6 @@ async function copyList(x, y) {
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }
-G.MANINT = { copyList, rows, shownSample, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k]?.file || ""), times: Object.fromEntries(st.ks.flatMap(k => E.files[k] ? [[E.files[k].label, E.files[k].time ?? null]] : [])) }) };
-document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
+G.MANINT = { copyList, rows, shownSample, report, opts: optCols, wrap: withCols, alkanes, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k]?.file || ""), times: Object.fromEntries(st.ks.flatMap(k => E.files[k] ? [[E.files[k].label, E.files[k].time ?? null]] : [])) }) };
+for (const e of ["samples", "mzlab-alkanes"]) document.addEventListener(e, soon);      // a time point typed in the sample table, an alkane run picked: a column changes
 soon();

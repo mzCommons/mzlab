@@ -264,6 +264,16 @@ fn params_into_head(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
         esc_into(s, k);
         s.push_str("\" value=\"");
         esc_into(s, v);
+        if let Some((acc, name)) = super::head_terms::user_unit(k) {
+            for part in [
+                "\" unitCvRef=\"MS\" unitAccession=\"",
+                acc,
+                "\" unitName=\"",
+                name,
+            ] {
+                s.push_str(part);
+            }
+        }
         s.push_str("\"/>");
     }
 }

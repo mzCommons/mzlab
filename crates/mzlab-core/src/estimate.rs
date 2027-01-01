@@ -87,7 +87,7 @@ pub fn reader_index_bytes(scans: usize, peaks_budget: usize, copies: usize) -> u
 }
 
 /// Refuses in order (phase `index`), before a scan is decoded, the index of sample `c` of `l` that would not fit in the budget: the scan count is
-/// the one of `Reader::index`. Site (`build_mzidx_native`), desktop (`idxbuild_nat.rs`) and CLI (`flow_pace.rs`) call it before `index_reader_with`.
+/// the one of `Reader::index_rows`. Site (`build_mzidx_native`), desktop (`idxbuild_nat.rs`) and CLI (`flow_pace.rs`) call it before `index_reader_with`.
 pub fn check_reader(
     budget: &MemBudget,
     l: &mut dyn crate::readers::Reader,
@@ -95,7 +95,7 @@ pub fn check_reader(
     peaks_budget: usize,
     copies: usize,
 ) -> Result<()> {
-    let est = reader_index_bytes(l.index(c)?.len(), peaks_budget, copies);
+    let est = reader_index_bytes(l.index_rows(c)?.len(), peaks_budget, copies);
     if est > budget.cap() {
         return Err(refusal("index", est, budget.cap()));
     }

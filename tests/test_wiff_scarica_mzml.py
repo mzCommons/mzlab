@@ -1,6 +1,7 @@
 """«Download .mzML» of a .wiff sample on the site (rust-nativo.js `toMzml`: `to_mzml_with` of the `sciex` module, no optical matrix) is byte for byte the file of
 `mzlab-cli file convert` with the same `--compression` (conv.dad false), for a Full Scan, a product-ion, a dense MRM pair and one with a DAD (the engine alone leaves out what `estesi` writes: SRM dwell and
 energy, isolation offsets, the TIC and BPC of a Full Scan). Synthetic pairs of tools/wiff_riferimento.py only. Skipped without cargo, wasm-bindgen or node."""
+import hashlib
 import json
 import os
 import subprocess
@@ -45,6 +46,33 @@ def test_sparse_counts_download_as_centroids_on_the_site_and_in_the_cli(work, st
     cli = sorted(out.glob("*.mzML"))[0].read_bytes()
     assert site.read_bytes() == cli
     assert b"MS:1000127" in cli and b"MS:1000128" not in cli and b"mzLab spectrum type" in cli
+
+
+def test_a_copy_of_one_sample_lists_the_sha1_of_the_users_files(work):
+    """On the site the module reads the copy in OPFS: of a sample choice, zeros outside the chosen samples' ranges (`sample select --ranges`). With the SHA-1 of the
+    user's files, given by the page, the file is the one of `mzlab-cli file convert`; without, it would list the SHA-1 of the copy."""
+    big = work / "part"
+    subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(big), "--samples", "3", "--scans", "40", "--points", "50"], check=True, capture_output=True)
+    pair = [big / "grande.wiff", big / "grande.wiff.scan"]
+    plan = json.loads(subprocess.run([str(cli_bin()), "sample", "select", str(pair[0]), "--ranges", "--sample", "2", "--json"], check=True, capture_output=True, encoding="utf-8").stdout)
+    ranges = next(m for m in plan["members"] if m["name"].endswith(".wiff.scan"))["ranges"]
+    data = pair[1].read_bytes()
+    copy = bytearray(len(data))
+    for a, b in ranges:
+        copy[a:b] = data[a:b]
+    assert copy != data, "the case must leave bytes out"
+    (work / "copy").mkdir()
+    (work / "copy" / "grande.wiff.scan").write_bytes(copy)
+    sums = ",".join(hashlib.sha1(p.read_bytes()).hexdigest() for p in pair)
+    given, without, out = work / "part.given.mzML", work / "part.without.mzML", work / "part.cli"
+    args = ["node", str(ROOT / "tests" / "mzml_scarica_node.js"), str(work / "mod")]
+    members = [str(pair[0]), str(work / "copy" / "grande.wiff.scan")]
+    subprocess.run([*args, str(given), "1", "standard", *members], check=True, env={**os.environ, "MZLAB_SHA1": sums})
+    run(*args, str(without), "1", "standard", *members)
+    run(str(cli_bin()), "file", "convert", str(pair[0]), "--out", str(out), "--fresh", "--workers", "1")
+    cli = sorted(out.glob("*.mzML"))[1].read_bytes()
+    assert given.read_bytes() == cli
+    assert without.read_bytes() != cli
 
 
 @pytest.mark.parametrize("comp", ["standard", "smallest", "none"])

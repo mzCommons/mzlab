@@ -42,9 +42,9 @@ fn every_spectrum_with_its_level_polarity_and_points() {
     let ix = l.index(0).unwrap().to_vec();
     let of = |k: usize| (ix[k].livello, ix[k].polarita, ix[k].filtro.as_str());
     assert_eq!(of(0), (1, 1, "ITMS MS"));
-    assert_eq!(of(1), (2, 1, "ITMS MS2 250.5000"));
+    assert_eq!(of(1), (2, 1, "ITMS d MS2 250.5000"));
     assert_eq!(of(2), (2, -1, "ITMS MS2 222.2500"));
-    assert_eq!(of(3), (3, 1, "ITMS MS3 150.2500"));
+    assert_eq!(of(3), (3, 1, "ITMS d MS3 150.2500"));
     assert_eq!((ix[0].id.as_str(), ix[4].id.as_str()), ("scan=1", "scan=5"));
     assert!((ix[2].rt - 3.0 / 60.0).abs() < 1e-12);
     // from the points, not from the header of the block

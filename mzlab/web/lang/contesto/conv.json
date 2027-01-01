@@ -30,6 +30,7 @@
   "conv.row.done": "Outcome that stays on the row of a loaded sample; {read} = scans read of the sample, {secs} = seconds taken.",
   "conv.row.cached": "Outcome on the row of a sample already loaded with the same .wiff and .wiff.scan (same names, sizes and dates): nothing is copied or read again; {read} = scans read of the sample.",
   "conv.row.missing": "Warning on the row of a sample loaded from a truncated copy (.wiff.scan, mzML); {n} = scans declared by the file or its list but beyond the end of the data.",
+  "conv.row.part": "Warning on the row of a sample read in part for a cause other than a cut file, followed by the sentence of that cause; {read} = scans read, {declared} = scans the file declares.",
   "conv.row.readpct": "Short note after the warning of a partial read: the share of the declared scans that were read, in percent; {percent} = a number with one decimal.",
   "conv.row.trailerLost": "Warning on the row of a .raw whose scan trailer is lost (cut copy): all the scans are there, without the values of the trailer.",
   "conv.row.noIndex": "Warning on the row of a .raw whose index is lost (cut copy): only the points of each scan are read.",

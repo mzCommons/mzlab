@@ -90,6 +90,14 @@ pub fn manual_rtref_column(csv: &str, evidence: &str) -> String {
         .unwrap_or_else(|e| format!("E{}", e.to_json()))
 }
 
+/// The column `ri` of the integrations table from an n-alkane series (`ri-ladder/1`, `peak table --alkanes`). "E" + JSON = the user's error.
+#[wasm_bindgen]
+pub fn manual_alkanes_column(csv: &str, ladder: &str) -> String {
+    mzlab_core::ri::Ladder::parse(ladder.as_bytes())
+        .and_then(|l| l.column_text(csv))
+        .unwrap_or_else(|e| format!("E{}", e.to_json()))
+}
+
 #[cfg(test)]
 #[path = "peak_area_tests.rs"]
 mod tests;

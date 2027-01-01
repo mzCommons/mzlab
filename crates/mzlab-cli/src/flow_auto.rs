@@ -13,6 +13,70 @@ use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
+pub(crate) fn selector_error(parent: Option<&Parent>, opts: &Options) -> Option<String> {
+    let reason = match parent? {
+        Parent::Ambiguous(_) => "matches multiple molecules. Choose a specific record",
+        Parent::Impossible(_) => "is not a valid molecular formula. Check the formula",
+        Parent::Unknown => "is not a recognized molecule. Check the name, formula or SMILES",
+        Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_) => return None,
+    };
+    let query = &opts.tp.as_ref()?.query;
+    Some(format!("--tp '{query}' {reason}."))
+}
+
+#[test]
+fn unresolved_tp_preserves_batch_and_sweep_reports() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/groups/Air_t0_r1.mzML");
+    for command in ["batch", "sweep"] {
+        let mut args = vec![
+            "flow",
+            command,
+            file.to_str().unwrap(),
+            "--out",
+            "unused",
+            "--tp",
+            "x",
+            "--dry-run",
+            "--json",
+        ];
+        if command == "sweep" {
+            args.extend(["--vary", "gap.rt_tol=0.1,0.3"]);
+        }
+        let result = crate::execute(&args.into_iter().map(String::from).collect::<Vec<_>>());
+        assert_eq!(result.code, crate::exit::SELECTOR);
+        let body = String::from_utf8(result.stdout).unwrap();
+        assert!(body.contains("err.run.selector"));
+        assert!(body.contains("\"message\":\"--tp 'x' is not a recognized molecule"));
+        assert!(body.contains(&format!("\"report\":{{\"schema\":\"flow{command}/1\"")));
+    }
+}
+
+#[test]
+fn unresolved_tp_names_the_selector_in_text_and_json() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let args = vec![
+        file.to_string_lossy().into_owned(),
+        "--tp".into(),
+        "x".into(),
+        "--dry-run".into(),
+    ];
+    let text = run(args.clone());
+    assert_eq!(text.code, crate::exit::SELECTOR);
+    assert!(text
+        .stderr
+        .contains("--tp 'x' is not a recognized molecule"));
+    let mut json = vec!["flow".into(), "auto".into()];
+    json.extend(args);
+    json.push("--json".into());
+    let result = crate::execute(&json);
+    assert_eq!(result.code, crate::exit::SELECTOR);
+    let body = String::from_utf8(result.stdout).unwrap();
+    assert!(body.contains("err.run.selector"));
+    assert!(body.contains("\"message\":\"--tp 'x' is not a recognized molecule"));
+}
+
 #[cfg(test)]
 #[path = "flow_auto_apart_tests.rs"]
 mod apart_tests;
@@ -89,9 +153,12 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     };
     let mut it = args.into_iter();
     while let Some(x) = it.next() {
-        let value = |it: &mut std::vec::IntoIter<String>| {
-            it.next().ok_or_else(|| usage(format!("{x} needs a value")))
+        let word = |it: &mut std::vec::IntoIter<String>| {
+            it.next()
+                .filter(|v| !v.starts_with("--"))
+                .ok_or_else(|| format!("{x} needs a value"))
         };
+        let value = |it: &mut std::vec::IntoIter<String>| word(it).map_err(usage);
         match x.as_str() {
             "--json" => a.json = true,
             "--dry-run" => a.dry = true,
@@ -114,13 +181,10 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
             "--lists" => a.lists.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
-            f if f.starts_with("--tp") => {
-                let word = || it.next().ok_or_else(|| format!("{f} needs a value"));
-                match tp_args::flag(&mut a.opts, f, word) {
-                    Some(r) => r.map_err(usage)?,
-                    None => return Err(usage(format!("unknown option {f}"))),
-                }
-            }
+            f if f.starts_with("--tp") => match tp_args::flag(&mut a.opts, f, || word(&mut it)) {
+                Some(r) => r.map_err(usage)?,
+                None => return Err(usage(format!("unknown option {f}"))),
+            },
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
         }
@@ -258,9 +322,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
         o.stderr = none_planned(&auto);
-    } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_)))
-    {
+    } else if let Some(message) = selector_error(auto.tp.as_ref(), &a.opts) {
         o.code = crate::exit::SELECTOR;
+        o.stderr = message;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
         o = crate::flow_json::refused(o, auto.groups.iter(), &crate::flow::steps());
     }

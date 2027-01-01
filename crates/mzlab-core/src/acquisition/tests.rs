@@ -269,6 +269,29 @@ fn wide_picks_that_come_and_go_with_the_sample_are_dda() {
     assert_eq!(kind(true, &cycle(&centres, 5.0, 6, true)), dia);
 }
 
+/// An ion trap isolates 10 m/z around each ion it picks: thousands of picks crowd the mass range, with neighbours closer than any method steps.
+#[test]
+fn a_dense_run_of_wide_picks_is_dda() {
+    let picks = |parent: bool| -> Vec<Scan> {
+        (0..900)
+            .map(|i| {
+                let centre = 300.0 + (i as f64 * 137.31) % 900.0;
+                ms2(0.02 * i as f64, centre, 10.0, parent)
+            })
+            .collect()
+    };
+    assert_eq!(kind(true, &picks(true)), Some(("DDA", "tied_to_survey")));
+    assert_eq!(kind(false, &picks(false)), Some(("MS2", "no_rule")));
+}
+
+/// One cycle of a scanning quadrupole: its windows overlap almost entirely, but step evenly.
+#[test]
+fn an_excerpt_of_evenly_stepped_overlapping_windows_is_dia() {
+    let centres: Vec<f64> = (0..300).map(|i| 400.0 + 1.0 * i as f64).collect();
+    let v = cycle(&centres, 10.0, 1, true);
+    assert_eq!(kind(true, &v), Some(("DIA", "wide_windows_cycling")));
+}
+
 #[test]
 fn a_waters_mse_has_no_window_and_is_dia() {
     let scan = |filter: &str| Scan {

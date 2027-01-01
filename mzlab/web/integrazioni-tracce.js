@@ -72,7 +72,7 @@ function fingerprint(values) {
   }
   return [values.length, a, b];
 }
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
+const sigOf = b => JSON.stringify([G.MANINT.opts(), G.MANINT.alkanes?.(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
   e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
 const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, ...(e.source ? { source: e.source } : {}), time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
@@ -94,7 +94,7 @@ async function sync() {
   if (!b.wins.length) return true;
   let csv = "";
   try {
-    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false }) });
+    const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false, alkanes: G.MANINT.alkanes?.() }) });
     if (r.ok && n === st.busy) csv = await r.text();
   } catch (_) { /* Leave this measurement unavailable and retry on the next refresh. */ }
   // Reading the response body can finish after another edit, even after a clear.
@@ -119,15 +119,15 @@ const COLS = ["panel", "channel", "sample", "time_min", "conc", "apex_rt_min", "
 const KEY = ["apex_rt_min", "area"];      // the two columns the eye looks for, as in the card (app.css `.manint-key`)
 const cls = k => [NUM.includes(k) ? "num" : "", KEY.includes(k) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = k => cls(k) ? ` class="${cls(k)}"` : "";
 /** The optional columns the engine added (S/N of the noise stretch, w1/2, plates, tailing, quality), after the others in this order. */
-const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state"];
+const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state", "ri"];
 const cols = () => { const { head } = parsed(); return [...COLS, ...MORE.filter(k => head.includes(k))]; };
-const NUM = ["auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
+const NUM = ["ri", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
 const HEAD = { panel: "canali.manint.h.panel", channel: "canali.manint.h.channel", sample: "canali.manint.h.sample", time_min: "canali.manint.h.time", conc: "canali.manint.h.conc",
   area: "canali.manint.h.area", start_min: "canali.manint.h.start", end_min: "canali.manint.h.end", apex_rt_min: "canali.manint.h.apex", height: "canali.manint.h.height",
   sn_zone: "canali.manint.h.snz", w_half_min: "canali.manint.h.w50", plates: "int.tbl.plates", tailing: "int.tbl.tail", gaussian: "int.tbl.gauss", asymmetry: "int.tbl.asym", noise_score: "int.tbl.nscore",
   auto_area: "canali.manint.h.autoArea", auto_start_min: "canali.manint.h.autoStart", auto_end_min: "canali.manint.h.autoEnd", auto_diff_pct: "canali.manint.h.autoDiff", auto_state: "canali.manint.h.autoState",
-  snr: "canali.manint.h.snr", baseline: "canali.manint.h.base", below: "canali.manint.h.below", correction: "canali.manint.h.corr" };
-const TIP = { auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.manint.h.autoDiff.tip", area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
+  ri: "canali.manint.h.ri", snr: "canali.manint.h.snr", baseline: "canali.manint.h.base", below: "canali.manint.h.below", correction: "canali.manint.h.corr" };
+const TIP = { ri: "canali.manint.h.ri.tip", auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.manint.h.autoDiff.tip", area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
 const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */

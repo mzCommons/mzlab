@@ -133,8 +133,26 @@ fn folder_name(name: &str) -> bool {
     !name.is_empty() && name.len() <= 64 && name.chars().all(ok) && !name.starts_with('-')
 }
 
+/// `Err` with the first key of `what` that is not one of `keys`, or that is written twice: it would be dropped without a word.
+fn only(v: &Value, what: &str, keys: &[&str]) -> Result<(), String> {
+    let Value::Obj(fields) = v else {
+        return Ok(());
+    };
+    let has = keys.join("\", \"");
+    for (i, (k, _)) in fields.iter().enumerate() {
+        if !keys.contains(&k.as_str()) {
+            return Err(format!("unknown key \"{k}\": {what} has \"{has}\""));
+        }
+        if fields[..i].iter().any(|f| f.0 == *k) {
+            return Err(format!("\"{k}\" is written twice in {what}"));
+        }
+    }
+    Ok(())
+}
+
 /// The job written as `v`.
 fn spec(v: &Value, folders: &[PathBuf]) -> Result<Spec, String> {
+    only(v, "a job", &["name", "args"])?;
     let name = v.get("name").and_then(Value::str).unwrap_or("");
     if !folder_name(name) {
         return Err(format!(
@@ -180,6 +198,7 @@ fn specs(o: &Own) -> Result<Vec<Spec>, Outcome> {
         {
             return Err(usage("the schema of a list of jobs is flowjobs/1"));
         }
+        only(&doc, "a list of jobs", &["schema", "jobs"]).map_err(|m| usage(&m))?;
         let jobs = doc.get("jobs").map(Value::arr).unwrap_or_default();
         if jobs.is_empty() {
             return Err(usage(&format!("{}: no `jobs`", list.display())));

@@ -79,6 +79,21 @@ try:
             pg.wait_for_function("() => SAMPLES.files().find(f => f.file === 'T_t030min.mzML').conc === 2", timeout=15000)
             assert pg.evaluate(export) == before["text"], pg.evaluate(export)
         step("one undo takes an import back", undo)
+        def imported_order():
+            review("filename,injection_order\nT_t000min.mzML,22\n")
+            confirm.click(); preview.wait_for(state="detached")
+            cell = pg.locator('#flist td[data-ord="T_t000min.mzML"]')
+            assert cell.inner_text() == "22", cell.inner_text()
+            text = pg.evaluate(export)
+            rows = [line.split("\t") for line in text.splitlines() if not line.startswith("#")]
+            assert next(r for r in rows if r[0] == "T_t000min.mzML")[rows[0].index("injection_order")] == "22"
+            review(text, "t.tsv")
+            assert confirm.is_disabled(), preview.inner_text()
+            pg.keyboard.press("Escape"); preview.wait_for(state="detached")
+            pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+z")
+            pg.wait_for_function("() => document.querySelector('#flist td[data-ord=\"T_t000min.mzML\"]')?.textContent !== '22'")
+            assert pg.evaluate(export) == before["text"], pg.evaluate(export)
+        step("an accepted injection order survives export and reimport until undo", imported_order)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

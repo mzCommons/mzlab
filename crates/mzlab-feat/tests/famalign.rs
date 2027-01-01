@@ -281,3 +281,49 @@ fn a_strong_peak_keeps_its_row_unless_it_is_an_isotopologue_or_a_proved_fragment
         2000.0
     );
 }
+
+/// Five files of two ions: in the first they elute together and the second reads as an adduct of the first, in the others they are 0.1 min apart.
+#[test]
+fn two_compounds_that_cross_in_one_file_stay_two_rows() {
+    let file = |apart: f32| {
+        let mut f = FileFeatures::default();
+        let second = if apart == 0.0 {
+            (ROLE_ADDUCT, 1)
+        } else {
+            (ROLE_M, 2)
+        };
+        for (mz, rt, (role, family)) in [(300.1, 5.0, (ROLE_M, 1)), (322.08, 5.0 + apart, second)] {
+            f.mz.push(mz);
+            f.rt.push(rt);
+            f.left.push(rt - 0.05);
+            f.right.push(rt + 0.05);
+            f.area.push(1e7);
+            f.height.push(1e6);
+            f.flags.push(FLAG_GOOD);
+            f.role.push(role);
+            f.charge.push(1);
+            f.family_id.push(family);
+        }
+        f
+    };
+    let rows = |files: &[FileFeatures]| {
+        let refs: Vec<&FileFeatures> = files.iter().collect();
+        align_families(&refs, &FamAlignParams::default())
+            .unwrap()
+            .len()
+    };
+    let mut files = vec![file(0.0)];
+    files.extend((0..4).map(|_| file(0.1)));
+    assert_eq!(rows(&files), 2);
+    assert_eq!(rows(&[file(0.0), file(0.0), file(0.0)]), 1);
+}
+
+#[test]
+fn a_low_wide_trace_does_not_take_the_row_from_a_tall_sharp_peak() {
+    // same group: the second ion has 20 % more area on a hump 16 times lower
+    let mut f = pair([(151.0, 1e7), (300.992_724, 1.2e7)], ROLE_ADDUCT);
+    f.height = vec![1e6, 6e4];
+    let al = align_families(&[&f], &FamAlignParams::default()).unwrap();
+    assert_eq!(al.len(), 1);
+    assert_eq!(al.mz[0], 151.0);
+}

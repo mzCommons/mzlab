@@ -55,6 +55,30 @@
     setTimeout(() => { el.textContent = msg; }, 20);
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; x.removeAttribute("aria-invalid"); }, 6000);
   }
+  // A table drawn again under a text field being typed in loses the text (Firefox, Safari) or gives it to another row (Chrome), so the redraw waits.
+  const typing = new WeakSet();   // typed in, no change event yet
+  /** @type {(() => void) | null} */
+  let owed = null;
+  document.addEventListener("input", e => { if (e.target) typing.add(e.target); }, true);
+  document.addEventListener("change", e => { if (e.target) typing.delete(e.target); }, true);
+  const later = () => setTimeout(() => {
+    const draw = owed, at = document.activeElement, label = at?.getAttribute("aria-label");
+    if (!draw) return;
+    draw();
+    // the field the user went to was drawn again: the focus goes back to it
+    if (!at || at.isConnected || !label) return;
+    const x = /** @type {any} */ (document.querySelector(`${at.tagName}[aria-label="${CSS.escape(label)}"]`));
+    x?.focus(); if (x?.type === "text") x.setSelectionRange(x.value.length, x.value.length);
+  }, 0);
+  /** true = a field of `box` is being typed in: `draw` runs once the user has left it @param {Element | null} box @param {() => void} draw */
+  function hold(box, draw) {
+    const a = /** @type {HTMLInputElement} */ (document.activeElement);
+    owed = null;
+    if (!(box?.contains(a) && a.type === "text" && typing.has(a) && a.value !== a.defaultValue)) return false;
+    owed = draw;
+    a.addEventListener("blur", later, { once: true });
+    return true;
+  }
   /** @param {any} t @returns {HTMLInputElement | null} */
   const field = t => t instanceof HTMLInputElement && (t.type === "number" || t.dataset.num != null) ? t : null;
   /** @param {HTMLInputElement} x @param {string} msg */
@@ -80,7 +104,7 @@
     const x = [.../** @type {HTMLFormElement} */ (e.target).querySelectorAll("input")].map(field).find(i => i && why(i));
     if (x) { e.preventDefault(); e.stopImmediatePropagation(); refuse(x, why(x)); x.focus(); }
   }, true);
-  /** @type {any} */ (window).CAMPI = { num, note, why, spec };
+  /** @type {any} */ (window).CAMPI = { num, note, why, spec, hold };
 })();
 // Typing down a list: Enter and ↓ go to the field below, Shift+Enter and ↑ to the one above, with its text selected.
 // A column is the same cell of a table, or every field with the same data-col. A widget that used the key (defaultPrevented) keeps it.

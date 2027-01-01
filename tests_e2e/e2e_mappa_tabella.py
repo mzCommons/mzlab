@@ -3,7 +3,7 @@ minimum height, tolerances) with the origin of each value (measured for each fil
 gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`; «Trends vs t0» adds the class step and the CLI makes the same class table.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
 # covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella-plan.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js, flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
-import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, hashlib, io, shutil, subprocess, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 FILES = [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"]
@@ -36,7 +36,13 @@ try:
             wait_for_js(pg, "!!window.QTOOLS && !!QTOOLS.flowBoot")
             assert pg.evaluate("!!document.querySelector('.pnl.map [data-mz=ftab]')"), "the button is there with the package on"
             assert pg.evaluate("!document.querySelector('.pnl.map .mzft')")
-            pg.evaluate("document.querySelector('.pnl.map [data-mz=ftab]').click()")
+            # pressed while the map is still loading (a large file): the panel waits for it
+            pg.evaluate("(() => { const p = " + M + "; let a = p._a; Object.defineProperty(p, '_a', { configurable: true, enumerable: true, get: () => null, set: x => { a = x; } });"
+                        " window.__drawn = () => Object.defineProperty(p, '_a', { configurable: true, enumerable: true, writable: true, value: a });"
+                        " document.querySelector('.pnl.map [data-mz=ftab]').click(); })()")
+            hold(pg, 3000)
+            assert pg.evaluate("!document.querySelector('.pnl.map .mzft-t') && !!document.querySelector('.pnl.map .mzft')"), txt(".mzft")[:200]
+            pg.evaluate("__drawn()")
             wait_for_js(pg, "!!document.querySelector('.pnl.map .mzft-t tbody tr')"); frames(pg, 2)
             assert "unit resolution" in txt(".mzft"), txt(".mzft")[:200]
             rows = pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].map(t => [t.cells[1].textContent, t.cells[3].textContent])")
@@ -78,6 +84,16 @@ try:
             for _ in range(2): pg.evaluate("document.querySelector('.pnl.map [data-kbg]').click()"); frames(pg, 2)
             assert pg.evaluate("!" + row), "closed, the background row is hidden"
         step("A row that is open when the background verdict comes stays open", late_verdict)
+        def exported():
+            # the chip «Known background ions» is on: the export says so, in the CSV and in a sheet of the workbook
+            def get(kind):
+                with pg.expect_download() as d: pg.evaluate(f"document.querySelector('.pnl.map .mzft-h .tpt-xm [data-x={kind}]').click()")
+                return Path(d.value.path()).read_bytes()
+            line = get("csv").decode("utf-8-sig").splitlines()[0]
+            assert line == "# filters: Known background ions", line
+            book = zipfile.ZipFile(io.BytesIO(get("xlsx")))
+            assert 'name="Filters"' in book.read("xl/workbook.xml").decode(), book.namelist()
+        step("the exported table names what leaves rows out", exported)
         def open_rows():
             # the table takes the width of the panel; an open row draws the XIC and the spectrum of that row, not a failure of the engine
             w = pg.evaluate("(() => { const p = document.querySelector('.pnl.map .mzft'), h = p.querySelector('#ft-host'); return [h.getBoundingClientRect().width, p.getBoundingClientRect().width]; })()")

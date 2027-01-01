@@ -109,7 +109,8 @@ fn whole_frame(d: &Data, fi: usize, info: Option<&InfoFrame>) -> Desc {
 /// A frame whose row isolates nothing (width 0, its mass is a placeholder): an all-ions spectrum, as a BAF run has it. `None` for a frame with a window,
 /// and for a run that does not say its scan range.
 fn all_ions(d: &Data, fi: usize, info: &InfoFrame) -> Option<Desc> {
-    if info.larghezza > 0.0 {
+    // a negative or missing width is damaged metadata, not this
+    if info.larghezza != 0.0 {
         return None;
     }
     let num = |k: &str| d.meta.get(k).and_then(|v| v.parse::<f64>().ok());
