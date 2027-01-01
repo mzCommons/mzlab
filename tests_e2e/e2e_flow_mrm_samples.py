@@ -39,9 +39,11 @@ try:
         lib.wait_for_js(pg, "E.files.length >= 3 && E.pending.length === 0 && UPBUSY === 0", timeout=120000)
         def every_sample():
             pg.click('#nav button[data-v="flow"]')
-            pg.get_by_role("button", name="Start").click(timeout=120000)
-            pg.get_by_role("region", name="Flow results").wait_for(timeout=120000)
-            lib.wait_for_js(pg, "/files? to save/.test(document.body.innerText)", timeout=120000)
+            back = pg.get_by_role("button", name="Back to Flow")
+            back.or_(pg.get_by_role("button", name="Start", exact=True)).first.wait_for(timeout=120000)
+            if back.is_visible(): back.click()
+            pg.get_by_role("button", name="Start", exact=True).click(timeout=120000)
+            lib.wait_for_js(pg, "/to save/.test(document.body.innerText)", timeout=120000)
             text = pg.evaluate("document.body.innerText")
             assert "File omitted" not in text and "failed" not in text, text[:900]
             assert "3 files" in text, text[:900]
