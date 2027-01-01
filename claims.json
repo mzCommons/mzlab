@@ -15,6 +15,7 @@
   },
   "SHIM-QGD-ZERO": {
     "branch": "claude/project-thread-w8unfw",
+    "checkout": "b977284706444e56b3cc3ff8f98c551e",
     "created": 1798789979,
     "expires": 1798800779,
     "lease": 10800,
