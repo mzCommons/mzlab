@@ -18,15 +18,18 @@ impl File {
         mask: u32,
         plain: u64,
     ) -> Result<Vec<u8>> {
+        // netCDF-4 puts Fletcher-32 before the compression: what is unpacked then carries 4 checksum bytes more
+        let sums = filters.iter().filter(|f| f.id == FLETCHER32).count() as u64;
+        let packed = plain.saturating_add(4 * sums);
         for (i, f) in filters.iter().enumerate().rev() {
             if i < 32 && mask & (1 << i) != 0 {
                 continue;
             }
             raw = match f.id {
-                DEFLATE => inflate(&raw, plain)?,
+                DEFLATE => inflate(&raw, packed)?,
                 SHUFFLE => unshuffle(&raw, f.values.first().copied().unwrap_or(1) as usize),
                 FLETCHER32 => verified(raw)?,
-                ZSTD => crate::zstd_hook::unpack(&raw, plain)?,
+                ZSTD => crate::zstd_hook::unpack(&raw, packed)?,
                 id if f.optional => {
                     let _ = id;
                     raw

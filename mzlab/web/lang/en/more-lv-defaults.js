@@ -310,6 +310,7 @@ I18N.add("en", {
   "lv.dec.1": "L1: the standard {name} marked by you passes every gate",
   "lv.dec.2a": "L2a: the library{lib} passes every gate ({name})",
   "lv.dec.tetto": "{lv}: {name} passes every gate, but at unit resolution a nominal mass is a candidate and an MS2 does not raise the level: it does not go above {lv}",
+  "lv.dec.3nostr": "L3a: tentative; {name} passes the gates, but the library entry states no structure (no InChIKey or SMILES). L2a proposes a structure",
   "lv.dec.3conf": "L3a: {name} passes the gates of the source but not the confirmation ones: {gates}",
   "lv.dec.3prov": "L3a: tentative; {name} does not pass: {gates}",
   "lv.dec.3few": "L3a: tentative; {name} has few peaks, {n} of {of} found, {pct} % of the spectrum intensity explained. Not L2a: it does not pass the entropy and peak-count gates",

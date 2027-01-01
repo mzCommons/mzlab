@@ -11,9 +11,9 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1400})
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         def verdicts():
-            v = pg.evaluate("""[LIB.assess([{name:'x',ent:.9,shared:8,dprec:2}],{nScans:3}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:9}],{nScans:3}).proposed, LIB.assess([{name:'x',ent:.65,shared:3,dprec:1}],{nScans:3}).proposed,
-                LIB.assess([{name:'x',ent:.3,shared:9,dprec:1}],{nScans:3}).proposed, LIB.assess([],{}).proposed,
-                LIB.groupAssess({n:1,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed, LIB.groupAssess({n:3,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed,
+            v = pg.evaluate("""[LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:2}],{nScans:3}).proposed, LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:9}],{nScans:3}).proposed, LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.65,shared:3,dprec:1}],{nScans:3}).proposed,
+                LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.3,shared:9,dprec:1}],{nScans:3}).proposed, LIB.assess([],{}).proposed,
+                LIB.groupAssess({n:1,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1}}).proposed, LIB.groupAssess({n:3,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1}}).proposed,
                 LIB.groupAssess({n:3,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'y',ik:'BBBBBBBBBBBBBB-A',ent:.88,shared:8,dprec:1}}}).proposed,
                 LIB.groupAssess({n:3,best:{name:'Xy',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'xy [M+H]+',ik:'',ent:.88,shared:8,dprec:1}}}).proposed]""")
             assert v == ["2a", "3a", "3a", "5", "5", "2a", "2a", "3a", "2a"], v

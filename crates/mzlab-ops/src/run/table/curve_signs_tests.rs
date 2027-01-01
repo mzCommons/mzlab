@@ -84,7 +84,10 @@ fn a_ceiling_reached_by_several_standards_is_said_too() {
     let (r, s) = series(|x| (100.0 * x).min(5_000.0), &[]);
     for weight in ["1", "1/x", "1/x2"] {
         let (doc, _, warn) = run(&[("weight", weight)], &r, &s);
-        assert_eq!(warn, ["warn.flow.curve.highest"], "{weight}");
+        // the flat top bends the line away from the lowest standard, except with 1/x² which follows it
+        let mut want = vec!["warn.flow.curve.highest"];
+        want.extend((weight != "1/x2").then_some("warn.flow.curve.limits"));
+        assert_eq!(warn, want, "{weight}");
         assert!(num(check(&doc, 0, "highest"), "pct") < 85.0);
     }
 }
@@ -121,7 +124,7 @@ fn a_compound_that_adds_to_every_file_shows_in_the_blank() {
     let f = |x| 40.0 + 100.0 * x;
     let (r, s) = series(f, &[("b", "blank", 40.0), ("u", "sample", f(10.0))]);
     let (doc, csv, warn) = run(&[], &r, &s);
-    assert_eq!(warn, ["warn.flow.curve.blank"]);
+    assert_eq!(warn, ["warn.flow.curve.blank", "warn.flow.curve.limits"]);
     assert_eq!(logged(&doc, "blank_high"), [("A".into(), "b".into())]);
     // the same in every file: the intercept takes it away
     assert!((amount(&csv, "A,u,") - 10.0).abs() < 1e-6);
@@ -129,7 +132,8 @@ fn a_compound_that_adds_to_every_file_shows_in_the_blank() {
     assert!(!warn.contains(&"warn.flow.curve.blank".into()), "{warn:?}");
     let (r, s) = series(|x| 100.0 * x, &[("b", "blank", 20.0)]);
     let (_, _, warn) = run(&[], &r, &s);
-    assert!(warn.is_empty(), "20 % is accepted: {warn:?}");
+    // only the limits of an exact line
+    assert_eq!(warn, ["warn.flow.curve.limits"], "20 % is accepted");
 }
 
 #[test]
@@ -291,7 +295,7 @@ fn each_isomer_keeps_the_ratio_of_its_own_qualifier() {
     let (_, csv, warn) = run(&[], &r, &s);
     assert!(line(&csv, "Alphazine quant,u,").ends_with(",fail,fail"));
     assert!(line(&csv, "Betazine quant,u,").ends_with(",pass,pass"));
-    assert_eq!(warn, ["warn.flow.curve.ionRatio"]);
+    assert_eq!(warn, ["warn.flow.curve.ionRatio", "warn.flow.curve.limits"]);
     // two peaks of Alphazine: it has no amount, and its ratio does not move to the isomer
     let (r, s) = isomers(true);
     let (_, csv, _) = run(&[], &r, &s);

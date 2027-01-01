@@ -5,6 +5,7 @@ use opentfraw::mzml::scan_metadata_with;
 use opentfraw::{Activation, ExtraFields, ScanParams};
 
 use super::damage::{damaged_known, empty_fields, screen, DAMAGED_HEADER};
+use super::zoom::{zoom, zoom_charge};
 use super::{header_fields, raw_error, Field, RawReader};
 use crate::error::Result;
 use crate::mzml::Spectrum;
@@ -302,25 +303,6 @@ pub(super) fn named_parent(
     usize::try_from(i64::from(master?) - i64::from(first))
         .ok()
         .filter(|&j| j < k && index[j].livello < index[k].livello)
-}
-
-fn zoom(r: &ScanEntry) -> bool {
-    r.filtro.contains(" Z ")
-}
-
-/// The charge a zoom scan measured for the ion of the MS2 right after it: an ion trap leaves 0 in the trailer of the MS2, and msconvert gives the zoom's.
-fn zoom_charge(l: &mut RawReader, k: usize, mz: Option<f64>) -> Option<i32> {
-    let j = k.checked_sub(1).filter(|&j| zoom(&l.indice[j]))?;
-    let idx = l.row(j).ok()?;
-    let entry = l.raw.scan_index.get(idx as usize)?;
-    if !(entry.low_mz..=entry.high_mz).contains(&mz?) {
-        return None;
-    }
-    let scan = l.raw.run_header.sample_info.first_scan_number + idx;
-    l.raw
-        .scan_params(&mut l.src, scan)?
-        .charge_state()
-        .filter(|&z| z > 0)
 }
 
 /// Half the window msconvert sums the parent scan over for the intensity of a selected ion (`MS:1000042`), whatever the isolation window says

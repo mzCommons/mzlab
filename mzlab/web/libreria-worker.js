@@ -49,11 +49,14 @@ function libraryAlternatives() {
     const left = confidenceLipid(a), right = confidenceLipid(b);
     if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
     const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
-  const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
+  const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", smiles: r.smiles || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
   function withAlt(/** @type {LibHit[]} */ cands) {
     const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
-    const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
+    const a = l.slice(1).find(x => !same(l[0], x));
+    // `alt` is all that is kept of the others: note here when any spectrum of the best compound states a structure (#10608)
+    const stated = l.some(x => !!(x.ik || x.smiles) && (x === l[0] || same(l[0], x)));
+    return { ...l[0], stated, alt: a ? lightOf(a) : null };
   }
   return withAlt;
 }
@@ -103,7 +106,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", scope: best ? best.scope || null : null, whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, measured: best ? best.measured || null : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", scope: best ? best.scope || null : null, whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, measured: best ? best.measured || null : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null, stated: !!best?.stated,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)

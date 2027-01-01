@@ -29,7 +29,7 @@ def _finder(*features: str) -> list[str]:
     return [f"mzlab-feat-wasm --no-default-features --features {f}" for f in features]
 
 
-# GROUP -> its lanes -> the builds, as the tests pass them to cargo (flags in DROP are ignored). The three groups run in parallel jobs; the lanes of a group run side by side
+# GROUP -> its lanes -> the builds, as the tests pass them to cargo (flags in DROP are ignored). The groups run in parallel jobs; the lanes of a group run side by side
 # in that job, each in a target directory of its own (cargo locks a build directory, and a crate at one codegen unit with LTO compiles on one CPU: in one directory the
 # builds queued on a single core of the four). A lane keeps together the builds that share a variant of mzlab-core / mzlab-feat / mzlab-lib (the features cargo resolves for
 # that build): another lane would compile that variant again. A new build goes to the lane that already has its variant, else to the shortest one.
@@ -60,20 +60,28 @@ LANES = {
             "build -p mzlab-lib --example complete",
         ],
     ],
+    # the engine and the large modules, in two jobs (`wasm-a`, `wasm-c`): each new variant of mzlab-core costs about 4 minutes of its lane, so one job of four
+    # lanes took 24 minutes. `wasm-a` has the variants of mzlab-core that one module uses, `wasm-c` the modules that share the variants of mzFinder.
     "wasm-a": [
-        # the engine and the small route modules (one mzlab-core)
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-raw-wasm",
-              "mzlab-filemethod-wasm", "mzlab-spectrum-wasm", "mzlab-search-wasm", "mzlab-origin-wasm"),
+        # the engine and the small route modules (one mzlab-core for three of them)
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-filemethod-wasm", "mzlab-search-wasm"),
+        _wasm("mzlab-raw-wasm", "mzlab-spectrum-wasm"),
+        _wasm("mzlab-mol-wasm", "mzlab-figure-wasm"),
+        # the libraries (mzlab-core without features), the project page's module and the publication links
+        _wasm("mzlab-lib-wasm", "mzlab-origin-wasm", "mzlab-publink-wasm"),
+    ],
+    "wasm-c": [
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-publink-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm",
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm",
               *_finder("interp", "flow_tab", "finder_edge")),
-        # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
-        _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-figure-wasm", "mzlab-lib-wasm"),
-        # Attributio and the regulatory lists
-        _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula", "detect,proofs,finder_edge,flow_ms2")),
+        _wasm("mzlab-flowplan-wasm"),
+        # Attributio and the regulatory lists, and the detect modules of mzFinder
+        _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
+        # the MSn graph, and the complete mzFinder module (the variants of the default one)
+        _wasm("mzlab-msngrafo-wasm", *_finder("detect,proofs,finder_edge,flow_ms2")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane,
-    # and a fourth lane with the peptide modules: in wasm-a they made its longest lane reach the 30 minute limit of the job on a cold cache
+    # and a fourth lane with the peptide modules: in wasm-a they had made its longest lane reach the 30 minute limit of the job on a cold cache
     "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))]
     + [_wasm("mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-proteins-wasm", "mzlab-pepdia-wasm", "mzlab-pack-wasm")],
 }

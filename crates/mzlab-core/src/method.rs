@@ -430,15 +430,9 @@ fn xml_escape(s: &str) -> String {
         .replace('\t', "&#9;")
 }
 
-/// The entities that `xml_escape` and the mzML writer (`mzmlwrite::esc`) produce, replaced back.
+/// The entities and character references that `xml_escape` and the mzML writer (`mzmlwrite::esc`, `ascii_refs`) produce, replaced back.
 pub fn xml_unescape(s: &str) -> String {
-    s.replace("&#9;", "\t")
-        .replace("&#13;", "\r")
-        .replace("&#10;", "\n")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
+    crate::spechead::tags::unescape(s, false).into_owned()
 }
 
 /// The `<userParam>` that carries the document in the `<run>` of an mzML.

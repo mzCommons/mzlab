@@ -29,7 +29,17 @@ pub fn clean_sample_name(name: &str) -> Option<String> {
         return None;
     }
     let cut = out.find('.').unwrap_or(out.len());
-    let dev = out[..cut].to_ascii_uppercase();
+    Some(if is_device_name(out) {
+        format!("{}_{}", &out[..cut], &out[cut..])
+    } else {
+        out.to_string()
+    })
+}
+
+/// Whether Windows reads `name` as a device, with or without an extension, so no file or folder can have it.
+pub fn is_device_name(name: &str) -> bool {
+    let cut = name.find('.').unwrap_or(name.len());
+    let dev = name[..cut].to_ascii_uppercase();
     // COM0-9 and LPT0-9, also with a superscript 1-3 (`COM¹`): the part after the three letters is one character
     let mut tail = dev.get(3..).unwrap_or("").chars();
     let numbered = (dev.starts_with("COM") || dev.starts_with("LPT"))
@@ -37,12 +47,7 @@ pub fn clean_sample_name(name: &str) -> Option<String> {
             .next()
             .is_some_and(|c| c.is_ascii_digit() || matches!(c, '¹' | '²' | '³'))
         && tail.next().is_none();
-    let reserved = matches!(dev.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered;
-    Some(if reserved {
-        format!("{}_{}", &out[..cut], &out[cut..])
-    } else {
-        out.to_string()
-    })
+    matches!(dev.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered
 }
 
 /// The name of a gzip-compressed mzML without the `.gz` (`x.mzML.gz` -> `x.mzML`), any other name as it is.

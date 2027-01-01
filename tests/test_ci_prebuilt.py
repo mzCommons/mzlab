@@ -163,7 +163,9 @@ def test_the_lanes_hold_every_build_once():
         ks = [k for lane in lanes for line in lane for k in cp.canon(line.split())]
         assert len(ks) == len(set(ks)) == len(cp.GROUPS[group]), group
         assert len({cp.lane_dir(group, i) for i in range(len(lanes))}) == len(lanes)
-    assert set(cp.LANES) == {"native", "wasm-a", "wasm-b"}   # the matrix of the `prebuilt` job of test.yml
+    for name, key in (("test.yml", "parte"), ("notte.yml", "group")):   # the matrix of the `prebuilt` job: a group it lacks is built by every shard
+        line = next(x for x in (ROOT / ".github/workflows" / name).read_text(encoding="utf-8").splitlines() if x.strip().startswith(f"{key}: [native"))
+        assert set(line.split("[")[1].rstrip("]").split(", ")) == set(cp.LANES), name
 
 
 @pytest.fixture

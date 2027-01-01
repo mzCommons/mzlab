@@ -228,9 +228,9 @@ def sintetici() -> Path:
     return syn
 
 
-def con_golden(n: str) -> bool:
-    """An e2e that answers from committed golden data (tests_e2e/golden_ref.py): they exist only for the synthetic files, never for real lab data."""
-    return "golden_ref" in (E2E / f"{n}.py").read_text(encoding="utf-8")
+def wants_synthetic(n: str) -> bool:
+    """An e2e that gets the synthetic files whatever data are around: "synth" in NEEDS, or golden answers (tests_e2e/golden_ref.py), which exist only for those files."""
+    return "synth" in NEEDS.get(n, set()) or "golden_ref" in (E2E / f"{n}.py").read_text(encoding="utf-8")
 
 
 def hrms_dirs() -> list[Path]:
@@ -357,9 +357,9 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
             out_by[n] = (n, "SKIP", 0, [why])
         else:
             todo.append(n)
-    env_sint = dict(env, MZLAB_MZML=str(sintetici()), QQQ_MZML=str(sintetici())) if src == "veri" and any(con_golden(n) for n in names) else env
+    env_sint = dict(env, MZLAB_MZML=str(sintetici()), QQQ_MZML=str(sintetici())) if src == "veri" and any(wants_synthetic(n) for n in names) else env
     def one(n, log=""):
-        rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}{log}.log", cap_of(n, timeout), env=env_sint if con_golden(n) else env, cwd=ROOT)
+        rc, out, dt = sh([sys.executable, str(E2E / f"{n}.py")], LOG / f"{n}{log}.log", cap_of(n, timeout), env=env_sint if wants_synthetic(n) else env, cwd=ROOT)
         state, probs = ("FAIL", [NOT_RUN]) if out.startswith(NOT_RUN) else judge_state(out, rc)
         probs = [x for x in probs if x.startswith(CUT)] + [x for x in probs if not x.startswith(CUT)]      # the mark of a cut test comes first
         if PROGRESS:

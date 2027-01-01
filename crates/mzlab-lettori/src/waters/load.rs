@@ -41,6 +41,8 @@ pub(super) struct Fun {
     pub(super) bad_visits: usize,
     /// Its drift times, found by `ready`.
     pub(super) drift: Option<Drift>,
+    /// The quadrupole range of a SONAR function, found by `ready`.
+    pub(super) sonar: Option<super::sonar::Window>,
 }
 
 impl Fun {
@@ -193,6 +195,7 @@ impl Loading<'_> {
             left_out: None,
             bad_visits: 0,
             drift: None,
+            sonar: None,
         };
         Ok((fun, warning))
     }
@@ -248,6 +251,7 @@ impl Loading<'_> {
             left_out: Some(rows.max(1)),
             bad_visits: 0,
             drift: None,
+            sonar: None,
         };
         (fun, Some(note))
     }

@@ -21,8 +21,10 @@
     batches_together: "flow.cal.why.batchesTogether", no_batch: "flow.cal.why.noBatch",
     highest_standard_low: "flow.cal.why.highestLow", blank_high: "flow.cal.why.blankHigh", ion_ratio_failed: "flow.cal.why.ionRatio",
     no_recovery: "flow.cal.why.noRecovery", spike_outside_range: "flow.cal.why.spikeOutside",
-    matrix_line: "flow.cal.why.matrixLine", no_matrix_effect: "flow.cal.why.noMatrixEffect" });
+    matrix_line: "flow.cal.why.matrixLine", no_matrix_effect: "flow.cal.why.noMatrixEffect",
+    limit_few_points: "flow.cal.why.limitFewPoints", limit_low_standard_off: "flow.cal.why.limitLowOff", limit_extrapolated: "flow.cal.why.limitExtrapolated", limit_above_standards: "flow.cal.why.limitAbove" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
+    "ich_3.3_s_lowest_standard_over_slope": "flow.cal.method.ich33low", ich_10_s_lowest_standard_over_slope: "flow.cal.method.ich10low",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
   const word = (/** @type {Record<string, string>} */ m, /** @type {any} */ v) => (m[String(v)] ? T(m[String(v)]) : String(v));

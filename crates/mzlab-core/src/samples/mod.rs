@@ -69,7 +69,9 @@ pub use check::check;
 pub use columns::{Cell, Column, ColumnType, FileData, Table};
 pub use csv::{csv_read, csv_write};
 pub use csv_over::csv_over;
-pub use file_names::{clean_sample_name, default_names, mzml_names, Item as NameItem, Named};
+pub use file_names::{
+    clean_sample_name, default_names, is_device_name, mzml_names, Item as NameItem, Named,
+};
 pub(crate) use from_file::filter_range;
 pub use from_file::{from_file, summary_from_scans, FileSummary};
 pub use import::import;

@@ -5,7 +5,7 @@ use std::io::{BufRead, Read, Write};
 use mzlab_core::error::Result;
 use mzlab_core::mzml_validate::{is_former_name, term_name};
 use mzlab_core::mzmlwrite::indexed_out::IndexedOut;
-use mzlab_core::mzmlwrite::CV_VERSION;
+use mzlab_core::mzmlwrite::{ascii_refs, CV_VERSION};
 use mzlab_core::spechead::tags::unescape;
 
 use super::plan::{Edit, Plan};
@@ -178,6 +178,7 @@ impl Copy<'_> {
     }
 
     fn tag(&mut self, tag: &mut String) -> Result<()> {
+        // a reference means nothing inside a comment or an instruction: they stay as they are
         if is_aside(name(tag)) {
             return self.out.put(tag.as_bytes());
         }
@@ -195,11 +196,11 @@ impl Copy<'_> {
             }
             n @ ("/softwareList" | "/dataProcessing") => {
                 let more = self.record(n);
-                self.out.put(more.as_bytes())?;
+                self.out.put(ascii_refs(&more).as_bytes())?;
             }
             _ => {}
         }
-        self.out.put(tag.as_bytes())
+        self.out.put(ascii_refs(tag).as_bytes())
     }
 
     /// Up to the `<mzML>` tag: a new declaration, the comments of the file and the start of the index wrapper.
