@@ -133,27 +133,6 @@
     ],
     "seen": 1798772026
   },
-  "MZML-REWRITE-ARRAYS": {
-    "branch": "claude/project-thread-tg1dcn",
-    "checkout": "c81eeedb35b2440daa62615f8755ff66",
-    "created": 1798771912,
-    "expires": 1798800712,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mzpeak_help.rs",
-      "crates/mzlab-core/src/mzml.rs",
-      "crates/mzlab-core/src/mzml/check.rs",
-      "crates/mzlab-core/src/mzml_tests.rs",
-      "crates/mzlab-core/src/mzmlarray.rs",
-      "crates/mzlab-lettori/src/mzml_rewrite/arrays.rs",
-      "crates/mzlab-lettori/src/mzml_rewrite/mod.rs",
-      "crates/mzlab-lettori/src/mzml_rewrite/plan.rs",
-      "crates/mzlab-lettori/tests/mzml_rewrite.rs",
-      "docs/agenti/mzml-rewrite.md"
-    ],
-    "seen": 1798771912
-  },
   "WATERS-TEMP-CORRECTION": {
     "branch": "claude/project-thread-y7g24y",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
