@@ -7,9 +7,11 @@ mod columns;
 mod evidence;
 pub(crate) mod polymer;
 pub(crate) mod presence;
+mod salt;
 mod source;
 #[cfg(feature = "attributio")]
-pub(crate) use source::{cation, unsupported_charge};
+pub(crate) use salt::ions;
+pub(crate) use source::unsupported_charge;
 mod text;
 
 use crate::adducts::{NEG_ADDUCTS, POS_ADDUCTS, PPM};

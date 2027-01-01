@@ -4,6 +4,7 @@
 
 use super::columns::{self, Header};
 use super::polymer::{Oligomer, Row};
+use super::salt::{self, protonated_nitrogens};
 use crate::regulatory::{Member, Package};
 use crate::sortc::SortC;
 use crate::suspects::Suspects;
@@ -51,30 +52,6 @@ pub struct Source {
     pub imported: bool,
 }
 
-/// One organic cation, in one or more copies, alone or with its counterions and water.
-/// Do not mistake the metal in a sodium salt for the analyte.
-fn positive_component(smiles: &str) -> Option<&str> {
-    use crate::parent_formula::{smiles_charge, smiles_formula};
-    let (mut cation, mut total, mut anion) = (None, 0, false);
-    for part in smiles.split('.') {
-        let charge = smiles_charge(part);
-        total += charge;
-        match charge {
-            1 if cation.is_none_or(|c| c == part) => cation = Some(part),
-            ..=-1 => anion = true,
-            0 if smiles_formula(part).is_ok_and(|f| elements::fmt(&f) == "H2O") => {}
-            _ => return None,
-        }
-    }
-    let ion = cation?;
-    // Anions balance every copy; without one there is a single cation.
-    if total != i64::from(!anion) {
-        return None;
-    }
-    let organic = || smiles_formula(ion).is_ok_and(|f| f.iter().any(|(el, _)| el == "C"));
-    (ion == smiles || organic()).then_some(ion)
-}
-
 pub(crate) fn unsupported_charge(smiles: &str) -> bool {
     // Counterions and separate copies of the parent do not add charge to it.
     smiles.split('.').any(|ion| {
@@ -84,21 +61,6 @@ pub(crate) fn unsupported_charge(smiles: &str) -> bool {
             && crate::parent_formula::smiles_formula(ion)
                 .is_ok_and(|f| f.iter().any(|(element, _)| element == "C"))
     })
-}
-
-fn protonated_nitrogens(ion: &str) -> i64 {
-    ion.split('[')
-        .skip(1)
-        .filter_map(|s| s.split_once(']'))
-        .filter(|(atom, _)| {
-            let atom = atom.trim_start_matches(|c: char| c.is_ascii_digit());
-            atom.starts_with(['N', 'n']) && atom.contains('H') && atom.contains('+')
-        })
-        .count() as i64
-}
-
-pub(crate) fn cation(smiles: &str) -> Option<&str> {
-    positive_component(smiles).filter(|ion| protonated_nitrogens(ion) == 0)
 }
 
 impl Source {
@@ -346,32 +308,60 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             skipped += 1;
             continue;
         }
-        let (formula, mass) = weight(get(cform), number(cmass), get(csmiles));
-        let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
-        let key = key.unwrap_or_default();
-        let Some(mass) = mass.filter(|m| *m > 0.0) else {
+        let listed = get(cform);
+        let stated = number(cmass).or_else(|| {
+            mzlab_core::formula_any::parse_formula_any(listed)
+                .ok()
+                .map(|f| elements::mass(&f))
+        });
+        // A salt is searched as its compound, whatever the formula of the whole salt says.
+        let ions = salt::ions(get(csmiles), stated);
+        let two = ions.len() > 1;
+        let mut targets: Vec<(String, f64, bool, &str)> = ions
+            .iter()
+            .map(|i| {
+                let side = match (two, i.anion) {
+                    (false, _) => "",
+                    (true, false) => " (cation)",
+                    (true, true) => " (anion)",
+                };
+                let (f, m) = (elements::fmt(&i.formula), elements::mass(&i.formula));
+                (f, m, i.permanent, side)
+            })
+            .collect();
+        if targets.is_empty() {
+            let (formula, mass) = weight(listed, number(cmass), get(csmiles));
+            targets.extend(mass.map(|m| (formula, m, false, "")));
+        }
+        targets.retain(|t| t.1 > 0.0);
+        if targets.is_empty() {
             skipped += 1;
             continue;
-        };
+        }
+        let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
+        let key = key.unwrap_or_default();
         // Count each valid fragment once per suspect, preserving the first listed order.
         let mut seen = std::collections::HashSet::new();
-        rows.push(Entry {
-            skeleton: key.get(..14).unwrap_or_default().to_string(),
-            inchikey: key,
-            name: get(cname).to_string(),
-            smiles: get(csmiles).to_string(),
-            bare_cation: cation(get(csmiles)).is_some(),
-            formula,
-            mass,
-            rt: number(crt),
-            fragments: get(cfrag)
-                .split(';')
-                .filter_map(|v| v.trim().parse::<f64>().ok())
-                .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
-                .collect(),
-            memberships: Vec::new(),
-            oligomer: None,
-        });
+        let fragments: Vec<f64> = get(cfrag)
+            .split(';')
+            .filter_map(|v| v.trim().parse::<f64>().ok())
+            .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
+            .collect();
+        for (formula, mass, bare_cation, side) in targets {
+            rows.push(Entry {
+                skeleton: key.get(..14).unwrap_or_default().to_string(),
+                inchikey: key.clone(),
+                name: format!("{}{side}", get(cname)),
+                smiles: get(csmiles).to_string(),
+                bare_cation,
+                formula,
+                mass,
+                rt: number(crt),
+                fragments: fragments.clone(),
+                memberships: Vec::new(),
+                oligomer: None,
+            });
+        }
     }
     in_order(&mut rows);
     Ok((rows, skipped))
@@ -379,20 +369,6 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
 
 /// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
 fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
-    // A salt's listed mass includes the counterion. Index the cation's atoms
-    // alone and account for the missing electron once, in the search shift.
-    if let Some(ion) = positive_component(smiles)
-        && let Ok(mut f) = crate::parent_formula::smiles_formula(ion)
-        && !f.is_empty()
-    {
-        if protonated_nitrogens(ion) > 0
-            && let Some((_, h)) = f.iter_mut().find(|(e, _)| e == "H")
-        {
-            *h = h.saturating_sub(1);
-            f.retain(|(_, n)| *n > 0);
-        }
-        return (elements::fmt(&f), Some(elements::mass(&f)));
-    }
     if listed.is_empty() {
         return match columns::of_smiles(smiles, mass) {
             Some((f, own)) => (f, mass.or(Some(own))),
