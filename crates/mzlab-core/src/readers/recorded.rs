@@ -25,10 +25,6 @@ pub(super) fn end_words(cause: &str) -> &'static str {
 }
 
 impl Losses {
-    /// A cause that stands with every item read: wrong m/z, or a loss recorded with no count.
-    pub(super) fn told_when_whole(cause: &str) -> bool {
-        cause == Self::WATERS_NO_CALIBRATION || cause == RECORDED
-    }
     /// The read of an mzML whose record is `record` (the JSON text): when the file itself lacks nothing and the record says the run did, the counts and
     /// the cause of the record. A loss found in the file comes first.
     pub(crate) fn with_record(self, record: Option<&str>) -> Losses {
@@ -60,7 +56,7 @@ impl Losses {
                 headers: read,
                 ..of(cause)
             }
-        } else if read < declared {
+        } else if read < declared || Self::told_when_whole(cause) {
             of(cause)
         } else {
             of(RECORDED)

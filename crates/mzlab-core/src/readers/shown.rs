@@ -56,12 +56,13 @@ impl Losses {
     pub const BRUKER_PROFILE_LOST: &'static str = "warn.bruker.profileLost";
     /// Cause of a Thermo `.raw` with a zeroed disk block inside the points of a scan: the values under it are gone, every scan is listed.
     pub const RAW_ZEROED: &'static str = "warn.raw.zeroedBlock";
-    /// The causes that `Losses::of` keeps when no item is missing.
+    /// The causes that `Losses::of` keeps when no item is missing: wrong or missing values, or a loss recorded with no count.
     pub(super) fn told_when_whole(cause: &str) -> bool {
         [
             Self::WATERS_NO_CALIBRATION,
             Self::BRUKER_PROFILE_LOST,
             Self::RAW_ZEROED,
+            super::RECORDED,
         ]
         .contains(&cause)
     }
