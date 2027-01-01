@@ -159,6 +159,24 @@
     ],
     "seen": 1798814957
   },
+  "SPECTRUM-SCAN-LOCK-BEFORE-MS2": {
+    "branch": "claude/waters-scan-lock-ms2",
+    "created": 1798816126,
+    "expires": 1798830526,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_cmd.rs",
+      "crates/mzlab-cli/src/spectrum_header.rs",
+      "crates/mzlab-cli/src/spectrum_minus.rs",
+      "crates/mzlab-cli/src/spectrum_pick.rs",
+      "crates/mzlab-cli/src/spectrum_pick_tests.rs",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_waters.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798816126
+  },
   "UI-GROUP-E": {
     "branch": "codex/e-group-e",
     "checkout": "8020cc2d5f57412cb8d293cb045bc231",
