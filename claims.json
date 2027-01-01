@@ -109,19 +109,6 @@
     ],
     "seen": 1798790475
   },
-  "LRAUTO-EMPTY-PEAK": {
-    "branch": "claude/lrauto-empty-peak",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798793937,
-    "expires": 1798808337,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "crates/mzlab-core/src/peakq_lrauto_test.rs"
-    ],
-    "seen": 1798793937
-  },
   "SERIES-WINDOW-CUT": {
     "branch": "claude/project-thread-9zc3wx",
     "created": 1798794381,
