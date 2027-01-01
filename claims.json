@@ -45,19 +45,6 @@
     ],
     "seen": 1798793906
   },
-  "COMPARE-LONG-NAMES": {
-    "branch": "codex/compare-names-10633",
-    "checkout": "9a41d3a3f98a456faead3ec2d87c406d",
-    "created": 1798792656,
-    "expires": 1798807056,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/spettro-confronto.js",
-      "tests_e2e/e2e_spettro_confronto.py"
-    ],
-    "seen": 1798792656
-  },
   "E2E-REAL-DATA-REDS": {
     "branch": "claude/project-thread-a51bvq",
     "created": 1798793145,
