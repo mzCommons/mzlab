@@ -36,6 +36,20 @@
     ],
     "seen": 1798819718
   },
+  "FEAT-STRONG-AREA": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798822087,
+    "expires": 1798836487,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/tests/famalign.rs",
+      "docs/agenti/mzfeat-broad.md"
+    ],
+    "seen": 1798822087
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-com6k2",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
