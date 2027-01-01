@@ -46,7 +46,7 @@
     await CALCQUI.read(t.text, t.ans);                                                        // the reader says what the field holds (calcola.js, read/1); the lines below take it from there
     if (my !== v.seq) return;
     if (v.cfg.controls) { sync(v); return; }
-    const o = options(v), a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
+    const o = { ...options(v), delta: v.delta }, a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
     if (v.cfg.idp === "calc" && docked()) {                                                   // docked in the Adducts & losses page: the lists under it answer; only the line on how a formula was read stays
       v.cfg.out.innerHTML = "";
       if (a.kind === "formula") {
@@ -65,6 +65,7 @@
     const dp = await deps(a.kind === "num");
     let gs = await CALCQUI.groups(a, o, dp);
     if (my !== v.seq) return;
+    if (o.delta !== v.delta) { later(v); return; }  // the catalogue field changed while its table was being read
     if (v.cfg.groups) gs = gs.filter(g => /** @type {string[]} */ (v.cfg.groups).includes(g.id));
     if (v.cfg.pick) gs = v.cfg.pick(gs);
     if (v.cfg.combos) gs = gs.filter(g => g.id === "losses").map(g => { const items = g.items.filter((/** @type {Bag} */ x) => x.kind !== "single"); return { ...g, items, n: items.length }; }).filter(g => g.n > 0);
@@ -141,9 +142,9 @@
     out.addEventListener("input", ev => {
       const i = /** @type {HTMLInputElement} */ (ev.target);
       if (i.id !== "cadd-delta") return;
-      v.delta = i.value.trim();
+      const delta = v.delta = i.value.trim();
       const o = options(v);
-      CALCADD.table("", "", String(CALCQUI.ppmFor(o, 400, true)), v.delta).then(r => { const d = out.querySelector("#cadd-dres"); if (d && i.value.trim() === v.delta) d.innerHTML = CALCADDHTML.deltaHtml(r); }).catch(() => { /* the field is the student's: keep what is shown */ });
+      CALCADD.table("", "", String(CALCQUI.ppmFor(o, 400, true)), delta).then(r => { const d = out.querySelector("#cadd-dres"); if (d && i.isConnected && delta === v.delta) d.innerHTML = CALCADDHTML.deltaHtml(r); }).catch(() => { /* the field is the student's: keep what is shown */ });
     });
   }
   /** @param {CqView} v @param {number} i */
