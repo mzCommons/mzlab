@@ -1,1 +1,21 @@
-{}
+{
+  "STD-NAME-DECIMAL": {
+    "branch": "claude/std-name-decimal",
+    "created": 1798800151,
+    "expires": 1798810951,
+    "lease": 10800,
+    "owner": "claude-curve",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-cli/src/samples_table.rs",
+      "crates/mzlab-core/src/project.rs",
+      "docs/manual/start/load.md",
+      "mzlab/project.py",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "tests/test_pipeline.py",
+      "tests_e2e/e2e_samples_sync.py"
+    ],
+    "seen": 1798800151
+  }
+}
