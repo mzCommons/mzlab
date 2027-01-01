@@ -28,6 +28,7 @@
   },
   "LOAD-TABLE-CLICK": {
     "branch": "claude/calibration-dialog-typing",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798825284,
     "expires": 1798836084,
     "lease": 10800,
