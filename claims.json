@@ -47,18 +47,6 @@
     ],
     "seen": 1798834415
   },
-  "E2E-FIRST-PAINT-RELOAD": {
-    "branch": "claude/project-thread-7oa5ws",
-    "checkout": "517a37f3665045eb96a0d3517f6a207b",
-    "created": 1798833546,
-    "expires": 1798840746,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_primo_disegno.py"
-    ],
-    "seen": 1798833546
-  },
   "FLOW-LAST-FIGURE": {
     "branch": "claude/flow-last-files-10843",
     "checkout": "21fbd669f43b48f48eccf0d9d4fe1eee",
