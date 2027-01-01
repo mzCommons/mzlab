@@ -542,6 +542,7 @@ function scheduleLibraryLists() {
   };
   const schedule = async () => {
     try { await page.LEGGERA?.known; } catch (_) { return; }
+    for (let n = 0; n < 60 && !window.qqReady && !gone; n++) await new Promise(r => setTimeout(r, 500));      // after the engine: on a slow link these two downloads would delay it
     if (!allowed()) return;
     const idle = typeof window.requestIdleCallback === "function" && typeof window.cancelIdleCallback === "function";
     const id = idle ? window.requestIdleCallback(warm) : window.setTimeout(warm, 2000);
