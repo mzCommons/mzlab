@@ -182,7 +182,13 @@ fn the_sheet_rows_of_the_page_keep_the_family_size_of_each_row() {
     let mut with = String::new();
     mzlab_feat::export::xlsx_rows_qc_to(&c, &mut |p| with.push_str(p));
     let doc = mzlab_core::json::parse(with.as_bytes()).unwrap();
-    let rows = doc.get("hojas").unwrap().at(0).unwrap().get("filas").unwrap();
+    let rows = doc
+        .get("hojas")
+        .unwrap()
+        .at(0)
+        .unwrap()
+        .get("filas")
+        .unwrap();
     let head = rows.at(0).unwrap().arr();
     let at = head.iter().position(|h| h.str() == Some("family_size"));
     let at = at.unwrap_or_else(|| panic!("no family_size in {with}"));
