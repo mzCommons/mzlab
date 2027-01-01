@@ -36,8 +36,7 @@ const RAPPORTO_CORPO = (() => {
     const files = (typeof E !== "undefined" ? E.files : []).filter(f => !f.gone);
     const roleOf = n => { const f = files.find(x => x.file === n); return f && window.QAQC ? QAQC.roleOf(f) : "sample"; };
     // QA/QC groups infusions with samples, but the study design keeps the role chosen in the sample table.
-    // a file read in part stays said in the report, in the words of its row of the file list
-    const studyFiles = wf.files.map(f => { const part = partText(f.name.split("#")[0]); return { ...f, role: f.role === "infusion" ? f.role : roleOf(f.name), ...(part ? { read_in_part: part } : {}) }; });
+    const studyFiles = wf.files.map(f => { const part = partText(f.name.split("#")[0]); return { ...f, role: f.role === "infusion" ? f.role : roleOf(f.name), ...(part ? { read_in_part: part } : {}) }; });      // a file read in part stays said in the report
     const roles = Object.fromEntries(["sample", "blank", "qc", "standard", "dark", "infusion"].map(r => [r, studyFiles.filter(f => f.role === r).length]));
     const hr = isHr();
     /** @type {any} */ const qa = { ions: [], sample_blank_ratio: null, feature_mzfinder: null };
@@ -79,8 +78,7 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
     h += `<h1>${eh(t("rep.title"))}</h1><p class="m">${eh(t("rep.sub", { name: P.name || "", ver: P.version || "", commit: P.commit || "", date: (rep.created || "").slice(0, 19).replace("T", " ") }))}</p><p class="m">${eh(t(qaOn ? "rep.note" : "rep.note.plain"))}</p>`;
     h += `<h2>1. ${eh(t("rep.s1"))}</h2><p>${eh(t("rep.s1.sum", { n: D.n_files, s: D.roles.sample, b: D.roles.blank, q: D.roles.qc, st: D.roles.standard, d: D.roles.dark, i: D.roles.infusion ?? 0 }))}</p>`;
     const dosed = D.files.some(f => f.concentration != null), dose = f => (f.concentration == null ? "–" : `${f.concentration} ${f.conc_unit || ""}`.trim());      // the column exists only when a file has a concentration
-    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), ...(dosed ? [t("meta.conc")] : []), "SHA-256"], D.files.map(f => [f.name, f.role === "infusion" ? t("load.role.infusion") : roleTxt(f.role), f.size ? String(f.size) : "–", f.time == null ? "–" : String(f.time), ...(dosed ? [dose(f)] : []), String(f.sha256)]));
-    h += D.files.filter(f => f.read_in_part).map(f => `<p><strong>${eh(f.name)}</strong>: ${eh(f.read_in_part)}</p>`).join("");
+    h += tab([t("qaqc.col.file"), t("qaqc.col.type"), t("rep.size"), t("rep.time"), ...(dosed ? [t("meta.conc")] : []), "SHA-256"], D.files.map(f => [f.name, f.role === "infusion" ? t("load.role.infusion") : roleTxt(f.role), f.size ? String(f.size) : "–", f.time == null ? "–" : String(f.time), ...(dosed ? [dose(f)] : []), String(f.sha256)])) + D.files.filter(f => f.read_in_part).map(f => `<p><strong>${eh(f.name)}</strong>: ${eh(f.read_in_part)}</p>`).join("");
     h += `<h2>2. ${eh(t("rep.s2"))}</h2><p class="m">${eh(t("rep.s2.note"))}</p>`;
     h += tab([t("qaqc.col.file"), t("rep.instr"), t("rep.analyzers"), t("rep.software"), t("rep.start"), t("rep.scans"), "RT (min)"], A.map(a => [a.name, a.error || [a.instrument, a.serial].filter(Boolean).join(" · "), (a.analyzers || []).join(", "), (a.software || []).join(", "), a.start || "–", a.scans == null ? "–" : String(a.scans), a.rt && a.rt.length ? a.rt.join(" – ") : "–"]));
     h += `<h2>3. ${eh(t("rep.s3"))}</h2><p>${eh(t("rep.s3.prog", { name: P.name || "", ver: P.version || "", commit: P.commit || "" }))}</p><h3>${eh(t("rep.params"))}</h3>${tab([t("rep.param"), t("rep.value")], kv(X.parameters).filter(r => r[0] !== "qaqc"))}`;
