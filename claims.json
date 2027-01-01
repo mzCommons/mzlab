@@ -12,6 +12,18 @@
     ],
     "seen": 1798770982
   },
+  "C-UI-10376": {
+    "branch": "codex/mac-sidebar-10376",
+    "created": 1798771075,
+    "expires": 1798785475,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-menu.js",
+      "crates/mzlab-desktop/tests/e2e_shim_keys.py"
+    ],
+    "seen": 1798771075
+  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "created": 1798769894,
