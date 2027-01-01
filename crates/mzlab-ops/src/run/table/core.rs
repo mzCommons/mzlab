@@ -51,6 +51,20 @@ pub(crate) fn load_with_recipe<R: ReadAt>(
     Ok((t, s, recipe.to_string()))
 }
 
+/// `load` and the `Look` of the traces of its rows: the window and polarity of the recipe, the polarity else from the files of the table.
+pub(crate) fn load_with_look<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    ppm: f64,
+) -> Result<(Aligned, Vec<Sample>, row::Look)> {
+    let (t, s, meta) = load_with_meta(r, size, samples_json)?;
+    let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
+    let mut look = row::look(recipe, ppm);
+    look.pol = look.pol.or_else(|| super::pol::of_columns(&meta));
+    Ok((t, s, look))
+}
+
 /// `load` and the whole meta of the table.
 pub(crate) fn load_with_meta<R: ReadAt>(
     r: &mut R,
@@ -480,8 +494,8 @@ pub fn row_traces_json<R: ReadAt, I: ReadAt>(
     ppm: f64,
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
-    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
-    row::traces(&t, &s, id, open, row::look(&recipe, ppm))
+    let (t, s, look) = load_with_look(r, size, samples_json, ppm)?;
+    row::traces(&t, &s, id, open, look)
 }
 
 /// The `row_traces_set/1` file of the rows `ids` (empty: all), from the index of every file (`open(k)`), opened once; it records the SHA-256 of the table.
@@ -494,8 +508,8 @@ pub fn row_traces_set_text<R: ReadAt, I: ReadAt>(
     open: impl FnMut(usize) -> Result<Index<I>>,
 ) -> Result<String> {
     let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
-    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
-    mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, row::look(&recipe, ppm))
+    let (t, s, look) = load_with_look(r, size, samples_json, ppm)?;
+    mzlab_feat::rowset::traces_set(&t, &s, ids, &sha, open, look)
 }
 
 /// `row_traces_plan/1`: what `row_traces_set_text` would write, from the table alone (`table row --traces --dry-run`); `files` are the indexes as the caller found them.
@@ -508,8 +522,8 @@ pub fn row_traces_plan_text<R: ReadAt>(
     files: &[mzlab_feat::rowset::IndexAt],
 ) -> Result<String> {
     let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
-    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
-    mzlab_feat::rowset::plan(&t, &s, ids, &sha, files, row::look(&recipe, ppm))
+    let (t, s, look) = load_with_look(r, size, samples_json, ppm)?;
+    mzlab_feat::rowset::plan(&t, &s, ids, &sha, files, look)
 }
 
 /// `samples/1`: `op` is `propose`, `validate`, `per_tp`, `canonical` or `digest` (`mzlab_core::samples::route_finder`: the rest is over the cap of this .wasm, `rotte` serves it).

@@ -285,6 +285,24 @@ fn a_negative_table_draws_the_negative_scans_of_a_switching_file() {
     assert!((x[top] - 6.0).abs() < 0.3, "{} min", x[top]);
 }
 
+/// The map's feature table detects without a polarity: its recipe says none and only the facts of its files do.
+#[test]
+fn a_table_detected_without_polarity_draws_a_negative_file() {
+    let ions = [(241.0, 9.0, 3.0e6, -1i8)];
+    let s = series(
+        (0..3).map(|k| file(41 + k, &ions, |_| -1)).collect(),
+        PINNED,
+    );
+    let (id, height) = s.row_at(241.0 + SHIFT, 9.0);
+    let tr = s.traces(id, 0.0);
+    assert_eq!(tr.get("polarity").unwrap().f64(), Some(-1.0));
+    assert!(
+        apex(&tr) >= 0.8 * height,
+        "apex {} of a row of height {height}",
+        apex(&tr)
+    );
+}
+
 fn floats(v: &Value, k: &str) -> Vec<f64> {
     v.get(k)
         .unwrap()
