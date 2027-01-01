@@ -42,6 +42,7 @@
   },
   "DRAW-PARITY-FIX": {
     "branch": "claude/project-thread-00pnuj",
+    "checkout": "079558f594b449ad810f5c3a4fff201d",
     "created": 1798820706,
     "expires": 1798835106,
     "lease": 14400,
