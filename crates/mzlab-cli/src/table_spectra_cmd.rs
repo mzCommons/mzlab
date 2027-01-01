@@ -9,7 +9,7 @@ use mzlab_core::json::Out;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_ops::run::table::core;
 
-use super::table_row_cmd::{index_path, opener, read, samples_of, series_names};
+use super::table_row_cmd::{index_paths, opener, read, samples_of, series_names};
 use super::Entry;
 use crate::{extract, Outcome};
 
@@ -106,7 +106,7 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
 
 /// The index of every file of the table; those that are not there are named together, by raw file.
 fn indexes(dir: &Path, names: &[String]) -> Result<Vec<PathBuf>> {
-    let paths: Vec<PathBuf> = names.iter().map(|n| index_path(dir, n)).collect();
+    let paths = index_paths(dir, names);
     let away: Vec<&str> = names
         .iter()
         .zip(&paths)

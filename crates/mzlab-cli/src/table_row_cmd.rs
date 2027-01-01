@@ -199,17 +199,34 @@ pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Resul
     ))
 }
 
-/// The `.mzidx` of the file `name` in `dir`: `STEM.mzidx` (the extension of the file replaced), `idx-STEM.mzidx` (the folder of a `flow run`), else `NAME.mzidx`.
-pub(super) fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
-    let base = std::path::Path::new(name)
-        .file_name()
-        .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
-    let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
-    [format!("{stem}.mzidx"), format!("idx-{stem}.mzidx")]
+/// The `.mzidx` of each file of `names` in `dir`: the one `flow run` wrote for it (its `plan.json` and `prov.json` say under which root),
+/// else `STEM.mzidx` (the extension of the file replaced), `idx-STEM.mzidx` (a file the run folder says nothing about), else `NAME.mzidx`.
+pub(super) fn index_paths(dir: &std::path::Path, names: &[String]) -> Vec<std::path::PathBuf> {
+    let roots = crate::cmd::flow::FileRoots::load(dir);
+    names
         .iter()
-        .map(|n| dir.join(n))
-        .find(|p| p.exists())
-        .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
+        .map(|name| {
+            let base = std::path::Path::new(name)
+                .file_name()
+                .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
+            let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
+            let mapped = roots.mapped(name);
+            let mut tries: Vec<String> = mapped
+                .iter()
+                .flatten()
+                .map(|r| format!("idx-{r}.mzidx"))
+                .collect();
+            tries.push(format!("{stem}.mzidx"));
+            if mapped.is_none() {
+                tries.push(format!("idx-{stem}.mzidx"));
+            }
+            tries
+                .iter()
+                .map(|n| dir.join(n))
+                .find(|p| p.exists())
+                .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
+        })
+        .collect()
 }
 
 /// The names of the files of the series, in the order of the table: those it records, else those of the samples.
@@ -229,8 +246,9 @@ pub(super) fn opener<'a>(
     dir: &'a std::path::Path,
     names: &'a [String],
 ) -> impl Fn(usize) -> Result<Index<std::fs::File>> + 'a {
+    let paths = index_paths(dir, names);
     move |k| {
-        let p = index_path(dir, names.get(k).map_or("", String::as_str));
+        let p = paths.get(k).cloned().unwrap_or_else(|| dir.join(".mzidx"));
         let f =
             std::fs::File::open(&p).map_err(|e| crate::error_text::file_error(p.display(), &e))?;
         let n = f.metadata().map_or(0, |m| m.len());
@@ -242,10 +260,9 @@ pub(super) fn opener<'a>(
 fn plan(j: &Job, dir: &std::path::Path) -> Result<(String, Option<String>)> {
     let table = read(&j.table)?;
     let (samples, _) = samples_of(j.samples.as_deref(), &table)?;
-    let files: Vec<_> = series_names(&table, &samples)?
-        .iter()
-        .map(|n| {
-            let p = index_path(dir, n);
+    let files: Vec<_> = index_paths(dir, &series_names(&table, &samples)?)
+        .into_iter()
+        .map(|p| {
             let bytes = std::fs::metadata(&p)
                 .ok()
                 .filter(|m| m.is_file())

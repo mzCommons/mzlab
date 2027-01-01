@@ -272,11 +272,15 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
                 o.t(" · step <code>").e(w).t("</code>");
             }
             let n = src.get("files").map_or(0, |f| f.arr().len());
-            o.t(" · ").i(n as u64).t(if n == 1 {
-                " input file</p>"
-            } else {
-                " input files</p>"
-            });
+            // a slot read from the table itself names no file: no count then, not "0 input files"
+            if n > 0 {
+                o.t(" · ").i(n as u64).t(if n == 1 {
+                    " input file"
+                } else {
+                    " input files"
+                });
+            }
+            o.t("</p>");
         }
     } else {
         let why = text(s, "reason")
