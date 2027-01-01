@@ -41,6 +41,25 @@
     ],
     "seen": 1798781882
   },
+  "MS2-ANNOT-FRAGMENT-CHARGE-MERGE": {
+    "branch": "claude/project-thread-3gqcyh",
+    "created": 1798783799,
+    "expires": 1798798199,
+    "lease": 14400,
+    "owner": "claude-ms2verify",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/ms2_annotate_cmd.rs",
+      "crates/mzlab-cli/tests/ms2annot_core.rs",
+      "crates/mzlab-core/src/composition/annot.rs",
+      "crates/mzlab-core/src/composition/annot_route.rs",
+      "crates/mzlab-core/src/formula_any/grammar.rs",
+      "crates/mzlab-core/src/isofit.rs",
+      "docs/agenti/ms2-annotate.md",
+      "docs/schemi/ms2-annot-1.json"
+    ],
+    "seen": 1798783799
+  },
   "MZML-SRM-POSITIVE-POLARITY": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "fbcd396db17c477781a20ad8713731f8",
