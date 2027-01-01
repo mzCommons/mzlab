@@ -154,6 +154,7 @@
   },
   "KIN-NA-ZERO": {
     "branch": "claude/project-thread-0samwa",
+    "checkout": "875ad507020a45bc853919401d59d56f",
     "created": 1798793807,
     "expires": 1798801007,
     "lease": 7200,
