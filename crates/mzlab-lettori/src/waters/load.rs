@@ -41,14 +41,11 @@ pub(super) struct Fun {
     pub(super) bad_visits: usize,
     /// Its drift times, found by `ready`.
     pub(super) drift: Option<Drift>,
+    /// The quadrupole range of a SONAR function, found by `ready`.
+    pub(super) sonar: Option<super::sonar::Window>,
 }
 
 impl Fun {
-    /// Whether the scans of this scanning function may ask for the temperature correction.
-    pub(super) fn scanning_warm(&self) -> bool {
-        self.cod.is_some() && self.sts.as_ref().is_some_and(|t| t.warm)
-    }
-
     /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
     pub(super) fn decoded(&self) -> bool {
         if self.f.mirato() {
@@ -198,6 +195,7 @@ impl Loading<'_> {
             left_out: None,
             bad_visits: 0,
             drift: None,
+            sonar: None,
         };
         Ok((fun, warning))
     }
@@ -253,6 +251,7 @@ impl Loading<'_> {
             left_out: Some(rows.max(1)),
             bad_visits: 0,
             drift: None,
+            sonar: None,
         };
         (fun, Some(note))
     }

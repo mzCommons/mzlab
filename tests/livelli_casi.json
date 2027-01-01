@@ -1030,6 +1030,132 @@
    "failed": [
     "score"
    ]
+  },
+  {
+   "name": "a library entry without a structure is never 2a",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "cluster1",
+      "ik": "",
+      "ent": 0.9,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "no_structure"
+  },
+  {
+   "name": "a SMILES states the structure",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "A",
+      "ik": "",
+      "smiles": "CCO",
+      "ent": 0.9,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "2a",
+   "why": "2a"
+  },
+  {
+   "name": "another spectrum of the same compound states the structure",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "Ex-compound",
+      "ik": "",
+      "ent": 0.9,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     },
+     {
+      "name": "ex-compound [M+H]+",
+      "ik": "AAAAAAAAAAAAAA-X",
+      "ent": 0.88,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "2a",
+   "why": "2a"
+  },
+  {
+   "name": "the structure of another compound does not count",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "cluster1",
+      "ik": "",
+      "ent": 0.9,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     },
+     {
+      "name": "B",
+      "ik": "BBBBBBBBBBBBBB-X",
+      "ent": 0.4,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "3a",
+   "why": "no_structure"
+  },
+  {
+   "name": "a lipid shorthand name states its structure",
+   "profile": "mzlab",
+   "input": {
+    "cands": [
+     {
+      "name": "PC 16:0/18:1",
+      "ik": "",
+      "ent": 0.9,
+      "cos": 0.85,
+      "shared": 8,
+      "dprec": 2,
+      "lib": "LIB",
+      "nlib": 30
+     }
+    ],
+    "nScans": 1
+   },
+   "level": "2a",
+   "why": "2a"
   }
  ]
 }

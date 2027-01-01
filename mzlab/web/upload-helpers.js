@@ -27,6 +27,15 @@ const closeUnopen = (() => {
     if (target?.isConnected) target.focus();
   };
 })();
+// Tablets, phones and narrow windows hide the file list, the only place that marks a file read in part: the end of a loading says it in the notice too
+function cutNotice() {
+  const cut = CONVROWS.rows.filter((/** @type {ConvRow} */ r) => r.state === "done" && (r.missing || CONV_NOTES.includes(r.note || "")));
+  // under 1100 px the panel hides by itself once the charts are drawn (AUTO_W of barra.js): the width says it before the layout does
+  if (!cut.length || document.getElementById("flst")?.offsetParent && !matchMedia("(max-width: 1099.98px)").matches) return;
+  const u = $("#unopen"), html = cut.map((/** @type {ConvRow} */ r) => h`<p data-cut><b>${r.name}</b>: ${CONVROWS.label(r)}</p>`).join("");
+  if (u.hidden) { u.innerHTML = h`${raw(html)}<div class="row"><button type="button" class="sec" data-a="close">${I18N.t("common.close")}</button></div>`; u.querySelector("[data-a=close]").onclick = closeUnopen; u.hidden = false; }
+  else u.querySelector(".row")?.insertAdjacentHTML("beforebegin", html);
+}
 /** @typedef {{msg: string, names: string[], why: string}} LoadFailure */
 // Keep the original names on the notice rows. Display text may be translated or truncated.
 const loadFailureRows = /** @type {WeakMap<Element, LoadFailure>} */ (new WeakMap());

@@ -71,9 +71,9 @@ impl<R: ReadAt> Mzml<R> {
         let groups = self.groups_of(&chunk)?;
         let mut unit = String::new();
         let (t, mut y) = trace_of(&chunk, c, &groups, true, Some(&mut unit))?;
-        if self.micro_channel(c, &unit)? {
-            y.iter_mut().for_each(|v| *v /= 1000.0);
-            unit = "mAU".into();
+        if let Some((k, shown)) = self.rescale(c, &unit)? {
+            y.iter_mut().for_each(|v| *v *= k);
+            unit = shown.into();
         }
         Ok((t, y, unit))
     }

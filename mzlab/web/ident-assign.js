@@ -20,7 +20,7 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || res.whole || !LV()) return null;      // a whole DIA window gives a similarity, no level
   const rows = res.results.filter((/** @type {any} */ x) => !x.zoff);      // a spectrum of another charge stays in the list and cannot win, as in «What is it?»
-  const cands = rows.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
+  const cands = rows.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, smiles: x.smiles, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   // the analogue mode compares a shifted precursor: the best one proposes a class (L3b), never its own identity
   const an = res.mode === "analog" ? cands.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, mcos: x.cos, matched: x.shared, delta: rows[i].dm })).sort((/** @type {any} */ x, /** @type {any} */ y) => y.mcos - x.mcos) : null;
   const a = LV().assess({ cands: an ? [] : cands, analogs: an || [], nScans: 1, std: null, formulaUnique: false }), best = an ? an[0] : a.best;
@@ -88,8 +88,17 @@ export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res,
   };
   const clr = /** @type {HTMLElement | null} */ (root.querySelector("#idn-asg-clear"));
   if (clr) clr.onclick = () => { const a = DONE.get(res.key); DONE.delete(res.key); if (a) clearRecord.get(a)?.(); if (a) log("library_assign_clear", { name: a.name, ik: a.ik, lib: a.lib, accession: a.accession }); redraw(); };
-  root.querySelectorAll("button[data-asg-cp]").forEach(c => { const e = /** @type {HTMLElement} */ (c); e.onclick = () => {
-    const v = String(root.querySelector(`[data-copy="${e.dataset.asgCp}"]`)?.textContent || ""), done = () => { e.textContent = I18N.t("bn.idn.asg.copied"); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, () => {}); else done();
-  }; });
+  root.querySelectorAll("button[data-asg-cp]").forEach(c => {
+    const e = /** @type {HTMLElement} */ (c);
+    let attempt = 0;
+    e.onclick = async () => {
+      const current = ++attempt;
+      const value = root.querySelector(`[data-copy="${e.dataset.asgCp}"]`)?.textContent || "";
+      e.textContent = I18N.t("bn.idn.asg.copy");
+      let message = "bn.idn.asg.copied";
+      try { await navigator.clipboard.writeText(value); }
+      catch { message = "pal.copyfail"; }
+      if (current === attempt) e.textContent = I18N.t(message);
+    };
+  });
 }

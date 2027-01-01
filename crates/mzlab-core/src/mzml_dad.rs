@@ -147,6 +147,8 @@ impl<R: ReadAt> Mzml<R> {
                     if let Some((w, head)) = w
                         && grid.wl.is_empty()
                     {
+                        self.uv_unknown =
+                            head_of(block, &groups).is_some_and(|h| writer.uv_of(&h).1);
                         grid = Grid { wl: w, head };
                     }
                     // a row on another wavelength grid cannot join the matrix

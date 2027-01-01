@@ -13,7 +13,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
-| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
+| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide**, **Peptide search**, **Protein amounts** and **DIA peptides** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
 | New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Restart app** also loads mzLab again from scratch. To delete all stored data, use **Forget everything** in the settings (gear). |
@@ -29,7 +29,7 @@ Each row is a file, with its color in the plots. The list has one group per acqu
 - The tick shows or hides a file in the plots (Shift+click ticks a range).
 - A click on the row makes it the active file, the one used by the spectrum, the scan list and the map.
 - Ctrl/⌘+click adds or removes a file from the visible ones; a double click on the name shows only that file.
-- A right click renames the file, moves it to a group, changes its color or validates the mzML.
+- A right click renames the file, moves it to a group or changes its color. For an mzML it also validates it and saves it as mzML, MGF or mzPeak ([Convert to mzML](../files/convert.md)).
 - The arrows next to the file menu, or ← and →, move to the previous or next file.
 
 ## Panels
@@ -55,7 +55,7 @@ Flow finds the signals in several files, matches them between the files and, wit
 
 "Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. It has a column for each step of the page. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
 
-The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
+"Compare values" runs Flow once for each value of a setting, and "Add study" queues another study while a run goes on. The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
 
 On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the same work: see the [list of commands](../cli/index.md).
 

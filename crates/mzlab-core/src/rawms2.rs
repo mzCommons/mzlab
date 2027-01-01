@@ -78,6 +78,8 @@ pub enum Op {
     Parent,
     /// The `(precursor, rt)` of every product-ion scan: what `seen=` of `Parent` takes (`rawms2_seen.rs`).
     Seen,
+    /// The groups of `Parent` of several files put together, with the control (`rawms2_union.rs`).
+    Union,
 }
 
 /// The question of `raw ms2` as the route reads it; `xic` keeps the question of `raw xic` (products as `mz`, its window and thresholds).
@@ -102,6 +104,7 @@ pub struct Ask {
     pub checks: Option<crate::rawms2_checks::Checks>,
     /// `op=parent`: the parent's ions and the thresholds.
     pub parent: Option<crate::rawms2_parent::Parent>,
+    pub union: Option<crate::rawms2_union::Union>,
 }
 
 /// `a,b` as two finite numbers, `a < b`.
@@ -140,6 +143,7 @@ impl Ask {
             Some("checks") => Op::Checks,
             Some("parent") => Op::Parent,
             Some("seen") => Op::Seen,
+            Some("union") => Op::Union,
             v => return Err(bad("op", v.unwrap_or(""))),
         };
         let tol = match (num("tol", 1e-6, 5.0)?, num("ppm", 1e-3, 1e4)?) {
@@ -153,9 +157,7 @@ impl Ask {
         if op == Op::Where && mz.is_none() {
             return Err(bad("mz", ""));
         }
-        if !matches!(op, Op::List | Op::Find | Op::Where | Op::Parent | Op::Seen)
-            && precursor.is_none()
-        {
+        if matches!(op, Op::Spectrum | Op::Xic | Op::Checks) && precursor.is_none() {
             return Err(bad("precursor", ""));
         }
         let bin = match q.some("bin") {
@@ -178,7 +180,7 @@ impl Ask {
         } else {
             None
         };
-        let (find, checks, parent) = crate::rawms2_parent::own_questions(op, q)?;
+        let (find, checks, parent, union) = crate::rawms2_parent::own_questions(op, q)?;
         // the tolerance written in the text form of `find` stands when neither `tol` nor `ppm` is given
         let tol = tol.or(find.as_ref().and_then(|f| f.tol));
         Ok(Ask {
@@ -195,20 +197,12 @@ impl Ask {
             find,
             checks,
             parent,
+            union,
         })
     }
 }
 
-/// The collision energy of a product-ion scan: the last stage of its filter, else the file's value.
-pub(crate) fn ce_of(s: &Scan) -> Option<f64> {
-    s.path
-        .as_ref()
-        .and_then(|p| p.last())
-        .map(|l| l.2)
-        .filter(|c| c.is_finite())
-        .or(s.collision_energy)
-        .filter(|c| c.is_finite() && *c > 0.0)
-}
+pub(crate) use crate::rawms2_seen::ce_of;
 
 /// The scans of one precursor: the median of their precursor m/z, its spread, and their positions in the section (rt order).
 pub(crate) struct Group {
@@ -288,6 +282,7 @@ impl<R: ReadAt> Routes<R> {
             Op::Where => self.ms2_where(ask),
             Op::Parent => self.ms2_parent(ask),
             Op::Seen => self.ms2_seen_op(ask),
+            Op::Union => crate::rawms2_union::answer(ask),
             // `op=checks` is answered by `raw_checks_route` (`/api/rawchecks`, the lazy `raw` module): this route does not carry it
             Op::Checks => Err(bad("op", "checks")),
         }
@@ -426,6 +421,7 @@ pub(crate) fn members_head(ask: &Ask, g: &Groups) -> String {
         Op::Checks => "checks",
         Op::Parent => "parent",
         Op::Seen => "seen",
+        Op::Union => "union",
     });
     o.raw(",\"ms_level\":")
         .int(i64::from(LEVEL))

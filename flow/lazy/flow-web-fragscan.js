@@ -11,7 +11,7 @@
   const MAX_DRAWN = 6;
   const J = () => F.liveJobs;
   // changes when the page reads the same plan another way, so a text kept by an older version of the page is not taken again
-  const RULE = "\nroute-per-open-file,reference-seen,ions-of-the-table";
+  const RULE = "\nroute-per-open-file,reference-seen,ions-of-the-table,union-of-files";
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
 
   /** the position in Data of each file the port names, in the order of the plan; a file that is not open is an error to show, a source that is another step stays with the app (null) @param {any} S @param {any} inst @param {string} [port] */
@@ -42,15 +42,27 @@
   };
 
   /** the document of the run: the members, summary and rows of each file as the route gives them, in the order of the plan (the layout of `raw-ms2/1`, without the file hashes and the provenance the command adds)
-   * @param {number} mz @param {string} ions @param {{ alpha?: number, min_rel?: number }} p @param {{ name: string, answer: any }[]} got */
-  const documentOf = (mz, ions, p, got) => {
+   * @param {number} mz @param {string} ions @param {{ alpha?: number, min_rel?: number }} p @param {{ name: string, answer: any }[]} got @param {any} [union] the groups of the files put together (the route `op=union`), with two files or more */
+  const documentOf = (mz, ions, p, got, union) => {
     const files = [], summary = [], rows = [];
     for (const { name, answer } of got) {
       const { summary: s, rows: r, ...members } = answer;
       files.push({ file: name, ...members }); summary.push({ file: name, ...s });
       for (const row of r || []) rows.push({ file: name, ...row });
     }
-    return JSON.stringify({ schema: "raw-ms2/1", query: { op: "parent", parent: mz, ions, ...(p.alpha === undefined ? {} : { alpha: p.alpha }), ...(p.min_rel === undefined ? {} : { min_rel: p.min_rel }) }, files, summary, rows, warnings: [] }) + "\n";
+    return JSON.stringify({ schema: "raw-ms2/1", query: { op: "parent", parent: mz, ions, ...(p.alpha === undefined ? {} : { alpha: p.alpha }), ...(p.min_rel === undefined ? {} : { min_rel: p.min_rel }) }, files, summary, rows, ...(union ? { union } : {}), warnings: [] }) + "\n";
+  };
+
+  /** the groups of the files put together by the route `op=union`: the keys it takes are the numbers the rows and `control.groups` of each answer hold (the page only hands them on) @param {number} k a file open in Data
+   * @param {number} mz @param {{ answer: any }[]} got */
+  const together = async (k, mz, got) => {
+    const real = [], ctl = [];
+    for (const [f, { answer }] of got.entries()) {
+      for (const r of answer.rows || []) real.push(`${f}:${r.precursor_mz}:${r.rt}:${r.log10_p}`);
+      for (const [a, groups] of (answer.control?.groups || []).entries()) for (const g of groups) ctl.push(`${a}:${f}:${g[0]}:${g[1]}`);
+    }
+    const { summary, rows, ...members } = await ask("api/rawms2?" + new URLSearchParams({ k: String(k), op: "union", parent: String(mz), files: String(got.length), real: real.join(","), ctl: ctl.join(",") }));
+    return { ...members, summary, rows };
   };
 
   /** tp.fragscan @param {any} x @param {any} spec @param {any} inst */
@@ -81,7 +93,7 @@
         got.push({ name: f.name, answer: await ask("api/rawms2?" + q) });
         x.call("progress", { job: j, frac: (i + 1) / list.length }).catch(() => {});
       }
-      const r = { name: inst.id + ".json", text: documentOf(mz, ions, set, got) };
+      const r = { name: inst.id + ".json", text: documentOf(mz, ions, set, got, got.length > 1 ? await together(list[0].k, mz, got) : undefined) };
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
@@ -103,9 +115,19 @@
     }
     if (rows.length) F.drawTable(host, { caption: "Groups of scans", label: "Groups of scans with the ions of the parent", head: [...(several ? ["File"] : []), "RT", "m/z", "Δm/z", "Kept", "Moved", "Scans", "log P"],
       rows: rows.map(r => [...(several ? [String(r.file)] : []), fmt(r.rt, 2), fmt(r.precursor_mz, 4), fmt(r.delta, 4), String(r.n_kept ?? ""), String(r.n_shifted ?? ""), `${r.n_found ?? ""} of ${r.n_scans ?? ""}`, fmt(r.log10_p, 1)]) });
+    union(doc, host);
     // the digits keep their width, so the columns line up
-    const table = host.querySelector("table");
-    if (table) table.style.fontVariantNumeric = "tabular-nums";
+    for (const table of host.querySelectorAll ? [...host.querySelectorAll("table")] : [host.querySelector("table")]) if (table) table.style.fontVariantNumeric = "tabular-nums";
+  };
+
+  /** with two files or more: the groups the files share, with the chance level of the same count beside them (the route `op=union`) @param {any} doc @param {HTMLElement} host */
+  const union = (doc, host) => {
+    const u = doc.union;
+    if (!u) return;
+    const { el } = F, s = u.summary || {}, c = u.control || {}, shared = /** @type {any[]} */ (u.rows || []).filter(r => r.n_files >= u.min_files);
+    host.append(el("p", { class: "fl-note", text: `${s.n_in_files} of ${s.n_groups} groups are in ${u.min_files} files or more. With the ions moved, chance gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));
+    if (shared.length) F.drawTable(host, { caption: "Groups in several files", label: "Groups found in several files", head: ["RT", "m/z", "Δm/z", "Files", "log P"],
+      rows: shared.slice(0, MAX_DRAWN * 4).map(r => [fmt(r.rt, 2), fmt(r.precursor_mz, 4), fmt(r.delta, 4), `${r.n_files} of ${u.n_files}`, fmt(r.log10_p, 1)]) });
   };
 
   /** The parent drawn once for each of the first groups, with what its ions place: a light area for the atoms that stay and a thin outline where the change can be (the rule of the Structure column, `tp-structures/1` with `ions`).

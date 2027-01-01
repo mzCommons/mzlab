@@ -41,6 +41,12 @@ struct Cand {
 /// Best `top_compounds * 3` entries by score over the EI entries of the libraries of `p.mask`, plus the best ones of the compounds they leave out
 /// (`group::missing`), grouped by compound; `q` must have been made with precursor 0.
 pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<MatchResult> {
+    without_damaged(set, p.mask, &|mask| {
+        ei_once(set, q, &EiParams { mask, ..p.clone() })
+    })
+}
+
+fn ei_once<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<MatchResult> {
     let top = p.top_compounds.max(1);
     let opts = SteinOpts {
         ri_sigma: p.ri_sigma,
@@ -60,8 +66,8 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
         let lib = set
             .lib(c.lib as usize)
             .ok_or_else(|| crate::error::Error::corrupt("library"))?;
-        let meta = lib.meta(c.index)?;
-        let m = describe(lib, &c, q, p, &opts, &meta)?;
+        let meta = in_lib(c.lib, lib.meta(c.index))?;
+        let m = in_lib(c.lib, describe(lib, &c, q, p, &opts, &meta))?;
         let badge = if lib_kind(set, c.lib) == Kind::InSilico {
             Badge::InSilico
         } else {

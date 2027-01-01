@@ -36,8 +36,14 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   let previous = null;
   /** @type {{button: HTMLElement} | null} */
   let asked = null;
-  /** The code of the Info box and the game of its logo, read once: at the first sign that the button is wanted. */
-  const aboutCode = () => Promise.all([import("./help-about.js"), loadScript("logo-piccone.js").catch(() => {})]).then(x => x[0]);
+  // Browsers cache failed imports by URL. Share the preload and change the URL only after failure.
+  let retry = 0;
+  const aboutCode = () => {
+    const attempt = retry;
+    const module = attempt ? import(`./help-about.js?retry=${attempt}`) : import("./help-about.js");
+    return Promise.all([module, loadScript("logo-piccone.js").catch(() => {})])
+      .then(x => x[0], err => { retry = attempt + 1; throw err; });
+  };
   const aboutBtn = document.querySelector('[data-help="header"]');
   for (const ev of ["pointerenter", "focus"]) aboutBtn?.addEventListener(ev, () => { aboutCode().catch(() => {}); }, { once: true });
   const close = () => {
@@ -82,10 +88,10 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
         asked = null;
         show(b, key, ["", m.about()], false);
         m.bind(pop, close);
-      }, err => {
+      }, () => {
         if (asked !== request) return;
         asked = null;
-        info(EH(I18N.t("draw.error", { message: err.message })));
+        info(EH(I18N.t("errori.load")));
       });
     } else if (h) show(b, key, h, !!mk);
   }, true);

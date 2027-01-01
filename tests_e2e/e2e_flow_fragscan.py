@@ -21,6 +21,9 @@ build_feat(site / "static", env)
 
 D = synth("flowfragscan")
 NAME = "HR_DDA-Exploris-t30.mzML"
+# the same run read twice under another name: every product is in both files
+NAME2 = "HR_DDA-Exploris-t60.mzML"
+shutil.copy(D / NAME, D / NAME2)
 # five ions of the MS2 scan of the precursor 305.0699 of the synthetic file (invented numbers): the parent is the invented C14H13F4N3O2S, so that precursor is a product that keeps them all
 IONS = "127.276,173.2541,202.823,239.137,269.2857"
 PARENT = json.dumps({"formula": "C14H13F4N3O2S", "adduct": "[M+H]+"})
@@ -41,7 +44,7 @@ try:
         pg = r.page(p); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.evaluate("localStorage.setItem('mzlab.admin','1')"); pg.reload(); pg.wait_for_selector("#drop", timeout=120000)
         wait_for_js(pg, "document.getElementById('pick').onchange !== null", 120000)
-        load(pg, [D / NAME], 6000, 1)
+        load(pg, [D / NAME, D / NAME2], 6000, 2)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
         template(pg, "msn")
@@ -65,7 +68,8 @@ try:
             pg.click('.fln:has-text("Parent ions in MS")'); pg.wait_for_selector(".fl-fragscan-box:not([hidden])", timeout=30000)
             t = pg.inner_text(".fl-fragscan")
             assert "Evidence only" in t and "chance gives 0 on average and 0 at most" in t, t
-            assert pg.locator(".fl-fragscan tbody tr").count() == len(got["doc"]["rows"])
+            # the first table is the groups (a plan with two files open reads both: the second table is the groups they share)
+            assert pg.locator(".fl-fragscan table").first.locator("tbody tr").count() == len(got["doc"]["rows"])
         step("the card lists the groups with the chance level beside them", card)
         def widths():
             for w, h in [(1600, 1000), (1024, 900), (820, 1000)]:
@@ -82,6 +86,21 @@ try:
             s = d["summary"][0]
             assert d["rows"] == [] and s["n_skipped_reference"] >= 100 and s["n_searched"] == 0, s
         step("the scans of the run before the treatment are taken out of the search", reference)
+        def together():
+            # two files: the groups they share, with the chance level of that count (the route `op=union`, the .wasm raw)
+            # a chance limit a little higher than the default: another job, not the one of the first step that the scheduler reuses (the found groups are far under both)
+            p2 = plan(); p2["steps"][0]["params"]["alpha"] = 2e-6; p2["inputs"].append({"name": NAME2, "sha256": "", "type": "mzml"}); p2["steps"][0]["in"]["source"].append("file:" + NAME2)
+            pg.evaluate(SET, [p2, PARENT])
+            x = pg.evaluate(RUN)
+            assert x.get("err") is None and x["ev"][-1][1] == "done", x
+            d = json.loads(dict(x["files"])["fs.json"])
+            u = d["union"]
+            assert u["n_files"] == 2 and len(u["control"]["in_files"]) == 15, u
+            n = len(d["rows"]) // 2
+            assert n >= 1 and u["summary"]["n_groups"] == n and u["summary"]["n_in_files"] == n, (n, u["summary"])
+            assert all(r["n_files"] == 2 and r["files"] == [0, 1] for r in u["rows"]), u["rows"]
+            pg.wait_for_function("document.querySelector('.fl-fragscan') && /groups are in 2 files or more/.test(document.querySelector('.fl-fragscan').innerText)", timeout=30000)
+        step("two files put their groups together and the card gives the chance level of that count", together)
         def infusion():
             # no ions written and a table wired: the ions are the peaks of the MS2 of the parent in an invented infusion (the table of a tp.link is stood in for by a file with that block; the .wasm reads it for real)
             import base64

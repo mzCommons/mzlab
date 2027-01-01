@@ -115,6 +115,8 @@ fn a_mistake_in_the_list_runs_nothing() {
     for (k, jobs) in [
         format!("{},{}", study("a", ""), study("a", "")),
         study("Bad Name", ""),
+        study("con", ""),
+        study("lpt1", ""),
         study("a", ",\"--out\",\"elsewhere\""),
         study("a", ",\"--nonsense\""),
         "{\"name\":\"a\",\"args\":[\"../up.mzML\"]}".into(),
@@ -161,4 +163,71 @@ fn a_job_of_the_command_line_joins_the_list_and_the_time_limit_stops() {
     let (code, doc, _) = queue(&root, &["--max-runtime", "0.000001s"]);
     assert_eq!(code, exit::TIMEOUT, "{doc:?}");
     assert_eq!(of(&doc, 0, "state"), "not processed");
+}
+
+#[test]
+fn a_job_left_behind_is_named_in_the_message() {
+    let gone = "{\"name\":\"gone\",\"args\":[\"missing.mzML\"]}";
+    let root = folder("queue_said", gone);
+    let (code, _, o) = queue(&root, &[]);
+    assert_eq!(code, 4);
+    assert!(
+        o.stderr.starts_with("error: gone: error err."),
+        "{}",
+        o.stderr
+    );
+    // a group whose files all fail says why
+    let root = folder("queue_why", &study("why", ",\"--set\",\"det.mz_tol=5\""));
+    let (code, _, o) = queue(&root, &[]);
+    assert_eq!(code, 1, "{}", o.stderr);
+    assert!(o.stderr.contains("error: why: "), "{}", o.stderr);
+    let trial = study("why", ",\"--vary\",\"det.mz_tol=5\"");
+    let root = folder("sweep_why", &trial);
+    let list = std::fs::read(root.join("data/jobs.json")).unwrap();
+    let list = parse(&list).unwrap();
+    let args = list
+        .get("jobs")
+        .and_then(|j| j.at(0))
+        .and_then(|j| j.get("args"));
+    let mut args: Vec<String> = args
+        .map(Value::arr)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(Value::str)
+        .map(|a| {
+            if a.ends_with(".mzML") {
+                root.join("data").join(a).display().to_string()
+            } else {
+                a.into()
+            }
+        })
+        .collect();
+    args.extend(["--out".into(), root.join("s").display().to_string()]);
+    let o = sweep::run(args);
+    assert_eq!(o.code, 1, "{}", o.stderr);
+    assert!(
+        o.stderr.contains("/g1: failed (") && o.stderr.contains(" at det: err.flow.param.axis)"),
+        "{}",
+        o.stderr
+    );
+}
+
+#[test]
+fn a_folder_of_in_that_is_not_there_is_refused_and_a_byte_order_mark_is_read() {
+    let root = folder("queue_in", &study("a", ""));
+    let nowhere = root.join("nowhere").display().to_string();
+    let (code, _, o) = queue(&root, &["--in", &nowhere]);
+    assert_eq!(code, 4, "{}", o.stderr);
+    assert!(!root.join("q").exists());
+    let job = study("b", "");
+    let alone = run(["--job", &job, "--in", &nowhere, "--dry-run"]
+        .map(String::from)
+        .to_vec());
+    assert_eq!(alone.code, exit::USAGE, "{}", alone.stderr);
+    let list = root.join("data/jobs.json");
+    let mut marked = b"\xef\xbb\xbf".to_vec();
+    marked.extend(std::fs::read(&list).unwrap());
+    std::fs::write(&list, marked).unwrap();
+    let (code, _, o) = queue(&root, &["--dry-run"]);
+    assert_eq!(code, 0, "{}", o.stderr);
 }

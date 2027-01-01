@@ -4,10 +4,10 @@
 use super::folder::Folder;
 use super::idx;
 use super::idx::Row;
-use super::mend::skewed;
+use super::mend::{blank, skewed};
 use mzlab_core::error::{Error, Result};
 
-/// A copy cut short in the IDX or DAT of a function. `None`: rows read in the wrong variant, whose offsets go back or lie far past any DAT. Else the scans not whole
+/// A copy cut short in the IDX or DAT of a function. `None`: rows read in the wrong variant, whose offsets go back or lie far past any DAT, or an IDX all zeros. Else the scans not whole
 /// in a DAT cut short are emptied (neither the index nor the channels read them short), with their count, and whether the IDX is cut at a whole row (a DAT that goes
 /// on for at least one more scan past the last row, or an empty IDX next to data): its whole rows are read, the scans past them are lost.
 pub(super) fn cuts(
@@ -24,7 +24,9 @@ pub(super) fn cuts(
         }
         None => ha_idx && dat_len > 0,
     };
-    if ha_dat && skewed(rows) {
+    // an index of zeros next to data describes no scan of it
+    let zeroed = dat_len > 0 && !rows.is_empty() && rows.iter().all(blank);
+    if ha_dat && (skewed(rows) || zeroed) {
         return None;
     }
     let mut cut = 0;

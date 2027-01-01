@@ -5,7 +5,8 @@
   const T = (/** @type {string} */ k, /** @type {any} */ a) => I18N.t(k, a);
   // experiment name and MRM test from esperimenti.js (ESP.mrm is a predicate)
   const MS2 = ESP.ms2, isMrm = ESP.mrm;
-  const SUP = ["", "¹", "²", "³"];
+  /** «MS⁴»: the real level, whatever it is (MS^n of ion traps and Orbitraps) @param {number | string} l */
+  const msSup = l => "MS" + String(l).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
   const fnm = (/** @type {number} */ v) => String(+(+v).toFixed(2));
   /** distinct precursors (0.6 Da) of the MS2 files shown @param {any[]} files */
   const nPrecOf = files => { const out = []; for (const f of files) for (const v of f.precursors || []) if (!out.some(u => Math.abs(u - v) < 0.6)) out.push(v); return out.length; };
@@ -28,6 +29,8 @@
       const ch = Array.isArray(p.channels) ? p.channels : [], kind = ch.length && !ch.includes("tic") && ch[0] === "bpc" ? "bpc" : p.kind || "tic";
       if (kind === "pda") {
         if (p.mz0 == null) return T("panel.title.pdaAll");
+        const read = new Set((p._a?.sr || []).map((/** @type {any} */ s) => s.primaryNm).filter(Boolean));
+        if (read.size) return T("panel.title.pda", { nm: [...read].join(", ") });
         const a = fnm(p.mz0), b = p.mz1 != null && Math.abs(p.mz1 - p.mz0) > 1e-9 ? fnm(p.mz1) : null;
         return T("panel.title.pda", { nm: b ? `${a}–${b}` : a });
       }
@@ -35,7 +38,7 @@
       if (/^an:/.test(kind)) return /^an:cc_temp$/i.test(kind) ? T("ctl.an.cc_temp") : kind.slice(3);      // a detector channel: its name in the file
       if (!K) return T(`ctl.kind.${kind}`) === `ctl.kind.${kind}` ? String(kind).toUpperCase() : T(`ctl.kind.${kind}`);
       if (p.tab === MS2) {
-        const ms = "MS" + SUP[Math.min(ctx.lv ?? 2, 3)];
+        const ms = msSup(ctx.lv ?? 2);
         if (prec == null) return T(ctx.nPrec === 0 ? "panel.title.ticMs2" : "panel.title.ticMs2All", { ms });
         if (ctx.fixed) return T("panel.title.ticPrecOf", { prec });
         return (ctx.nPrec ?? 2) > 1 ? T("panel.title.ms2prec", { ms, prec }) : T("panel.title.ticMs2", { ms });  // one precursor: the trace IS the TIC
@@ -44,7 +47,7 @@
     }
     if (p.type === "spec") {
       if (p.uv) return T("panel.title.uv");
-      const ms = "MS" + SUP[Math.min(p.level, 3)];
+      const ms = msSup(p.level);
       if (p.level === 1 && p.duo != null) return ms;
       if (ctx.fixed && prec != null) return T("panel.title.precOf", { prec });
       if (p.level > 1) return prec != null ? T("panel.title.productOf", { ms, prec }) : ms;
@@ -61,5 +64,5 @@
   }
   /** the name of a live panel (precursors counted over the MS2 files shown, level of those with its precursor) @param {any} p */
   const di = p => { const fs = tabFiles(MS2).filter((/** @type {any} */ f) => f.vis && !f.gone && (!p.ks || !f.precursors?.length || p.ks.includes(f.k))), fp = fs.filter(f => p.prec && f.precursors?.some(q => Math.abs(q - p.prec) < .05)); return nome(p, { fixed: fp.length > 0 && fp.every(f => fixedScan(f) === "PREC"), nPrec: nPrecOf(fs), lv: (fp[0] ? fp : fs).reduce((m, f) => Math.min(m, f.lv), 9) % 9 || 2 }); };
-  window.TITOLI = { nome, di, nPrecOf, fixedScan };
+  window.TITOLI = { nome, di, nPrecOf, fixedScan, msSup };
 })();

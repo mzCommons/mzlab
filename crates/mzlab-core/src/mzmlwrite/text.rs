@@ -2,7 +2,38 @@
 //! a vendor file makes the output malformed) and the generic PSI-MS terms that a reader gives with a text of the file, written with their CV name
 //! and the text in a `userParam`.
 
+use std::borrow::Cow;
+use std::fmt::Write as _;
+
 use super::{cv, Header};
+
+/// `s` in ASCII: every other character as its XML character reference, the same text for a parser. Every mzML is written so: a reader that takes
+/// character offsets for byte offsets (MZmine 3) finds no array after a `µ` of the header. For tags and attribute values, not for comments or CDATA.
+pub fn ascii_refs(s: &str) -> Cow<'_, str> {
+    if s.is_ascii() {
+        return Cow::Borrowed(s);
+    }
+    let mut out = String::with_capacity(s.len() + 16);
+    for c in s.chars() {
+        match c.is_ascii() {
+            true => out.push(c),
+            false => drop(write!(out, "&#x{:X};", u32::from(c))),
+        }
+    }
+    Cow::Owned(out)
+}
+
+/// `ascii_refs` for the bytes a writer is about to write.
+pub(super) fn ascii_bytes(b: &[u8]) -> Cow<'_, [u8]> {
+    if b.is_ascii() {
+        return Cow::Borrowed(b);
+    }
+    Cow::Owned(
+        ascii_refs(&String::from_utf8_lossy(b))
+            .into_owned()
+            .into_bytes(),
+    )
+}
 
 /// `s` with `&`, `<`, `>` and `"` escaped and every character outside the XML 1.0 `Char` production (control characters, U+FFFE, U+FFFF) replaced by
 /// U+FFFD, in one pass (a text with none of them is copied once): no string read from a vendor file can make the output malformed.
@@ -12,10 +43,10 @@ pub fn esc(s: &str) -> String {
     out
 }
 
-/// `s` as an `xs:ID` (an NCName), which the schema wants for the run and sample ids: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
+/// `s` as an `xs:ID` (an NCName), which the schema wants for the ids of the run, the samples and the other header elements: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
 /// `_`, and a first character that cannot start one gets a `_` before it. A file name with a space or a leading digit is common; the name itself stays in
 /// `name` and `sourceFile`. ASCII only: the Unicode letter tables would grow every reader module's `.wasm`.
-pub(crate) fn xml_id(s: &str) -> String {
+pub fn xml_id(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 1);
     if !s
         .bytes()

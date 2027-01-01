@@ -10,6 +10,10 @@ The list "Plastic additives" has antioxidants and their breakdown products, ligh
 
 A row of a feature table that matches one of them gets a tag. It is not removed: the additive can be what you study. A match of the mass is a possible identity, not a proof. When a row has an MS2 spectrum, the tag in the feature table uses it. In a Flow plan, you can connect the MS2 spectra to the background step. mzLab then says how many published fragments of the ethoxylated alkylamines each spectrum has. Isomers can give the same fragments.
 
+## Check a list of assignments
+
+"Check assignments…" checks a table of assignments that you wrote by hand. Paste it, or open a CSV or TSV file, with the columns `name`, `ion`, `mz` and `formula` or `smiles`. The report lists problems line by line, such as a mass outside the tolerance or a structure that gives a different formula. Your table is not changed. On the command line use `mzlab-cli table check`.
+
 ## Unit resolution
 
 The search is by nominal m/z (±0.5 Da by default, sorted by closeness). At low resolution many compounds match a list by chance. A homologous series makes a match more likely (PEG: Δ44 Da, siloxanes: Δ74 Da, solvent clusters). No flag appears on unit-resolution spectra by itself: right click on a peak and choose "Check contaminant".

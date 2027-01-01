@@ -81,7 +81,7 @@ impl<R: ReadAt> Mzml<R> {
     }
 
     /// Whether the spectra of the row `c` are detector counts of an unknown scale, so no absorbance unit can be named.
-    pub(crate) fn uv_counts(&mut self, c: &Chrom) -> Result<bool> {
+    pub fn uv_counts(&mut self, c: &Chrom) -> Result<bool> {
         let block = self.first_spectrum(c)?;
         let groups = self.groups_of(&block)?;
         let writer = self.writer()?;

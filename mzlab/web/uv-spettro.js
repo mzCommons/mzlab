@@ -4,6 +4,24 @@
 // PDA sample shown in the source chromatogram; /api/uvspec when a reader gives the spectrum without the matrix, or when the map's matrix is a mean over blocks
 // of rows (a long run): the spectrum is the one of the row asked for. Same axes machinery as the other graphs.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
+// The engine flags an unknown optical scale on the TWC channel, including for derived bands.
+const warned = new WeakSet();
+/** @param {number[]} ks */
+export const loadUvUnits = ks => Promise.all(ks.map(k => CANALI.canali(k).catch(() => null)));
+/** @param {number} k */
+const uvCounts = k => k != null && !!CANALI.find(k, "uv|twc")?.label.includes("(counts, unit unknown)");
+/** @param {number[]} ks */
+export function uvAxis(ks) {
+  const counts = ks.filter(uvCounts);
+  if (counts.some(k => !warned.has(E.files[k]))) {
+    counts.forEach(k => warned.add(E.files[k]));
+    toast(T("uv.noScale"));
+  }
+  return !counts.length ? T("uv.axis.y") : counts.length === ks.length ? T("uv.counts") : T("tdati.col.int");
+}
+/** @param {number} k @param {string} v */
+const uvReading = (k, v) => uvCounts(k) ? v + " " + T("uv.counts") : T("hov.mau", { v });
+
 /** @type {Map<string, Promise<any>>} */
 const memo = new Map();
 
@@ -160,7 +178,7 @@ export async function draw(p) {
     }
     try { return await load(k, r0, r1); } catch (e) { return { err: e }; }
   };
-  const ks = filesOf(p), got = await Promise.all(ks.map(one));
+  const ks = filesOf(p), [got] = await Promise.all([Promise.all(ks.map(one)), loadUvUnits(ks)]);
   if (tok !== p._tok) return false;
   /** @type {{ f: any, nm: number[], y: number[], d: any }[]} */
   const ser = []; got.forEach((d, i) => { if (d && !d.err && d.nm && d.nm.length) ser.push({ f: E.files[ks[i]], nm: d.nm, y: d.mau, d }); });
@@ -176,7 +194,7 @@ export async function draw(p) {
   const y0 = p.zoomY ? p.zoomY[0] : yfull[0], y1 = p.zoomY ? p.zoomY[1] : p.ymaxFix > 0 ? p.ymaxFix : p.lock && p.lock.y != null ? p.lock.y : yfull[1];
   const pw = W - M.l - M.r, ph = H - M.t - M.b, X = (/** @type {number} */ v) => M.l + (v - x0) / (x1 - x0) * pw, Y = (/** @type {number} */ v) => H - M.b - (v - y0) / (y1 - y0) * ph;
   g.clearRect(0, 0, W, H);
-  frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), String(t)]), nice(y0, y1, 6).map(t => [Y(t), String(t)]), T("uv.axis.x"), T("uv.axis.y"));
+  frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), String(t)]), nice(y0, y1, 6).map(t => [Y(t), String(t)]), T("uv.axis.x"), uvAxis(ser.map(s => s.f.k).filter(k => k != null)));
   g.save(); g.beginPath(); g.rect(M.l, M.t, pw, ph); g.clip();
   if (p.wl) {                                        // the wavelength of the PDA trace the spectrum comes from (a band, at least 2 px)
     const a = X(Math.min(p.wl[0], p.wl[1])), b = X(Math.max(p.wl[0], p.wl[1]));
@@ -193,7 +211,7 @@ export async function draw(p) {
   p._a = { x0, x1, y0, y1, ymin: y0, ymax: y1, yfull, full, W, H, X, Y, f, uvd: { nm, y, rt: d.rt0, rt1: d.rt1, n: d.n, ser: ser.map(s => ({ k: s.f.k, label: s.f.label, nm: s.nm, y: s.y, rt: s.d.rt0 })) },
     yinv: (/** @type {number} */ py) => y1 - (py - M.t) / ph * (y1 - y0),
     hov: (/** @type {number} */ px) => { const w = x0 + (px - M.l) / pw * (x1 - x0), i = near(nm, w);
-      const rows = ser.length > 1 ? ser.map(s => `<div><i style="background:${s.f.color}"></i>${EH(s.f.label)} <b>${T("hov.mau", { v: s.y[near(s.nm, w)].toFixed(2) })}</b></div>`).join("") : `<div>${T("map.hov.mean")}: <b>${T("hov.mau", { v: y[i].toFixed(2) })}</b></div>`;
+      const rows = ser.length > 1 ? ser.map(s => `<div><i style="background:${s.f.color}"></i>${EH(s.f.label)} <b>${uvReading(s.f.k ?? ser[0].f.k, s.y[near(s.nm, w)].toFixed(2))}</b></div>`).join("") : `<div>${T("map.hov.mean")}: <b>${uvReading(ser[0].f.k, y[i].toFixed(2))}</b></div>`;
       return { px: X(nm[i]), html: `<b>${T("hov.nm", { v: nm[i].toFixed(0) })}</b>${rows}` }; } };
   if (window.ETPK) ETPK.drawUv(p, g, { nm, y, X, Y, x0, x1, W });       // wavelength of the absorbance maxima of the first sample (etichette-picchi.js)
   p.leg.innerHTML = h`<span class="uvfl">${raw(ser.map(s => h`<span><i style="background:${s.f.color}"></i>${s.f.label}</span>`).join(" "))}</span><span class="uvsep"> · </span><span class="uvrt">${T(d.n > 1 ? "uv.leg.mean" : "uv.leg.one", { rt, n: d.n })}</span>`;

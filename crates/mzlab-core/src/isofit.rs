@@ -216,18 +216,25 @@ fn pair(sticks: &mut [Stick], obs: &[Obs], z: i32, p: &Params) -> Vec<bool> {
 pub fn ion_of(formula: &str, adduct: &str) -> Result<(BTreeMap<String, i64>, i32)> {
     match ion_counts(formula, adduct) {
         Err(e) if e.key == "err.adduct.unknown" => {
-            let Some((sign, z)) = protonated(adduct) else {
+            let (k, atoms, z) = if let Some((sign, z)) = protonated(adduct) {
+                (1, vec![("H".to_string(), i64::from(sign * z))], sign * z)
+            } else if let Some((k, atoms, z)) = crate::formula_any::grammar::adduct_atoms(adduct) {
+                (k, atoms, i32::from(z))
+            } else {
                 return Err(e);
             };
-            let (mut n, _) = ion_counts(formula, if sign > 0 { "[M]+" } else { "[M]-" })?;
-            *n.entry("H".to_string()).or_insert(0) += i64::from(sign * z);
-            if n.get("H").is_some_and(|h| *h < 0) {
+            let mut n = ion_counts(formula, "[M]+")?.0;
+            let many = i64::try_from(k).ok().filter(|k| *k <= 1000).ok_or(e)?;
+            n.values_mut().for_each(|c| *c = c.saturating_mul(many));
+            for (el, add) in atoms {
+                let c = n.entry(el).or_insert(0);
+                *c = c.saturating_add(add);
+            }
+            if n.values().any(|&c| c < 0) {
                 return Err(crate::error::Error::new("err.iso.adductTooMany"));
             }
-            if n.get("H") == Some(&0) {
-                n.remove("H");
-            }
-            Ok((n, sign * z))
+            n.retain(|_, c| *c != 0);
+            Ok((n, z))
         }
         r => r,
     }

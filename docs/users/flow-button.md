@@ -5,7 +5,7 @@ Open files in Data or on the Flow page. With no file open, **Try example files**
 The page shows the run as five steps: Files, Find peaks, Align, Identify and Export. Select a step to see its settings below. When the files have at least two different times, **Preview** appears under the settings: the peak height of the molecule relative to time zero (without a molecule, the total signal of each file) and the signals that are new or gone at each time.
 
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
-2. Keep Automatic or choose a preset. Check the groups and the role of each file. The role is the one of the **Sample table**; if you did not set one there, Flow reads it in the name of the file. You can change the table with this page open. A file that cannot run is named with the reason. Start is off while no file can run. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
+2. Keep Automatic or choose a preset. Check the groups and the role of each file. The role is the one of the **Sample table**; if you did not set one there, Flow reads it in the name of the file. You can change the table with this page open. A file that cannot run is named with the reason. Start is off while no file can run. An infusion of the parent acquired with another LC method or instrument than the series stays with it: Flow uses it only for the MSn spectra of the parent. A pooled or QC file of another method is left out. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    In **Align** you can leave out the signals that the blank also shows, and the ones that do not repeat in the QC files. The first rule needs a file with the role blank, the second one three QC files. After the run the page says how many signals are left out, and **Show them too** brings them back in the table. The CSV has only the signals that stay.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
@@ -31,11 +31,21 @@ The page shows the run as five steps: Files, Find peaks, Align, Identify and Exp
    With accurate-mass files in both polarities, the tab **Both polarities** has the compounds that both show, and **Export** has their pairs.
    Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. With a molecule, the column `tp_status` of the CSV says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
 
+## Compare values
+
+To see what a setting changes, open **Compare values** under the settings. Choose a **Parameter**, for example **Minimum height**, and write its **Values**: a list (`1e6, 1e7`), a range (`first:last:step`) or both. `auto` is the value of the plan. **Add parameter** adds another one, and **Runs** tries every combination or one value at a time. The page says how many runs it makes and how many steps they share. Then select Start. This does not work with a custom plan of the canvas.
+
+One table gives the features, products, named signals and signals with MS² of each run, and what no other run has. **Open** shows the results of a run, **Back to the comparison** returns and **Save sweep.csv** saves the table. On the command line use `mzlab-cli flow sweep FILE... --vary det.min_height=1e6,1e7 --out DIR`.
+
+## Queue several studies
+
+While a run goes on, **Add study** opens the settings again. Choose the files, the molecule and the values, then select **Add to queue**. The studies run one after the other, each with its own settings, and a study that fails does not stop the next ones. The queue lists the state of each study: **Cancel** stops a study that is waiting, **Open** shows its results and **Back to the queue** returns. On the command line, `mzlab-cli flow queue` runs a list of jobs in the same way.
+
 ## The table of results
 
 With a molecule the table opens on the tab **TP** (the molecule and its products); **All** has every signal and **With a name** only the ones Flow could name. Other tabs appear when the run has something for them.
 
-Each row has the name of the signal (without one, its m/z and retention time), the m/z, **Δm/z** from the molecule with the formula of the change, the retention time, the highest sample, a small curve of the areas over the time of the samples (**Trend**, from zero to the largest area of the row; samples without a time have a bar for each file) and in how many files it was found. **Level** is there only when a row has a level. With a blank, the table also has the mean of the blanks and **Ratio**, the highest sample divided by the mean blank; each polarity is compared with its own blanks. Signals at least 3 times above the blank then come first, unless the run has a molecule.
+Each row has the name of the signal (without one, its m/z and retention time), the m/z, **Δm/z** from the molecule with the formula of the change, the retention time, the highest sample, a small curve of the areas over the time of the samples (**Trend**, from zero to the largest area of the row; samples without a time have a bar for each file; two experiments at the same times have a curve each) and in how many files it was found. **Level** is there only when a row has a level. With a blank, the table also has the mean of the blanks and **Ratio**, the highest sample divided by the mean blank; each polarity is compared with its own blanks. Signals at least 3 times above the blank then come first, unless the run has a molecule.
 
 - With a molecule, **Structure** draws it for each product. The light area is what stays (**Kept**); the outline is where the change can be (**Possible site**). A row without marks has no zone that the spectra support.
 - At unit resolution, **Δm/z** has one decimal, like the m/z. A product without a proven formula shows the loss or gain of the molecule that fits the nominal mass: the formula when only one fits, else **n possible**, with the list in the tooltip. They are proposals, not assignments.
@@ -73,6 +83,14 @@ Select **Open…** at the top of the page to use a saved plan again. If its file
 The canvas has the five columns of the page. Select a card to see and change its settings on the right. Use Add step under a column to tick the steps you want, or Select all, and add them together. A grey step says what it needs. With a molecule, the step **Transformation scheme** draws how the products come from it: Export then has the figure and the table (CSV). Templates, the list of steps and the command for the terminal are under More. Undo gives back what the canvas had before.
 Select **Back to Flow** to return. A changed value becomes a setting of the page. A larger change, such as a new step or another sample list, makes a **custom plan** for that group: Start runs it as you built it, and the settings of the page do not change it. **Use the automatic plan** drops it.
 Files are chosen on the page. A file that the custom plan does not read is left out and named. With some added steps, a run in the browser has no complete record and cannot be saved as one file. Its single outputs can.
+
+## Parent ions in MS²
+
+The step **Parent ions in MS²** looks for the fragment ions of the molecule in every MS² scan of the run, also in the scans of other precursors. In Advanced, select **Add step** under **Identify**, open **More steps** and tick **Parent ions in MS²**.
+
+Open **Inputs of this step**. In the site, disconnect the centroided spectra and add your data files as the runs: with centroided spectra the step says that it needs the desktop app. Write the ions in **Parent ions**, separated by commas, or connect a table that holds an infusion of the parent, and the strongest peaks of its MS² are used. A run before the treatment is optional: its own scans are taken out of the search.
+
+The card lists the groups of scans that hold the ions, with retention time, m/z, difference from the molecule and the ions kept and moved. It gives the number of groups that chance finds when the ions are moved, and draws the parent for each group: a light area where the structure stays, an outline where the change can be. It is evidence only and changes no score.
 
 ## Limits
 

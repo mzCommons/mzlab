@@ -147,14 +147,19 @@ impl BrukerReader {
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
-                tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
+                // a TSF frame is one spectrum and the table's sum is the TIC msconvert writes, at every level
+                tic: if self.tsf || d.livello == 1 {
+                    f.raw_sum()
+                } else {
+                    0.0
+                },
                 base_peak: None,
                 filtro,
                 precursore: d.mz_prec,
                 position: None,
             });
         }
-        self.known_tic = self.desc.iter().all(|d| d.livello == 1);
+        self.known_tic = self.tsf || self.desc.iter().all(|d| d.livello == 1);
         self.maxima = vec![None; self.desc.len()];
     }
 
@@ -262,11 +267,8 @@ impl BrukerReader {
         Ok(())
     }
 
-    /// The sum of the intensities of spectrum `d`; for a TDF frame straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
+    /// The sum of the intensities of spectrum `d` of a TDF, straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
     fn sum_points(&mut self, d: &Desc) -> Option<f64> {
-        if self.tsf {
-            return self.points(d).ok().map(|(_, y, _)| y.iter().sum());
-        }
         let p = self.peaks(d.frame).ok()?;
         Some(sum_scan(p, &d.scan))
     }

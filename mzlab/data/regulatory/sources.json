@@ -253,11 +253,11 @@
           "attr": [
             {
               "match": "Quality Standard",
-              "label": "quality standard [ug/l]"
+              "label": "quality standard [ug/l unless otherwise indicated]"
             },
             {
               "match": "Threshold value",
-              "label": "threshold value [ug/l]"
+              "label": "threshold value [ug/l unless otherwise indicated]"
             }
           ]
         }
@@ -343,6 +343,10 @@
             {
               "match": "SML [mg/kg]",
               "label": "SML [mg/kg]"
+            },
+            {
+              "match": "SML(T) [mg/kg]",
+              "label": "SML(T) group restriction No."
             }
           ]
         }

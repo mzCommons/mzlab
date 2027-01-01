@@ -4,7 +4,7 @@ These views work on a feature table and on several files, and they are in "Serie
 
 ## Feature table
 
-This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. Files without a column in the table get area 0 and are named under the table. Click a row to see the time profile of the ion.
+This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. An open file without a column in the table is left out of the blank subtraction, the comparison with the reference and the PCA, and each of these sections names it. Click a row to see the time profile of the ion.
 
 ![The feature table section with six ions given as m/z and retention time.](../img/hr-feature-table.png)
 
@@ -41,6 +41,8 @@ Ions that differ by a whole number of repeating units (CF2 in the PFAS, CH2, C2H
 4. Press "Compute".
 
 The plot shows the Kendrick mass against the KMD, and the table lists each candidate series with its members, the steps (1 is consecutive units, 2 means a member is missing), the KMD span and the Spearman ρ between mass and RT. Click a point or a row to open the XIC and the time profile.
+
+A series is never wider than the KMD window. Where ions of close KMD go on for longer than that, mzLab cuts them where the fewest close ions are separated, and an ion at one end can stay out so that the others remain together.
 
 With "All in the list" the table has one row for each series: its unit, the members, the m/z range, the steps and the ρ. Click a row to see that series in the plot. A series whose ions are all in a longer series of another unit is listed once: every second member of a CF2 series is also one C2F4 apart. The series are candidates. A text that is not a formula gives an error and nothing is computed.
 

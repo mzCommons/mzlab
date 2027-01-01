@@ -233,7 +233,10 @@ fn files(doc: &Value, samples: &[Value]) -> Sheet {
             of("sample_id"),
             of("concentration"),
             of("concentration_unit"),
-            of("injection_order"),
+            // 0 is "not known" in samples/1, not a position
+            s.and_then(|v| v.get("injection_order"))
+                .filter(|v| v.f64() != Some(0.0))
+                .map_or(Cell::Empty, |v| cell(Some(v))),
             of("acquired"),
         ]);
     }

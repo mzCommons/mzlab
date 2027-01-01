@@ -263,13 +263,16 @@ pub fn scan_metadata_with(
                 reaction,
                 params.as_ref().and_then(|p| p.isolation_target_mz()),
             );
-            // an older file's plain MS2 without a width of its own: the method's (msconvert's window is half of it on each side)
+            // an older file's plain MS2 without a width of its own: the method's (msconvert's window is half of it on each side),
+            // and so is the last stage of an MSn scan when the method names one width per scan event
             let n_steps = event.map_or(0, |e| e.isolations().count());
             let single = n_steps == 1;
-            let iw = params
-                .as_ref()
-                .and_then(|p| p.isolation_width_mz())
-                .or(raw.method_ms2_width.filter(|_| single && level == Some(2)));
+            let iw = params.as_ref().and_then(|p| p.isolation_width_mz()).or(raw
+                .method_ms2_width
+                .filter(|_| {
+                    (single && level == Some(2))
+                        || (raw.method_width_per_event && level.is_some_and(|l| l >= 3))
+                }));
             let in_reaction = raw.version >= 66;
             let ch = params
                 .as_ref()
@@ -309,6 +312,7 @@ pub fn scan_metadata_with(
                     &crate::reaction::FinalReaction {
                         isolation_width: iw,
                         width_in_reaction: in_reaction,
+                        width_in_earlier_stages: raw.version >= 64,
                         energy: ae_from_params,
                         energy_is_nce: ae_is_nce,
                         energy_steps: params

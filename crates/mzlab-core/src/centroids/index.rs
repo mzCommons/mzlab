@@ -83,61 +83,177 @@ fn scans_without_profile<R: ReadAt>(index: &Index<R>) -> Vec<Scan> {
     index.scans.iter().map(one).collect()
 }
 
-/// The peaks of every section by position: `(m/z, intensity)` of each scan, the stream of `each_peak` gathered scan by scan.
-type Peaks = Vec<Vec<(Vec<f64>, Vec<f64>)>>;
+/// Profile points held at a time while the centroids are made (16 bytes each, 1 GB): a larger file is read once per batch.
+const BATCH: usize = 1 << 26;
 
-fn peaks_by_section<R: ReadAt>(index: &mut Index<R>) -> Result<Peaks> {
-    let mut by_section: Peaks = vec![Vec::new(); index.sections.len()];
-    let keyed: Vec<usize> = index
+/// The peaks of some scans of one section in two flat arrays of the exact size: scan `i` is `at[i]..at[i + 1]`.
+#[derive(Default)]
+struct Batch {
+    mz: Vec<f64>,
+    y: Vec<f64>,
+    at: Vec<usize>,
+}
+
+impl Batch {
+    /// Gathers the stream of `each_peak` of section `si` for the scans at `positions`, which hold `counts[pos]` peaks each.
+    fn gather<R: ReadAt>(
+        &mut self,
+        index: &mut Index<R>,
+        si: usize,
+        counts: &[usize],
+        positions: &[usize],
+    ) -> Result<()> {
+        let mut lut = vec![u32::MAX; counts.len()];
+        self.at.clear();
+        self.at.push(0);
+        let mut total = 0;
+        for (i, &p) in positions.iter().enumerate() {
+            lut[p] = i as u32;
+            total += counts[p];
+            self.at.push(total);
+        }
+        for v in [&mut self.mz, &mut self.y] {
+            v.clear();
+            v.try_reserve_exact(total)
+                .map_err(|_| Error::memory_budget())?;
+            v.resize(total, 0.0);
+        }
+        if total == 0 {
+            return Ok(());
+        }
+        let Batch { mz, y, at } = self;
+        let mut next = at.clone();
+        index.each_peak_for(si, &lut, |i, m, v| {
+            if next[i] < at[i + 1] {
+                mz[next[i]] = m;
+                y[next[i]] = v;
+                next[i] += 1;
+            }
+        })
+    }
+
+    fn scan(&self, i: usize) -> (&[f64], &[f64]) {
+        let r = self.at[i]..self.at[i + 1];
+        (&self.mz[r.clone()], &self.y[r])
+    }
+}
+
+/// The sections that hold the peaks (not the views of both polarities), and for each the scan of the file kept at every position.
+fn holders<R: ReadAt>(
+    index: &Index<R>,
+    places: &[(usize, usize)],
+) -> Vec<(usize, Vec<Option<usize>>)> {
+    let mut out: Vec<(usize, Vec<Option<usize>>)> = index
         .keys
         .iter()
         .filter(|(n, _)| !n.ends_with("/all"))
-        .map(|(_, i)| *i)
+        .map(|&(_, si)| (si, vec![None; index.sections[si].n_scans]))
         .collect();
-    for si in keyed {
-        let (n_scans, n_peaks) = (index.sections[si].n_scans, index.sections[si].n_peaks);
-        let mut scans = vec![(Vec::new(), Vec::new()); n_scans];
-        index.each_peak(si, 0, n_peaks, |pos, mz, y| {
-            if let Some(s) = scans.get_mut(pos) {
-                s.0.push(mz);
-                s.1.push(y);
-            }
-        })?;
-        by_section[si] = scans;
+    for (k, &(si, pos)) in places.iter().enumerate() {
+        if let Some((_, scans)) = out.iter_mut().find(|(i, _)| *i == si)
+            && let Some(slot) = scans.get_mut(pos)
+        {
+            *slot = Some(k);
+        }
     }
-    Ok(by_section)
+    out
 }
 
-/// Every scan as a spectrum, the profile ones reduced to their centroids with the estimate `e`; with the counts of centroids flagged merged and saturated.
-fn reduced<R: ReadAt>(
-    index: &Index<R>,
+/// Runs of `positions` with at most `batch` peaks each (one scan alone may have more).
+fn batches<'a>(
+    counts: &'a [usize],
+    positions: &'a [usize],
+    batch: usize,
+) -> impl Iterator<Item = &'a [usize]> {
+    let mut rest = positions;
+    std::iter::from_fn(move || {
+        let mut total = 0;
+        let n = rest
+            .iter()
+            .take_while(|&&p| {
+                total += counts[p];
+                total <= batch
+            })
+            .count()
+            .max(1)
+            .min(rest.len());
+        let (head, tail) = rest.split_at(n);
+        rest = tail;
+        (!head.is_empty()).then_some(head)
+    })
+}
+
+/// The estimate of the file, from at most 64 of its profile scans taken in the order of the file; `None` when none of them has points.
+fn estimated<R: ReadAt>(
+    index: &mut Index<R>,
+    over: Over,
     places: &[(usize, usize)],
-    by_section: &Peaks,
-    e: &Estimate,
-) -> (Vec<Spectrum>, (usize, usize)) {
-    let mut flagged = (0, 0);
-    let mut buf = Buf::default();
-    let mut spectra: Vec<Spectrum> = Vec::with_capacity(index.scans.len());
-    for (k, s) in index.scans.iter().enumerate() {
-        let (si, pos) = places[k];
-        let (mz, y) = by_section[si].get(pos).cloned().unwrap_or_default();
-        let mut sp = Spectrum {
-            index: k,
-            level: s.level,
-            rt: s.rt,
-            polarity: s.polarity,
-            profile: s.profile,
-            intensity: y.iter().map(|&v| v as f32).collect(),
-            wide: Some(y),
-            mz,
-            ..Spectrum::default()
-        };
-        if s.profile {
-            super::convert::reduce(&mut sp, &e.params, &mut buf, &mut flagged);
+    holders: &[(usize, Vec<Option<usize>>)],
+    counts: &[Vec<usize>],
+    held: &mut Batch,
+) -> Result<Option<Estimate>> {
+    let scans = index.scans.clone();
+    let profile: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].profile).collect();
+    let every = profile.len().div_ceil(64).max(1);
+    let mut picked: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
+    for ((si, of), counts) in holders.iter().zip(counts) {
+        let mine: Vec<(usize, usize)> = profile
+            .iter()
+            .step_by(every)
+            .filter(|&&k| places[k].0 == *si && of.get(places[k].1) == Some(&Some(k)))
+            .map(|&k| (k, places[k].1))
+            .collect();
+        let positions: Vec<usize> = mine.iter().map(|x| x.1).collect();
+        held.gather(index, *si, counts, &positions)?;
+        for (i, &(k, _)) in mine.iter().enumerate() {
+            let (mz, y) = held.scan(i);
+            if !mz.is_empty() {
+                picked.push((k, mz.to_vec(), y.to_vec()));
+            }
         }
-        spectra.push(sp);
     }
-    (spectra, flagged)
+    if picked.is_empty() {
+        return Ok(None);
+    }
+    crate::sortc::slice_by_key(&mut picked, |x| x.0);
+    let refs: Vec<(&[f64], &[f64])> = picked
+        .iter()
+        .map(|s| (s.1.as_slice(), s.2.as_slice()))
+        .collect();
+    let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
+    let mut e = estimate(&refs, fallback);
+    if let Some(w) = over.fwhm {
+        e.params.w = w;
+        e.params.wm = None;
+    }
+    e.params.k = over.threshold.unwrap_or(e.params.k);
+    Ok(Some(e))
+}
+
+/// Scan `k` as a spectrum with the points `(mz, y)`, reduced to its centroids with the estimate `e` when it is profile.
+fn reduced(
+    s: &Scan,
+    k: usize,
+    (mz, y): (&[f64], &[f64]),
+    e: &Estimate,
+    buf: &mut Buf,
+    flagged: &mut (usize, usize),
+) -> Spectrum {
+    let mut sp = Spectrum {
+        index: k,
+        level: s.level,
+        rt: s.rt,
+        polarity: s.polarity,
+        profile: s.profile,
+        intensity: y.iter().map(|&v| v as f32).collect(),
+        wide: Some(y.to_vec()),
+        mz: mz.to_vec(),
+        ..Spectrum::default()
+    };
+    if s.profile {
+        super::convert::reduce(&mut sp, &e.params, buf, flagged);
+    }
+    sp
 }
 
 /// The fallback peak width (Da) of a high-resolution file whose width could not be measured (`Estimate::peaks` 0).
@@ -146,44 +262,61 @@ pub const HR_FALLBACK_FWHM: f64 = 0.02;
 /// The profile scans of `index` reduced to their centroids (`None` when it has no profile scan). `over` replaces the width and the threshold the
 /// estimate finds, as in the `spectra.centroid` step. The scans that are centroids already, and every other scan, keep their points.
 pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Option<Centroided>> {
+    centroid_index_by(index, over, BATCH)
+}
+
+pub(super) fn centroid_index_by<R: ReadAt>(
+    index: &mut Index<R>,
+    over: Over,
+    batch: usize,
+) -> Result<Option<Centroided>> {
     if !index.scans.iter().any(|s| s.profile) {
         return Ok(None);
     }
     let places = places(index)?;
-    let by_section = peaks_by_section(index)?;
-    // the estimate is made on at most 64 profile scans spread over the run, the way the conversion of an mzML does it
-    let profile: Vec<usize> = (0..index.scans.len())
-        .filter(|&k| index.scans[k].profile)
-        .collect();
-    let every = profile.len().div_ceil(64).max(1);
-    let picked: Vec<&(Vec<f64>, Vec<f64>)> = profile
-        .iter()
-        .step_by(every)
-        .filter_map(|&k| by_section[places[k].0].get(places[k].1))
-        .filter(|s| !s.0.is_empty())
-        .collect();
-    if picked.is_empty() {
+    let holders = holders(index, &places);
+    let mut counts = Vec::with_capacity(holders.len());
+    for (si, _) in &holders {
+        counts.push(index.peak_counts(*si)?);
+    }
+    let points: usize = counts.iter().flatten().sum();
+    let room = super::room::room(points as u64 * 16);
+    let scans = index.scans.clone();
+    let mut held = Batch::default();
+    let Some(mut e) = estimated(index, over, &places, &holders, &counts, &mut held)? else {
         return Ok(None);
+    };
+    let (mut buf, mut flagged) = (Buf::default(), (0, 0));
+    let mut made: Vec<Option<Spectrum>> = scans.iter().map(|_| None).collect();
+    for ((si, of), counts) in holders.iter().zip(&counts) {
+        let positions: Vec<usize> = (0..of.len()).filter(|&p| of[p].is_some()).collect();
+        for some in batches(counts, &positions, batch) {
+            held.gather(index, *si, counts, some)?;
+            for (i, &p) in some.iter().enumerate() {
+                if let Some(k) = of[p] {
+                    let s = &scans[k];
+                    made[k] = Some(reduced(s, k, held.scan(i), &e, &mut buf, &mut flagged));
+                }
+            }
+        }
     }
-    let refs: Vec<(&[f64], &[f64])> = picked
-        .iter()
-        .map(|s| (s.0.as_slice(), s.1.as_slice()))
+    drop(held);
+    // a scan no section holds has no points
+    let spectra: Vec<Spectrum> = made
+        .into_iter()
+        .enumerate()
+        .map(|(k, sp)| {
+            sp.unwrap_or_else(|| reduced(&scans[k], k, (&[], &[]), &e, &mut buf, &mut flagged))
+        })
         .collect();
-    // the fallback width when too few isolated peaks give one: 0.7 Da for a unit-resolution file; a high-resolution one at that width would melt
-    // every ion of a Da into one centroid, so it falls back to the width of a 40 ppm peak at m/z 500
-    let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
-    let mut e = estimate(&refs, fallback);
-    if let Some(w) = over.fwhm {
-        e.params.w = w;
-        e.params.wm = None;
-    }
-    e.params.k = over.threshold.unwrap_or(e.params.k);
-    let (spectra, flagged) = reduced(index, &places, &by_section, &e);
-    drop(by_section);
     e.merged = flagged.0;
     e.saturated = flagged.1;
+    let mut made = index_of(index, &spectra)?;
+    // the room is given back when this index is dropped
+    let bytes = std::mem::replace(&mut made.r, Box::new(Vec::new()));
+    made.r = Box::new(super::room::Held { bytes, _room: room });
     Ok(Some(Centroided {
-        index: index_of(index, &spectra)?,
+        index: made,
         estimate: e,
         flagged,
     }))

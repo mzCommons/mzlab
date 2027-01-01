@@ -114,6 +114,13 @@ fn note(evidence: &str) -> String {
     }
 }
 
+/// The window whose scans were summed (`window_min` of the answer), not the range searched.
+fn summed(evidence: &str) -> Option<(f64, f64)> {
+    let v = mzlab_core::json::parse(evidence.as_bytes()).ok()?;
+    let w = v.get("window_min")?.arr();
+    Some((w.first()?.f64()?, w.get(1)?.f64()?))
+}
+
 /// The document (or CSV) of the apex search over `win`, and the terminal notes.
 pub(crate) fn run(
     s: &mut Sample,
@@ -151,9 +158,10 @@ pub(crate) fn run(
         return Ok((extract::points_csv("mz", "intensity", &pts), notes));
     }
     let head = format!(
-        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}",
+        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}{}",
         extract::jstr(&s.name),
-        s.sample.map_or("null".to_string(), |i| i.to_string())
+        s.sample.map_or("null".to_string(), |i| i.to_string()),
+        super::window::facts(s, level, None, summed(&evidence).unwrap_or(win))
     );
     let ev = format!(
         "\"evidence\":{{\"route\":\"/api/specpeak\",\"query\":{},\"peak\":{evidence}{}}}",

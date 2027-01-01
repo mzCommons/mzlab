@@ -20,7 +20,7 @@ const BIANCO = (() => {
     const tb = TABELLA.table;
     if (!tb) throw new Error(t("blank.err.table"));
     const roles = TABELLA.roles();
-    if (!roles.includes("blank")) throw new Error(t("blank.err.noblank"));
+    if (!roles.includes("blank")) throw new Error(t(TABELLA.leftOut().some(n => SAMPLES.roleOf(TABELLA.files().find(f => f.file === n)) === "blank") ? "blank.err.nocolumn" : "blank.err.noblank"));
     if (!(st.factor >= 0) || !(st.min >= 1)) throw new Error(t("blank.err.param"));
     const j = await fetch("api/stat/blank", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ matrix: TABELLA.matrix(), roles, factor: st.factor, stat: st.stat, min_detect: st.min }) }).then(r => r.json());
@@ -52,7 +52,7 @@ ${list(t("blank.kept"), r.kept, "blank-kept")}${list(t("blank.discarded"), r.dis
 <form id="blank-form" class="qq-form"><label>${t("blank.factor")} <input id="blank-f" data-num="0:" value="${st.factor}" inputmode="decimal" size="4"></label>
 <label>${t("blank.level")} <select id="blank-s"><option value="max"${st.stat === "max" ? " selected" : ""}>${t("blank.stat.max")}</option><option value="mean"${st.stat === "mean" ? " selected" : ""}>${t("blank.stat.mean")}</option></select></label>
 <label>${t("blank.min")} <input id="blank-n" data-num="1: i" value="${st.min}" inputmode="numeric" size="3"></label><button type="submit" id="blank-go">${t("blank.go")}</button></form>
-${tb ? "" : `<p class="sm">${t("blank.err.table")}</p>`}<div id="blank-msg" class="sm bad" role="alert"></div><div id="blank-res"></div>`;
+${tb ? TABELLA.leftOutHtml() : `<p class="sm">${t("blank.err.table")}</p>`}<div id="blank-msg" class="sm bad" role="alert"></div><div id="blank-res"></div>`;
     paintRes(box);
   }
   let curBox = null;

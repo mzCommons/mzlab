@@ -51,6 +51,37 @@ export function joined(channels, traces, ks, xks) {
     if (!own.includes("conc") && concOf(f)) { v.conc = String(f.conc); v.conc_unit = f.cunit || ""; }
     return head.map(c => v[c] ?? "");
   };
+  return csvOf([head, ...one.slice(1).map(r => line(h1, r, ks)), ...two.slice(1).map(r => line(h2, r, xks))]);
+}
+
+/** The file column holds the original name. Keep the part of a mixed file, without exposing the reader's internal extension.
+ * @param {string} sample @param {string} file */
+export function shownSample(sample, file) {
+  const part = /\.mzml(#.+)$/i.exec(sample);
+  return part && file && !file.endsWith(part[1]) ? file + part[1] : sample;
+}
+
+/** @param {string[][]} table */
+function csvOf(table) {
   const field = (/** @type {string} */ v) => /[,"\r]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
-  return [head, ...one.slice(1).map(r => line(h1, r, ks)), ...two.slice(1).map(r => line(h2, r, xks))].map(r => r.map(field).join(",") + "\n").join("");
+  return table.map(r => r.map(field).join(",") + "\n").join("");
+}
+
+/** Give a copy the original names without changing row keys in the card. @param {string[][]} table */
+export function shownRows(table) {
+  const s = table[0].indexOf("sample"), f = table[0].indexOf("file");
+  return table.map(row => {
+    const name = shownSample(row[s], row[f]);
+    if (name === row[s]) return row;
+    const copy = row.slice();
+    copy[s] = name;
+    return copy;
+  });
+}
+
+/** Keep engine IDs and formula escaping intact. Leave unaffected CSV bytes alone. @param {string} text */
+export function shownCsv(text) {
+  if (!/\.mzml#/i.test(text)) return text;
+  const table = rows(text, true), visible = shownRows(table);
+  return visible.some((r, i) => r !== table[i]) ? csvOf(visible) : text;
 }

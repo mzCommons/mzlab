@@ -56,7 +56,7 @@
     for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group, !!group?.bytes) + (f.name === csvs.at(-1) ? "" : "-" + stemOf(f.name))));
     if (!rest.length) return [list];
     const more = node("details");
-    more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));
+    more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + named(g.group, !!group?.bytes) + "-" + f.name, f.text))));
     return [list, more];
   }
   /** A table of the run: the main one by its kind, another one by the step that wrote it. @param {any} F @param {any} f @param {any[]} steps @param {string} as the name it is saved under */

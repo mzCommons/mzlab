@@ -13,7 +13,7 @@ pub const HELP: &str = "mzlab-cli table uv: the UV-Vis slot of one feature of a 
 
 usage: mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay auto|MIN] [--samples FILE.json] [--json] [--out PATH]
 
-  TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
+  TABLE.mzfeat  the feature table of a `flow run`: the `id` of the first column of its CSV is --id
   --pda FILE    the run with the DAD (.wiff or mzML with the matrix) in which the feature was measured
   --blank FILE  the blank or T0 run: its DAD is subtracted at the same time (no shift, no scale; the report is in `diff.sub`)
   --delay D     DAD-to-MS delay in minutes: UV time = MS time - D. `auto` (default) is the engine's estimate (`dad delay`), logged on stderr; a number is yours (source `user`)

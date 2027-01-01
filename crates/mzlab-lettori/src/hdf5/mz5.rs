@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::mzmlwrite::xml_id;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
 use super::mzmlb::Fill;
@@ -207,7 +208,7 @@ impl Tables {
                 let _ = write!(
                     o,
                     "<sourceFile id=\"{}\" name=\"{}\" location=\"{}\">{}</sourceFile>",
-                    esc(f.text("id")),
+                    xml_id(f.text("id")),
                     esc(f.text("name")),
                     esc(f.text("location")),
                     self.params(f.get("params").unwrap_or(f))

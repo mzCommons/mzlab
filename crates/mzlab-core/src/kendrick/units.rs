@@ -86,13 +86,14 @@ pub fn unit_of(text: &str) -> Result<Unit> {
 
 /// Whether a series read at charge `z` is one: with every step a multiple of a divisor of `z` it is a series of a lower charge.
 pub fn steps_fit_charge(steps: impl Iterator<Item = u64>, z: usize) -> bool {
-    let gcd = |mut a: u64, mut b: u64| {
-        while b != 0 {
-            (a, b) = (b, a % b);
-        }
-        a
-    };
     steps.fold(z as u64, gcd) == 1
+}
+
+pub(super) fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
 }
 
 /// Which series of a run over several units are already told by another one: all the members of `sets[i]` are in a longer set, or in an equal one listed before.
