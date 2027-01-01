@@ -1,6 +1,7 @@
 {
   "DRAW-MENU-FOCUS": {
     "branch": "claude/draw-menu-focus-179883815814354",
+    "checkout": "ba5d5f89c96f4ac696bd590d4b53f926",
     "created": 1798838188,
     "expires": 1798852588,
     "lease": 14400,
