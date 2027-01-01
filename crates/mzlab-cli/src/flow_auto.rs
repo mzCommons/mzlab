@@ -153,9 +153,12 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     };
     let mut it = args.into_iter();
     while let Some(x) = it.next() {
-        let value = |it: &mut std::vec::IntoIter<String>| {
-            it.next().ok_or_else(|| usage(format!("{x} needs a value")))
+        let word = |it: &mut std::vec::IntoIter<String>| {
+            it.next()
+                .filter(|v| !v.starts_with("--"))
+                .ok_or_else(|| format!("{x} needs a value"))
         };
+        let value = |it: &mut std::vec::IntoIter<String>| word(it).map_err(usage);
         match x.as_str() {
             "--json" => a.json = true,
             "--dry-run" => a.dry = true,
@@ -178,13 +181,10 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
             "--lists" => a.lists.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
-            f if f.starts_with("--tp") => {
-                let word = || it.next().ok_or_else(|| format!("{f} needs a value"));
-                match tp_args::flag(&mut a.opts, f, word) {
-                    Some(r) => r.map_err(usage)?,
-                    None => return Err(usage(format!("unknown option {f}"))),
-                }
-            }
+            f if f.starts_with("--tp") => match tp_args::flag(&mut a.opts, f, || word(&mut it)) {
+                Some(r) => r.map_err(usage)?,
+                None => return Err(usage(format!("unknown option {f}"))),
+            },
             s if s.starts_with('-') => return Err(usage(format!("unknown option {s}"))),
             _ => a.files.push(PathBuf::from(x)),
         }
