@@ -134,6 +134,7 @@
   },
   "HELP-RESIZE": {
     "branch": "codex/help-resize-10629",
+    "checkout": "b336e59ad646438aa0012383f157043a",
     "created": 1798802013,
     "expires": 1798816413,
     "lease": 14400,
