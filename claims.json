@@ -144,21 +144,6 @@
     ],
     "seen": 1798815242
   },
-  "SAVED-BROWSE-STALE": {
-    "branch": "claude/project-thread-7oa5ws",
-    "checkout": "517a37f3665045eb96a0d3517f6a207b",
-    "created": 1798814957,
-    "expires": 1798843757,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/session-away.js",
-      "tests_e2e/e2e_session_files.py"
-    ],
-    "seen": 1798814957
-  },
   "SPECTRUM-SCAN-LOCK-BEFORE-MS2": {
     "branch": "claude/waters-scan-lock-ms2",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
