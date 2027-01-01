@@ -39,6 +39,7 @@
   },
   "CLI-HELP-COMPLETE": {
     "branch": "claude/project-thread-t3sg69",
+    "checkout": "0dc161e350904a478c8f75c2c14c255d",
     "created": 1798793906,
     "expires": 1798822706,
     "lease": 28800,
