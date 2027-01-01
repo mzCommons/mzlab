@@ -1,6 +1,6 @@
 """DDA-FLAG-HIT: a ▼ flag of a Full Scan can always be reached and clicked: the pointer on the triangle (also a few pixels to the side, over the peak or the m/z label
 next to it) names that flag and a click opens its MS2, even when the flag sits beside the next peak."""
-# covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/eventi.js
+# covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/eventi.js, mzlab/web/peak-info.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -33,11 +33,16 @@ try:
             for i in (n - 1,):       # the MS2 opens zoomed on its precursor, so one click per scan: the last flag, the one most pushed aside
                 try: wait_for_js(pg, "(()=>{const t=" + TRIO + ";return (t.s1._a.flags||[]).length>=" + str(n) + "})()", 8000)
                 except Exception: raise AssertionError(("flags", i, n, pg.evaluate("(()=>{const t=" + TRIO + ";const d=t.s1._a.data[0].d;return {n:(t.s1._a.flags||[]).length,scans:d.scans,sid:d.sid,s2:t.s2.sid}})()")))
-                own = pg.evaluate("(i=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k);return D.sid[t.s1._a.flags[i].j]})", i)
+                own, precursor = pg.evaluate("(i=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k),j=t.s1._a.flags[i].j;return [D.sid[j],D.prec[j]]})", i)
                 q = pt(i, 0); pg.mouse.click(q["x"], q["y"]); ready(pg)
                 try: wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid===" + str(own) + "})()", 5000)
                 except Exception: raise AssertionError(("click", i, n, own, pg.evaluate("(()=>{const t=" + TRIO + ";return {s2:t.s2.sid,auto:t.s2.auto,fl:t.s1._a.flags.map(f=>[f.j,Math.round(f.px),Math.round(f.py)]),ev:window.__dbg}})()")))
-        step("a click on the last triangle opens its MS2", click)
+                wait_for_js(pg, f"(()=>{{const d={TRIO}.s2._a?.data[0]?.d;return d?.sid==={own} && d.mz.length}})()", 10000)
+                assert precursor > 0 and pg.evaluate(f"{TRIO}.s2.prec == null")
+                pg.evaluate(f"{TRIO}.s2.cv.focus()")
+                pg.keyboard.press("p")
+                assert pg.evaluate(f"{TRIO}.s2.meas?.ref") == precursor, "ruler did not start at the scan precursor"
+        step("a click on the last triangle opens its MS2 and p starts the ruler at its precursor", click)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
