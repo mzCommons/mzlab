@@ -18,19 +18,6 @@
     ],
     "seen": 1798821980
   },
-  "MRM-ROWS-FILE-ORDER": {
-    "branch": "claude/mrm-file-order",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798821706,
-    "expires": 1798836106,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/mrm.rs",
-      "crates/mzlab-feat/tests/lr_mrm_radi.rs"
-    ],
-    "seen": 1798821706
-  },
   "QCAL-SPIKE-TYPING": {
     "branch": "claude/calibration-dialog-typing",
     "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
