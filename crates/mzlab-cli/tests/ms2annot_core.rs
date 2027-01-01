@@ -463,3 +463,30 @@ fn an_adduct_outside_the_catalogue_is_read_by_its_terms() {
         assert!(precursor(adduct).is_err(), "{adduct}");
     }
 }
+
+#[test]
+fn a_sulfur_with_five_fluorines_passes_the_default_dbe_window() {
+    let anion = |f: &str| mass(&parse_formula(f).unwrap()) + ELECTRON;
+    let d = doc(&format!(
+        r#"{{"formula":"C7H5F5O2S","adduct":"[M-H]-","peaks":[[{},1000],[{},100]]}}"#,
+        anion("F5S"),
+        anion("OF5S")
+    ));
+    for (i, f) in ["F5S", "F5OS"].into_iter().enumerate() {
+        assert_eq!(cand(&d, i).get("formula").unwrap().str(), Some(f));
+        assert_eq!(cand(&d, i).get("dbe").unwrap().f64(), Some(-1.5));
+    }
+    // no other formula comes in with them: fewer fluorines, or another element beside S, O and F
+    for f in ["F3S", "H3F5OS"] {
+        let d = doc(&format!(
+            r#"{{"formula":"C7H5F5O2S","adduct":"[M-H]-","peaks":[[{},1000]],"dbe":[0,100]}}"#,
+            anion(f)
+        ));
+        assert_eq!(*cand(&d, 0), Value::Null, "{f}");
+    }
+}
+
+#[test]
+fn a_permanent_dication_is_annotated() {
+    assert_eq!(precursor("[M]2+").unwrap().0, "C9H11NO2");
+}

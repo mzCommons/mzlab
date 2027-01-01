@@ -218,6 +218,8 @@ pub fn ion_of(formula: &str, adduct: &str) -> Result<(BTreeMap<String, i64>, i32
         Err(e) if e.key == "err.adduct.unknown" => {
             let (k, atoms, z) = if let Some((sign, z)) = protonated(adduct) {
                 (1, vec![("H".to_string(), i64::from(sign * z))], sign * z)
+            } else if let Some(z) = permanent(adduct) {
+                (1, Vec::new(), z)
             } else if let Some((k, atoms, z)) = crate::formula_any::grammar::adduct_atoms(adduct) {
                 (k, atoms, i32::from(z))
             } else {
@@ -238,6 +240,17 @@ pub fn ion_of(formula: &str, adduct: &str) -> Result<(BTreeMap<String, i64>, i32
         }
         r => r,
     }
+}
+
+/// Signed charge of `[M]z+` or `[M]z-`, z from 2 to 999: a permanent di- or polyion, whose formula is the ion's (as `[M]+`).
+fn permanent(a: &str) -> Option<i32> {
+    let body = a.strip_prefix("[M]")?;
+    let (digits, sign) = match body.strip_suffix('+') {
+        Some(d) => (d, 1),
+        None => (body.strip_suffix('-')?, -1),
+    };
+    let z: i32 = digits.parse().ok()?;
+    ((2..1000).contains(&z) && z.to_string() == digits).then_some(sign * z)
 }
 
 /// `(sign, z)` of `[M+zH]z+` or `[M-zH]z-` with the same z twice, z from 2 to 999.

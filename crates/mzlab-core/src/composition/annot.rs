@@ -344,6 +344,16 @@ fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Can
     (out, cut)
 }
 
+/// Whether the DBE of `f` is inside the window of `o`. The ions of the SF5 group (SF5-, OSF5-) hold a hexavalent sulfur, which the valences here do
+/// not count: they may fall 2 under the lower end. Only S, O and five F, so that no other formula comes in with them.
+fn dbe_fits(f: &Formula, twice: i64, o: &Opts) -> bool {
+    let sf5 = f.iter().all(|x| matches!(x.0.as_str(), "S" | "O" | "F"))
+        && f.iter().any(|x| x.0 == "S" && x.1 == 1)
+        && f.iter().any(|x| x.0 == "F" && x.1 == 5);
+    let d = twice as f64 / 2.0;
+    d + if sf5 { 2.0 } else { 0.0 } >= o.dbe.0 && d <= o.dbe.1
+}
+
 /// Appends to `out` the sub-formulas that read `mz` as an ion of signed charge `z`; true when the search was cut.
 fn at_charge(ion: &Ion, mz: f64, o: &Opts, z: i32, work: &mut u64, out: &mut Vec<Cand>) -> bool {
     let zz = f64::from(z.abs());
@@ -380,7 +390,7 @@ fn at_charge(ion: &Ion, mz: f64, o: &Opts, z: i32, work: &mut u64, out: &mut Vec
         let dbe = twice_dbe(&f);
         let known = even_electron(&f, z);
         let ee = known.unwrap_or(true);
-        let ok = dbe.is_none_or(|t| t as f64 / 2.0 >= o.dbe.0 && t as f64 / 2.0 <= o.dbe.1)
+        let ok = dbe.is_none_or(|t| dbe_fits(&f, t, o))
             && match o.parity {
                 Parity::All => true,
                 Parity::Even => known.is_none_or(|e| e),

@@ -12,7 +12,7 @@ Engine: `crates/mzlab-core/src/composition/annot.rs` (search) and `composition/a
 - Losses are neutral formulas, taken against a reference: the precursor (default), a peak by `{"index": i}` or `{"mz": x}` (nearest peak within 0.5 Da), with `ref_formula` to give the ion formula of that peak yourself (asserted by the caller; without it the best candidate of the peak is used, and a peak without candidates has no loss).
 - `cands[].loss` exists only when the candidate is an exact sub-formula of the reference formula; `known` marks the short table of common losses (H2O, CO2, NH3, CH2O2, ...), `radical` an odd-electron loss.
 - For a peak with no formula, `delta` (neutral mass between reference and peak) and `hint` (a common loss within tolerance) are only hints, never a chemical loss.
-- DBE uses the valences of C, Si, N, P, B, O, S, Se, H, D, halogens, Na and K; an ion with another element has no DBE and skips the DBE and parity filters.
+- DBE uses the valences of C, Si, N, P, B, O, S, Se, H, D, halogens, Na and K; an ion with another element has no DBE and skips the DBE and parity filters. Sulfur is counted as divalent, so the ions of the SF5 group (only one S, five F and O: SF5-, OSF5-) may fall 2 under the `dbe` window.
 
 ## Request and answer
 One flat JSON object: `formula`, `adduct`, `peaks` `[[mz, intensity], ...]` (at most 5000; the answer keeps their order), `tol`, `unit`, `res`, `max`, `elements`, `dbe`, `ee`, `sn`, `minrel`, `ref`, `ref_formula`, `tag` (returned untouched). Answer: `{schema, tag, key, precursor, ref, settings, counts, peaks: [{i, mz, y, status ok|noise|unassigned, truncated, delta, hint, cands: [{formula, mz, err_ppm, err_mda, dbe, ee, loss}]}]}`.
