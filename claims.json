@@ -58,6 +58,7 @@
   },
   "CURVE-FLAT-RESPONSE": {
     "branch": "claude/project-thread-akb4cb",
+    "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
     "created": 1798788927,
     "expires": 1798799727,
     "lease": 10800,
