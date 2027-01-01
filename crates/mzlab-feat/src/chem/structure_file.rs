@@ -421,3 +421,7 @@ fn unbase64(s: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 #[path = "structure_file_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "structure_props_tests.rs"]
+mod props_tests;

@@ -70,7 +70,7 @@ try:
         SALT = "O=C([O-])CN(CCN(CC(=O)[O-])CC(=O)[O-])CCN(CC(=O)[O-])CC(=O)[O-].[Ca+2].[Na+].[Na+].[Na+]"     # nine charged atoms
         TEN = "\n  t\n\n 10  9  0  0  0  0  0  0  0  0999 V2000\n" + "".join(f"{i:10.4f}{0:10.4f}{0:10.4f} C   0  0  0  0  0  0  0  0  0  0  0  0\n" for i in range(10)) \
             + "".join(f"{i:3d}{i + 1:3d}  1  0\n" for i in range(1, 10)) + "M  ISO  8" + "".join(f" {i:3d}  13" for i in range(1, 9)) + "\nM  ISO  2   9  13  10  13\nM  END\n"
-        clear = lambda: (pg.evaluate(f"async () => {{ await {KJ}.setMolecule(''); }}"), pg.wait_for_timeout(300))
+        clear = lambda: (pg.evaluate(f"async () => {{ await {KJ}.setMolecule(''); }}"), wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 0", timeout=20000))
         count = lambda pred: pg.evaluate(f"() => [...{KJ}.editor.struct().atoms.values()].filter(a => {pred}).length")
         def quick_isotopes():
             clear(); pg.fill("#ex-smi", PALMITIC); pg.press("#ex-smi", "Enter")
