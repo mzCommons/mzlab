@@ -38,6 +38,19 @@
     ],
     "seen": 1798784966
   },
+  "FLOW-GROUP-TABLE-CHARGE": {
+    "branch": "claude/project-thread-mqsjfl",
+    "created": 1798785336,
+    "expires": 1798799736,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/ionnet/mod.rs",
+      "crates/mzlab-feat/tests/ionnet_charge.rs",
+      "docs/agenti/ion-groups.md"
+    ],
+    "seen": 1798785336
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
