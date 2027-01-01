@@ -31,19 +31,6 @@
     ],
     "seen": 1798836042
   },
-  "DATA-VENDOR-NAME": {
-    "branch": "codex/vendor-name-10809",
-    "checkout": "f997c725b0964a09aca0da308ab2e102",
-    "created": 1798836178,
-    "expires": 1798843378,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lista-file.js",
-      "tests_e2e/e2e_wiff_choose.py"
-    ],
-    "seen": 1798836178
-  },
   "DRAW-SILENT-LOSS": {
     "branch": "claude/draw-silent-loss-1798835804",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
