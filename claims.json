@@ -15,5 +15,18 @@
       "docs/schemi/steps-cli-1.json"
     ],
     "seen": 1798792555
+  },
+  "WATERS-CAL-LINE-BROKEN-SILENT": {
+    "branch": "claude/waters-cal-line-broken",
+    "created": 1798792604,
+    "expires": 1798807004,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/tests/waters_losses.rs"
+    ],
+    "seen": 1798792604
   }
 }
