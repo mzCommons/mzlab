@@ -417,37 +417,67 @@ fn counts_of_an_unknown_scale_are_never_called_mau() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Two UV spectra with Numpress coded arrays, in counts of no known converter: the engine route finds no matrix, the reader of the file does, and the
-/// counts are still named.
+/// One zstd frame holding `values` as little-endian f64, stored as a raw block.
+fn zstd_raw(values: &[f64]) -> Vec<u8> {
+    let data: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let mut out = vec![0x28, 0xB5, 0x2F, 0xFD, 0x20, data.len() as u8];
+    out.extend_from_slice(&((data.len() as u32) << 3 | 1).to_le_bytes()[..3]);
+    out.extend_from_slice(&data);
+    out
+}
+
+/// Two UV spectra with Numpress or zstd coded arrays, in counts of no known converter: the engine route finds no matrix, the reader of the file does,
+/// and the counts are still named.
 #[test]
-fn a_numpress_mzml_has_its_dad_matrix() {
+fn a_numpress_or_zstd_mzml_has_its_dad_matrix() {
     use mzlab_core::{numarray::base64_of, numpress};
     let array = |term: &str, kind: &str, bytes: Vec<u8>| {
         let text = base64_of(&bytes);
         format!("<binaryDataArray encodedLength=\"{}\"><cvParam accession=\"MS:1000523\"/><cvParam accession=\"{term}\"/><cvParam {kind}/><binary>{text}</binary></binaryDataArray>", text.len())
     };
+    let (wl, counts_kind) = (
+        "accession=\"MS:1000617\"",
+        "accession=\"MS:1000515\" unitAccession=\"MS:1000131\"",
+    );
     let nm = [200.0, 201.0, 202.0];
-    let spectrum = |k: usize| {
-        let y = [500.0, 600.0, 700.0];
-        format!(
-            "<spectrum index=\"{k}\" id=\"scan={}\" defaultArrayLength=\"3\"><cvParam accession=\"MS:1000804\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"{k}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></spectrum>",
-            k + 1,
-            array("MS:1002312", "accession=\"MS:1000617\"", numpress::encode_linear(&nm, numpress::linear_fixed_point(&nm))),
-            array("MS:1002314", "accession=\"MS:1000515\" unitAccession=\"MS:1000131\"", numpress::encode_slof(&y, numpress::slof_fixed_point(&y))),
+    let y = [500.0, 600.0, 700.0];
+    for zstd in [false, true] {
+        let spectrum = |k: usize| {
+            let (x_array, y_array) = if zstd {
+                (
+                    array("MS:1003780", wl, zstd_raw(&nm)),
+                    array("MS:1003780", counts_kind, zstd_raw(&y)),
+                )
+            } else {
+                let x = numpress::encode_linear(&nm, numpress::linear_fixed_point(&nm));
+                let v = numpress::encode_slof(&y, numpress::slof_fixed_point(&y));
+                (
+                    array("MS:1002312", wl, x),
+                    array("MS:1002314", counts_kind, v),
+                )
+            };
+            format!(
+                "<spectrum index=\"{k}\" id=\"scan={}\" defaultArrayLength=\"3\"><cvParam accession=\"MS:1000804\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"{k}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{x_array}{y_array}</binaryDataArrayList></spectrum>",
+                k + 1,
+            )
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("uv.mzML");
+        std::fs::write(
+            &file,
+            format!(
+                "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"2\">{}{}</spectrumList></run></mzML>",
+                spectrum(0),
+                spectrum(1)
+            ),
         )
-    };
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("uv.mzML");
-    std::fs::write(
-        &file,
-        format!(
-            "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"2\">{}{}</spectrumList></run></mzML>",
-            spectrum(0),
-            spectrum(1)
-        ),
-    )
-    .unwrap();
-    let (d, counts) = dad_scaled(&file, None).unwrap();
-    assert_eq!((d.time_min.len(), d.wavelengths_nm.len()), (2, 3));
-    assert!(counts);
+        .unwrap();
+        let (d, counts) = dad_scaled(&file, None).unwrap();
+        assert_eq!(
+            (d.time_min.len(), d.wavelengths_nm.len()),
+            (2, 3),
+            "zstd {zstd}"
+        );
+        assert!(counts, "zstd {zstd}");
+    }
 }
