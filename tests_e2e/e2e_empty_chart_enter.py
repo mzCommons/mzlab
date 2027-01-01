@@ -16,18 +16,28 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         loaded(page)
         ready(page)
         panels = page.locator("#dpanels canvas")
-        chart = panels.first
+        chart = page.locator("#dpanels .pnl.chrom canvas")
+
+        def focus_chart():
+            # The first draw makes the canvas focusable. Until then Enter can
+            # activate the still-focused Add chromatogram button a second time.
+            expect(chart).to_have_attribute("tabindex", "0")
+            chart.focus()
+            expect(chart).to_be_focused()
+
         # The cursor on a loaded trace still opens another spectrum.
+        focus_chart()
         before = panels.count()
-        chart.press("Enter")
+        page.keyboard.press("Enter")
         expect(panels).to_have_count(before + 1)
         ready(page)
         page.locator("#flst input[type=checkbox]").first.uncheck()
         expect(panels).to_have_count(0)
         page.locator("#np-chrom").click()
         expect(panels).to_have_count(1)
-        chart.press("Enter")
-        chart.press("Enter")
+        focus_chart()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Enter")
         ready(page)
         expect(panels).to_have_count(1)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
