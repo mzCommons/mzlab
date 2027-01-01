@@ -1,4 +1,21 @@
 {
+  "AGILENT-GC-METHOD": {
+    "branch": "claude/agilent-gc-method-10815",
+    "created": 1798820189,
+    "expires": 1798834589,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-core/src/agilent/gcmethod.rs",
+      "crates/mzlab-core/src/agilent/gcmethod_tests.rs",
+      "crates/mzlab-core/src/agilent/method.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "docs/agenti/method.md",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1798820189
+  },
   "CASCADE-SVG-RESPONSE": {
     "branch": "codex/cascade-svg-10790",
     "checkout": "ed6d21a118d0455ebcd9efd0192e3e7f",
