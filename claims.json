@@ -1,19 +1,4 @@
 {
-  "APP-REOPEN-WARM": {
-    "branch": "claude/project-thread-jffnti",
-    "checkout": "cd027f5dddf04dd5a63348ce8ea92356",
-    "created": 1798775622,
-    "expires": 1798790022,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/rpc_warm.rs",
-      "crates/mzlab-desktop/tests/rpc.rs"
-    ],
-    "seen": 1798775622
-  },
   "B10445": {
     "branch": "codex/b-10445-truncated",
     "checkout": "66366a1e317e49d88c15353cce64b6e7",
