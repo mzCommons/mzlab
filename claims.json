@@ -44,18 +44,6 @@
     ],
     "seen": 1798816125
   },
-  "C-UI-10787b": {
-    "branch": "codex/pick-folder-10787",
-    "checkout": "5ba1a5c01bcc4956813d727e1e4c2aed",
-    "created": 1798817524,
-    "expires": 1798831924,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/cartella-puntata.js"
-    ],
-    "seen": 1798817524
-  },
   "MSN-GRAPH-EXPORT-RESPONSE": {
     "branch": "codex/graph-export-10793",
     "checkout": "46de5aefbba34c7b91925a1b14c84f33",
