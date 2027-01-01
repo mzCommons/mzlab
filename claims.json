@@ -14,6 +14,7 @@
   },
   "CDF-NC4-FILTERS": {
     "branch": "claude/project-thread-vtqc5z",
+    "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
     "created": 1798771402,
     "expires": 1798785802,
     "lease": 14400,
