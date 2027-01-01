@@ -274,31 +274,5 @@
       "tests_e2e/e2e_cut_copy.py"
     ],
     "seen": 1798797503
-  },
-  "WATERS-SONAR-QUAD": {
-    "branch": "claude/waters-sonar-window",
-    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
-    "created": 1798796605,
-    "expires": 1798811005,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/counts.rs",
-      "crates/mzlab-lettori/src/waters/cuts.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/load.rs",
-      "crates/mzlab-lettori/src/waters/mend.rs",
-      "crates/mzlab-lettori/src/waters/mod.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/src/waters/scans.rs",
-      "crates/mzlab-lettori/src/waters/sonar.rs",
-      "crates/mzlab-lettori/src/waters/sonar_tests.rs",
-      "crates/mzlab-lettori/tests/waters_header.rs",
-      "crates/mzlab-lettori/tests/waters_index_hole.rs",
-      "crates/mzlab-lettori/tests/waters_sonar.rs",
-      "docs/agenti/waters-damaged.md",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798796605
   }
 }
