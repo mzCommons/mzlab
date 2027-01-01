@@ -55,6 +55,7 @@
   },
   "RELEASE-COMPARE-FEATURES": {
     "branch": "claude/release-compare-tables",
+    "checkout": "dc22a3eb31ff45faae18f2fe04fa0cbe",
     "created": 1798833724,
     "expires": 1798862524,
     "lease": 28800,
