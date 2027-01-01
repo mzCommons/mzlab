@@ -283,8 +283,8 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
         if scored:
             from .isoscore import combined
             mt = math.exp(-0.5 * (res["delta_ppm"] / sigma_ppm) ** 2)
-            p = _plausibility(neutral if add_atoms else counts)
-            usual[id(res)] = p
+            usual[id(res)] = _plausibility(neutral if add_atoms else counts)
+            p = _applied(usual[id(res)], combined(mt, iso.get("score"), None, weights))
             res["score"] = {"mass": round(mt, 4), "iso": iso.get("score"), "frag": None, "plausibility": round(p, 4),
                             "total": round(combined(mt, iso.get("score"), None, weights) * p, 4)}
         out.append(res)
@@ -298,7 +298,10 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
                 fr = res["frag"]["explained"]
                 sc = res["score"]
                 sc["frag"] = None if fr is None else round(fr, 4)
-                sc["total"] = round(combined(sc["mass"], sc["iso"], fr, weights) * usual[id(res)], 4)
+                fit = combined(sc["mass"], sc["iso"], fr, weights)
+                p = _applied(usual[id(res)], fit)
+                sc["plausibility"] = round(p, 4)
+                sc["total"] = round(fit * p, 4)
             out.sort(key=_likeliest)
         out = out[:max_results]
     res = {"schema": "composition/1", "mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": int(len(idx))}
@@ -309,17 +312,29 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
     return res
 
 
-def _plausibility(neutral: dict[str, int]) -> float:
-    """How usual the composition of a molecule is, 0 to 1: P, S, Cl, Br, I cost 10 % each, F too when not above H; N, O or those above 0.8 per C cost more."""
+F_COST_MAX = 0.12                                                   # what the F of a molecule with three F or more can take off the score at most
+
+
+def _applied(usual: tuple[float, float], fit: float) -> float:
+    """The factor of a score: the plausibility, but the fluorine takes F_COST_MAX points off at most."""
+    full, without = usual
+    return max(full, without - F_COST_MAX / fit) if without > full and fit > 0 else full
+
+
+def _plausibility(neutral: dict[str, int]) -> tuple[float, float]:
+    """How usual the composition of a molecule is, 0 to 1: P, S, Cl, Br, I cost 10 % each, F too when not above H; N, O or those above 0.8 per C cost more.
+    The second number is the same without the fluorine of a molecule with three F or more (else the first one again)."""
     n = {}
     for sym, k in neutral.items():
         n[_base(sym)] = n.get(_base(sym), 0) + k
     rare = sum(n.get(e, 0) for e in ("P", "S", "Cl", "Br", "I"))
-    if n.get("F", 0) <= n.get("H", 0):
-        rare += n.get("F", 0)
+    fluorine = n.get("F", 0) if n.get("F", 0) <= n.get("H", 0) else 0
     carbon = max(n.get("C", 0), 1)
-    n_over, o_over, rare_over = (max(atoms / carbon - 0.8, 0.0) for atoms in (n.get("N", 0), n.get("O", 0), rare))
-    return math.exp(-(0.1 * rare + 0.5 * (n_over + o_over + rare_over)))
+    over = lambda atoms: max(atoms / carbon - 0.8, 0.0)
+    crowded_n, crowded_o = over(n.get("N", 0)), over(n.get("O", 0))
+    factor = lambda k: math.exp(-(0.1 * k + 0.5 * (crowded_n + crowded_o + over(k))))
+    full = factor(rare + fluorine)
+    return full, factor(rare) if n.get("F", 0) >= 3 else full
 
 
 def _likeliest(r: dict) -> tuple:
