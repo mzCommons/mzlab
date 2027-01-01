@@ -1,6 +1,7 @@
 {
   "THERMO-FILTER-LOCK": {
     "branch": "claude/project-thread-d7zva2",
+    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
     "created": 1798781383,
     "expires": 1798795783,
     "lease": 14400,
