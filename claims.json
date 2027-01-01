@@ -12,6 +12,18 @@
     ],
     "seen": 1798788980
   },
+  "FEAT-DIMER-SERIES": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798790444,
+    "expires": 1798804844,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/tests/famalign.rs"
+    ],
+    "seen": 1798790444
+  },
   "HASH-VIEW-FALLBACK": {
     "branch": "codex/hash-view-fallback",
     "checkout": "00132b3fae6d41baab9324488afcc142",
