@@ -132,6 +132,9 @@ fn tic_at(b: &[u8], i: usize) -> f64 {
         .map_or(0.0, |s| (u64::from_le_bytes(s) & rec::TIC_COUNTS) as f64)
 }
 
+/// The time of each record of a run, `None` for one that cannot be right (`clock`).
+type Times = [Option<f64>];
+
 /// The times in minutes of the first `n` records of a `Retention Time` stream (milliseconds at the head of each `step` bytes).
 /// The times of a run never go back, so `None` marks one that a damaged copy left: a zeroed stretch or a garbled value.
 pub(super) fn clock(rt: &[u8], step: usize, n: usize) -> Vec<Option<f64>> {
@@ -272,7 +275,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
 /// The records of `TLM Raw Data`: the points of the MRM ones into `srm`, the scans into `d` (index and place); returns the m/z range of each scan, with no hash (none is SIM).
 fn tlm(
     d: &mut Data,
-    (raw, idx, times, tic): (&[u8], &[u8], &[Option<f64>], &[u8]),
+    (raw, idx, times, tic): (&[u8], &[u8], &Times, &[u8]),
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
@@ -345,7 +348,7 @@ fn record<'a>(raw: &'a [u8], offs: &[u64], i: usize) -> Option<&'a [u8]> {
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
 fn scans(
     d: &mut Data,
-    (fam, raw, offs, times, tic): (Fam, &[u8], &[u64], &[Option<f64>], &[u8]),
+    (fam, raw, offs, times, tic): (Fam, &[u8], &[u64], &Times, &[u8]),
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
