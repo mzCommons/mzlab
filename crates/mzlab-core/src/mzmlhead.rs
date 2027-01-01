@@ -19,8 +19,8 @@ mod windows;
 
 pub use metadata::{analyzer_from_components, Metadata};
 pub(crate) use tags::find_tag;
-pub use uvunit::Writer;
 pub(crate) use uvunit::{cad_channel, numbered_channel};
+pub use uvunit::{in_counts, Writer, UV_COUNTS_WARNING};
 
 /// Values an array may inflate to at least (see `decode`).
 const MIN_VALUES: usize = 8 << 20;
@@ -181,6 +181,8 @@ pub struct Mzml<R: ReadAt> {
     groups: Option<crate::spechead::Groups>,
     /// Who wrote the file, read from its header the first time a UV number needs it (`uvunit.rs`).
     writer: Option<Writer>,
+    /// Set by a read of the optical matrix whose intensities are counts of a scale the file does not give.
+    pub uv_unknown: bool,
 }
 
 /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum that has an array list, or `None` (no mobility array there, or no spectrum).
@@ -217,6 +219,7 @@ impl<R: ReadAt> Mzml<R> {
             size,
             groups: None,
             writer: None,
+            uv_unknown: false,
         }
     }
 

@@ -24,6 +24,23 @@ pub(crate) fn cad_channel(id: &str) -> bool {
         .is_some_and(|r| r.starts_with(|d: char| d.is_ascii_digit()))
 }
 
+/// Said with a UV answer whose scale the file does not give.
+pub const UV_COUNTS_WARNING: &str = "warning: the file does not give the scale of its UV intensities: they are detector counts, not mAU";
+
+/// The JSON of a UV answer with its unit named "counts".
+pub fn in_counts(json: String) -> String {
+    if json.contains("\"unit\":\"mAU\"") {
+        return json.replace("\"unit\":\"mAU\"", "\"unit\":\"counts\"");
+    }
+    match json.rfind('}') {
+        Some(end) => format!(
+            "{},\"unit\":\"counts\"}}",
+            json.get(..end).unwrap_or_default()
+        ),
+        None => json,
+    }
+}
+
 /// What the header says about the program that wrote the file and the vendor of the raw data.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Writer {
