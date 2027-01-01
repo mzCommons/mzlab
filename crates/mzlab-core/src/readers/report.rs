@@ -107,6 +107,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let left = "some frames have a profile that cannot be unpacked: their line spectrum is read instead";
         return Some(part("profile", SKIPPED, left, l.cause));
     }
+    if l.cause == Losses::RAW_ZEROED {
+        let left = "a block of zeros lies inside the points of a scan: its values there are missing";
+        return Some(part("spectra", SKIPPED, left, l.cause));
+    }
     let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }

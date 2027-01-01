@@ -241,6 +241,7 @@ fn cause_key_knows_every_cause_of_a_reader() {
         WATERS_DAMAGED,
         Losses::WATERS_NO_CALIBRATION,
         Losses::BRUKER_PROFILE_LOST,
+        Losses::RAW_ZEROED,
         AGILENT_DAMAGED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,

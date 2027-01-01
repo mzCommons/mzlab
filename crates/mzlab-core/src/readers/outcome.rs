@@ -449,6 +449,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         WATERS_DAMAGED,
         Losses::WATERS_NO_CALIBRATION,
         Losses::BRUKER_PROFILE_LOST,
+        Losses::RAW_ZEROED,
         AGILENT_DAMAGED,
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,

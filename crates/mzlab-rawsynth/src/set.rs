@@ -109,6 +109,23 @@ fn profile_scan(shift: f64) -> FtPacket {
     }
 }
 
+/// A full scan whose one profile chunk fills several disk blocks, then an ordinary one (not in [`files`]: for the tests of a zeroed block).
+pub fn long_profile() -> SetFile {
+    let mut long = profile_scan(0.0);
+    if let Some(p) = &mut long.profile {
+        let values = (0..6000).map(|i| 1.0 + (i % 97) as f32).collect();
+        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, values)];
+    }
+    let scans = [(long, full(true)), (profile_scan(0.5), full(true))];
+    file(
+        "long_profile.raw",
+        "a long profile",
+        EXPLORIS,
+        &scans,
+        |_| {},
+    )
+}
+
 fn full(profile: bool) -> Event {
     let mut e = Event::ftms_full(profile, LOW, HIGH, CAL.b);
     e.coefficients = CAL.coefficients();

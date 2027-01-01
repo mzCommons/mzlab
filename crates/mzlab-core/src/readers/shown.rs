@@ -43,6 +43,7 @@ pub fn other_mz_words(cause: &str) -> Option<&'static str> {
         CUT_UNKNOWN => Some(", the file is cut and how many are missing is not known"),
         Losses::WATERS_NO_CALIBRATION => Some(", m/z without the calibration of the run"),
         Losses::BRUKER_PROFILE_LOST => Some(", some with a damaged profile: their lines are read"),
+        Losses::RAW_ZEROED => Some(", a zeroed block inside the points: values are missing"),
         _ => None,
     }
 }
@@ -53,9 +54,16 @@ impl Losses {
     pub const WATERS_NO_CALIBRATION: &'static str = "warn.waters.noCalibration";
     /// Cause of a timsTOF TSF run with frames whose profile cannot be unpacked: their line spectrum is read instead.
     pub const BRUKER_PROFILE_LOST: &'static str = "warn.bruker.profileLost";
+    /// Cause of a Thermo `.raw` with a zeroed disk block inside the points of a scan: the values under it are gone, every scan is listed.
+    pub const RAW_ZEROED: &'static str = "warn.raw.zeroedBlock";
     /// The causes that `Losses::of` keeps when no item is missing.
     pub(super) fn told_when_whole(cause: &str) -> bool {
-        cause == Self::WATERS_NO_CALIBRATION || cause == Self::BRUKER_PROFILE_LOST
+        [
+            Self::WATERS_NO_CALIBRATION,
+            Self::BRUKER_PROFILE_LOST,
+            Self::RAW_ZEROED,
+        ]
+        .contains(&cause)
     }
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
@@ -71,6 +79,14 @@ impl Losses {
         }
     }
     /// The same read of a Waters folder, `lost` when a scanning function has no calibration: its m/z are wrong, which matters more than any scan left out,
+    /// The same read with a `zeroed` disk block inside the points of a scan: partial, every scan is there.
+    pub fn with_zeroed_block(self, zeroed: bool) -> Losses {
+        if zeroed {
+            self.with_other_mz(Self::RAW_ZEROED)
+        } else {
+            self
+        }
+    }
     /// The same read with some profiles `lost` and their line spectra read instead: partial, every spectrum is there.
     pub fn with_lost_profiles(self, lost: bool) -> Losses {
         if lost {

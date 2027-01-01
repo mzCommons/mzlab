@@ -1601,6 +1601,26 @@ impl RawFileReader {
             && head == [0; 40]
     }
 
+    /// Whether the packet of a scan holds a whole 4096-byte block of zeros, aligned as a disk block is: a hole of a damaged copy that falls inside a large
+    /// profile decodes without error and only loses its values. No instrument file looked at holds such a block.
+    pub fn zeroed_block<R: Read + Seek>(&self, source: &mut R, idx: u32) -> bool {
+        const BLOCK: u64 = 4096;
+        let Some(e) = self.scan_index.get(idx as usize) else {
+            return false;
+        };
+        let at = self.data_addr.saturating_add(e.offset);
+        let first = at.next_multiple_of(BLOCK);
+        // Old layouts give `data_size` in points: the packet of those runs up to where the next one starts.
+        let next = self.scan_index.get(idx as usize + 1).map_or(0, |n| n.offset.saturating_sub(e.offset));
+        let end = at.saturating_add(u64::from(e.data_size).max(next).min(1 << 24));
+        let mut block = [0u8; BLOCK as usize];
+        (0..end.saturating_sub(first) / BLOCK).any(|k| {
+            source.seek(SeekFrom::Start(first + k * BLOCK)).is_ok()
+                && source.read_exact(&mut block).is_ok()
+                && block == [0; BLOCK as usize]
+        })
+    }
+
     /// Return the scan-parameter record for a given 1-based scan number, read from `source` (the one the file was opened with).
     ///
     /// Returns `None` if the file has no scan-parameter stream, if

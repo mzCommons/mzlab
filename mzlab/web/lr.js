@@ -86,7 +86,7 @@ function convertedCause(/** @type {string} */ name) {
   } catch (_) { return ""; }
 }
 /** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode, one that ends early. */
-const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd", "warn.waters.noCalibration", "warn.bruker.profileLost"]);
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd", "warn.waters.noCalibration", "warn.bruker.profileLost", "warn.raw.zeroedBlock"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
@@ -119,6 +119,7 @@ const NOTE_KEYS = {
   "warn.profile.reduced": "conv.row.profileReduced",
   "warn.bruker.recalibration": "conv.row.recalibration",
   "warn.bruker.profileLost": "conv.row.brukerProfile",
+  "warn.raw.zeroedBlock": "conv.row.zeroedBlock",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
 const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes, /** @type {Map<string, {size: number, sha256: string}>} */ files, /** @type {Map<string, number>} */ short = new Map()) => ({
