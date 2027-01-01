@@ -1,4 +1,28 @@
 {
+  "BRUKER-OPEN-PARALLEL": {
+    "branch": "claude/project-thread-idtd4q",
+    "created": 1798772276,
+    "expires": 1798801076,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-core/src/estimate.rs",
+      "crates/mzlab-core/src/mzidx_par.rs",
+      "crates/mzlab-core/src/mzidx_par/threads.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-core/src/upload.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/tests/bruker_index_threads.rs",
+      "docs/agenti/bruker.md"
+    ],
+    "seen": 1798772276
+  },
   "CDF-NC4-FILTERS": {
     "branch": "claude/project-thread-vtqc5z",
     "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
