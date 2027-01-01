@@ -1,6 +1,7 @@
 //! The GC part of `acqmeth.txt`: oven program, inlet, column and MSD transfer line, and the `gc` section of `method/1`. Three layouts are read: the
 //! MassHunter report with `#1 Rate` lines, the one with `then 10 C/min to …` steps, and the oven table of a 6890 ChemStation. What is not understood is absent.
 
+#[cfg(feature = "agilent-d")]
 use crate::method::{num, obj, text, V};
 
 /// One rate of the oven program.
@@ -254,6 +255,7 @@ fn once(s: &str) -> &str {
     }
 }
 
+#[cfg(feature = "agilent-d")]
 /// The numbers of `60 m x 250 µm x 0.25 µm`: length (m), inner diameter and film (µm).
 fn dimensions(s: &str) -> Option<[f64; 3]> {
     let mut parts = s.split(" x ");
@@ -400,6 +402,8 @@ fn choose(g: &mut GcMethod, location: &str, inlets: &[Inlet], columns: &[Column]
     }
 }
 
+// the site engine reads no `.D`: it has the parser of `method`, not the document
+#[cfg(feature = "agilent-d")]
 /// The `gc` section of `method/1`: absent when the report says nothing about the gas chromatograph.
 pub(super) fn section(g: &GcMethod) -> Option<V> {
     let ramps: Vec<V> = g
@@ -451,6 +455,6 @@ pub(super) fn section(g: &GcMethod) -> Option<V> {
     ])
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "agilent-d"))]
 #[path = "gcmethod_tests.rs"]
 mod tests;

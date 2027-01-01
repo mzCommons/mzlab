@@ -183,6 +183,7 @@ pub mod flexname;
 pub mod runname;
 pub mod runfolder;
 pub mod methodcheck;
+pub mod methodgc;
 pub mod methodinfo;
 pub mod namemz;
 pub mod methodjson;
