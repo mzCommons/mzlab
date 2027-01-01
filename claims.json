@@ -12,6 +12,17 @@
     ],
     "seen": 1798827431
   },
+  "BRUKER-NAME-MASS-WARN": {
+    "branch": "claude/project-thread-ho4gu8",
+    "created": 1798828014,
+    "expires": 1798838814,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/namemz.rs"
+    ],
+    "seen": 1798828014
+  },
   "CENTROID-ROUTE-PARITY": {
     "branch": "claude/centroid-route-parity-10822",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
