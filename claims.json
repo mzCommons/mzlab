@@ -1,4 +1,17 @@
 {
+  "CENTROID-ROUTE-PARITY": {
+    "branch": "claude/centroid-route-parity-10822",
+    "created": 1798825605,
+    "expires": 1798836405,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/head.rs",
+      "crates/mzlab-core/src/centroids/tests_high.rs"
+    ],
+    "seen": 1798825605
+  },
   "DRAW-SMI-NAMES": {
     "branch": "claude/draw-smi-names-1798824518",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
