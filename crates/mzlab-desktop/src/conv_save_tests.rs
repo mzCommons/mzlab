@@ -131,3 +131,16 @@ fn a_blocked_destination_keeps_its_bytes_and_the_user_can_retry() {
     replace_with_copy(&a, &b).unwrap();
     assert_eq!(fs::read(&b).unwrap(), TEXT);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_saved_file_gets_the_mode_of_any_new_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tempfile::tempdir().unwrap();
+    let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    let plain = d.path().join("plain");
+    fs::write(&plain, TEXT).unwrap();
+    let saved = d.path().join("saved.mzML");
+    super::publish(TEXT, TEXT.len() as u64, &saved, false).unwrap();
+    assert_eq!(mode(&saved), mode(&plain));
+}

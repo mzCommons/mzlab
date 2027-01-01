@@ -87,9 +87,12 @@ fn publish(
     dest: &Path,
     replace: bool,
 ) -> std::io::Result<u64> {
-    let mut part = tempfile::Builder::new()
-        .suffix(".part")
-        .tempfile_in(dest.parent().unwrap_or(Path::new(".")))?;
+    let mut make = tempfile::Builder::new();
+    make.suffix(".part");
+    // what the user saves gets the mode of any new file (the umask), not the 600 of a private temporary file
+    #[cfg(unix)]
+    make.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+    let mut part = make.tempfile_in(dest.parent().unwrap_or(Path::new(".")))?;
     let _held = mzlab_core::partial::track(part.path());
     let n = std::io::copy(&mut input, part.as_file_mut())?;
     // A hard link can name the source. Windows may forbid replacing it while it is open.
