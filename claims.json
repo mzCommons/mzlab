@@ -71,19 +71,6 @@
     ],
     "seen": 1798834983
   },
-  "SPEC-ISOLATION-LABEL": {
-    "branch": "codex/spec-isolation-10801",
-    "checkout": "265c4769394c413f9411e629097c631c",
-    "created": 1798835030,
-    "expires": 1798842230,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_dda_ms2_marca.py"
-    ],
-    "seen": 1798835030
-  },
   "STARTUP-FIRST-FILE-6": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
