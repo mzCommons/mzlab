@@ -1,4 +1,30 @@
 {
+  "AGILENT-GC-ALL": {
+    "branch": "claude/agilent-gc-method-10815",
+    "created": 1798824058,
+    "expires": 1798838458,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-core/src/agilent/gcmethod.rs",
+      "crates/mzlab-core/src/agilent/gcmethod_tests.rs",
+      "crates/mzlab-core/src/agilent/method.rs",
+      "crates/mzlab-core/src/agilent/method_only.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/filemethod.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/methodgc.rs",
+      "crates/mzlab-core/src/methodview.rs",
+      "docs/agenti/method.md",
+      "mzlab/web/lang/en/method.js",
+      "mzlab/web/metodo-file.js",
+      "mzlab/web/metodo-finestra.js",
+      "mzlab/web/schemi/method-1.json",
+      "tests_e2e/e2e_metodo_file.py"
+    ],
+    "seen": 1798824058
+  },
   "LAB-EDIT-STORAGE": {
     "branch": "codex/lab-storage-10860",
     "checkout": "646eb3acb8564f02b67793f2211a57f3",
