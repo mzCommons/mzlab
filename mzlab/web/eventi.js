@@ -454,6 +454,7 @@ function ctxFor(p, e, x, px, py) {
   reg({ id: "chrom.specAtRt", menu: false, group: "extract", visible: spettri, shortcut: { key: "Enter", where: "chart", label: "scorc.spettro" }, name: () => T("ctx.spec.atRt"),
     doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && ESP.scans(E.files[c.k]) && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
     run: /** @param {any} c */ async c => {
+      if (!Number.isFinite(c.x)) return;  // Enter on an empty chart has no retention time.
       const { p, x, k } = c, dt = scanStep(k), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;
       if (sn) { r0 = sn.rt - sn.g / 2; r1 = sn.rt + sn.g / 2; kk = sn.k; at = sn.rt; }

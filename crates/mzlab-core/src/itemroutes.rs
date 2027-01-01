@@ -199,7 +199,7 @@ pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: us
 
 /// `/api/chrom?kind=pda`: the UV trace of the PDA (own time axis), empty when the file has none.
 pub fn pda_trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
-    let (t, y) = match chroms.iter().find(|c| c.kind == "pda") {
+    let (t, y) = match Chrom::first_pda(chroms) {
         Some(c) => m.uv_trace(c)?,
         None => (vec![], vec![]),
     };
@@ -358,7 +358,7 @@ impl<R: ReadAt> Routes<R> {
     pub fn delay<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
         let mut o = Out::default();
         o.raw("{\"schema\":\"dad-delay/1\",\"delay\":");
-        let Some(pda) = chroms.iter().find(|c| c.kind == "pda") else { return Ok(o.raw("null}").0.clone()) };
+        let Some(pda) = Chrom::first_pda(chroms) else { return Ok(o.raw("null}").0.clone()) };
         let (ta, ya) = m.uv_trace(pda)?;
         let (tb, yb) = if self.has_scans() {
             match self.idx.section_of(1, None) {

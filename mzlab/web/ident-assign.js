@@ -88,8 +88,17 @@ export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res,
   };
   const clr = /** @type {HTMLElement | null} */ (root.querySelector("#idn-asg-clear"));
   if (clr) clr.onclick = () => { const a = DONE.get(res.key); DONE.delete(res.key); if (a) clearRecord.get(a)?.(); if (a) log("library_assign_clear", { name: a.name, ik: a.ik, lib: a.lib, accession: a.accession }); redraw(); };
-  root.querySelectorAll("button[data-asg-cp]").forEach(c => { const e = /** @type {HTMLElement} */ (c); e.onclick = () => {
-    const v = String(root.querySelector(`[data-copy="${e.dataset.asgCp}"]`)?.textContent || ""), done = () => { e.textContent = I18N.t("bn.idn.asg.copied"); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, () => {}); else done();
-  }; });
+  root.querySelectorAll("button[data-asg-cp]").forEach(c => {
+    const e = /** @type {HTMLElement} */ (c);
+    let attempt = 0;
+    e.onclick = async () => {
+      const current = ++attempt;
+      const value = root.querySelector(`[data-copy="${e.dataset.asgCp}"]`)?.textContent || "";
+      e.textContent = I18N.t("bn.idn.asg.copy");
+      let message = "bn.idn.asg.copied";
+      try { await navigator.clipboard.writeText(value); }
+      catch { message = "pal.copyfail"; }
+      if (current === attempt) e.textContent = I18N.t(message);
+    };
+  });
 }

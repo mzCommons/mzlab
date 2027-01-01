@@ -77,3 +77,17 @@ fn an_older_file_with_the_unit_in_the_user_param_reads_the_same() {
     let other = new.replace("<userParam name=\"unit\" value=\"µL/min\"/>", "");
     assert_eq!(read(&other).0, "microliters per minute");
 }
+
+#[test]
+fn a_uv_spectrum_has_its_time_in_the_scan_and_no_unit_of_another_scale() {
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.uv_spectrum(0, 1.25, &[250.0, 251.0], &[30.0, 31.5])
+        .unwrap();
+    let file = String::from_utf8(w.finish().unwrap()).unwrap();
+    let spectrum = &file[file.find("<spectrum ").unwrap()..file.find("</spectrum>").unwrap()];
+    let scan = &spectrum[spectrum.find("<scan>").unwrap()..spectrum.find("</scan>").unwrap()];
+    assert!(scan.contains("\"MS:1000016\""), "{spectrum}");
+    assert!(spectrum.contains("name=\"intensity unit\" value=\"mAU\""));
+    // "absorbance unit" is AU: the values are mAU
+    assert!(!spectrum.contains("UO:0000269"), "{spectrum}");
+}

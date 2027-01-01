@@ -48,6 +48,7 @@ pub(super) fn read_susdat(
             "the SusDat file lacks CAS_RN or StdInChIKey",
         ));
     }
+    let keys: BTreeSet<String> = r.curated.values().cloned().collect();
     for rec in it {
         let mut tokens: Vec<String> = Vec::new();
         for cc in cas_cols {
@@ -59,7 +60,8 @@ pub(super) fn read_susdat(
             .collect();
         let d = at(&rec, dtx).to_string();
         let by_dtx = !d.is_empty() && plan.dtxsid.contains(&d);
-        if tokens.is_empty() && !by_dtx {
+        let by_key = keys.contains(at(&rec, key));
+        if tokens.is_empty() && !by_dtx && !by_key {
             continue;
         }
         let s = Sus {
@@ -73,6 +75,9 @@ pub(super) fn read_susdat(
         };
         for t in tokens {
             r.susdat.entry(t).or_default().push(s.clone());
+        }
+        if by_key {
+            r.sus_key.entry(s.key.clone()).or_default().push(s.clone());
         }
         if by_dtx {
             r.sus_dtx.entry(d).or_default().push(s);

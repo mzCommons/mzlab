@@ -292,9 +292,9 @@ def test_waters_function_without_its_dat_equals_the_cli(tools):
 def _waters_damaged(ds, part):
     """One part of the folder of the index marks damaged, the rest whole; returns the spectra the reader keeps and the cause conversion/1 names."""
     if part == "record":
-        # scan 2 of function 1 (24-byte scans): an intensity word without its leading bit
+        # scan 2 of function 1 (24-byte scans): an intensity word with an exponent and without its leading bit
         b = bytearray((ds / "_FUNC001.DAT").read_bytes())
-        b[24:28] = (1).to_bytes(4, "little")
+        b[24:28] = ((1 << 22) | 1).to_bytes(4, "little")
         (ds / "_FUNC001.DAT").write_bytes(bytes(b))
         return 39, b"warn.waters.damaged"
     if part == "index":

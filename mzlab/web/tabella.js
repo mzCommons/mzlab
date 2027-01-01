@@ -57,7 +57,7 @@ const featurePreview = (() => {
     if (!tbl) return `<p class="sm">${t("feat.none")}</p>`;
     const heads = [t("tr.col.id"), t("tr.col.mz"), t("flow.course.rt"), t("feat.col.det")].map(column =>
       `<th scope="col"><button type="button" class="colsort" aria-description="${eh(t("slist.sort"))}" title="${eh(t("slist.sortBy", { column }))}">${eh(column)}<span aria-hidden="true"></span></button></th>`).join("");
-    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: eh(tbl.unmatched.join(", ")) }) : ""}</div>
+    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${TABELLA.leftOut().length ? " " + t("feat.unmatched", { list: eh(TABELLA.leftOut().join(", ")) }) : ""}</div>
 <div class="qq-scroll"><table class="qq-tab" id="feat-tab" aria-label="${eh(t("feat.title"))}"><thead><tr>${heads}</tr></thead><tbody>${previewRows(tbl)}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
   }
   return { summary, sort };
@@ -118,11 +118,13 @@ const TABELLA = (() => {
   // the files of the columns of the table, in its order
   const fileObjs = () => (tb ? tb.files : files().map((/** @type {Bag} */ f) => f.file)).map((/** @type {string} */ n) => files().find((/** @type {Bag} */ f) => f.file === n) || { file: n, type: "sample" });
   const roles = () => fileObjs().map((/** @type {Bag} */ f) => SAMPLES.roleOf(f));
-  function setTable(/** @type {string} */ source, /** @type {Bag[]} */ features) {
-    tb = { source, features, files: files().map((/** @type {Bag} */ f) => f.file) };
+  function setTable(/** @type {string} */ source, /** @type {Bag[]} */ features, /** @type {string[] | null} */ columns) {   // a file with no column has no area (not a zero): out of every count
+    tb = { source, features, files: files().map((/** @type {Bag} */ f) => f.file).filter((/** @type {string} */ n) => !columns || columns.includes(n)) };
     document.dispatchEvent(new CustomEvent("tabella"));
     return tb;
   }
+  const leftOut = () => (tb ? files().map((/** @type {Bag} */ f) => f.file).filter((/** @type {string} */ n) => !tb?.files.includes(n)) : []);
+  const leftOutHtml = () => { const l = leftOut(); return l.length ? `<p class="sm">${t("feat.unmatched", { list: EH(l.join(", ")) })}</p>` : ""; };
   /** @param {string} text @param {(i: number, n: number) => void} [progress] */
   async function fromList(text, progress) {
     const p = parseList(text);
@@ -137,7 +139,7 @@ const TABELLA = (() => {
       out.push({ key: String(i + 1), id: String(i + 1), mz: r.mz, rt: r.rt, areas });
       if (progress) progress(i + 1, p.rows.length);
     }
-    return setTable("list", out);
+    return setTable("list", out, null);
   }
   function fromText(/** @type {string} */ text) {
     const r = parseTable(text, files().map((/** @type {Bag} */ f) => f.file));
@@ -145,9 +147,7 @@ const TABELLA = (() => {
     if (r.error === "columns") throw new Error(t("feat.err.columns"));
     if (!r.features.length) throw new Error(t("feat.err.empty"));
     if (!r.columns.length) throw new Error(t("feat.err.nofiles"));
-    const tbl = /** @type {any} */ (setTable("file", r.features));
-    tbl.unmatched = files().filter((/** @type {Bag} */ f) => !/** @type {any[]} */ (r.columns).includes(f.file)).map((/** @type {Bag} */ f) => f.file);
-    return tbl;
+    return setTable("file", r.features, r.columns);
   }
   function fromMzFinder() {
     const m = window.UNTUI && UNTUI.state && UNTUI.state.table;
@@ -158,7 +158,7 @@ const TABELLA = (() => {
     if (ambiguous.length) throw new Error(t("err.file.ambiguousTable", { list: ambiguous.join(", ") }));
     if (!matches.some((/** @type {number} */ k) => k >= 0)) throw new Error(t("feat.err.nofiles"));
     const feats = m.features.map((/** @type {Bag} */ f) => { const /** @type {Record<string, number>} */ areas = {}; names.forEach((/** @type {string} */ n, /** @type {number} */ i) => { const k = matches[i]; if (k >= 0) areas[open[k]] = (f.areas && f.areas[n]) || 0; }); return { key: String(f.key), id: String(f.id ?? f.key), mz: f.mz, rt: f.rt, areas }; });
-    return setTable("mzfinder", feats);
+    return setTable("mzfinder", feats, open.filter((/** @type {string} */ _, /** @type {number} */ k) => matches.includes(k)));
   }
   const matrix = () => (tb ? toMatrix(tb.features, tb.files) : []);
 
@@ -206,7 +206,7 @@ const TABELLA = (() => {
     box.onkeydown = (/** @type {Bag} */ e) => { const tr = e.target.closest && e.target.closest("#feat-tab tbody tr"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tr.click(); } };
   }
   if (typeof STAT !== "undefined") STAT.add({ id: "features", title: "feat.title", hr: true, visible: () => true, mount });
-  return { parseList, parseTable, toMatrix, baseName, fromList, fromText, fromMzFinder, mount, matrix, roles, fileObjs, files, get table() { return tb; } };
+  return { parseList, parseTable, toMatrix, baseName, fromList, fromText, fromMzFinder, mount, matrix, roles, fileObjs, files, leftOut, leftOutHtml, get table() { return tb; } };
 })();
 if (typeof window !== "undefined") window.TABELLA = TABELLA;
 if (typeof module !== "undefined") module.exports = TABELLA;

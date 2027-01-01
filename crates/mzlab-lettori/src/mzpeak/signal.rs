@@ -247,6 +247,7 @@ impl Signal {
             nulls::fill(&mut series[a].values, model)
                 .map_err(|e| bad(format!("null marking of {}: {e}", outs[a].path)))?;
         }
+        drop_empty_columns(&mut series, self.entity == "chromatogram");
         series.iter_mut().for_each(|s| {
             s.values.iter_mut().for_each(|v| {
                 if v.is_nan() {
@@ -424,6 +425,23 @@ impl Signal {
             .into_iter()
             .map(|r| v.get(r).unwrap_or(&[]).to_vec())
             .collect())
+    }
+}
+
+/// A file keeps one column for each array and unit (intensity in counts, in mAU, pressure, ...), null for the entities of the other columns: an empty
+/// column is not an array of this entity, and read as one it would be zeros over its values. A trace is empty in every column of another kind; a
+/// spectrum only drops the other units of an array, as its null marked zeros can leave a column empty. With no value at all, everything stays.
+fn drop_empty_columns(series: &mut Vec<Series>, trace: bool) {
+    let held = |s: &Series| s.values.iter().any(|v| !v.is_nan());
+    // time, m/z, wavelength
+    let axis = |s: &Series| ["MS:1000595", "MS:1000514", "MS:1000617"].contains(&&*s.array_type);
+    let full: Vec<String> = series
+        .iter()
+        .filter(|s| !axis(s) && held(s))
+        .map(|s| s.array_type.clone())
+        .collect();
+    if !full.is_empty() {
+        series.retain(|s| axis(s) || held(s) || !(trace || full.contains(&s.array_type)));
     }
 }
 

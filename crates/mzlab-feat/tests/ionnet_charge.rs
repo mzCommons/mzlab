@@ -9,6 +9,7 @@ use mzlab_core::json::{parse, Value};
 use mzlab_feat::ionnet::{group, group_text, params_of, EdgeKind, Grouping, Params};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
+use mzlab_feat::table::RowQ;
 use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
 const FILES: usize = 8;
@@ -446,4 +447,33 @@ fn compatible_and_unknown_charges_allow_adducts() {
             check_adduct(positive, reverse, 0, true);
         }
     }
+}
+
+/// A family table (the default of `features.align`) holds one row per envelope and keeps its charge: a row read as 2+ there is never a singly
+/// charged species, though no isotope row is left for the step to see. Without it the pair reads as `[M+H]+` and `[2M+Na]+` of half the mass.
+#[test]
+fn the_charge_of_the_table_bounds_the_species_without_isotope_rows() {
+    let mut rng = Rng(21);
+    let mut t = Aligned::with_capacity(FILES, 2);
+    let neutral = 600.3;
+    let two = neutral / 2.0 + 1.007_276;
+    envelope(&mut t, &mut rng, two, 2.0, &[(0.0, 1.0)]);
+    envelope(&mut t, &mut rng, neutral + 22.989_218, 2.0, &[(0.0, 1.0)]);
+    let level: Vec<f32> = t.height[..FILES].to_vec();
+    t.height[FILES..].copy_from_slice(&level);
+    for z in [2, 1] {
+        t.meta.push(&RowQ {
+            charge: z,
+            ..RowQ::NONE
+        });
+    }
+    let g = run(&t, "2");
+    let names: Vec<&str> = g
+        .ion
+        .iter()
+        .map(|i| i.map_or("", |i| params("2").ions[i].name))
+        .collect();
+    assert_eq!(names, ["[M+2H]2+", "[M+Na]+"]);
+    assert_eq!(g.charge, [2, 1]);
+    assert!((g.neutral[0] - neutral).abs() < 0.005, "{}", g.neutral[0]);
 }

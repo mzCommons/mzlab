@@ -145,10 +145,12 @@ fn the_documents_have_the_keys_of_their_schemas() {
     let mut a = vec!["trace", "xic", &f, "--mz", "241.3", "--ppm", "10"];
     a.extend(with);
     assert_eq!(keys(&doc(&a)), trace);
-    assert_eq!(
-        keys(&doc(&["spectrum", "get", &f, "--rt", "3"])),
-        props(include_bytes!("../../../docs/schemi/spectrum-1.json"))
-    );
+    // of a single MS1 scan: no `scans` (a window), `charge` (a precursor) or `ei` (GC-MS)
+    let spectrum: Vec<String> = props(include_bytes!("../../../docs/schemi/spectrum-1.json"))
+        .into_iter()
+        .filter(|k| !["scans", "charge", "ei"].contains(&k.as_str()))
+        .collect();
+    assert_eq!(keys(&doc(&["spectrum", "get", &f, "--rt", "3"])), spectrum);
     let list = doc(&["spectrum", "list", &f]);
     assert_eq!(
         keys(&list),

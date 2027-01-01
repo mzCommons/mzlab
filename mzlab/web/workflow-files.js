@@ -9,10 +9,14 @@ const precTol = (lr, q) => (lr ? 0.6 : q != null && Math.abs(q * 10 - Math.round
 /** The scans a drawn spectrum was made of: the scan list `t` of its level and filter, and the rows `on` of it. */
 async function windowScans(p, item, isLr) {
   const d = item.d, lv = p.level || 1, ask = item.prec ?? p.prec, want = ask == null || ask === "" ? null : +ask, tol = precTol(isLr, want), lo = Math.min(p.r0, p.r1), hi = Math.max(p.r0, p.r1);
-  const t = await J(`api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`);
-  const on = d.sid != null ? [t.sid.indexOf(d.sid)].filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
-  return !on.length || d.sid == null && on.length !== d.scans ? null : { t, on, lv };          // null: another file of the overlay gave its nearest scan
+  const url = `api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`, t = await (typeof memo === "function" ? memo(url, () => J(url)) : J(url));
+  const ids = d.scan?.sids ?? (d.sid != null ? [d.sid] : null);          // `sids`: a mean of chosen scans (DDA)
+  const on = ids ? ids.map(s => t.sid.indexOf(s)).filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
+  return !on.length || d.sid == null && on.length !== (ids ? ids.length : d.scans) ? null : { t, on, lv };          // null: another file of the overlay gave its nearest scan
 }
+/** The precursor the scans of a window share, as the file writes it (not the rounded one of the menu); null when they state none or several. */
+const shared = ({ t, on, lv }, isLr) => { const q = lv > 1 ? t.prec[on[0]] : null; return q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(isLr)) ? q : null; };
+const sharedPrecursor = async (p, item, isLr) => { const w = await windowScans(p, item, isLr); return w && shared(w, isLr); };
 /** The record of a drawn spectrum with what the scan table says of it: the scan number (`first-last` for the mean of a window), its time and the precursor its scans share, as `spectrum export --rt A,B` does. */
 async function scanRecord(p, item, data) {
   const d = item && item.d;
@@ -20,9 +24,9 @@ async function scanRecord(p, item, data) {
   const w = await windowScans(p, item, data.isLr);
   if (!w) return data;
   const { t, on, lv } = w;
-  const a = on[0], b = on[on.length - 1], q = lv > 1 ? t.prec[a] : null;
+  const a = on[0], b = on[on.length - 1], q = shared(w, data.isLr);
   data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = t.rt[a] == null ? null : (t.rt[a] + t.rt[b]) / 2;
-  if (q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(data.isLr))) data.spec.prec = q;          // the mass the scans state, not the rounded one of the menu
+  if (q != null) data.spec.prec = q;
   if (lv > 1 && !data.isLr) {          // the charge they share, as the CLI writes it
     const D = await J(`api/dda?k=${item.f?.k ?? p.k}`).catch(() => null), z = D && D.sid ? on.map(j => D.z[D.sid.indexOf(t.sid[j])]) : [];
     if (z.length && z[0] && z.every(c => c === z[0])) data.spec.charge = z[0];
@@ -246,4 +250,4 @@ async function exportQueriesMsp(queries, f) {
   dl(`${safeName}_all_ms2.msp`, text, "text/plain");
   logOp("export_all_ms2_msp", { file: fn, n: spectra.length });
 }
-export { exportWorkflow, applyWorkflow, engineExport, engineExportOptions, engineCall, exportSpectrumMgf, exportSpectrumMsp, exportQueriesMgf, exportQueriesMsp, windowSpecData, windowScans };
+export { exportWorkflow, applyWorkflow, engineExport, engineExportOptions, engineCall, exportSpectrumMgf, exportSpectrumMsp, exportQueriesMgf, exportQueriesMsp, windowSpecData, windowScans, sharedPrecursor };

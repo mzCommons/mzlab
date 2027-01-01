@@ -19,6 +19,16 @@ To send somebody to a public record, write its code after the address of the sit
 
 The type of experiment (Full Scan, SIM, DDA, MRM and others) is read from the file content. From the file name mzLab proposes the role (sample, blank, standard), the time (`t15` = 15 min) and, for standards, the concentration (`std_0.5ppm`). Check these values in the table and correct the wrong ones there. With your own files nothing is drawn until you click one. The example files open with the first file on screen; tick the others to add them.
 
+## The sample table
+
+**Sample table**, under the file list, shows one row for each file with its role and time. **Columns…** adds columns such as batch, matrix, dilution factor or your own. **Phases and times**, in the same window, sets the phase of each file (for example dark adsorption or irradiation), its reactor and its two durations.
+
+**Import CSV/TSV** reads a table with a `filename` column. It lists what would change and the rows that match no open file; **Apply metadata** writes the values, and Undo takes them back. The column `role` takes sample, blank, dark, infusion, standard or qc. `NA`, `n.a.`, `n.d.` or `missing` mark a value as missing. An empty cell keeps the value the file had. New columns are added if you leave the box ticked.
+
+To save the table, press Ctrl/⌘+K, choose **Series statistics** and open **Sample metadata**: **Export TSV** writes your values, **Download template** gives a table to fill in. On the command line, [`sample import`](../cli/ref-sample.md#sample-import) and [`sample export`](../cli/ref-sample.md#sample-export) read and write the same table.
+
+A ⚠ in the table marks a file whose instrument, method, m/z range or concentration unit differs from the rest of its experiment, the same sample listed twice, or two polarities of a sample that disagree. Nothing is changed.
+
 ## Large files
 
 On the site, files above 50 MB are not copied into memory: they stay on disk and are read in blocks. Above 300 MB the browser does not keep them across a reload, so you load them again after reopening the page. The desktop app has no such limit. For high-resolution data, centroided files (the vendor's peak picking) are much lighter than profile files: see [High-resolution files](../hr/files.md).

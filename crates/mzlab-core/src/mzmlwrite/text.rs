@@ -12,10 +12,10 @@ pub fn esc(s: &str) -> String {
     out
 }
 
-/// `s` as an `xs:ID` (an NCName), which the schema wants for the run and sample ids: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
+/// `s` as an `xs:ID` (an NCName), which the schema wants for the ids of the run, the samples and the other header elements: every byte but ASCII letters, digits, `_`, `-` and `.` becomes
 /// `_`, and a first character that cannot start one gets a `_` before it. A file name with a space or a leading digit is common; the name itself stays in
 /// `name` and `sourceFile`. ASCII only: the Unicode letter tables would grow every reader module's `.wasm`.
-pub(crate) fn xml_id(s: &str) -> String {
+pub fn xml_id(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 1);
     if !s
         .bytes()

@@ -23,6 +23,8 @@ use crate::Outcome;
 mod asked;
 #[path = "raw_mdf_cmd.rs"]
 pub(crate) mod mdf;
+#[path = "raw_ms2_union.rs"]
+mod union;
 #[path = "raw_where_cmd.rs"]
 pub(crate) mod whr;
 
@@ -383,6 +385,10 @@ struct Gathered {
     choices: Vec<String>,
     notes: String,
     bad: bool,
+    /// The keys of the groups of each file that answered, by its place in the entries (`op=parent`).
+    keys: Vec<(usize, union::Keys)>,
+    /// The key `union` of the document (several files of `op=parent`), empty otherwise.
+    union: String,
 }
 
 /// Each file through `one` (several only for `find`, as `raw xic`); a file that cannot be read keeps its place with an `error` entry, a
@@ -393,6 +399,7 @@ fn gather(p: &Parsed, a: &Ms2Ask) -> std::result::Result<Gathered, Outcome> {
         let sample = p.sample(f).map_err(|m| Outcome::fail(&m))?;
         match one(f, sample, a) {
             Ok((e, s, r, pv, w, c, n)) => {
+                union::collect(&mut g.keys, g.entries.len(), a.ask.op, &e, &r);
                 g.entries.push(e);
                 g.summaries.push(s);
                 g.rows.extend(r);
@@ -408,6 +415,7 @@ fn gather(p: &Parsed, a: &Ms2Ask) -> std::result::Result<Gathered, Outcome> {
             }
         }
     }
+    g.union = union::part(&a.ask, g.entries.len(), &g.keys).map_err(|e| Outcome::fail_error(&e))?;
     Ok(g)
 }
 
@@ -474,10 +482,11 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
     let truncated = n_total > a.limit;
     rows.truncate(a.limit);
     let text = format!(
-        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{}],\"summary\":[{}],\"rows\":[{}],\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
+        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{}],\"summary\":[{}],\"rows\":[{}],{}\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
         g.entries.join(","),
         g.summaries.join(","),
         rows.join(","),
+        g.union,
         a.limit,
         g.warnings.join(","),
         provenance(&command, &g.provs, &params, &g.choices)

@@ -131,7 +131,7 @@ pub(super) fn products_json(set: &Set, fits: &[Value]) -> Vec<Value> {
     };
     let mut ids: Vec<&String> = Vec::new();
     for p in &set.products {
-        if !ids.contains(&p) {
+        if !ids.contains(&p) && !set.absent.contains(p) {
             ids.push(p);
         }
     }

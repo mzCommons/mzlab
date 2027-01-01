@@ -16,7 +16,9 @@ Reader notes: [waters.md](waters.md). Code: `crates/mzlab-lettori/src/waters/` (
   a missing IDX next to a DAT with data (`err.file.folderIncomplete`); an index that cannot be counted gives "at least 1". Functions with data beyond the list of `_FUNCTNS.INF` stay out with their rows
   (`err.file.functionsCut`).
 - `_HEADER.TXT` empty or cut inside a `$$ Cal` row: a scan function with data and without a whole `Cal Function` row stays out (`err.file.headerCut`), never with uncalibrated m/z, unless every one of its scans is stored
-  calibrated (bit 0x40 of the mark: the polynomial is never applied to those); the others are read. One cut at a line end is not recognized. An unreadable analog trace stays out alone, named ("k analog traces unreadable,
+  calibrated (bit 0x40 of the mark: the polynomial is never applied to those); the others are read.
+- No `_HEADER.TXT`, or one of a calibrated run (a `Cal Date`, a coefficient or another function's line) without a function's `Cal Function` line (cut at a line end): the scans are read with the stored m/z and
+  the read is partial, `warn.waters.noCalibration` (`counts.rs`, `no_calibration`; it replaces the other causes, the counts stay). A never calibrated instrument (empty date, no line) loses nothing. Test: `waters_counts.rs`. An unreadable analog trace stays out alone, named ("k analog traces unreadable,
   left out: n (name)"); an unreadable `_CHROMS.INF` leaves the traces out. Test: `crates/mzlab-lettori/tests/cuts_counted.rs` (every cut of every member), `waters_damaged.rs`.
 - Side files cut short or with zeros at the end give `warn.file.settingsCut`, all the scans stay: an `.EE` or `.CMP` with fewer channels than the index (records of zeros at the end count as missing), an imaging `.STS`
   without the place of the last scan, an `_extern.inf` with a NUL or without a line end at its end. One cut exactly between two lines is not told. Tests: `waters_losses.rs`, `waters_stage.rs`, `inf_tests.rs`.

@@ -236,6 +236,7 @@ impl G {
         clean::fix_ez(self);
         ring_ez::fix_ring_ez(self);
         clean::tidy(self);
+        clean::unstack(self);
     }
 }
 

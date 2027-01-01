@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::chem::graph::Mol;
 use mzlab_core::elements;
+use mzlab_core::formula_any::parse_formula_any;
 
 impl Resolver {
     fn pick_susdat(&self, recs: &[Sus]) -> Res {
@@ -41,7 +42,11 @@ impl Resolver {
                             .unwrap_or_default(),
                     )
                 }) {
-                    Some((f, m)) if !f.is_empty() && !m.is_empty() => (f, m),
+                    Some((f, m))
+                        if !f.is_empty() && !m.is_empty() && !lost_counter_ion(&f, ms_smiles) =>
+                    {
+                        (f, m)
+                    }
                     _ => formula_mass(ms_smiles).unwrap_or_default(),
                 };
                 let form = match form_of(&r.smiles, 0) {
@@ -155,6 +160,10 @@ impl Resolver {
             self.curated
                 .get(&(list_id.to_string(), entry_ref.to_string(), cas.to_string()))
         {
+            // the structure of the checked key, where SusDat has it: without it the row has no mass and cannot be screened
+            if let Some(Res::Found(f)) = self.sus_key.get(k).map(|r| self.pick_susdat(r)) {
+                return Res::Found(Found { by: "curated", ..f });
+            }
             return Res::Found(Found {
                 inchikey: k.clone(),
                 skeleton: skeleton_of(k),
@@ -217,6 +226,8 @@ pub struct Props {
 pub struct Resolver {
     pub susdat: BTreeMap<String, Vec<Sus>>,
     pub sus_dtx: BTreeMap<String, Vec<Sus>>,
+    /// The SusDat records of the InChIKeys of `curated`.
+    pub sus_key: BTreeMap<String, Vec<Sus>>,
     pub ids: BTreeMap<String, BTreeSet<String>>,
     pub parent: BTreeMap<String, String>,
     pub props: BTreeMap<String, Props>,
@@ -252,6 +263,25 @@ pub fn formula_mass(smiles: &str) -> Option<(String, String)> {
     Some((elements::fmt(&f), format!("{:.6}", elements::mass(&f))))
 }
 
+/// SusDat writes the formula and mass of a salt also where its MS-ready structure is the ion alone (empty MS-ready key): then the structure counts, or a
+/// quaternary ammonium would carry the mass of its chloride. A structure in several parts, or one that has something the formula lacks, changes nothing.
+fn lost_counter_ion(listed: &str, ms_smiles: &str) -> bool {
+    if ms_smiles.contains(['.', ',', ';']) {
+        return false;
+    }
+    let (Ok(mol), Ok(listed)) = (Mol::parse(ms_smiles), parse_formula_any(listed)) else {
+        return false;
+    };
+    let heavy = |f: &[(String, u64)]| -> BTreeMap<String, u64> {
+        f.iter()
+            .filter(|(e, _)| e != "H")
+            .map(|(e, n)| (e.clone(), *n))
+            .collect()
+    };
+    let (ion, full) = (heavy(&mol.formula()), heavy(&listed));
+    ion != full && ion.iter().all(|(e, n)| full.get(e).is_some_and(|m| n <= m))
+}
+
 pub fn hill(raw: &str) -> String {
     elements::parse_formula(raw)
         .map(|f| elements::fmt(&f))
@@ -269,3 +299,7 @@ fn law(key: &str) -> Option<Found> {
         ..Found::default()
     })
 }
+
+#[cfg(test)]
+#[path = "resolve_tests.rs"]
+mod tests;

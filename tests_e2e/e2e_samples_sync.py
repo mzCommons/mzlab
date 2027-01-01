@@ -159,6 +159,16 @@ try:
             time_changed(pg)
             wait_for_js(pg, "E.files.filter(f => f.ugrp === 'Series B').length === 2 && ST.files.filter(f => f.ugrp === 'Series B').length === 2")
         step("a resumed session keeps the role, sample time and group without adding a time badge", resume)
+        def reopened_rows():
+            # a browser opened again builds the rows from scratch and no later file event may come: they take the concentration of the open file at once
+            table_view(pg)
+            row(pg, "s_t30").locator("select[data-k=type]").select_option("standard")
+            i = row(pg, "s_t30").locator("input[data-k=conc]"); i.fill("7"); i.press("Enter")
+            wait_for_js(pg, "E.files.some(f => f.file === 's_t30.mzML' && f.conc === 7)")
+            shown = pg.evaluate("""async () => { const d = await api('api/state'); ST.files = []; restoreRows(d);
+                return document.querySelector('#flist tr[data-nm="s_t30.mzML"] input[data-k=conc]').value; }""")
+            assert shown == "7", ("concentration in the rebuilt table", shown)
+        step("the rows rebuilt from a saved session show the stored concentration", reopened_rows)
         def unknown_unit():
             other = os.path.join(extra, "std_10nM.mzML"); shutil.copy(paths[-1], other)
             pg.click("#addf"); pg.set_input_files("#pick", [other])
