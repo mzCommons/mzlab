@@ -120,6 +120,9 @@ fn a_mistake_in_the_list_runs_nothing() {
         "{\"name\":\"a\",\"args\":[\"../up.mzML\"]}".into(),
         "{\"name\":\"a\",\"args\":[\"/etc/hostname\"]}".into(),
         "{\"name\":\"a\"}".into(),
+        // a key that would be dropped without a word
+        "{\"name\":\"a\",\"args\":[\"x.mzML\"],\"sets\":[]}".into(),
+        "{\"name\":\"a\",\"name\":\"b\",\"args\":[\"x.mzML\"]}".into(),
     ]
     .iter()
     .enumerate()

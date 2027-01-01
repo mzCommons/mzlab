@@ -210,4 +210,9 @@ fn the_arguments_say_what_is_wrong() {
     assert!(err(&["a.mzML", "--vary", "det.x"]).contains("expected"));
     assert!(err(&["a.mzML", "--vary", "det.x=1", "--plan", "g1=p"]).contains("--plan"));
     assert!(err(&["a.mzML", "--vary", "det.x=1", "--match-ppm", "0"]).contains("positive"));
+    let both = ["a.mzML", "--set", "det.x=5", "--vary", "det.x=1,2"];
+    assert!(err(&both).contains("in --vary too"));
+    // one at a time, `--set` is the value of the trials that vary something else
+    let one = [&both[..], &["--one-at-a-time"]].concat();
+    assert!(own_of(one.iter().map(|s| s.to_string()).collect()).is_ok());
 }
