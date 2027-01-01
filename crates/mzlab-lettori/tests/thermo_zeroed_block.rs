@@ -24,7 +24,7 @@ fn filled(run: &mut dyn Reader) -> usize {
 
 #[test]
 fn a_zeroed_block_inside_a_profile_is_said() {
-    let mut bytes = mzlab_rawsynth::set::long_profile().bytes;
+    let mut bytes = mzlab_rawsynth::set::long_profile(false).bytes;
     let raw = opentfraw::RawFileReader::open(std::io::Cursor::new(bytes.clone())).unwrap();
     let e = &raw.scan_index[0];
     let block = ((raw.data_addr + e.offset) as usize).next_multiple_of(4096) + 4096;
@@ -44,7 +44,7 @@ fn a_zeroed_block_inside_a_profile_is_said() {
 
 #[test]
 fn the_zeros_a_trap_profile_stores_are_not_a_loss() {
-    let mut run = open(mzlab_rawsynth::set::long_trap_profile().bytes);
+    let mut run = open(mzlab_rawsynth::set::long_profile(true).bytes);
     assert_eq!(filled(run.as_mut()), 0);
     assert_eq!(run.losses(0).unwrap(), Losses::complete(2));
 }

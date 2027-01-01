@@ -109,32 +109,24 @@ fn profile_scan(shift: f64) -> FtPacket {
     }
 }
 
-/// An ion-trap full scan whose profile stores its zeros, over several disk blocks (packet kind 19): a healthy run with zeroed blocks.
-pub fn long_trap_profile() -> SetFile {
+/// A full scan whose one profile chunk fills several disk blocks, then an ordinary one (not in [`files`]: for the tests of a zeroed block). `trap`: the
+/// packet of an ion trap (kind 19), whose profile stores its zeros, so the healthy run holds zeroed blocks.
+pub fn long_profile(trap: bool) -> SetFile {
     let mut long = profile_scan(0.0);
-    (long.centroids, long.resolutions, long.noise) = (Vec::new(), Vec::new(), Vec::new());
+    if trap {
+        (long.centroids, long.resolutions, long.noise) = (Vec::new(), Vec::new(), Vec::new());
+    }
     if let Some(p) = &mut long.profile {
-        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, vec![0.0; 6000])];
+        let value = |i: u32| if trap { 0.0 } else { 1.0 + (i % 97) as f32 };
+        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, (0..6000).map(value).collect())];
     }
     let scans = [(long, full(true)), (profile_scan(0.5), full(true))];
-    file("long_trap.raw", "a trap profile", EXPLORIS, &scans, |_| {})
-}
-
-/// A full scan whose one profile chunk fills several disk blocks, then an ordinary one (not in [`files`]: for the tests of a zeroed block).
-pub fn long_profile() -> SetFile {
-    let mut long = profile_scan(0.0);
-    if let Some(p) = &mut long.profile {
-        let values = (0..6000).map(|i| 1.0 + (i % 97) as f32).collect();
-        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, values)];
-    }
-    let scans = [(long, full(true)), (profile_scan(0.5), full(true))];
-    file(
-        "long_profile.raw",
-        "a long profile",
-        EXPLORIS,
-        &scans,
-        |_| {},
-    )
+    let name = if trap {
+        "long_trap.raw"
+    } else {
+        "long_profile.raw"
+    };
+    file(name, "a long profile", EXPLORIS, &scans, |_| {})
 }
 
 fn full(profile: bool) -> Event {
