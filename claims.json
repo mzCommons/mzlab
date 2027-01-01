@@ -1,6 +1,7 @@
 {
   "AGILENT-IMS-CCS": {
     "branch": "claude/agilent-ims-ccs",
+    "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
     "created": 1798806555,
     "expires": 1798820955,
     "lease": 14400,
