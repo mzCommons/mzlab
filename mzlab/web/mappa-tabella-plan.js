@@ -15,10 +15,10 @@ async function behind(name) {
   } catch (_) { return null; }      // no stub: an mzML, or the app (no browser storage)
 }
 
-/** the name `flow run` finds the file by. A data-dependent file is listed as its MS1 part, «NAME#MS1»; `flow run` takes NAME and reads its MS1 scans. Other parts keep their suffix, so `flow run` refuses them. @param {string} name */
-export async function onDisk(name) {
-  const whole = name.replace(/#MS1$/, ""), m = await behind(whole), first = m && m.members[0];
-  if (!m || !first) return whole;
+/** the name `flow run` finds the file by; a part of a data-dependent file («NAME.mzML#MS1») is the whole file on disk @param {string} part */
+export async function onDisk(part) {
+  const name = part.replace(/#MS\d+$/, ""), m = await behind(name), first = m && m.members[0];
+  if (!m || !first) return name;
   const file = first.name.split("/")[0];      // the members of a folder are named from the folder
   return /\.wiff2?$/i.test(file) || m.id > 1 ? `${file}@${m.id}` : file;
 }

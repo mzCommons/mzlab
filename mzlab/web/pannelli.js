@@ -194,13 +194,16 @@ function closePanelWithUndo(p) {
   const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
-  const vis0 = visNow();
+  let /** @type {string[]} */ unticked = [];
   let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
   const chiudi = () => {
     const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
     // Slide neighbours into a gap. At the bottom, settle the refit before the next close target moves.
     const last = cur.full && !E.panels.some((/** @type {Pannello} */ q) => q !== cur && q.full && q.tab === cur.tab && q.y >= cur.y);
-    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll();
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id;
+    // A file opened by name after this close has no history step of its own.
+    unticked = E.panels.length ? [] : visNow();
+    if (!E.panels.length) untickAll();
     const settle = () => { after(); fitPlotHeightsNow(); };
     if (last && window.TRANS) TRANS.jump(settle); else settle();
     focusAfterClose(had);
@@ -208,7 +211,7 @@ function closePanelWithUndo(p) {
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
-    visBack(vis0);
+    if (unticked.length) E.files.forEach((/** @type {MzFile} */ f) => { if (!f.gone && unticked.includes(f.file)) f.vis = true; });
     const q = reopenAs(id, JSON.parse(snapshot)); placesBack(places);
     // Undo gives the product a new id. Keep a replacement primary even when this close is redone.
     if (q.dda != null && !q.extra) {
@@ -846,6 +849,9 @@ const TIP_DELAY = 850;   // ms before the label of a button appears (one value f
 // A narrower window (n + 0.3, until Dec 2026) cut the centroids of an instrument about +0.3 Da off in every other scan: a comb with false zeros.
 const XIC_BELOW = 0.2;
 const xicWin = (/** @type {number} */ v, /** @type {any} */ _obs) => { const n = Math.floor(v + XIC_BELOW); return [rh(n - XIC_BELOW, 1), rh(n + 1 - XIC_BELOW, 1)]; };
+// A signed ion excludes only known opposite scans. Mixed and unclassified entries still take every ion.
+const xicMatches = (/** @type {MzFile} */ f, /** @type {Traccia} */ t) =>
+  !t.polarity || (f.polarity !== "positive" && f.polarity !== "negative") || f.polarity === t.polarity;
 /** @type {Bag | null} */
 let XIC_LAST = null;  // the last ion the student asked for ({mz} or {formula, adduct}): the window opens with it, still editable
 // Right click on a spectrum peak: the XIC appears at once (default unit window, no dialog); the window changes from the XIC header.
@@ -897,7 +903,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     return hf && r.ex != null ? HR.ionText(r.ex, hf).replace("m/z", "<i>m/z</i>") + (lowFiles() ? ` <span class="muted">${I18N.t("xic.lowRes", { unit })}</span>` : "") : unit;
   };
   const evalRow = (/** @type {Bag} */ r) => {
-    const t = r.inp.value.trim(), ed = ++r.edits; err.textContent = ""; r.inp.removeAttribute("aria-invalid"); r.ex = null; r.range = false;
+    const t = r.inp.value.trim(), ed = ++r.edits; err.textContent = ""; r.inp.removeAttribute("aria-invalid"); r.ex = null; r.range = false; r.polarity = undefined;
     r.ad.hidden = isNum(t) || ns(t);
     if (!t) { r.win = null; r.label = ""; r.sum.textContent = ""; r.pending = Promise.resolve(); return; }
     if (isNum(t)) {
@@ -949,10 +955,10 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
     const /** @type {Bag[]} */ traces = [], seen = new Set();
     used.forEach(r => {
       if (r.ex != null && hrFile()) {  // high resolution: the ion (exact m/z), each file reads it with its own tolerance
-        const ht = HR.ionTrace(r.ex, { obs: r.obs, prefix: r.label, tab: nt }), key = "ion|" + ht.mz; if (seen.has(key)) return; seen.add(key); traces.push(ht); return;
+        const ht = HR.ionTrace(r.ex, { obs: r.obs, prefix: r.label, tab: nt }), key = "ion|" + ht.mz + "|" + r.polarity; if (seen.has(key)) return; seen.add(key); traces.push({ ...ht, polarity: r.polarity }); return;
       }
-      const [a, b] = r.win, d = r.range ? 5 : 2, mz = rh((a + b) / 2, d), w = rh((b - a) / 2, d), key = mz + "|" + w; if (seen.has(key)) return; seen.add(key);
-      traces.push({ id: E.seq++, mz, w, label: (r.label && !r.range ? r.label + " · " : "") + `m/z ${fmz(a, panel)}\u2013${fmz(b, panel)}` });
+      const [a, b] = r.win, d = r.range ? 5 : 2, mz = rh((a + b) / 2, d), w = rh((b - a) / 2, d), key = mz + "|" + w + "|" + r.polarity; if (seen.has(key)) return; seen.add(key);
+      traces.push({ id: E.seq++, mz, w, polarity: r.polarity, label: (r.label && !r.range ? r.label + " · " : "") + `m/z ${fmz(a, panel)}\u2013${fmz(b, panel)}` });
     });
     d.close();
     const r0 = used[0]; XIC_LAST = isNum(r0.inp.value.trim()) ? { mz: r0.ex ?? numMz1(r0.inp.value) ?? (r0.win[0] + r0.win[1]) / 2 } : { formula: r0.inp.value.trim(), adduct: r0.ad.value };

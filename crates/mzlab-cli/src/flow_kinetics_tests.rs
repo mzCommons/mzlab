@@ -302,3 +302,50 @@ fn a_decay_over_before_the_second_time_is_said_to_be_a_lower_limit() {
         "{warnings:?}"
     );
 }
+
+#[test]
+fn unmeasured_area_placeholders_match_the_empty_control_in_both_modes() {
+    let csv = std::fs::read_to_string(data().join("areas.csv")).unwrap();
+    let row = csv
+        .lines()
+        .find(|s| s.starts_with("Fe_t60.mzML,parent,"))
+        .unwrap();
+    let root = std::env::temp_dir().join(format!("mzlab_cli_kinetics_na_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for mode in ["skip", "zero"] {
+        let plan = r#"{"format":"mzflow/2","inputs":[{"name":"areas.csv","type":"report"},{"name":"samples.json","type":"samples"}],"steps":[
+            {"id":"k","step":"quant.kinetics@1","in":{"areas":"file:areas.csv","samples":"file:samples.json"},"params":{"ids":"parent","missing":"MODE"}}]}"#.replace("MODE", mode);
+        let run_case = |area: &str| {
+            let d = root.join(format!("{mode}-{area}"));
+            let work = d.join("work");
+            std::fs::create_dir_all(&work).unwrap();
+            std::fs::copy(data().join("samples.json"), d.join("samples.json")).unwrap();
+            std::fs::write(
+                d.join("areas.csv"),
+                csv.replace(row, &format!("Fe_t60.mzML,parent,{area},0,na")),
+            )
+            .unwrap();
+            let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &work, 1, None).unwrap();
+            assert!(
+                run.skipped.is_empty() && !prov.contains("\"error\""),
+                "{prov}"
+            );
+            std::fs::read_to_string(work.join("k.json")).unwrap()
+        };
+        let control = run_case("");
+        let doc = mzlab_core::json::parse(control.as_bytes()).unwrap();
+        let point = doc
+            .get("points")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|p| p.get("file").unwrap().str() == Some("Fe_t60.mzML"))
+            .unwrap();
+        assert_eq!(point.get("used").unwrap().bool(), Some(false));
+        assert_eq!(point.get("reason").unwrap().str(), Some("not_measured"));
+        for area in ["0", "1000000"] {
+            assert_eq!(run_case(area), control, "{mode} with area {area}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}

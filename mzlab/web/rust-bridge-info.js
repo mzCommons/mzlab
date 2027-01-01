@@ -102,7 +102,9 @@ async function tracesRoute({ rpc, stats, t0 }, init) {
   const ions = typeof b.ions === "string" ? b.ions : "";
   // `rtref` (MZ@RT[:SPAN], peak table --rt-ref) moves each sample's windows by its reference's shift and adds the column rt_shift_min
   const rtref = typeof b.rtref === "string" ? b.rtref : "";
-  const r = await rpc(ions && b.choices ? { op: "manionchoices", files: b.files, ions } : { op: "manint", files: b.files, windows: b.windows, sums: !!b.sums, ions, rtref });
+  // `alkanes` (a `ri-ladder/1`) adds the column ri, peak table --alkanes
+  const alkanes = typeof b.alkanes === "string" ? b.alkanes : "";
+  const r = await rpc(ions && b.choices ? { op: "manionchoices", files: b.files, ions } : { op: "manint", files: b.files, windows: b.windows, sums: !!b.sums, ions, rtref, alkanes });
   if (r.dead || r.error || !r.info) return null;
   stats.rust++;
   const bad = r.info[0] === "E";
@@ -125,7 +127,7 @@ const sourceText = (/** @type {string} */ name) => { const s = /** @type {any} *
  * worker; "E" + JSON (a window that names no channel, an unknown baseline) = a 400. api/manvalley?k=..&w=JSON window&depth=D: the op `valleys`
  * (manint::valleys_text), `{"splits":[MIN,...]}`. api/manfollow?k=..&w=JSON window: the op `follow` (manint::follow_text), where the window lands in the other files.
  * api/manauto?k=..&p=JSON params: the op `auto` (manint::auto_text), every peak of every file grouped by time. `&rtref=MZ@RT[:SPAN]` on api/manint: each file's windows
- * moved by its reference's shift and the column rt_shift_min (peak table --rt-ref); api/manrtref?k=..&rtref=..: that evidence alone (manint_rtref::evidence_text).
+ * moved by its reference's shift and the column rt_shift_min (peak table --rt-ref); `&alkanes=` (a `ri-ladder/1`) adds the column ri (peak table --alkanes); api/manrtref?k=..&rtref=..: that evidence alone (manint_rtref::evidence_text).
  * @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {string} [what] "int" | "valley" | "follow" | "auto" | "rtref" */
 async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   const valleys = what === "valley", follow = what === "follow", auto = what === "auto";
@@ -145,7 +147,7 @@ async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${sourceText(slots[k].name)}${timeOf(i)}${kindOf(i)}${readOf(k)},"transitions":${rs[i].info}}`).join(",")}]`;
   const r = await rpc(valleys ? { op: "valleys", files, window: windows, depth: Number(q.get("depth") || "NaN") }
     : auto ? { op: "auto", files, params: q.get("p") || "{}" } : follow ? { op: "follow", files, window: windows } : what === "rtref" ? { op: "manrtref", files, rtref: q.get("rtref") || "" }
-    : { op: "manint", files, windows, sums: q.get("sums") === "1", rtref: q.get("rtref") || "" });
+    : { op: "manint", files, windows, sums: q.get("sums") === "1", rtref: q.get("rtref") || "", alkanes: q.get("alkanes") || "" });
   if (r.dead || r.error || !r.info) return null;
   stats.rust++;
   const bad = r.info[0] === "E";

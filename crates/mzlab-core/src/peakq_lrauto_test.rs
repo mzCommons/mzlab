@@ -392,3 +392,118 @@ fn the_waves_of_a_trace_smoothed_by_the_instrument_are_no_peaks() {
         assert!(noise::smoothed_noise(&slope).unwrap() < 1e-6);
     }
 }
+
+/// Small peaks on a curved baseline: one group of touching peaks shares a line that runs above a stretch of the trace. A stretch that never rises above
+/// its line is no peak, and no row is left with more under its line than above it (its signed area, the one the site shows, would be negative).
+#[test]
+fn a_stretch_under_its_baseline_is_no_peak() {
+    let mut s: u64 = 138;
+    let mut unit = move || {
+        s = (s * 1_103_515_245 + 12_345) % (1 << 31);
+        (s + 1) as f64 / ((1_u64 << 31) + 2) as f64
+    };
+    let peaks = [
+        (9.5, 0.169),
+        (10.113, 0.182),
+        (10.726, 0.142),
+        (11.34, 0.158),
+        (11.953, 0.134),
+        (12.566, 0.185),
+        (13.179, 0.169),
+        (13.793, 0.065),
+        (14.406, 0.175),
+    ];
+    let g = |t: f64, c: f64, w: f64, h: f64| h * (-0.5 * ((t - c) / w).powi(2)).exp();
+    let rt: Vec<f64> = (0..5000).map(|i| f64::from(i) * 0.004).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| {
+            let noise =
+                0.008 * (-2.0 * unit().ln()).sqrt() * (std::f64::consts::TAU * unit()).cos();
+            let bumps: f64 = peaks.iter().map(|&(c, h)| g(t, c, 0.308, h)).sum();
+            g(t, 3.0, 0.08, 200.0) + 0.655 * (t - 12.0).powi(2).min(16.0) + bumps + noise
+        })
+        .collect();
+    let out = run(&rt, &y);
+    assert!(out.peaks.len() > 1);
+    for k in &out.peaks {
+        assert!(
+            k.height > 0.0 && k.area > k.below,
+            "{} to {}: {k:?}",
+            rt[k.lo],
+            rt[k.hi]
+        );
+    }
+}
+
+/// A tall peak after a high valley, then a long low tail: the line from the valley to the far end runs over the tail, so more of the stretch is under
+/// the line than over it. The peak stays, ended where the line lies under the trace.
+#[test]
+fn a_tall_peak_before_a_long_tail_keeps_its_row() {
+    let mut sd = 7;
+    let rt: Vec<f64> = (0..600).map(|i| f64::from(i) * 0.02).collect();
+    let g = |t: f64, c: f64, w: f64, h: f64| h * (-0.5 * ((t - c) / w).powi(2)).exp();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| {
+            let tail = if t > 4.4 {
+                900.0 * (-(t - 4.4) / 3.0).exp()
+            } else {
+                0.0
+            };
+            let v = 100.0 + g(t, 4.0, 0.12, 20_000.0) + g(t, 4.4, 0.11, 18_000.0) + tail;
+            (v + 5.0 * gauss(&mut sd)).max(0.0)
+        })
+        .collect();
+    for split in [Split::Valley, Split::Drop] {
+        let p = LrAutoParams {
+            split,
+            ..Default::default()
+        };
+        let out = lr_auto_integrate(&rt, &y, rt[0], rt[rt.len() - 1], p);
+        for k in &out.peaks {
+            println!(
+                "{split:?} {:.2}-{:.2} apex {:.2} base {:.0} {:.0} area {:.0} below {:.0} sn {:.0} {:?} {:?}",
+                rt[k.lo], rt[k.hi], rt[k.apex], k.base_lo, k.base_hi, k.area, k.below, k.sn, k.end_lo, k.end_hi
+            );
+        }
+        let second = out.peaks.iter().find(|k| (rt[k.apex] - 4.4).abs() < 0.05);
+        let second = second.unwrap_or_else(|| panic!("{split:?}: the tall second peak is gone"));
+        assert!(
+            second.sn > 100.0 && second.area > second.below,
+            "{second:?}"
+        );
+    }
+}
+
+/// Two tall peaks, a few counts elsewhere and, at point 240, a bump of `small` counts: the background fit of such a trace swings below zero at its
+/// end.
+fn swung(small: f64) -> LrAuto {
+    let rt: Vec<f64> = (0..280).map(|i| i as f64 * 0.01).collect();
+    let mut x = 0u32;
+    let y: Vec<f64> = (0..280)
+        .map(|i| {
+            x = (x * 75 + 74) % 65537;
+            let g = |c: f64, h: f64, s: f64| h * (-0.5 * ((i as f64 - c) / s).powi(2)).exp();
+            let tall = g(60.0, 100_000.0, 5.0) + g(120.0, 80_000.0, 5.0);
+            (tall + g(240.0, small, 1.5)).round() + f64::from(x % 13)
+        })
+        .collect();
+    run(&rt, &y)
+}
+
+/// The empty trace above the swung fit was reported as a third peak (height under the noise times `sn`, apex on a point with nothing above its
+/// line).
+#[test]
+fn a_background_that_swings_below_the_trace_makes_no_peak() {
+    let out = swung(0.0);
+    let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
+    assert_eq!(apexes, [60, 120], "{:?}", out.peaks);
+}
+
+#[test]
+fn a_small_peak_whose_line_did_not_move_stays_beside_the_swing() {
+    let out = swung(40.0);
+    let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
+    assert_eq!(apexes, [60, 120, 241], "{:?}", out.peaks);
+}

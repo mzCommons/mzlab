@@ -113,17 +113,6 @@
     return list.flatMap(r => (r.fshow && r.fmembers ? r.fmembers.filter(m => peaks.has(m)).sort((a, b) => a.rt - b.rt) : [r]));
   }
 
-  /** what leaves rows out of an export besides the search: the pressed chips (a formula group keeps all its peaks), «More filters», the tag filter, the hidden
-   * background ions and the class picked in «Compare with table» @param {HTMLElement} box @param {any} bg @param {FtRow[]} rows @param {Set<number> | null} only */
-  function narrowedBy(box, bg, rows, only) {
-    const q = (/** @type {string} */ s) => /** @type {any} */ (box.querySelector(s));
-    const NAME = /** @type {Record<string, string>} */ ({ min_detected: "files with a peak", min_area: "area", blank: "area over blank", mz: "m/z", rt: "RT (min)" });
-    const chips = [...box.querySelectorAll('.ft-bar [data-fc][aria-pressed="true"]:not([data-fc="fgrp"])')].map(b => b.textContent || "");
-    const more = numericRules(q, new Set()).map(r => `${NAME[r.rule]} ${r.value != null ? `≥ ${r.value}` : r.to === 1e9 ? `≥ ${r.from}` : `${r.from} to ${r.to}`}`);
-    const word = q("#ft-tagw")?.value, tag = word ? [`tag ${q("#ft-tagh")?.value === "not" ? "not " : ""}${word}`] : [];
-    return [...chips, ...more, ...tag, ...(bg ? bg.filtered(rows) : []), ...(only ? ["compare with table"] : [])];
-  }
-
   /** the lines of the trend: for each series the places of its samples in time order, t0 first; a t0 without a series starts every line; one line when no sample has a series
    * @param {any[]} cs @returns {{ name: string, at: number[] }[]} */
   function trendLines(cs) {
@@ -303,6 +292,24 @@
     trigger.addEventListener("click", () => { more.hidden = !more.hidden; trigger.setAttribute("aria-expanded", String(!more.hidden)); });
   }
 
+  /** what leaves rows out of the view, in the words of the controls: the chips that are on, «More filters», the tag filter and «Compare with table».
+   * The chips the table draws itself are `filters:` of TPTAB; these are the ones around it, for the export @param {(s: string) => any} q @param {Set<string>} chips @param {boolean} compared @returns {string[]} */
+  function hiddenBy(q, chips, compared) {
+    const on = [.../** @type {NodeListOf<HTMLElement>} */ (q(".ft-bar").querySelectorAll('[data-fc="blank"], [data-fc="det"], [data-fc="ms2"], [data-fc="grp"], [data-kbg]'))]
+      .filter(b => b.getAttribute("aria-pressed") === "true").map(b => (b.textContent || "").trim());
+    const range = (/** @type {string} */ name, /** @type {string} */ a, /** @type {string} */ b) => {
+      const x = num(q(a)), y = num(q(b));
+      if (x != null || y != null) on.push(`${name} ${x ?? "start"} to ${y ?? "end"}`);
+    };
+    const over = (/** @type {string} */ name, /** @type {string} */ id) => { const v = num(q(id)); if (v) on.push(`${name} at least ${v}`); };
+    over("files detected", "#ft-det"); over("area", "#ft-area"); over("area over blank", "#ft-blank");
+    range("m/z", "#ft-mz0", "#ft-mz1"); range("RT (min)", "#ft-rt0", "#ft-rt1");
+    const tw = q("#ft-tagw"), th = q("#ft-tagh");
+    if (tw && tw.value) on.push(`${th && th.value === "not" ? "without" : "with"} tag "${tw.value}"`);
+    if (compared) on.push("rows of the comparison");
+    return on;
+  }
+
   /** the way to open a row named outside the table; when «Not in blank» hides it, that filter goes off first. false: another filter hides the row
    * @param {any} T @param {(s: string) => any} q @param {Set<string>} chips @param {() => Promise<void>} update @returns {(id: number) => Promise<boolean>} */
   const opener = (T, q, chips, update) => async id => {
@@ -335,7 +342,7 @@
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
-      tabs: hook.tabs, exportRows: (/** @type {FtRow[]} */ list) => formulaPeaks(list, peaks), exportFilters: () => narrowedBy(box, bg, last, only),
+      filters: () => hiddenBy(q, chips, !!only), tabs: hook.tabs, exportRows: (/** @type {FtRow[]} */ list) => formulaPeaks(list, peaks),
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
         if (tg) tg.openRow(r.id);

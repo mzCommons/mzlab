@@ -215,7 +215,7 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
         let rt = window.or(facts.srm_rt).unwrap_or((0.0, 0.0));
         if c.q3.is_none() && chromid::is_sim(&c.id) {
             // the same ion in every sample: m/z and polarity, not the sample of the id
-            let pol = match chromid::id_polarity(&c.id) {
+            let pol = match c.polarity() {
                 Some(1) => "positive",
                 Some(_) => "negative",
                 None => "",
@@ -275,7 +275,7 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
             famiglia: Famiglia::Srm,
             parent: root,
             livello: 2,
-            pol: chromid::id_polarity(&c.id).unwrap_or(0),
+            pol: c.polarity().unwrap_or(0),
             sigla: Some("MRM"),
             label: etichetta,
             group,
@@ -295,7 +295,7 @@ fn id_field<'a>(id: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// The label of a SIM channel: `SIM <m/z> (+|−) <dwell> ms «name»` for the msconvert ids (`SIM SIC Q1=… dwell=… polarity=… name=…`), `SIM <id>` otherwise.
-fn sim_label(id: &str, q1: Option<f64>) -> String {
+fn sim_label(id: &str, q1: Option<f64>, pol: Option<i8>) -> String {
     if !chromid::is_sim(id) {
         return format!("SIM {id}");
     }
@@ -308,7 +308,7 @@ fn sim_label(id: &str, q1: Option<f64>) -> String {
             None => out += " #?",
         },
     }
-    match chromid::id_polarity(id) {
+    match pol {
         Some(1) => out += " (+)",
         Some(-1) => out += " (−)",
         _ => {}
@@ -346,9 +346,9 @@ fn sim_channel(c: &Chrom, rt: (f64, f64), root: Option<u32>, group: String) -> C
         famiglia: Famiglia::Sim,
         parent: root,
         livello: 1,
-        pol: chromid::id_polarity(&c.id).unwrap_or(0),
+        pol: c.polarity().unwrap_or(0),
         sigla: Some("SIM"),
-        label: sim_label(&c.id, c.q1),
+        label: sim_label(&c.id, c.q1, c.polarity()),
         group,
         n: c.n.unwrap_or(0).max(0) as u32,
         rt,
@@ -436,7 +436,11 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
         .filter(|c| matches!(c.famiglia, Famiglia::Ms | Famiglia::Dd))
         .collect();
     let t = |proposed, reason| ExperimentType { proposed, reason };
-    if scans.is_empty() {
+    // the SRM scans of a run with SRM channels are the points of those channels
+    if scans
+        .iter()
+        .all(|s| crate::acquisition::in_srm_trace(s, srm))
+    {
         // SIM channels are MS data: a SIM file is never "UV only" or "empty"
         return match (srm, sim, facts.pda, !facts.analog.is_empty()) {
             (true, ..) => t("lc-mrm", "srm_only"),

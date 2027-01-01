@@ -24,7 +24,7 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV), `mobility_ba
 ## CCS
 `crates/mzlab-core/src/ccs.rs`, the Mason-Schamp equation: `CCS = 3/16 (2 pi / (mu k T))^(1/2) z e / (N0 K0)`, `mu` the reduced mass of the ion (`mz` times `z`) and the gas, `N0` the number density at 273.15 K and 101325 Pa. `mzlab-cli ion ccs` (`ccs/1`) computes the CCS from 1/K0 or 1/K0 from the CCS without a file. In the site and the app the charge field of the box asks for it.
 
-A drift time has a CCS when the run carries its calibration (`ccs::Curve`): `CCS = coefficient (t + t0)^exponent z / sqrt(mu)`, `t` in ms, `mu` in Da with nitrogen. Today only a Waters folder with `mob_cal.csv` does (`waters.md`).
+A drift time has a CCS when the run carries its calibration (`ccs::Curve`): `CCS = coefficient (t + t0)^exponent z / sqrt(mu)`, `t` in ms, `mu` in Da with nitrogen. A Waters folder with `mob_cal.csv` does (`waters.md`), and an Agilent 6560 folder with a single-field calibration in `OverrideImsCal.xml` (`agilent-ims.md`).
 - The curve goes with the points: `Frame::curve`, `SpectrumPoints::curve`, and 24 bytes after the block of `mobility_frames::pack`. `encode_extra` and the mzML do not carry it, so an mzML converted from the folder has drift times and no CCS.
 - `mobilogram/1` then has `calibration` in place of `gas` and `temp`. `mobility-rows/1` has `calibration`, `row-mobility/1` has `calibrations` by file: each file uses its own, and `gas` and `temp` have no part in those rows.
 - The mass is that of the ion, `mz` times `z`. ProteoWizard passes the m/z to the Waters library as if it were the mass, so its CCS of an ion with more than one charge is another number.

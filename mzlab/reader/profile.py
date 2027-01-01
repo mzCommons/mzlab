@@ -133,3 +133,10 @@ def over_the_run(seen) -> bool:
         lo, hi = by.get(round(mz * 10), (rt, rt)); by[round(mz * 10)] = (min(lo, rt), max(hi, rt))
     span = max(hi for _, hi in by.values()) - min(lo for lo, _ in by.values())
     return sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+
+
+def spectra(run) -> list:
+    """The scans that are spectra of their own: an SRM scan of a run that has its SRM chromatograms is a point of those traces."""
+    if not any(c["kind"] == "srm" for c in run.chromatograms()):
+        return run.scans
+    return [s for s in run.scans if "srm" not in (s.filter or "").lower().split()]

@@ -1,9 +1,9 @@
 """SCIEX .wiff + .wiff.scan dropped in the start page, on the built site with the Rust engine and WITHOUT Pyodide: the pair is matched by name
 (also when its two files come in different loadings), a .wiff alone gets a notice, a .wiff with several samples gives one file per sample (read as they are, no mzML is made), the samples are
-listed (with the button to save their mzML on request), are recognised as Full Scan / MS2 / MRM and Pyodide is never requested. Synthetic pairs of tools/wiff_riferimento.py (no laboratory data).
+listed (with the button to save their mzML on request), are recognised as Full Scan / MS2 / MRM and Pyodide is never requested. Synthetic pairs of tools/wiff_riferimento.py and tools/wiff_grande.py (no laboratory data).
 Needs the site and the .wasm: python tools/build_site.py; the .wasm is built here when cargo and wasm-bindgen exist (the CI builds it in site/static/wasm)."""
 # covers: mzlab/web/rust-nativo, mzlab/web/nativo, mzlab/web/rust-, tools/wiff_riferimento.py, crates/
-import shutil, subprocess, sys, tempfile, time
+import hashlib, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import diag, ROOT, PICK_AUTO, Steps
@@ -25,6 +25,7 @@ if not wasm.exists():
 
 D = Path(tempfile.mkdtemp(prefix="wiff_e2e_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(D)], check=True, capture_output=True)
+subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(D / "parts"), "--name", "parts", "--samples", "3", "--scans", "40", "--points", "50"], check=True, capture_output=True)
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 JSON = """async u => { const r = await fetch(u); return { status: r.status, eng: r.headers.get("X-Engine"), j: await r.json() }; }"""
@@ -163,6 +164,21 @@ try:
             assert not errs, errs
             c7.close()
         step("a sample the engine refuses is told with its reason, apart from the empty injection of the same pair", refused_sample)
+        def source_sha1():                               # each sample is copied with its own byte ranges (zeros elsewhere): the mzML still lists the SHA-1 of the user's files, as the CLI writes them
+            c9 = b.new_context(viewport={"width": 1500, "height": 1800}, pick_dialog=True); c9.set_default_timeout(120000); pg = c9.new_page()
+            pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
+            pg.add_init_script(PICK_ALL); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+            pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
+            pair = [D / "parts" / "parts.wiff", D / "parts" / "parts.wiff.scan"]
+            pg.set_input_files("#pick", [str(x) for x in pair])
+            pg.wait_for_function("ST.files.length === 3 && ST.files.every(f => f.kind) && UPBUSY === 0", timeout=60000)
+            got = pg.evaluate("""async () => { const rb = window.MZLAB_RUST, out = []; for (const n of rb.nativeNames()) { const t = await (await rb.nativeToMzml(n, 0, null, new AbortController().signal, "standard")).text();
+                out.push(Array.from(t.matchAll(/name="SHA-1" value="([0-9a-f]{40})"/g), m => m[1])); } return out; }""")
+            want = [hashlib.sha1(x.read_bytes()).hexdigest() for x in pair]
+            assert got == [want] * 3, (got, want)
+            assert not errs, errs
+            c9.close()
+        step("the mzML of a sample copied in part lists the SHA-1 of the user's files", source_sha1)
         def worker_lost():                               # the engine's worker is lost while it lists the samples of a pair: the row names the .wiff and says the engine stopped, never «type not accepted» with a bare {name}
             c8 = b.new_context(viewport={"width": 1500, "height": 1800}); c8.set_default_timeout(120000); pg = c8.new_page()
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))

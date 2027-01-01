@@ -89,10 +89,8 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
   if (j.st.lean || j.st.measured) Object.assign(rd, { lean: j.st.lean, measured: j.st.measured });
-  // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
-  const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
-  // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
-  const runs = one ? (await import("./idx-scansioni.js")).ahead(help.workers.slice(0, Math.max(1, help.workers.length - 2)), { members: j.st.members, mod: j.st.mod, files: j.files, c: j.st.c }) : null;
+  // the helpers of a big file (idxpool.js) order the rounds of the index; a single `.raw` or a timsTOF TDF run has its scans decoded ahead too, once the builder has its handles
+  const help = await helpers, runs = help?.workers.length && !writeCen ? await (await import("./idx-scansioni.js")).forBuild(help.workers, j) : null;
   if (runs) ext.decoded(runs);
   try {
     // Phase zero supplies a snapshot of the already open reader. Hold it until
@@ -407,14 +405,14 @@ export const held = (/** @type {string} */ key, /** @type {() => Promise<any>} *
 
 /** The writer of «Download .mzML» for a stub: a .wiff sample is written by the `sciex` module with the options of `mzlab-cli file convert`, a Thermo `.raw` by `thermo` when the UV spectra or the detector delay are asked for (the engine writes neither), any other run by the module of its family when the UV spectra are asked for (no delay there); the engine alone
  * leaves out what `estesi` writes (SRM dwell and energy, the isolated m/z and window of a SWATH or MRM-HR scan, TIC and BPC of a Full Scan); the other samples by the engine. Rejects with `err.file.moduleLoad`. */
-async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "", dad = false) {      // delay, dad: `--dad-delay` and `conv.dad` of «Download .mzML», which the engine's writer does not have (the page notes a delay not applied)
+async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "", dad = false, /** @type {{ taken: Map<string, string[]>, hashing: Map<string, Promise<string[] | null>> } | undefined} */ from = undefined) {      // delay, dad: `--dad-delay` and `conv.dad` of «Download .mzML», which the engine's writer does not have (the page notes a delay not applied)
   const wiff = st.members.some(x => /\.wiff$/i.test(x.name)), raw = st.members.length === 1 && /\.raw$/i.test(st.members[0].name) && (dad || !!delay);
   const uv = dad && !wiff && !raw ? famigliaEsterna(st.members.map(x => x.name)) : "";
   if (!wiff && !raw && !uv)
     return (/** @type {any[]} */ ...a) => native_to_mzml(a[0], a[1], a[2], a[3], st.centroid, a[4], a[5], a[6]);
   const fam = wiff ? "sciex" : raw ? "thermo" : uv, w = await loadModulo(fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: fam, detail: String(e && e.message || e) } }); });
-  const write = trapGuard(fam, w.to_mzml_with);     // a trapped module is not used for the next sample
-  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], dad, a[4], uv ? "" : delay, a[5], a[6], !!st.centroid && !uv);
+  const write = trapGuard(fam, w.to_mzml_with), sha1 = await Promise.all(st.members.map(async x => x.sha1 || from?.taken.get(x.store)?.[1] || (await from?.hashing.get(x.store))?.[1] || ""));     // a trapped module is not used for the next sample; sha1: of the user's Files (a copy in part has zeros)
+  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], dad, a[4], uv ? "" : delay, a[5], a[6], !!st.centroid && !uv, sha1);
 }
 
 /** @typedef {(m: { blob: Blob, name: string, id: any }, dest: string, tell: (frac: number) => void) => Promise<File>} Gunzip `gunzipTo` of rust-carica.js */
@@ -506,7 +504,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     if (!own) jerr("err.session.fileNotFound");
     const st = m.centroid ? { ...own, centroid: true } : own, files = await memberFiles(/** @type {Stub} */ (st));
     await ext.prepara(/** @type {Stub} */ (st).members.map(x => x.name), /** @type {Stub} */ (st).members, /** @type {Stub} */ (st).mod);
-    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "", !!m.dad);
+    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "", !!m.dad, { taken, hashing });
     const sink = await rawSink(m.dest, m.cap || 0);
     let written = 0, last = 0, scans = 0, scansTotal = null;
     const tick = (/** @type {boolean} */ force) => { const t = performance.now(); if (force || t - last > TICK) { last = t; post({ written, scans, scansTotal }); } };

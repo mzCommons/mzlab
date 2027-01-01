@@ -384,3 +384,17 @@ fn a_file_with_several_records_gives_a_line_for_each() {
     // one --smiles cannot stand for the structures of a file with several records
     assert_eq!(run(&["msn", "rules", &g, "--smiles", "CCO"]).code, 2);
 }
+
+#[test]
+fn the_records_of_a_long_file_are_listed_in_file_order() {
+    let one = "Name: x\nFormula: C8H9NO\nPrecursor_type: [M+H]+\nPrecursorMZ: 136.0757\nIon_mode: P\nInstrument_type: LC-ESI-QFT\n\
+               SMILES: CC(=O)Nc1ccccc1\nNum Peaks: 1\n94.0651 999\n\n";
+    let f = write_outputs("long.msp", &one.repeat(11));
+    let l = rows(&run(&["msn", "rules", &f, "--activation", "hcd"]));
+    let ids: Vec<&str> = l
+        .iter()
+        .filter_map(|r| r.get("id").and_then(|v| v.str()))
+        .collect();
+    let want: Vec<String> = (1..=11).map(|k| format!("long.msp#{k}")).collect();
+    assert_eq!(ids, want);
+}

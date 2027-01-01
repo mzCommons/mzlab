@@ -83,19 +83,21 @@ async function places_of(/** @type {string[]} */ files) {
   return { map: new Map(times.map(([n], i) => [n, i + 1])), file: "" };
 }
 
-const tip = () => (from ? t("seq.col.fromFile", { file: from }) : t("seq.col.fromTime"));
+const imported = (/** @type {string} */ name) => NB.sampleEx?.[name]?.injection_order;
+const tip = (/** @type {string} */ name) => imported(name) != null ? t("seq.col.imported") : (from ? t("seq.col.fromFile", { file: from }) : t("seq.col.fromTime"));
 /** writes the places into the cells of the table that is drawn */
 function paint() {
   for (const td of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#flist td[data-ord]"))) {
-    td.textContent = String(places.get(td.dataset.ord || "") ?? ""); td.title = tip();
+    const name = td.dataset.ord || "";
+    td.textContent = ORDER.value(name); td.title = tip(name);
   }
 }
 
 const ORDER = {
   /** the column is there when there is an order to say: two files or more, or a sequence */
   shown: () => names().length > 1 || held().length > 0,
-  value: (/** @type {string} */ name) => String(places.get(name) ?? ""),
-  cell: (/** @type {string} */ name) => `<td class="num" data-ord="${EH(name)}" title="${EH(tip())}">${EH(ORDER.value(name))}</td>`,
+  value: (/** @type {string} */ name) => String(imported(name) ?? places.get(name) ?? ""),
+  cell: (/** @type {string} */ name) => `<td class="num" data-ord="${EH(name)}" title="${EH(tip(name))}">${EH(ORDER.value(name))}</td>`,
   async refresh() {
     const mine = ++run, got = await places_of(names());
     if (mine !== run) return;

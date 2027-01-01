@@ -99,6 +99,9 @@ fn chrom_of(
         d.kind = "analog".into();
     }
     d.n = head.declared().and_then(|n| i64::try_from(n).ok());
+    if d.kind == "srm" && chromid::id_polarity(&cid).is_none() {
+        d.pol = head.polarity();
+    }
     d
 }
 
@@ -145,6 +148,15 @@ pub struct Chrom {
     pub name: String,
     pub dwell: Option<f64>,
     pub n: Option<i64>,
+    /// +1 or -1 where only the header says the polarity of a transition (msconvert marks a positive one by its term alone), else 0.
+    pub pol: i8,
+}
+
+impl Chrom {
+    /// +1 or -1 as the id spells it, else as the header of the chromatogram says; `None` when neither does.
+    pub fn polarity(&self) -> Option<i8> {
+        chromid::id_polarity(&self.id).or((self.pol != 0).then_some(self.pol))
+    }
 }
 
 /// `Q1=([0-9.]+)` and its kind: the number after the first occurrence of `key` that is followed by digits or dots.
@@ -250,7 +262,8 @@ impl<R: ReadAt> Mzml<R> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let (t, mut y) = reading::pair_of(&chunk, c, &groups)?;
-        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) {
+        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) || c.kind == "analog"
+        {
             let unit = self.chromatogram_unit_as_written(&chunk, &groups);
             let unit = uvunit::unit_or_accession(&chunk, &groups, unit);
             if let Some((k, _)) = self.rescale(c, &unit)? {

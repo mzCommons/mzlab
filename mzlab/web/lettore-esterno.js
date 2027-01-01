@@ -120,9 +120,10 @@ export function createEsterno(native_external, table = false) {
       samples: () => w.samples(h),
       // one Uint8Array: the columns of the index (crates/mzlab-core/src/transport.rs)
       index: (/** @type {number} */ c) => w.index(h, c),
+      ...(w.index_rows ? { index_rows: (/** @type {number} */ c) => w.index_rows(h, c) } : {}),   // `bruker`: no TIC of a product scan
       scan: (/** @type {number} */ c, /** @type {number} */ k) => w.scan(h, c, k),
       // the scan as its head and views of the module's columns, copied by the engine in one piece each (a module of an older build has only `scan`)
-      ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => runs?.parts(c, k) || w.scan_parts(h, c, k) } : {}),
+      ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => { const r = runs?.parts(c, k); if (r) w.decoded_elsewhere?.(h, c, k, r[2]); return r || w.scan_parts(h, c, k); } } : {}),   // `bruker` notes the base peaks (BPC) of what it did not decode
       // one Uint8Array: what the mzML says of the scan besides its points (precursors, activation, the maker's totals)
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)

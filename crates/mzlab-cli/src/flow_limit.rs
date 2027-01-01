@@ -208,7 +208,9 @@ pub(crate) fn take_flag_env(args: &mut Vec<String>, env: Option<String>) -> Resu
             .ok_or("--max-runtime needs a time: 90s, 20m or 2h")?
             .clone();
         args.drain(i..i + 2);
-        text = Some(v);
+        if text.replace(v).is_some() {
+            return Err("--max-runtime is given twice: it takes one value".into());
+        }
     }
     let text = text.or(env.filter(|v| !v.is_empty()));
     let secs = text.map(|t| parse(&t).map_err(|m| m.replace("--max-runtime", "max runtime")));

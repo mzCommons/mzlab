@@ -1,1 +1,14 @@
-{}
+{
+  "Bruker/20percLaser_100fold_1_0_H6_MS.d": {
+    "from": "1.4.3",
+    "why": "1.4.3 gave the line list, now the stored profile as MSConvert does (PR 10278)"
+  },
+  "Bruker/timsTOF_autoMSMS_Urine_50s_neg.d": {
+    "from": "1.4.3",
+    "why": "1.4.3 gave the line list, now the stored profile as MSConvert does (PR 10278)"
+  },
+  "Waters/MSe_Short.raw": {
+    "from": "1.4.3",
+    "why": "scans stored as measured are now corrected on the lock mass of the folder, which MSConvert does only with its lockmassRefiner filter (PR 10095); --lock-mass off gives the old m/z"
+  }
+}

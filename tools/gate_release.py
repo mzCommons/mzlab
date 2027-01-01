@@ -16,6 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog_prs  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 NON_AREA_FILES = {"INDICE.md", "mappa.md"}  # The index itself and the generated code map.
 INDEX_ROW_MAX = 300   # characters per row of docs/agenti/INDICE.md
@@ -197,7 +200,7 @@ def check_versions(root: Path, version: str | None = None) -> Result:
 
 
 def check_changelog(root: Path, version: str | None = None) -> Result:
-    """Template item «Release notes»: CHANGELOG.md has the section for the version and no Unreleased text left."""
+    """Template item «Release notes»: CHANGELOG.md has the section for the version, no Unreleased text left and no file in changelog.d."""
     path = root / "CHANGELOG.md"
     if not path.is_file():
         return "changelog section", []
@@ -215,6 +218,8 @@ def check_changelog(root: Path, version: str | None = None) -> Result:
                 tail.append(m)
             if any(t.strip() for t in tail):
                 bad.append(f"CHANGELOG.md:{n}: Unreleased still has entries -> move them under [{v}]")
+    bad += [f"{changelog_prs.FRAGMENTS}/{p.name}:1: not in CHANGELOG.md yet -> python3 tools/changelog_prs.py"
+            for p in sorted((root / changelog_prs.FRAGMENTS).glob("*.md")) if changelog_prs.is_fragment(p.name)]
     return "changelog section", bad
 
 

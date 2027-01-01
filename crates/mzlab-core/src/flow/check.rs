@@ -371,13 +371,24 @@ fn facets(c: &mut Ctx, i: &Instance, step: &Step, seen: &[Observed]) {
             refuse("polarity", list(w), list(h));
         }
         // a port takes data of any of the resolutions it lists: every resolution of the data must be one of them
-        if !want.resolution.is_empty()
+        // Unit-mode annotations name nominal clues without assigning an HR level.
+        let resolution = if step.id == "annot.level"
+            && port.name == "candidates"
+            && i.params
+                .iter()
+                .any(|(k, v)| k == "resolution" && v.str() == Some("unit"))
+        {
+            &["lr"][..]
+        } else {
+            want.resolution.as_slice()
+        };
+        if !resolution.is_empty()
             && have
                 .resolution
                 .iter()
-                .any(|h| !want.resolution.contains(&h.as_str()))
+                .any(|h| !resolution.contains(&h.as_str()))
         {
-            let w = want.resolution.iter().map(|x| x.to_string()).collect();
+            let w = resolution.iter().map(|x| x.to_string()).collect();
             refuse("resolution", list(w), list(have.resolution.clone()));
         }
     }

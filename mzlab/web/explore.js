@@ -312,9 +312,9 @@ function panelRec(p, notebook = false) {
   const ints = window.INTCMP?.committed(p) ?? p.ints;
   return {
     type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.type === "map" ? Math.max(200, p.h - MAPPA.extra(p)) : p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
-    traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined, ppm: t.ppm, wda: t.wda, mdf: t.mdf, mzr: t.mzr })),
+    traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, polarity: t.polarity || undefined, obs: t.obs || undefined, channel: t.channel || undefined, ppm: t.ppm, wda: t.wda, mdf: t.mdf, mzr: t.mzr })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
-    k: E.files[p.k]?.file ?? null, names: notebook ? undefined : E.files.map((/** @type {FileAperto} */ f) => f.file), away: p.away?.length ? p.away : undefined, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
+    k: E.files[p.k]?.file ?? null, cur: p.cur ?? undefined, names: notebook ? undefined : E.files.map((/** @type {FileAperto} */ f) => f.file), away: p.away?.length ? p.away : undefined, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
     link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : undefined,
     dda: p.dda != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dda) : undefined, dock: p.dock != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dock) : undefined, duo: p.duo != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.duo) : undefined, extra: p.extra || undefined, sid: p.sid ?? undefined, ion: p.ion ?? undefined, avg: p.avg || undefined, imode: p.imode || null, intf: p.intf || "",
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
@@ -353,6 +353,7 @@ function uiSave(now = false) {
     NB.session = SAMPLES_DOC.session(E.files.filter((/** @type {FileAperto} */ f) => !f.gone));
     NB.ui = {
       ionRatio: INTOPT.ir, // The engine derives the reference and tolerances from the standards.
+      intCols: ["sn", "par", "q", "au"].filter(k => INTOPT[k]),
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, place: f.place, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
@@ -598,7 +599,7 @@ function reopenPanel(sp, names = sp.names || [], gone = undefined) {
   const kof = (/** @type {string} */ n, /** @type {any} */ none = 0) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? none : i; };
   const own = FILEIDX.load(sp, names, gone), p = addPanel(sp.type, {
     ...sp, names: undefined, hid: own.hid, intf: own.intf, intExclusions: savedExclusions(sp.intExclusions), ks: sp.ks ? sp.ks.map((/** @type {string} */ n) => kof(n, -1)).filter((/** @type {number} */ k) => k >= 0) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref, "") : "", bk: sp.bk ? kof(sp.bk, "") : "", ticbg: sp.ticbg ? { ...sp.ticbg, blank: String(sp.ticbg.blank ? kof(sp.ticbg.blank, "") : "") } : undefined, bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg, "") : "", traces: (sp.traces || []).map((/** @type {any} */ t) => savedWindow({ id: E.seq++, ...t })), link: null, ints: own.ints, anns: sp.anns || []
-  });
+  }); p.cur = sp.cur ?? null;   // addPanel starts every panel without its time cursor
   for (const key of ["ref", "bk", "bg"]) if (sp[key] && p[key] === "") PEND.set(p, { ...(PEND.get(p) || {}), [key]: { k: "", name: sp[key] } });
   if (sp.ticbg?.blank && p.ticbg.blank === "") PEND.set(p.ticbg, { blank: { k: "", name: sp.ticbg.blank } });
   if (own.away.length) p.away = own.away;
@@ -612,7 +613,7 @@ function restoreUi(resolved = new Map()) {
   const names = new Set(E.files.map((/** @type {FileAperto} */ f) => f.file));
   const saved = u.files.filter((/** @type {Bag} */ sf) => !sf.gone || names.has(sf.file));  // a removed file's entry only records the removal: it must not make the restore fail
   if (!saved.every((/** @type {FileAperto} */ f) => names.has(f.file))) return false;
-  INTOPT.ir = u.ionRatio === true;
+  INTOPT.ir = u.ionRatio === true; for (const k of ["sn", "par", "q", "au"]) INTOPT[k] = !!u.intCols?.includes?.(k);
   if (typeof u.ionRatio !== "boolean" && u.panels?.some((/** @type {Bag} */ p) => p.type === "mrm" && p.ints?.length)) window.toast(I18N.t("canali.manint.ir.notSaved"));
   if (u.ref) { const r = u.ref, i = r.k === "auto" ? -1 : E.files.findIndex((/** @type {FileAperto} */ f) => f.file === r.k); S.ref = { ...S.ref, ...r, k: i < 0 ? "auto" : i, on: { ...(r.on || {}) } }; }      // also when no panel opens yet: session-away.js keeps the reference only while its file is missing
   if (!u.panels || !u.panels.length) { AWAY?.bind([]); saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (sf.place >= 0) f.place = sf.place; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); paintFiles(); return false; }  // an empty work area keeps the user groups of the restored E.ugBy

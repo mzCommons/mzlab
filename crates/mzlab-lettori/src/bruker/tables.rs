@@ -294,7 +294,8 @@ impl Data {
                 i(&r[0]),
                 InfoFrame {
                     mz: n(&r[1]),
-                    larghezza: n(&r[2]),
+                    // NULL is not 0: zero says that nothing was isolated
+                    larghezza: r[2].f64().unwrap_or(f64::NAN),
                     charge: r[3].i64(),
                     // negative in a negative run: the sign is the one of the voltage
                     ce: n(&r[4]).abs(),
