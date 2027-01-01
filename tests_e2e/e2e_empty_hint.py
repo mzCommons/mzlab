@@ -275,6 +275,20 @@ try:
             need(pg.evaluate("%s._eh.spec.key" % X) == "empty.file", "no file ticked: the XIC panel asks for a file first")
             out(pg, X, "#flst", "xic, no file")
         step("an XIC panel with no file ticked asks for a file first", xic_files)
+
+        def xic_polarity():
+            pg.evaluate("E.files[0].vis = true"); redraw()
+            for adduct, sign in (("[M-H]-", "negative"), ("[M+H]+", "positive")):
+                open_xic(pg); pg.fill("#xic-mz", "C5H8O2"); pg.select_option("#xic-ad", adduct); pg.click("#xic-go")
+                panel = "E.panels.find(q => q.type === 'xic' && q.traces.some(t => t.polarity === '%s'))" % sign
+                if sign == "negative":
+                    wait_for_js(pg, "(%s)?._eh" % panel)
+                    message = pg.evaluate("(%s)._eh.tx.innerText" % panel).lower()
+                    need("opposite polarity" in message and "change the adduct" in message, message)
+                else:
+                    wait_for_js(pg, "(%s)?._a?.sr.length === 1" % panel)
+                    need(pg.evaluate("!(%s)._eh" % panel), "compatible XIC must draw without a hint")
+        step("a signed XIC explains opposite polarity and draws a compatible adduct", xic_polarity)
         step("no page error (full scan)", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r2.errs if x[0] == "pageerror"]))
     r2.close()
 except Exception as e:

@@ -39,6 +39,14 @@ const pickFile = (/** @type {Element | null} */ t) => {
   const c = /** @type {HTMLElement | null} */ (t.querySelector("input[type=checkbox]:not(:checked)")); if (c) c.focus();
 };
 
+/** Only diagnose polarity when every drawable pair was excluded by the same filter as rawSeries.
+ * @param {PannelloXic} p */
+function oppositePolarity(p) {
+  const scans = scanFiles(shownFor(p)), traces = p.traces.filter(t => !t.lost);
+  return scans.length > 0 && traces.length > 0 && scans.every((/** @type {MzFile} */ f) => !f.no_times && traces.every(t =>
+    (t.polarity === "positive" || t.polarity === "negative") && !xicMatches(f, t)));
+}
+
 /** what an empty chromatogram asks for (drawLines): hidden = traces exist but are all hidden (a line on the canvas, the legend is there to click); else files exist but none is ticked (the file list
  * of the side bar), the channel picker of an MRM / SIM panel with no channel, the XIC button of the panel bar for an XIC panel with no trace, or the words of the panel (say)
  * @param {any} p @param {CanvasRenderingContext2D} g @param {number} hidden @param {string} say @param {number} x */
@@ -47,7 +55,9 @@ export function empty(p, g, hidden, say, x) {
   const mrm = ESP.mrm(p), files = tabFiles(p.tab || E.tab);
   sync(p, files.length && !files.some((/** @type {any} */ f) => f.vis) ? { key: "empty.file", plain: "empty.file.list", out: FILES, act: pickFile, alt: say }
     : mrm && Array.isArray(p.tr) && !p.tr.length ? { key: "empty.channel", above: "empty.channel.above", target: ".canb[data-o=canali]", alt: say }
-    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: XIC_BTN, host: BAR, act: () => AZIONI.run("data.xic", { view: "data", p }), alt: say } : { key: "msg." + p.type, alt: say });
+    : p.type === "xic" && !(p.traces || []).length ? { key: "empty.xic", plain: "msg.xic", out: XIC_BTN, host: BAR, act: () => AZIONI.run("data.xic", { view: "data", p }), alt: say }
+    : p.type === "xic" && oppositePolarity(p) ? { key: "empty.xic.polarity" }
+    : { key: "msg." + p.type, alt: say });
 }
 
 /** the chromatogram panel that holds the choice of a spectrum panel: the one it is linked to, else the first one of its tab (a TIC / BPC, XIC or MRM panel that is drawn)
