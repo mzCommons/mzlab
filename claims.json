@@ -28,6 +28,7 @@
   },
   "ION-SOURCE-10915": {
     "branch": "claude/project-thread-fd3qqs",
+    "checkout": "8b2d3a27ff754134873db48c95fdea5e",
     "created": 1798838985,
     "expires": 1798853385,
     "lease": 14400,
