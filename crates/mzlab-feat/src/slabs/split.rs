@@ -111,6 +111,7 @@ impl Pending {
             None => w.u64(0),
         }
         w.f64s(&t.mz);
+        w.f64s(&t.rt);
         w.u64s(t.apex_rt.iter().map(|v| u64::from(v.to_bits())));
         w.u64s(t.width.iter().map(|v| u64::from(v.to_bits())));
         w.u64s(t.state.iter().map(|&v| u64::from(v)));
@@ -202,6 +203,7 @@ pub fn fill_cells<R: ReadAt>(context: &[u8], k: usize, index: &mut Index<R>) -> 
     let table = Aligned {
         n_files: n,
         mz: c.f64s()?,
+        rt: c.f64s()?,
         apex_rt: c.u64s(|v| f32::from_bits(v as u32))?,
         width: c.u64s(|v| f32::from_bits(v as u32))?,
         state: c.u64s(|v| v as u8)?,
