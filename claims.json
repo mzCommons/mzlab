@@ -108,6 +108,19 @@
     ],
     "seen": 1798832993
   },
+  "RELEASE-COMPARE-FEATURES": {
+    "branch": "claude/project-thread-7rt0oi",
+    "created": 1798833130,
+    "expires": 1798861930,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/release.md",
+      "tests/test_release_compare.py",
+      "tools/release_compare.py"
+    ],
+    "seen": 1798833130
+  },
   "SCREEN-CATION-SALTS": {
     "branch": "claude/project-thread-a51bvq",
     "checkout": "a51be5853bdf4455bc65157095fa13ef",
