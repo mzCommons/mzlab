@@ -434,7 +434,8 @@ pub fn figure_files(a: &Args, graph: &str) -> Result<String> {
     let Some(out) = a.out.as_ref().filter(|_| !a.figure.is_empty()) else {
         return Ok(String::new());
     };
-    let made = crate::msn_outputs::write_outputs(graph, &a.figure, a.view, &out.with_extension(""))?;
+    let made =
+        crate::msn_outputs::write_outputs(graph, &a.figure, a.view, &out.with_extension(""))?;
     Ok(crate::msn_outputs::files_json(&made))
 }
 

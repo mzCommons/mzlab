@@ -83,7 +83,9 @@ pub fn files_json(made: &[PathBuf]) -> String {
 /// `msn graph figure IN.json [--figure svg,html,png] [--view tree|radial] [--out STEM]`: the figures of a graph already made; the stem defaults to the file
 /// without its extension. Returns the `msn-figures/1` document for the standard output; the outer error is of the command line, the inner one of the graph
 /// or of a file that cannot be written, which keeps its key and so its exit code.
-pub fn figure_cmd(mut a: impl Iterator<Item = String>) -> std::result::Result<Result<String>, String> {
+pub fn figure_cmd(
+    mut a: impl Iterator<Item = String>,
+) -> std::result::Result<Result<String>, String> {
     let (mut file, mut out, mut fs, mut view) =
         (None, None, vec![Format::Svg, Format::Html], View::Tree);
     while let Some(x) = a.next() {
