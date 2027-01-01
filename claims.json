@@ -1,6 +1,7 @@
 {
   "BGA680": {
     "branch": "codex/b-ga-flow-cli",
+    "checkout": "d1e263bdcce04d3c9688c868a65e0a74",
     "created": 1798797955,
     "expires": 1798812355,
     "lease": 14400,
