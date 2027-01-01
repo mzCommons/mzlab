@@ -102,3 +102,28 @@ fn without_a_named_downloads_folder_the_home_folder_is_used() {
     assert_eq!(folder(None, Some(home)), Some(downloads));
     assert_eq!(folder(None, None), None);
 }
+
+#[test]
+fn a_failed_download_cannot_reveal_a_partial_or_competing_item() {
+    let dir = tempfile::tempdir().unwrap();
+    let url = "blob:failed-export";
+    for directory in [false, true] {
+        let dest = destination(dir.path(), "plot.png");
+        begin(url, &dest);
+        if directory {
+            std::fs::create_dir(&dest).unwrap();
+        } else {
+            std::fs::write(&dest, b"x").unwrap();
+        }
+        let notice = finished(url, None, false).unwrap();
+        assert_eq!(notice["ok"], false);
+        assert_eq!(notice["id"], 0);
+        assert_eq!(take(url, None), None);
+    }
+    let next = destination(dir.path(), "plot.png");
+    begin(url, &next);
+    std::fs::write(&next, b"complete").unwrap();
+    let notice = finished(url, None, true).unwrap();
+    assert_eq!(notice["ok"], true);
+    assert_eq!(path_of(notice["id"].as_u64().unwrap()), Some(next));
+}
