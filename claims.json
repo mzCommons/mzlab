@@ -67,6 +67,7 @@
   },
   "CENTROID-WIDTH-SAMPLE": {
     "branch": "claude/centroid-route-parity-10822",
+    "checkout": "8be126acc26f403eb06e3732d940b05d",
     "created": 1798831882,
     "expires": 1798839082,
     "lease": 7200,
