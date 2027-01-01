@@ -187,21 +187,5 @@
       "tests_e2e/e2e_sample_overflow.py"
     ],
     "seen": 1798776553
-  },
-  "WIFF-OLD-RANGE": {
-    "branch": "claude/project-thread-ntds8r",
-    "checkout": "88b5347c67a949f98f5b1b7fbdd9f9d5",
-    "created": 1798776908,
-    "expires": 1798791308,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/methodinfo/older.rs",
-      "crates/mzlab-core/src/methodinfo/older_tests.rs",
-      "docs/agenti/wiff-full-spec.md",
-      "mzlab/reader/methodinfo.py",
-      "tests/test_wiff_older_window.py"
-    ],
-    "seen": 1798776908
   }
 }
