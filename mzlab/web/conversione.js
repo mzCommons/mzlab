@@ -129,7 +129,7 @@ const CONV = {
     if (window.MZLAB_DESKTOP) {
       if (blob.mzlabId == null || !/** @type {any} */ (window).MZLAB_SAVE_MZML) return false;
       try { const ok = !!(await /** @type {any} */ (window).MZLAB_SAVE_MZML(blob.mzlabId, out)); return ok; }
-      catch (e) { const n = document.getElementById("up"); if (n) { const d = document.createElement("div"); d.className = "note"; d.textContent = I18N.t("conv.dl.needsApp"); n.appendChild(d); setTimeout(() => d.remove(), 12000); } return false; }
+      catch (e) { await loadScript("m:conversione-carta.js"); /** @type {any} */ (window).CONVSAVEFAILED(e, out); return false; }
     }
     saveBlob(blob, out, 60000);
     return true;

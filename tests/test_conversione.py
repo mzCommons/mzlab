@@ -191,12 +191,29 @@ def test_save_all_survives_a_names_step_that_throws():
       const added = [];
       global.I18N = {{ t: k => k }}; global.window = {{ MZLAB_SAVE_MZML_DIR: async () => {{ added.push("saved"); return {{ saved: 0, kept: [], own: [] }}; }} }};
       const box = {{ appendChild: d => added.push(d.textContent) }};
-      global.document = {{ getElementById: () => box, createElement: () => ({{ remove() {{}} }}) }};
+      global.document = {{ getElementById: () => box, createElement: () => ({{ setAttribute() {{}}, remove() {{}} }}) }};
       global.setTimeout = () => 0;
       global.CONV = c.CONV; c.CONV.syncNames = async () => {{ throw new Error("boom"); }};
       require({str(carta)!r});
       window.CONVSAVEALL().then(() => console.log(JSON.stringify(added)), e => console.log(JSON.stringify(["rejected", String(e)])));""")
-    assert got == ["conv.dl.needsApp"]
+    assert got == ["conv.dl.failed"]
+
+
+def test_a_failed_save_asks_for_an_update_only_when_the_command_is_missing():
+    """A destination that cannot be written is reported as such, with its reason; «update the app» is for an app without the save command (#10842)."""
+    carta = JS.with_name("conversione-carta.js")
+    got = run(f"""
+      global.window = {{}}; require({str(carta)!r});
+      const said = [];
+      global.I18N = {{ t: (k, p) => p ? `${{k}}|${{p.name}}|${{p.reason}}` : k, err: j => ({{ message: j.error_key + ":" + j.params.name }}) }};
+      global.document = {{ getElementById: () => ({{ appendChild: d => said.push(d.textContent), checkVisibility: () => true }}), createElement: () => ({{ setAttribute() {{}}, remove() {{}} }}) }};
+      global.setTimeout = () => 0;
+      for (const e of ["err.file.raw detail=Cannot save /ro/a.mzML. Close the file or choose a writable location. Permission denied (os error 13)",
+                       "err.file.gone name=a.raw", "No space left on device (os error 28)", "Command save_mzml not found", "save_mzml_folder not allowed"]) window.CONVSAVEFAILED(e, "a.mzML");
+      console.log(JSON.stringify(said));""")
+    assert got == ["conv.dl.failed|a.mzML|Cannot save /ro/a.mzML. Close the file or choose a writable location. Permission denied (os error 13)",
+                   "conv.dl.failed|a.mzML|err.file.gone:a.raw", "conv.dl.failed|a.mzML|No space left on device (os error 28)",
+                   "conv.dl.needsApp", "conv.dl.needsApp"]
 
 
 LIVE = """const el={setAttribute(){},textContent:''};let on=null;
