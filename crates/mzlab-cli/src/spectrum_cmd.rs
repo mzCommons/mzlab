@@ -184,7 +184,9 @@ pub(crate) fn asked(
             }
             resolved = scan_json(i, sc, s.routes.idx.stated(sc.rt));
             // the time of a frame of ion mobility is the time of all its scans: a scan given by number is read alone
-            if !matches!(at, At::Nearest(_)) && pick::shares_time(s, i) {
+            // a lock mass scan too: the window of its time takes none of them
+            let alone = s.routes.idx.scans[i].is_lock() || pick::shares_time(s, i);
+            if !matches!(at, At::Nearest(_)) && alone {
                 pairs.push(("sid", i.to_string()));
             }
             let sc = &s.routes.idx.scans[i];
