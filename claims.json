@@ -26,6 +26,7 @@
   },
   "C-UI-10450": {
     "branch": "codex/quit-rearm-10450",
+    "checkout": "747ea4c2e96948599a33229c21a4bd72",
     "created": 1798776308,
     "expires": 1798790708,
     "lease": 14400,
