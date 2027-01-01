@@ -1,4 +1,17 @@
 {
+  "CUT-NOTICE-SMALL": {
+    "branch": "claude/project-thread-vzntsv",
+    "created": 1798790445,
+    "expires": 1798804845,
+    "lease": 14400,
+    "owner": "claude-tablet",
+    "paths": [
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "tests_e2e/e2e_cut_notice_small.py"
+    ],
+    "seen": 1798790445
+  },
   "SHIM-QGD-ZERO": {
     "branch": "claude/project-thread-w8unfw",
     "checkout": "b977284706444e56b3cc3ff8f98c551e",
