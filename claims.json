@@ -55,6 +55,17 @@
     ],
     "seen": 1798832445
   },
+  "E2E-FIRST-PAINT-RELOAD": {
+    "branch": "claude/project-thread-7oa5ws",
+    "created": 1798833546,
+    "expires": 1798840746,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_primo_disegno.py"
+    ],
+    "seen": 1798833546
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "created": 1798831360,
