@@ -46,6 +46,7 @@
   },
   "PEPTIDE-WINDOW-CSV": {
     "branch": "codex/peptide-window-10792",
+    "checkout": "e6800ce051a34f169703b4d98326e247",
     "created": 1798817166,
     "expires": 1798831566,
     "lease": 14400,
