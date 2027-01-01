@@ -19,6 +19,8 @@ pub(super) struct Head {
     nce: bool,
     ic: Vec<(String, &'static str)>,
     default_ic: Option<String>,
+    /// The `conversion/1` record of the run (`readers::recorded`).
+    pub(super) record: Option<String>,
     /// `count` of the `<spectrumList` that follows the `<run ` tag: what the file says it holds (0 when absent).
     declared: usize,
     /// The `referenceableParamGroup`s of the file header.
@@ -75,6 +77,7 @@ impl Head {
             attr(&tag[..tag.find('>')?], "value")
         });
         Head {
+            record: crate::readers::recorded::record_in(run_text),
             nce,
             ic,
             default_ic,
@@ -138,6 +141,7 @@ impl Head {
             all.find(|(k, _)| k == n).map(|(_, v)| v.as_str())
         };
         Some(Head {
+            record: None,
             nce: has_nce,
             ic,
             default_ic: Some("run".to_string()),
