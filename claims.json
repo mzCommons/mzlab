@@ -145,6 +145,7 @@
   },
   "LIB-MSP-EMPTY": {
     "branch": "codex/msp-empty-10725",
+    "checkout": "082dc4b4ab954082976f9c989f904831",
     "created": 1798809982,
     "expires": 1798824382,
     "lease": 14400,
