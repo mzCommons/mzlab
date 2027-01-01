@@ -63,19 +63,6 @@
     ],
     "seen": 1798772535
   },
-  "FILE-MENU-DDA-MZML": {
-    "branch": "codex/dda-file-menu-10366",
-    "checkout": "4b038a60e2f740a788bdfa4faecf3d4f",
-    "created": 1798771240,
-    "expires": 1798785640,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lista-file-menu.js",
-      "tests_e2e/e2e_mzpeak_save.py"
-    ],
-    "seen": 1798771240
-  },
   "MEM-REST": {
     "branch": "claude/project-thread-o1dka0",
     "checkout": "b1cd419b0f394b2f9ad56590fe65f750",
