@@ -24,7 +24,6 @@ NPM = ROOT / "tools" / "ketcher-npm.json"
 NPM_MARK = "ketcher-npm-sha256: "
 OTHER = "=== mzlab:other ==="                         # compiled code that is no registry crate, or whose crate leaves out a text: (what it is, file with the text)
 OTHERS = (("OpenTFRaw 2.0.0, changed by mzLab (crates/vendor/opentfraw/MODIFICHE-MZLAB.md)", "crates/vendor/opentfraw/LICENSE"),
-          ("ruzstd 0.9.1, copy of overlapping matches changed by mzLab (crates/vendor/ruzstd/MZLAB-CHANGES.md)", "crates/vendor/ruzstd/LICENSE"),
           ("sci-form 3.3.0, embedding files changed by mzLab (crates/vendor/sci-form-embed/MZLAB-CHANGES.md)", "crates/vendor/sci-form-embed/LICENSE"),
           ("OpenReadout BAF module, rules written anew in crates/mzlab-lettori/src/brukerbaf/", "crates/mzlab-lettori/src/brukerbaf/LICENSE-OPENREADOUT"),
           ("Microsoft Edge WebView2 loader, inside the crate webview2-com-sys and the Windows app", "docs/licenses/LICENSE-WebView2.txt"))
