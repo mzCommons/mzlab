@@ -1,6 +1,7 @@
 {
   "AGILENT-IMS-ALL-IONS": {
     "branch": "claude/project-thread-sbi28o",
+    "checkout": "1263cd916e1a4f89aeb777b4e24ebe20",
     "created": 1798774844,
     "expires": 1798803644,
     "lease": 28800,
