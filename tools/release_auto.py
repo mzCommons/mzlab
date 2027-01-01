@@ -332,11 +332,13 @@ def gather(repo: str = REPO, root: Path = ROOT) -> dict:
         f["candidate_has_last"] = f"## [{last['tag_name'][1:]}]" in log
     if c and c["do"] == "candidate" and f["candidate_has_last"]:
         held_text, _ = changelog_prs.unreleased(log)
+        fragments = changelog_prs.fragments_at(root, c["sha"])
         try:
             data = changelog_prs.fetch(repo, c["sha"])
+            data["covered"] = changelog_prs.fragment_owners(repo, c["sha"], fragments)
         except changelog_prs.Network as e:
             raise Network(str(e)) from e
-        f["changelog"] = changelog_prs.build(data, held_text) if data["pulls"] else None
+        f["changelog"] = changelog_prs.build(data, held_text, fragments) if data["pulls"] else None
     if f["changelog"]:
         ck = root / f"docs/release/CHECKLIST-v{f['changelog']['version']}.md"
         f["checklist_ready"] = ck.is_file() and "- [ ]" not in ck.read_text(encoding="utf-8")

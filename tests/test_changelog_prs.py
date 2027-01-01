@@ -4,8 +4,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import changelog_fragment  # noqa: E402
 import changelog_prs  # noqa: E402
 import versione  # noqa: E402
 
@@ -161,3 +164,149 @@ def test_a_given_version_replaces_the_proposed_one(tmp_path):
     r, cl = _run(tmp_path, recorded(), "--version", "7.8.9")
     assert r.returncode == 0 and "## [7.8.9] - 2026-12-09" in cl.read_text(encoding="utf-8")
     assert _run(tmp_path, recorded(), "--version", "7.8")[0].returncode == 2
+
+
+# --- changelog.d: one file per PR ------------------------------------------------------------------------------------------
+
+
+def _fragment(root, name, text):
+    folder = root / changelog_prs.FRAGMENTS
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "README.md").write_text("# changelog.d\n", encoding="utf-8")
+    (folder / name).write_text(text, encoding="utf-8")
+    return folder / name
+
+
+def test_the_files_of_the_repo_are_readable():
+    """A file with a wrong form would stop the release: it is red in the PR that adds it."""
+    changelog_prs.read_fragments(ROOT)
+
+
+def test_a_file_is_read_strictly():
+    f = changelog_prs.fragment_entries
+    assert f("Added: one\n  and more of it.\n\n- Fixed: **Check again:** two\n", "a.md") == [("Added", "one and more of it."), ("Fixed", "**Check again:** two")]
+    for bad in ("", "just words\n", "Added: one\nnot indented\n", "None\n", "## Added\n- one\n"):
+        with pytest.raises(ValueError, match="changelog.d/a.md"):
+            f(bad, "a.md")
+
+
+def test_a_file_replaces_the_line_of_its_pr_and_is_removed(tmp_path):
+    file = _fragment(tmp_path, "one.md", "Added: the long text of the first PR.\n")
+    data = {"tag": {"name": "v1.2.3", "date": "d"}, "pulls": [pr(1, "Added: short"), pr(2, "Fixed: other"), pr(3)], "covered": [1, 3]}
+    r, cl = _run(tmp_path, data)
+    text = cl.read_text()
+    assert r.returncode == 0, r.stderr
+    assert "- the long text of the first PR." in text and "- short" not in text and "- other" in text
+    assert "Title 3" not in text and "missing" not in r.stderr      # a covered PR is not «missing»
+    assert "## [1.3.0]" in text and not file.exists() and (file.parent / "README.md").exists()
+
+
+def test_a_dry_run_keeps_the_files_and_a_wrong_one_stops(tmp_path):
+    file = _fragment(tmp_path, "one.md", "Fixed: a.\n")
+    r, _ = _run(tmp_path, {"tag": {"name": "v1.0.0", "date": "d"}, "pulls": []}, "--dry-run")
+    assert r.returncode == 0 and "- a." in r.stdout and file.exists()      # a file alone is something to release
+    file.write_text("words\n", encoding="utf-8")
+    r, _ = _run(tmp_path, recorded(), "--dry-run")
+    assert r.returncode == 2 and "one.md:1" in r.stderr
+
+
+def test_the_owner_of_a_file_is_the_pr_that_added_it(monkeypatch):
+    def commit(sha, n):
+        return {"sha": sha, "commit": {"message": f"Title (#{n})\n\nbody (#99)"}}
+    path = f"{changelog_prs.FRAGMENTS}/"
+    history = {"a.md": [commit("a", 7)], "b.md": [commit("typo", 9), commit("new", 8)], "c.md": []}
+
+    def api(url):
+        if "commits?path=" in url:
+            return history[url.split(path)[1].split("&")[0]]
+        return {"files": [{"filename": path + "b.md", "status": "added" if url.endswith("/new") else "modified"}]}
+    monkeypatch.setattr(changelog_prs, "api", api)
+    assert changelog_prs.fragment_owners("o/r", "main", ["a.md", "b.md", "c.md"]) == [7, 8]
+
+
+def _repo(tmp_path, with_folder=True):
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q", "-b", "main")
+    (tmp_path / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n\n### Fixed\n- old line\n\n## [1.0.0] - 2026-12-01\n\n- first\n", encoding="utf-8")
+    if with_folder:
+        _fragment(tmp_path, "merged.md", "Fixed: of a merged PR.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")      # what a clone calls main
+    git("switch", "-q", "-c", "claude/topic")
+    return git
+
+
+def _add_line(root, line="- new line"):
+    p = root / "CHANGELOG.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("- old line", f"- old line\n{line}"), encoding="utf-8")
+
+
+def test_a_new_branch_may_not_add_to_unreleased_and_is_told_what_to_do(tmp_path):
+    git = _repo(tmp_path)
+    assert changelog_fragment.problems(tmp_path, env={}) == []
+    _add_line(tmp_path)
+    for commit in (False, True):
+        if commit:
+            git("commit", "-q", "-am", "line")
+        bad = changelog_fragment.problems(tmp_path, env={})
+        assert len(bad) == 1 and "changelog_fragment.py" in bad[0] and "git checkout" in bad[0]
+    git("switch", "-q", "-c", "release/1.1")
+    assert changelog_fragment.problems(tmp_path, env={}) == []
+
+
+def test_a_branch_older_than_the_folder_keeps_passing_after_it_merges_main(tmp_path):
+    git = _repo(tmp_path, with_folder=False)
+    _add_line(tmp_path)
+    git("commit", "-q", "-am", "the old way")
+    git("switch", "-q", "main")
+    _fragment(tmp_path, "merged.md", "Fixed: of a merged PR.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the folder arrives")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("switch", "-q", "claude/topic")
+    assert changelog_fragment.problems(tmp_path, env={}) == []
+    git("merge", "-q", "--no-edit", "main")
+    assert changelog_fragment.problems(tmp_path, env={}) == []
+
+
+def test_the_file_of_a_merged_pr_is_not_reused(tmp_path):
+    _repo(tmp_path)
+    first = changelog_fragment.add(tmp_path, "merged", ["Added: mine."])
+    assert first.name == "merged-2.md"      # merged.md is on main
+    assert changelog_fragment.add(tmp_path, "merged", ["Fixed: more."]) == first and first.read_text() == "Added: mine.\nFixed: more.\n"
+    assert changelog_fragment.problems(tmp_path, env={}) == []
+    (tmp_path / changelog_prs.FRAGMENTS / "merged.md").write_text("Fixed: mine over yours.\n", encoding="utf-8")
+    bad = changelog_fragment.problems(tmp_path, env={})
+    assert len(bad) == 1 and "merged PR" in bad[0]
+    assert changelog_fragment.problems(tmp_path, env={changelog_fragment.EDIT: "1"}) == []
+
+
+def test_the_helper_writes_the_file_of_the_branch_and_refuses_a_wrong_form(tmp_path):
+    _repo(tmp_path)
+    tool = [sys.executable, str(ROOT / "tools/changelog_fragment.py"), "--root", str(tmp_path)]
+    r = subprocess.run([*tool, "Fixed: a."], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == f"{changelog_prs.FRAGMENTS}/claude-topic.md"
+    assert subprocess.run([*tool, "no kind"], capture_output=True).returncode == 1
+    assert subprocess.run(tool, capture_output=True).returncode == 2
+    assert subprocess.run([*tool, "--check"], capture_output=True).returncode == 0
+    (tmp_path / r.stdout.strip()).write_text("no kind\n", encoding="utf-8")
+    r = subprocess.run([*tool, "--check"], capture_output=True, text=True)
+    assert r.returncode == 1 and "CHANGELOG:" in r.stderr
+
+
+def test_the_changelog_files_of_a_commit_are_read_with_git(tmp_path):
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    folder = tmp_path / "docs/release/changelog.d"
+    folder.mkdir(parents=True)
+    (folder / "README.md").write_text("# not an entry\n", encoding="utf-8")
+    (folder / "a.md").write_text("Added: one.\n  More of it.\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a")
+    sha = git("rev-parse", "HEAD")
+    git("remote", "add", "origin", str(tmp_path))
+    (folder / "a.md").unlink()      # the tree of the commit counts, not the working tree
+    assert changelog_prs.fragments_at(tmp_path, sha) == {"a.md": [("Added", "one. More of it.")]}
