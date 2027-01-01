@@ -66,6 +66,17 @@ pub fn read_config(data_dir: &Path) -> Config {
         .unwrap_or_default()
 }
 
+/// A file can arrive on a worker while the window saves a preference. Protect
+/// the whole read and change, including the shared temporary file.
+pub fn update_config<T>(dir: &Path, change: impl FnOnce(&mut Config) -> T) -> Result<T> {
+    static WRITER: Mutex<()> = Mutex::new(());
+    let _guard = WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let mut config = read_config(dir);
+    let result = change(&mut config);
+    write_config(dir, &config)?;
+    Ok(result)
+}
+
 pub fn write_config(data_dir: &Path, c: &Config) -> Result<()> {
     let tmp = data_dir.join("config.json.part");
     fs::write(&tmp, serde_json::to_vec_pretty(c).unwrap_or_default()).map_err(|e| io(&e))?;
