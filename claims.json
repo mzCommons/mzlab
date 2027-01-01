@@ -1,25 +1,4 @@
 {
-  "AGILENT-METHOD-SEG": {
-    "branch": "claude/project-thread-f7jfe8",
-    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
-    "created": 1798818017,
-    "expires": 1798832417,
-    "lease": 14400,
-    "owner": "claude-agilent",
-    "paths": [
-      "crates/mzlab-core/src/agilent/doc.rs",
-      "crates/mzlab-core/src/agilent/info.rs",
-      "crates/mzlab-core/src/agilent/lcdoc.rs",
-      "crates/mzlab-core/src/agilent/lcdoc_tests.rs",
-      "crates/mzlab-core/src/agilent/lcmethod.rs",
-      "crates/mzlab-core/src/agilent/lcmethod_tests.rs",
-      "crates/mzlab-core/src/agilent/lcmodules.rs",
-      "crates/mzlab-core/tests/agilent_described.rs",
-      "crates/mzlab-core/tests/agilent_method.rs",
-      "docs/agenti/agilent-lcms.md"
-    ],
-    "seen": 1798818017
-  },
   "CASCADE-SVG-RESPONSE": {
     "branch": "codex/cascade-svg-10790",
     "checkout": "ed6d21a118d0455ebcd9efd0192e3e7f",
