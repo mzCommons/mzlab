@@ -1,17 +1,4 @@
 {
-  "B10505": {
-    "branch": "codex/b-10505-option-value",
-    "checkout": "40d46290726e4af8aaec6c02de8fd787",
-    "created": 1798781539,
-    "expires": 1798795939,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_edge_tests.rs"
-    ],
-    "seen": 1798781539
-  },
   "B10510": {
     "branch": "codex/b-10510-confirmed-time",
     "checkout": "99495e8e7c4343dbb10343b03d1bfb95",
