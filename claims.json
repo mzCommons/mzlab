@@ -101,6 +101,7 @@
   },
   "WASM-RAW-XML": {
     "branch": "claude/project-thread-idtd4q",
+    "checkout": "1a9b115243d14e868b7940e4896fe16a",
     "created": 1798821945,
     "expires": 1798836345,
     "lease": 14400,
