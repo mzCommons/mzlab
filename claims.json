@@ -121,5 +121,29 @@
       "crates/mzlab-feat/src/chem/parent_card.rs"
     ],
     "seen": 1798777349
+  },
+  "WATERS-NO-CAL-SILENT": {
+    "branch": "claude/project-thread-f255kn",
+    "created": 1798777713,
+    "expires": 1798806513,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/shown.rs",
+      "crates/mzlab-core/src/readers/tests.rs",
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/tests/external_parity_waters.rs",
+      "crates/mzlab-lettori/tests/waters_counts.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "docs/agenti/waters-damaged.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lr.js"
+    ],
+    "seen": 1798777713
   }
 }
