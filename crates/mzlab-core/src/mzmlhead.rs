@@ -19,8 +19,8 @@ mod windows;
 
 pub use metadata::{analyzer_from_components, Metadata};
 pub(crate) use tags::find_tag;
-pub(crate) use uvunit::numbered_channel;
-pub use uvunit::Writer;
+pub(crate) use uvunit::{cad_channel, numbered_channel};
+pub use uvunit::{in_counts, Writer, UV_COUNTS_WARNING};
 
 /// Values an array may inflate to at least (see `decode`).
 const MIN_VALUES: usize = 8 << 20;
@@ -181,6 +181,8 @@ pub struct Mzml<R: ReadAt> {
     groups: Option<crate::spechead::Groups>,
     /// Who wrote the file, read from its header the first time a UV number needs it (`uvunit.rs`).
     writer: Option<Writer>,
+    /// Set by a read of the optical matrix whose intensities are counts of a scale the file does not give.
+    pub uv_unknown: bool,
 }
 
 /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum that has an array list, or `None` (no mobility array there, or no spectrum).
@@ -217,6 +219,7 @@ impl<R: ReadAt> Mzml<R> {
             size,
             groups: None,
             writer: None,
+            uv_unknown: false,
         }
     }
 
@@ -247,10 +250,10 @@ impl<R: ReadAt> Mzml<R> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let (t, mut y) = reading::pair_of(&chunk, c, &groups)?;
-        if c.kind == "pda" && numbered_channel(&c.id) {
+        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) {
             let unit = self.chromatogram_unit_as_written(&chunk, &groups);
-            if self.micro_channel(c, &unit)? {
-                y.iter_mut().for_each(|v| *v /= 1000.0);
+            if let Some((k, _)) = self.rescale(c, &unit)? {
+                y.iter_mut().for_each(|v| *v *= k);
             }
         }
         Ok((t, y))
@@ -275,8 +278,8 @@ impl<R: ReadAt> Mzml<R> {
         let groups = self.groups_of(&chunk)?;
         let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
         let mut unit = crate::mzml::unit_of(&head);
-        if self.micro_channel(c, &unit)? {
-            unit = "mAU".into();
+        if let Some((_, shown)) = self.rescale(c, &unit)? {
+            unit = shown.into();
         }
         Ok((unit, ChromTerms::of(&head)))
     }

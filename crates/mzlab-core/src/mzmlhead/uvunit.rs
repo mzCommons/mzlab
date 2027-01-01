@@ -1,5 +1,6 @@
-//! UV numbers that a converter wrote in micro-AU: msconvert (Thermo, Waters) labels them "detector counts", ThermoRawFileParser (Thermo)
-//! "absorbance unit". mzLab shows mAU. Who wrote the file comes from its header, never from the size of the values.
+//! Detector numbers that a converter wrote in another scale than its label. UV in micro-AU: msconvert (Thermo, Waters) labels it "detector
+//! counts", ThermoRawFileParser (Thermo) "absorbance unit"; mzLab shows mAU. Thermo CAD: msconvert multiplies the picoamperes of the raw
+//! file by 1e-6 and still says picoampere. Who wrote the file comes from its header, never from the size of the values.
 use super::{Chrom, Mzml};
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -7,6 +8,7 @@ use crate::spechead::{self, Head};
 
 const COUNTS: &str = "MS:1000131";
 const ABSORBANCE: &str = "UO:0000269";
+const PICOAMPERE: &str = "UO:0010054";
 
 /// Whether `id` is how the converters name a single channel of a Thermo detector: "UV 2", "PDA 1" (msconvert), "UV#1_...", "PDA#1_..." (ThermoRawFileParser).
 pub(crate) fn numbered_channel(id: &str) -> bool {
@@ -14,6 +16,29 @@ pub(crate) fn numbered_channel(id: &str) -> bool {
         id.strip_prefix(p)
             .is_some_and(|r| r.starts_with(|d: char| d.is_ascii_digit()))
     })
+}
+
+/// Whether `id` is how msconvert names a charged aerosol channel of a Thermo file: "CAD 1".
+pub(crate) fn cad_channel(id: &str) -> bool {
+    id.strip_prefix("CAD ")
+        .is_some_and(|r| r.starts_with(|d: char| d.is_ascii_digit()))
+}
+
+/// Said with a UV answer whose scale the file does not give.
+pub const UV_COUNTS_WARNING: &str = "warning: the file does not give the scale of its UV intensities: they are detector counts, not mAU";
+
+/// The JSON of a UV answer with its unit named "counts".
+pub fn in_counts(json: String) -> String {
+    if json.contains("\"unit\":\"mAU\"") {
+        return json.replace("\"unit\":\"mAU\"", "\"unit\":\"counts\"");
+    }
+    match json.rfind('}') {
+        Some(end) => format!(
+            "{},\"unit\":\"counts\"}}",
+            json.get(..end).unwrap_or_default()
+        ),
+        None => json,
+    }
 }
 
 /// What the header says about the program that wrote the file and the vendor of the raw data.
@@ -99,12 +124,23 @@ impl<R: ReadAt> Mzml<R> {
         self.writer = Some(w);
     }
 
-    /// Whether the points of the chromatogram `c`, whose unit its header gives as `unit`, are micro-AU.
-    pub(crate) fn micro_channel(&mut self, c: &Chrom, unit: &str) -> Result<bool> {
+    /// For a chromatogram `c` that a converter wrote in another scale than mzLab's, whose unit its header gives as `unit`: the factor of
+    /// its points and the unit they are in after it. `None` for every other trace.
+    pub(crate) fn rescale(&mut self, c: &Chrom, unit: &str) -> Result<Option<(f64, &'static str)>> {
         // a read of mzPeak gives the accession for the name
-        Ok((unit == "absorbance unit" || unit == ABSORBANCE)
+        if (unit == "absorbance unit" || unit == ABSORBANCE)
             && numbered_channel(&c.id)
-            && self.writer()?.thermo_converter())
+            && self.writer()?.thermo_converter()
+        {
+            return Ok(Some((0.001, "mAU")));
+        }
+        if (unit == "picoampere" || unit == PICOAMPERE) && cad_channel(&c.id) {
+            let w = self.writer()?;
+            if w.pwiz && w.thermo {
+                return Ok(Some((1e6, "pA")));
+            }
+        }
+        Ok(None)
     }
 }
 
