@@ -108,6 +108,18 @@
     ],
     "seen": 1798823966
   },
+  "LOAD-TABLE-LONG-PR": {
+    "branch": "claude/sample-table-chunks",
+    "created": 1798827776,
+    "expires": 1798834976,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/campi.js",
+      "tests_e2e/e2e_table_typing.py"
+    ],
+    "seen": 1798827776
+  },
   "MS2-ANNOT-SF5-DICATION": {
     "branch": "claude/project-thread-8i6rnj",
     "checkout": "3cbbe9f23dbb414db1f43406af59da77",
