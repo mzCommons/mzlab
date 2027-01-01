@@ -134,6 +134,7 @@
   },
   "ISSUES-10539-10579": {
     "branch": "claude/project-thread-2jdrpi",
+    "checkout": "ef2855662fed408f8c388869ee119767",
     "created": 1798793672,
     "expires": 1798808072,
     "lease": 14400,
