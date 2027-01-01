@@ -31,7 +31,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | non-targeted feature table | `features FILE... --out table.csv`, or a plan `index.mzidx` → `features.detect` → `features.align` → `features.gapfill` |
 | feature table of MRM files, no list needed | Flow step `features.mrm`, or `flow auto` / `flow batch` on the files |
 | target list of SIM ions / SRM transitions, area and S/N in every file | Flow step `chrom.transitions` (parameter `transitions` = CSV `name;q1;q3;...`) |
-| every peak of every channel of every file | `peak table FILE... --auto` (all files); hand windows: `--windows W` (the `--auto --out W.json` object or a list; none: exit 3 `err.manint.windows`) |
+| every peak of every SIM/MRM channel of every file | `peak table FILE... --auto` (all files); hand windows: `--windows W` (the `--auto --out W.json` object or a list; none: exit 3 `err.manint.windows`) |
 | list of targets (m/z + RT window) in many full-scan files: area, S/N, state per file and target | `quant targets FILE... --targets T.csv --json` (`quant-targets/1`; `--ions` adds area, height and S/N in ions with each file's factor); never one `peak auto-lr` per target and file; one list for many series: `quant union` |
 | a `.wiff` holding several samples (which ones, how to choose, one column per sample) | `sample list FILE --json` for the ids, then `quant targets --sample LIST` or `features --sample LIST`; without `--sample` the first sample is read and stderr says so |
 | RT drift between files | `trace xic`, `features` `--rt-ref MZ@RT` |
