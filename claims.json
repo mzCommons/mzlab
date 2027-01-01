@@ -13,6 +13,7 @@
   },
   "CACHE-TWO-WRITERS": {
     "branch": "claude/cache-two-writers",
+    "checkout": "a8d29adb9770401e82e62713b585dbc1",
     "created": 1798801429,
     "expires": 1798808629,
     "lease": 7200,
