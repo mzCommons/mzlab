@@ -23,8 +23,33 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energ
 | `--precursor-tol` | string | nom\|Da\|Nppm |
 | `--merge-energies` | bool | join energies |
 | `--summary` | bool | numbers only |
-| `--out` | path | output |
+| `--out` | path | write there instead of the standard output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
+| `--smiles` | string | written back in the JSON; with --structures, the structure that is cleaved |
+| `--molfile` | path | the 2D structure of the molecule (a molfile), written back in the JSON for the drawings of the root and of the fragments |
+| `--structures` | string | add to the JSON the key `structures`: the bonds of --smiles whose cleavage gives the m/z of the node nK of the graph (candidates, with the ppm and the peaks of its spectrum that the same piece explains); `all` = the key `structures_all`, those of every node of level 2 or more that has a cleavage |
+| `--interpret` | bool | add to the JSON the key `interpretation`: for each arc the neutral loss (name, formula, exact mass, ppm, reason, confidence) and the activations that observed it (param interpret) |
+| `--loss-ppm` | string | window of the loss match by mass, ppm of the precursor m/z (10) (param loss_ppm) |
+| `--loss-groups` | bool | add to the JSON the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose; needs an adduct in --formula (param loss_groups) |
+| `--rules` | bool | add to the JSON the key `rules`: the fragmentation rules of the table `fragrules/1` that the formulas alone decide (which rule explains the loss of an arc, even-electron check, trap cut-off, composite and stepped losses) and the evidence `regola` of the candidates (param rules) |
+| `--cutoff-q` | string | q of the trap cut-off, fragments below q/0.908 of the precursor m/z are not observable in a trap CID (0.25) (param cutoff_q) |
+| `--loss-tol-mda` | string | tolerance of a loss against a rule, mDa (3) (param loss_tol_mda) |
+| `--breaks` | bool | add to the JSON the key `breaks`: the sets of atoms of --smiles (one or two bonds cut, a few hydrogens moved) that give the m/z of each node, the arcs they explain and the share of each spectrum's intensity explained (hypotheses, never an assignment) (param breaks) |
+| `--h-max` | string | hydrogens moved at most beyond the plain cleavage, for --breaks (2) (param h_max) |
+| `--max-bonds` | string | bonds cut at most, 1 or 2, for --breaks (2) (param max_bonds) |
+| `--struct-ppm` | string | window of those cleavages and of --breaks, ppm (10) (param struct_ppm) |
+| `--ppm-formula` | string | window of the sub-formulas, ppm (10) (param ppm_formula) |
+| `--low-mz` | string | below this m/z the window may widen (150) (param low_mz) |
+| `--wide-ppm` | string | the wider window, ppm (20), for a candidate with --min-evidence evidences (1) (params wide_ppm, min_evidence) |
+| `--activation` | string | only the spectra of this activation (cid, hcd, ...) (param activation) |
+| `--isotopes` | bool | keep the M+1 peaks as nodes (param isotopes) |
+| `--pick` | set | the formula chosen for the node at MZ (repeatable) (param pick) |
+| `--export` | string | the spectra of the tree as csv, mgf or msp text instead of the graph |
+| `--clean` | bool | with --export: only the peaks a node of the graph explains |
+| `--node` | string | with --export: nK = the spectra of which node nK of the graph is the precursor; msn:<id> or <id> = those of that node of the tree; all = all |
+| `--figure` | list | with --out: also write the figures of the graph next to it (g.json → g.svg, g.html, g.png): svg, html (one file, no external resource, two views, data table) and png (only in a build with the cargo feature `png`) |
+| `--view` | string | the view the figures open on: tree (default) or radial |
+| `--budget-mb` | string | memory the spectra of one consensus may take, MB (default: the budget of this machine); over it the calm error.memoryBudget |
 
 Output: JSON, schema `msn-graph/1`.
 
@@ -37,13 +62,16 @@ See also: [`msn rules`](#msn-rules), `ion match`.
 Add nodes.
 
 ```
-mzlab-cli msn complete GRAPH.json ...
+mzlab-cli msn complete GRAPH.json [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `GRAPH.json` | path | yes |
-| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -54,14 +82,17 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Compare graphs.
 
 ```
-mzlab-cli msn compare GRAPH.json GRAPH.json ...
+mzlab-cli msn compare GRAPH.json GRAPH.json [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `GRAPH.json` | path | yes |
 | `GRAPH.json` | path | yes |
-| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -72,13 +103,18 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Graph figure.
 
 ```
-mzlab-cli msn figure GRAPH.json ...
+mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `GRAPH.json` | path | yes |
-| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--figure` | list | SVG file |
+| `--view` | tree\|radial | what to show |
+| `--out` | string | output |
 
 Output: JSON, schema `msn-figures/1`.
 

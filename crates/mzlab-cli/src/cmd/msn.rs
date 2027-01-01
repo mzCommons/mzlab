@@ -14,19 +14,19 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new(
         "msn complete",
-        "mzlab-cli msn complete GRAPH.json ...   add nodes",
+        "mzlab-cli msn complete GRAPH.json [--out PATH]   add nodes",
         |a| crate::msn_graph::cmd(pre("complete", a).into_iter()),
     )
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn compare",
-        "mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs",
+        "mzlab-cli msn compare GRAPH.json GRAPH.json [--out PATH]   compare graphs",
         |a| crate::msn_graph::cmd(pre("compare", a).into_iter()),
     )
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn figure",
-        "mzlab-cli msn figure GRAPH.json ...   graph figure",
+        "mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]   graph figure",
         |a| crate::msn_graph::cmd(pre("figure", a).into_iter()),
     )
     .schema("msn-figures/1")

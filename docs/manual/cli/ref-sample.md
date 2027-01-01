@@ -16,6 +16,15 @@ mzlab-cli sample vars NAME...
 |---|---|---|
 | `NAME...` | value | yes |
 
+| Flag | Type | Meaning |
+|---|---|---|
+| `--names` | path | one a line |
+| `--pos` | string | also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default "_-. ") |
+| `--sep` | string | with --pos: the characters the names are cut at |
+| `--has` | string | also the manual variable of terms: a file goes to the first term equal to one of its tokens |
+| `--substring` | bool | with --has: the term may be inside a token (O2 then catches H2O2) |
+| `--read` | bool | read |
+
 Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not found).
