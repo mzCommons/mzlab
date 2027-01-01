@@ -1,6 +1,7 @@
 {
   "C-UI-10373": {
     "branch": "codex/session-reentry-10373",
+    "checkout": "763251d095db496a8fd89bd7fbc3875f",
     "created": 1798770920,
     "expires": 1798785320,
     "lease": 14400,
