@@ -89,8 +89,9 @@ def write_flags(root: Path, name: str = "flags.raw", n: int = 20) -> Path:
     return d
 
 
-def write_lockmass(root: Path, name: str = "lock.raw", n: int = 6) -> Path:
-    """Function 1 continuum scans stored as measured (mark 0x18) and function 2, the lock spray reference (bit 7 of its subtype): leucine enkephalin sprayed 50 ppm high."""
+def write_lockmass(root: Path, name: str = "lock.raw", n: int = 6, lead: float = 0.0) -> Path:
+    """Function 1 continuum scans stored as measured (mark 0x18) and function 2, the lock spray reference (bit 7 of its subtype): leucine enkephalin sprayed 50 ppm high.
+    Each reference scan is `lead` minutes before the sample scan of the same number."""
     d = root / name
     d.mkdir(parents=True, exist_ok=True)
     dat1, idx1, dat2, idx2 = bytearray(), bytearray(), bytearray(), bytearray()
@@ -98,7 +99,7 @@ def write_lockmass(root: Path, name: str = "lock.raw", n: int = 6) -> Path:
         rt = 0.5 + 2.0 * k / max(1, n - 1)
         idx1 += struct.pack("<IIff", len(dat1), 0x18000000 | 1, 900.0, rt) + bytes(6)
         dat1 += struct.pack("<II", word_int(900), word_mz(300.0 + k))
-        idx2 += struct.pack("<IIff", len(dat2), 0x18000000 | 1, 4000.0, rt) + bytes(6)
+        idx2 += struct.pack("<IIff", len(dat2), 0x18000000 | 1, 4000.0, rt - lead) + bytes(6)
         dat2 += struct.pack("<II", word_int(4000), word_mz(556.2766 * (1 + 50e-6)))
     inf = func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)]) + func_record(0x12, 0xA5, 1.0, [(100.0, 1000.0, 0.0)])
     head = "$$ Acquired Name: LOCK_001\r\n$$ Cal Function 1: 0,1,T1\r\n$$ Cal Function 2: 0,1,T1\r\n"
