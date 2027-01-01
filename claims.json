@@ -49,5 +49,36 @@
       "tests_e2e/e2e_view_layout.py"
     ],
     "seen": 1798823389
+  },
+  "ZEROED-BLOCK-IN-SCAN-DATA-SILENT": {
+    "branch": "claude/zeroed-block-2",
+    "created": 1798823936,
+    "expires": 1798834736,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/zeros.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/shown.rs",
+      "crates/mzlab-core/src/readers/tests.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/bruker/tsf.rs",
+      "crates/mzlab-lettori/src/bruker/tsf_tests.rs",
+      "crates/mzlab-lettori/tests/thermo_zeroed_block.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "crates/mzlab-rawsynth/src/set/long.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "crates/mzlab-wasm/src/external_tests.rs",
+      "crates/vendor/opentfraw/src/reader.rs",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lr.js"
+    ],
+    "seen": 1798823936
   }
 }
