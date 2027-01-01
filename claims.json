@@ -52,6 +52,7 @@
   },
   "PEAK-TIED-TOPS": {
     "branch": "claude/project-thread-pmnghq",
+    "checkout": "3d654762df2a44308e57c73f823f2275",
     "created": 1798770616,
     "expires": 1798785016,
     "lease": 14400,
