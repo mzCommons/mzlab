@@ -85,7 +85,7 @@ try:
                 want = kept(); assert want[0].endswith(end), want
                 again(); got = kept(); assert got == want, ("saved", got, want)
                 # a work saved by an older version has no window in the record: the title names it
-                pg.evaluate(f"(()=>{{const t={last}.traces[0];delete t.ppm;delete t.wda}})()")
+                pg.evaluate(f"(()=>{{window.savedWins=()=>undefined;const t={last}.traces[0];delete t.ppm;delete t.wda;delete t.wins}})()")
                 again(); got = kept(); assert got == want, ("from the title", got, want)
             # a trace left at the default keeps the window each file read it with when the work was saved
             first = "E.panels.filter(p=>p.type==='xic')[0].traces[0]"
