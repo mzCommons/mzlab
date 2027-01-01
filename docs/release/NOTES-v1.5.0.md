@@ -78,6 +78,7 @@ These are not corrected in 1.5.0. They will be corrected in 1.5.1.
 - **Feature table.** A strong peak can stay hidden, because it is read as the dimer of another ion.
 - **UV matrix of mzML files compressed with numpress.** The `dad` commands of the CLI and of the MCP server can give only a part of the UV matrix, with no warning. Version 1.4.3 does the same.
 - **Thermo `.raw` with a lost scan index.** mzLab says that the MS level of its scans is not known. When you convert such a file to mzML and open the mzML, every scan is shown as MS1, with no warning. Keep the `.raw`.
+- **Desktop app, quitting.** If you choose «Quit» while jobs run and then cancel at the question about unsaved work, the next quit does not ask about running jobs.
 - **Saved work with a hand-set XIC window.** When you open it again, the XIC goes back to 5 ppm, but its title still shows your window. Set the window again after opening.
 
 ## Sample tables saved with 1.4
