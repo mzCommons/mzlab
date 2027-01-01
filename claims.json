@@ -103,6 +103,19 @@
     ],
     "seen": 1798799830
   },
+  "EI-RI-ALKANES": {
+    "branch": "claude/ri-alkanes",
+    "created": 1798801078,
+    "expires": 1798815478,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/ri_find.rs",
+      "crates/mzlab-core/src/ri_route.rs",
+      "docs/agenti/retention-index.md"
+    ],
+    "seen": 1798801078
+  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
