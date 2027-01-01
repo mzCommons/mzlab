@@ -53,20 +53,6 @@
     ],
     "seen": 1798833546
   },
-  "RELEASE-COMPARE-FEATURES": {
-    "branch": "claude/release-compare-tables",
-    "checkout": "dc22a3eb31ff45faae18f2fe04fa0cbe",
-    "created": 1798833724,
-    "expires": 1798862524,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "tests/test_release_compare.py",
-      "tools/release_compare.py"
-    ],
-    "seen": 1798833724
-  },
   "WATERS-SCAN-HELPERS": {
     "branch": "claude/project-thread-idtd4q",
     "checkout": "1a9b115243d14e868b7940e4896fe16a",
