@@ -21,6 +21,34 @@
   let byKey = false;   // the last input was the keyboard
   let focusAt = -1e9;   // when a keyboard focus last asked for a tooltip
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
+  // Native disabled buttons cannot take focus. Offer their reasons at one keyboard
+  // stop without changing the panel toolbar's roving focus or pointer targets.
+  const group = document.getElementById("g-tools"), bar = document.getElementById("pbar");
+  if (group && bar) {
+    const reasons = () => {
+      const fit = bar.querySelector("button[data-a=fit]:disabled:not([hidden])");
+      const text = [...group.querySelectorAll("#np-undo:disabled, #np-redo:disabled")].map(b => b.getAttribute("aria-description")).filter(Boolean);
+      if (fit) text.push(I18N.t("ctl.zreset") + ": " + I18N.t("ctl.zreset.off"));
+      const label = text.join(" · ");
+      if (label === group.getAttribute("aria-label")) return;
+      if (cur === group) hide();
+      if (label) {
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", label);
+        group.tabIndex = 0;
+      } else {
+        group.removeAttribute("tabindex");
+        group.removeAttribute("aria-label");
+        group.removeAttribute("role");
+      }
+    };
+    new MutationObserver(reasons).observe(group, { subtree: true, attributeFilter: ["aria-description"] });
+    // The panel changes replace the toolbar. Ignore cursor readouts inside it.
+    new MutationObserver(records => {
+      if (records.some(r => r.target === bar || /** @type {Element} */ (r.target).matches?.("[data-a=fit]"))) reasons();
+    }).observe(bar, { subtree: true, childList: true, attributeFilter: ["disabled", "hidden"] });
+    reasons();
+  }
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
   // panel-bar buttons (data-a): the actions whose key they stand for, the first one that applies to the panel wins (stable ids, never the translated text)
@@ -45,7 +73,7 @@
   }
   // draws the tooltip of t: below, else above, else beside it (never over the element it describes); a tooltip made of HTML (data-tiph) wins over the plain text
   const show = (/** @type {HTMLElement} */ t) => {
-    const txt = t.dataset.tip || t.getAttribute("title"), html = t.dataset.tiph;
+    const txt = t === group ? t.getAttribute("aria-label") : t.dataset.tip || t.getAttribute("title"), html = t.dataset.tiph;
     if (html) tip.innerHTML = html; else tip.textContent = /** @type {string} */ (txt);
     const key = hint(t);
     if (key && !tip.querySelector("kbd")) {
@@ -92,13 +120,13 @@
   document.addEventListener("keydown", () => { byKey = true; }, true);
   document.addEventListener("pointerdown", () => { byKey = false; }, true);
   document.addEventListener("focusin", e => {
-    const el = /** @type {HTMLElement} */ (e.target), t = /** @type {HTMLElement | null} */ (el.closest && el.closest(SEL));
+    const el = /** @type {HTMLElement} */ (e.target), t = el === group ? group : /** @type {HTMLElement | null} */ (el.closest && el.closest(SEL));
     // A background tooltip must not consume Escape after focus enters a modal.
     if (el.closest?.("dialog:modal")) return hide();
     if (!byKey || !t || t === cur || t.closest("dialog[open]")) return;
     hide();
     // the title stays: it is the accessible name of icon-only buttons, and the browser's own tooltip shows only on hover
-    if (!t.dataset.tip && !t.dataset.tiph && !t.getAttribute("title")) return;
+    if (t !== group && !t.dataset.tip && !t.dataset.tiph && !t.getAttribute("title")) return;
     cur = t; focusAt = performance.now(); timer = setTimeout(() => show(t), TIP_DELAY);
   });
   document.addEventListener("focusout", e => { if (cur && cur.contains(/** @type {Node} */ (e.target)) && !(e.relatedTarget && cur.contains(/** @type {Node} */ (e.relatedTarget)))) hide(); });
