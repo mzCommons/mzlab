@@ -96,8 +96,8 @@ async function rawSeries(p) {
   }
   const files = shownFor(p);
   if (p.type === "xic") {
-    const ts = p.traces, out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
-    sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.lost ? Promise.resolve({ rt: [], y: [] }) : t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
+    const ts = p.traces.filter(t => !t.lost), out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
+    sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
       color: st.color, dash: st.dash, w: st.w,
       name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi, sf.length))))));
