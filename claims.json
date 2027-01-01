@@ -62,6 +62,24 @@
     ],
     "seen": 1798780484
   },
+  "MZML-HEADER-IDS": {
+    "branch": "claude/mzml-dad-cli-10458",
+    "created": 1798781381,
+    "expires": 1798810181,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/text.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5_run.rs",
+      "crates/mzlab-lettori/src/mzpeak/child.rs",
+      "crates/mzlab-lettori/src/mzpeak/chroms.rs",
+      "crates/mzlab-lettori/src/mzpeak/head.rs",
+      "crates/mzlab-lettori/src/mzpeak/spectra.rs"
+    ],
+    "seen": 1798781381
+  },
   "NORM-LIST-VALUES": {
     "branch": "claude/project-thread-bergis",
     "checkout": "37068b960dae42c398c205fb2b061414",
