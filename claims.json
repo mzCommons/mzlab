@@ -1,17 +1,4 @@
 {
-  "B10485": {
-    "branch": "codex/b-10485-signed-zero",
-    "checkout": "8991053c0bc74165bdb795e8793f9f34",
-    "created": 1798779892,
-    "expires": 1798794292,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs"
-    ],
-    "seen": 1798779892
-  },
   "SAMPLE-IMPORT-WEB-TABLE": {
     "branch": "claude/project-thread-bwjbx3",
     "checkout": "dd5e932a157742f08c529d060852014b",
