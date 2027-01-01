@@ -24,9 +24,12 @@ pub struct Request {
     pub formula: String,
     pub adduct: String,
     pub peaks: Vec<(f64, f64)>,
-    /// `tol` and unit; None = the `res` preset.
+    /// `tol` and unit; None = the `res` preset, else the one of `analyzer`.
     pub tol: Option<(f64, bool)>,
-    pub lr: bool,
+    /// The resolution asked for: Some(true) = low, Some(false) = high, None = not said.
+    pub lr: Option<bool>,
+    /// The analyzer the file names for the spectrum (`FTMS`, `TOFMS`, ...); empty = not known.
+    pub analyzer: String,
     pub max: usize,
     pub elements: String,
     pub dbe: (f64, f64),
@@ -46,7 +49,8 @@ impl Default for Request {
             adduct: String::new(),
             peaks: Vec::new(),
             tol: None,
-            lr: false,
+            lr: None,
+            analyzer: String::new(),
             max: 5,
             elements: String::new(),
             dbe: (-0.5, 100.0),
@@ -111,7 +115,8 @@ impl Request {
         if let Some(t) = num(v.get("tol"))? {
             r.tol = Some((t, text(v.get("unit"))?.as_deref() != Some("mda")));
         }
-        r.lr = text(v.get("res"))?.as_deref() == Some("lr");
+        r.lr = text(v.get("res"))?.map(|x| x == "lr");
+        r.analyzer = text(v.get("analyzer"))?.unwrap_or_default();
         if let Some(n) = num(v.get("max"))? {
             r.max = whole(n).ok_or_else(bad)?;
         }
@@ -150,7 +155,7 @@ impl Request {
 }
 
 /// FNV-1a of the canonical request, 16 hex digits: equal requests share it.
-fn key(r: &Request, o: &Opts) -> String {
+fn key(r: &Request, o: &Opts, analyzer: Option<&str>) -> String {
     let mut s = format!(
         "{}|{}|{}|{}|{:?}|{:?}|{}|{}|{}|{:?}|{}",
         r.formula,
@@ -166,6 +171,7 @@ fn key(r: &Request, o: &Opts) -> String {
         r.ref_formula
     );
     s.push_str(&r.elements);
+    s.push_str(analyzer.unwrap_or_default());
     for (a, b) in &r.peaks {
         s.push_str(&format!("|{a},{b}"));
     }
@@ -290,9 +296,13 @@ fn write_ref(j: &mut Out, c: &Ctx) {
     j.raw("}");
 }
 
-fn write_settings(j: &mut Out, r: &Request, o: &Opts) {
+fn write_settings(j: &mut Out, r: &Request, o: &Opts, analyzer: Option<&str>) {
     j.raw(",\"settings\":{\"tol\":").num(o.tol);
     j.raw(",\"unit\":").str(if o.ppm { "ppm" } else { "mda" });
+    // only when the analyzer chose the tolerance
+    if let Some(a) = analyzer {
+        j.raw(",\"analyzer\":").str(a);
+    }
     j.raw(",\"dbe\":").floats(&[o.dbe.0, o.dbe.1]);
     j.raw(",\"ee\":").str(match o.parity {
         Parity::All => "all",
@@ -393,7 +403,36 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
     j.raw("]}");
 }
 
-/// The `ms2-annot/1` document of a request.
+/// The tolerance in use, and the analyzer when it is what chose it.
+struct Tolerance<'a> {
+    tol: f64,
+    ppm: bool,
+    analyzer: Option<&'a str>,
+}
+
+/// The tolerance of the MS2 peaks of an analyzer: (value, whether it is in ppm). The ppm values are those of the file profile of `iteminfo`.
+fn analyzer_tolerance(an: &str) -> Option<(f64, bool)> {
+    match an {
+        "FTMS" => Some((5.0, true)),
+        "TOFMS" | "ASTMS" => Some((10.0, true)),
+        "ITMS" | "TQMS" | "SQMS" | "QQQ" => Some((300.0, false)),
+        _ => None,
+    }
+}
+
+/// A tolerance given wins, then a resolution asked for, then the analyzer of the file, then 5 ppm.
+fn tolerance(r: &Request) -> Tolerance<'_> {
+    let preset = |lr: bool| if lr { (300.0, false) } else { (5.0, true) };
+    let own = analyzer_tolerance(&r.analyzer);
+    let ((tol, ppm), analyzer) = match (r.tol, r.lr, own) {
+        (Some(t), _, _) => (t, None),
+        (None, Some(lr), _) => (preset(lr), None),
+        (None, None, Some(t)) => (t, Some(r.analyzer.as_str())),
+        (None, None, None) => (preset(false), None),
+    };
+    Tolerance { tol, ppm, analyzer }
+}
+
 /// The shared guard of both entry points: finite numbers, sane bounds.
 fn valid(r: &Request) -> bool {
     let finite = |x: f64| x.is_finite();
@@ -422,9 +461,7 @@ pub fn run(r: &Request) -> Result<String> {
         return Err(bad());
     }
     let ion = read_ion(&r.formula, &r.adduct)?;
-    let (tol, ppm) = r
-        .tol
-        .unwrap_or(if r.lr { (300.0, false) } else { (5.0, true) });
+    let Tolerance { tol, ppm, analyzer } = tolerance(r);
     if tol <= 0.0 {
         return Err(bad());
     }
@@ -454,10 +491,10 @@ pub fn run(r: &Request) -> Result<String> {
     j.raw("{\"schema\":\"ms2-annot/1\",\"tag\":")
         .raw(&r.tag)
         .raw(",\"key\":")
-        .str(&key(r, &o));
+        .str(&key(r, &o, analyzer));
     write_precursor(&mut j, &ion);
     write_ref(&mut j, &ctx);
-    write_settings(&mut j, r, &o);
+    write_settings(&mut j, r, &o, analyzer);
     write_counts(&mut j, &peaks);
     j.raw(",\"peaks\":[");
     for (i, p) in peaks.iter().enumerate() {

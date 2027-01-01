@@ -43,6 +43,13 @@ pub(crate) fn of_doc(doc: &Value) -> Option<Peaks> {
     (mz.len() == y.len()).then(|| mz.into_iter().zip(y).collect())
 }
 
+/// The analyzer a spectrum document names: `evidence.scan.analyzer` of `spectrum/1`.
+pub(crate) fn analyzer(text: &str) -> Option<String> {
+    let doc = parse(text.trim().as_bytes()).ok()?;
+    let scan = doc.get("evidence")?.get("scan")?;
+    Some(scan.get("analyzer")?.str()?.to_string())
+}
+
 /// The peaks of a JSON text, `None` when the text is not JSON at all (its first character says so).
 pub(crate) fn of_json(text: &str) -> Option<Result<Peaks, Outcome>> {
     if !text.trim_start().starts_with(['{', '[']) {

@@ -38,6 +38,7 @@
       "properties": {
         "tol": { "type": "number" },
         "unit": { "enum": ["ppm", "mda"] },
+        "analyzer": { "type": "string", "description": "The analyzer that chose `tol`; absent when the request gave the tolerance or the resolution, or the analyzer is not known." },
         "dbe": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
         "ee": { "enum": ["all", "even", "odd"] },
         "sn": { "type": "number" },
