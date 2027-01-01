@@ -195,7 +195,8 @@ def check_results(modal):
         modal.locator(f'[data-uid="uid{i}"] button').click(); whole_page(modal)
         expect(detail).to_contain_text(label)
         expect(detail.locator("li")).to_have_count(0); detail.get_by_role("button", name="Results").click()
-    modal.get_by_role("button", name="New run").click()
+    modal.get_by_role("button", name="New run", exact=True).press("Enter")
+    expect(tab(modal, "Files")).to_be_focused()
 
 
 def ion_list(modal):
@@ -480,6 +481,9 @@ def check(browser, desktop, flag, width, height):
     boxes, files = check_files(pg, modal, none)
     check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
+    pick = modal.locator(".flow-pick input:visible").first
+    expect(pick).to_be_visible()
+    assert pick.evaluate("el => Math.min(el.offsetWidth, el.offsetHeight)") >= 24
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
     check_rings(modal, 8)
