@@ -72,10 +72,11 @@ impl<R: ReadAt> Routes<R> {
         if !(bin > 0.0) {
             return Ok(None);
         }
-        let m = self.binned(level, lo, hi, precursor, bin, filt)?;
         if let Some(rb) = &rebin {
+            let m = self.binned_cells(level, lo, hi, (precursor, 0.6), filt, |m| rb.key((m / bin).floor() as i64, m))?;
             return Ok(Some(crate::nominalbin::bins_json(&m.unwrap_or_else(Binned::none), rb)));
         }
+        let m = self.binned(level, lo, hi, precursor, bin, filt)?;
         let Some(m) = m else {
             return Ok(Some(EMPTY.into()));
         };

@@ -51,7 +51,8 @@ pub struct Bin {
 
 /// The index of the half-open bin `[k - w/2, k + w/2)` that holds the corrected m/z `m`.
 fn cell(m: f64, w: f64) -> i64 {
-    (m / w + 0.5).floor() as i64
+    // the hair keeps a point written on an edge (130.5) in the upper bin, where binary rounding would take it down
+    (m / w + 0.5 + 1e-7).floor() as i64
 }
 
 /// The points (m/z ascending, as the route builds them) summed per bin after `offset` Da is taken off every m/z (`offset = observed - true`). The
@@ -92,6 +93,14 @@ pub fn rebin(mz: &[f64], y: &[f64], rule: Rule, offset: f64) -> Vec<Bin> {
 pub(crate) struct Rebin {
     pub rule: Rule,
     pub off: Offset,
+}
+
+impl Rebin {
+    /// The key of the summing cell `fine` of a point at `m`, cut at the edges of the bins: a cell of the mean that straddles an edge would move
+    /// all its points to the bin of its own centre (with `0.1` every cell straddles one). Keys keep the order of m/z.
+    pub(crate) fn key(&self, fine: i64, m: f64) -> i64 {
+        fine * (1 << 24) + (cell(m - self.off.da, self.rule.width()) & 0xFF_FFFF)
+    }
 }
 
 impl<R: ReadAt> Routes<R> {

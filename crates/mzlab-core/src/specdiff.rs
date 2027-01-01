@@ -10,7 +10,7 @@ use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::Out;
 use crate::linejoin::Together;
-use crate::nominalbin::{self, Rule};
+use crate::nominalbin::{self, Rebin, Rule};
 use crate::profspec::{rint, window_tail};
 use crate::routes::{Query, Routes};
 use crate::specpeaks::{merge_unit, nominal};
@@ -146,9 +146,14 @@ impl<R: ReadAt> Routes<R> {
             Cell::Step(step) if hr.on => Some((step, hr.ppm)),
             _ => None,
         };
-        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
+        let rb = self.rebin_of_diff(r)?;
+        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| key(cell, rb.as_ref(), m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
     }
 
+    /// The bins of a request with `rebin`, the offset read on this file.
+    fn rebin_of_diff(&mut self, r: &DiffReq) -> Result<Option<Rebin>> {
+        r.rebin.as_ref().map(|(rule, mzoff)| self.rebin_with(*rule, mzoff.as_deref())).transpose()
+    }
     /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
     fn mean_bg(&mut self, r: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
         let Some(a) = self.mean_window(r, r.bg_window, None)? else { return Ok(None) };
@@ -157,7 +162,8 @@ impl<R: ReadAt> Routes<R> {
         let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
         let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
         let n2 = b.b.as_ref().map_or(0, |b| b.n);
-        Ok(Some((Mean { b: merge(a.b, b.b, cell), ..a }, [n1, n2])))
+        let rb = self.rebin_of_diff(r)?;
+        Ok(Some((Mean { b: merge(a.b, b.b, cell, rb.as_ref()), ..a }, [n1, n2])))
     }
 
     /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
@@ -202,9 +208,13 @@ impl Cell {
     }
 }
 
+/// The cell of a point; with `rebin` cut at the edges of the bins too.
+fn key(cell: Cell, rb: Option<&Rebin>, m: f64) -> i64 {
+    rb.map_or_else(|| cell.of(m), |rb| rb.key(cell.of(m), m))
+}
 /// Two mean spectra of the same cells as the mean of all their scans: each cell's sum is `y * n` on each side, its m/z the intensity-weighted mean
 /// (the plain mean when the sum is not positive), as one window over both would give.
-fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
+fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell, rb: Option<&Rebin>) -> Option<Binned> {
     let (a, b) = match (a, b) {
         (Some(a), Some(b)) => (a, b),
         (a, b) => return a.or(b),
@@ -216,7 +226,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     let mut cells: BTreeMap<i64, (crate::analysis::Acc, [bool; 2])> = BTreeMap::new();
     for (i, side) in [&a, &b].into_iter().enumerate() {
         for (&m, &v) in side.mz.iter().zip(&side.y) {
-            let c = cells.entry(cell.of(m)).or_default();
+            let c = cells.entry(key(cell, rb, m)).or_default();
             c.0.add(v * side.n as f64, m);
             c.1[i] = true;
         }
