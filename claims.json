@@ -1,4 +1,29 @@
 {
+  "MRM-POL-10528": {
+    "branch": "claude/project-thread-j7mqzp",
+    "created": 1798811370,
+    "expires": 1798818570,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/tests.rs",
+      "crates/mzlab-core/src/chromlist.rs",
+      "crates/mzlab-core/src/fileroutes.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead_tests.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-core/src/srm.rs",
+      "crates/mzlab-feat/src/transitions/traces.rs",
+      "docs/agenti/mzidx.md",
+      "docs/agenti/transitions.md",
+      "mzlab/explore.py",
+      "mzlab/reader/mzidx.py",
+      "mzlab/reader/mzml.py",
+      "tests/golden/e2e/e2e_lr.json.gz"
+    ],
+    "seen": 1798811370
+  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "created": 1798811149,
