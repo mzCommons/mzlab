@@ -27,17 +27,7 @@ impl Tag {
 }
 
 pub(super) fn unescape(s: &str) -> String {
-    if !s.contains('&') {
-        return s.to_string();
-    }
-    s.replace("&#9;", "\t")
-        .replace("&#13;", "\r")
-        .replace("&#10;", "\n")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
+    mzlab_core::spechead::tags::unescape(s, false).into_owned()
 }
 
 /// The tags of `s` in order (declarations, comments and text are skipped). A tag ends at the first `>` outside quotes.

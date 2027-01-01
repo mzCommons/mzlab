@@ -106,6 +106,7 @@ fn limit(s: &str) -> String {
     t[..e].to_string()
 }
 
+mod ei;
 mod ident;
 mod json;
 mod lines;

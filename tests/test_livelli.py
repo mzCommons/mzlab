@@ -1,6 +1,7 @@
 """Confidence levels (mzlab/web/livelli.js + the data file livelli-1.js): synthetic cases for every level, the evidence lines, the chemist's decision
 (2b is never assigned by the program), the thresholds (storage, workflow file) and the hidden «attributio» profile."""
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -244,7 +245,11 @@ def test_lipid_rivals_preserve_resolution_in_both_orders():
           [L.groupOf(cands).length, L.assess({cands, nScans:3}).proposed]);
       });
     """)
-    assert result == [[([1, "2a"] if same else [2, "3a"])] * 2 for *_, same in cases]
+    # one compound with no key and no lipid name states no structure: 3a, not 2a (#10608)
+    def level(a, x, y, same):
+        return "2a" if same and (x or y or re.match(r"(?i)(PC|PE|FA|Cer)[ (]", a)) else "3a"
+
+    assert result == [[[1 if same else 2, level(a, x, y, same)]] * 2 for a, _, x, y, same in cases]
 
 
 def test_worker_retains_lipid_alternatives_before_confidence_assessment():
@@ -263,3 +268,17 @@ def test_worker_retains_lipid_alternatives_before_confidence_assessment():
       });
     """)
     assert got == [[not same] * 2 for *_, same in cases]
+
+
+def test_identify_all_gives_the_structure_levels_of_the_shared_cases():
+    """«Identify all» keeps the best hit and one other compound: the structure of another spectrum of the best compound must survive that cut (#10608)."""
+    shared = json.loads(Path(__file__).with_name("livelli_casi.json").read_text(encoding="utf-8"))["cases"]
+    cases = [c for c in shared if c["why"] == "no_structure" or "states" in c["name"]]
+    assert len(cases) == 5
+    worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
+    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")]
+    got = lv(helpers + """
+      const withAlt = libraryAlternatives();
+      return """ + json.dumps(cases) + """.map(k => { const b = withAlt(k.input.cands), a = L.assess({cands: [b, b.alt].filter(Boolean), nScans: 1}); return [a.proposed, a.why]; });
+    """)
+    assert got == [[c["level"], c["why"]] for c in cases], got

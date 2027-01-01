@@ -17,7 +17,7 @@ Nothing to configure: the assistant runs the commands. Tell it where the files a
 ```
 mzlab-cli file info run.mzML --json          # what the file holds
 mzlab-cli trace chrom run.mzML --id tic      # a chromatogram
-mzlab-cli peak table run.mzML --auto         # every peak: area, S/N, state
+mzlab-cli peak table run.mzML --auto         # SIM/MRM files: area, S/N, state
 mzlab-cli commands --find "area of a peak" --json
 ```
 

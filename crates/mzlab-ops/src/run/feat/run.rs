@@ -285,7 +285,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
 }
 
 mod par;
-pub use par::{align_to_par, align_to_par_progress};
+pub use par::{align_to_par, align_to_par_progress, detect_both};
 pub mod split;
 
 /// What the targeted pass leaves for the proofs: the registry of the hypotheses with their outcomes and the rows found.

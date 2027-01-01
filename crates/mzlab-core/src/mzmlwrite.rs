@@ -332,7 +332,7 @@ fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
             let scrubbed;
             let v = if scrub { scrubbed = crate::method_origin::scrub(v); &scrubbed } else { v };
             let room = crate::method_fit::DOC_MAX.saturating_sub(s.len() - run_at + open.len() + 4);
-            crate::method_fit::fit(v, room, &|d| esc(d).len())
+            crate::method_fit::fit(v, room, &|d| ascii_refs(&esc(d)).len())
         } else {
             v.clone()
         };
@@ -496,7 +496,7 @@ pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
 #[allow(unused_imports)]
 pub(crate) use text::{esc_into, xml_char};
-pub use text::esc;
+pub use text::{ascii_refs, esc};
 pub use text::xml_id;
 use text::{component_list, header_term, instrument_terms};
 #[cfg(test)]
@@ -517,3 +517,5 @@ mod tests_head_terms;
 mod tests_pool;
 #[cfg(test)]
 mod tests_units;
+#[cfg(test)]
+mod tests_ascii;

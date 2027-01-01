@@ -38,6 +38,10 @@ pub fn analyse_file_with<R: ReadAt>(
     analyse_plain(index, r, progress)
 }
 
+#[path = "series_both.rs"]
+mod both;
+pub use both::analyse_with_weak;
+
 fn analyse_plain<R: ReadAt>(
     index: &mut Index<R>,
     r: &Recipe,

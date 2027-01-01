@@ -1,4 +1,5 @@
 """tools/verifica.py: an e2e script that skips is SKIP (not OK), a SKIP fails in CI outside tools/skip_ammessi.txt, a known red needs name, browser and first failure line."""
+import re
 import sys
 from pathlib import Path
 
@@ -39,3 +40,12 @@ def test_known_red_matches_name_browser_and_first_line():
     assert not verifica.is_known("e2e_x", ["AssertionError: other"], known, "chromium")
     assert not verifica.is_known("e2e_y", ["pixel diff"], known, "chromium")
     assert not verifica.is_known("e2e_x", ["TIMEOUT budget, not run"], known, "chromium")
+
+
+def test_an_e2e_that_loads_a_synthetic_only_file_gets_the_synthetic_set():
+    """With the lab data beside the checkout, a test that loads a C_, D_, P_ or HR_ file and writes none of its own would not find it."""
+    only_synthetic = re.compile(r"""["'](?:C|D|P|HR)_[A-Za-z]""")
+    for f in verifica.E2E.glob("e2e*.py"):
+        s = f.read_text(encoding="utf-8")
+        if "mz(" in s and only_synthetic.search(s) and not re.search(r"dati_sintetici|lib_hr|synth\(", s):
+            assert verifica.wants_synthetic(f.stem), f'{f.stem}: tag it "synth" in tools/verifica_needs.py'

@@ -422,3 +422,39 @@ fn the_folder_of_a_flow_run_is_an_index_folder() {
     assert_eq!(run(&args), want);
     let _ = std::fs::remove_dir_all(&c.dir);
 }
+
+/// #10556: `flow run` turns spaces, dots and parentheses of a file name into `_` in the name of its index, and gives two names that then
+/// meet a short hash; the three commands that read the run folder find each file's own index.
+#[test]
+fn the_indexes_of_a_flow_run_are_found_for_names_with_spaces_dots_and_parentheses() {
+    let (dir, _) = crate::flow_run_tests::fixture("rownames");
+    let data = dir.join("data");
+    let mut text = std::fs::read_to_string(dir.join("plan.json")).unwrap();
+    // the last two clean to the same root
+    for (from, to) in [
+        ("s_t000.mzML", "s 0.5ppm.mzML"),
+        ("s_t010.mzML", "s (2).mzML"),
+        ("s_t030.mzML", "s _2).mzML"),
+    ] {
+        std::fs::rename(data.join(from), data.join(to)).unwrap();
+        text = text.replace(from, to);
+    }
+    std::fs::write(dir.join("plan.json"), text).unwrap();
+    let d = |f: &str| dir.join(f).to_string_lossy().into_owned();
+    let (plan, data, out) = (d("plan.json"), d("data"), d("out"));
+    let o = crate::flow_run_tests::flow_run(&[&plan, "--in", &data, "--out", &out]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let table = d("out/gap.mzfeat");
+    let row = run(&a(&[&table, "--id", "1", "--traces", "--index", &out]));
+    assert_eq!(row.0, 0, "{}", row.2);
+    let card = ["table", "card", &table, "--index", &out, "--id", "1"].map(String::from);
+    let o = execute(&card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let html = String::from_utf8(o.stdout).unwrap();
+    assert!(!html.contains("0 input files"), "a slot with no file list");
+    // these files have no MS2: the command says so only after it has found every index (a missing one is `err.cli.file`)
+    let spectra = ["table", "spectra", &table, "--index", &out].map(String::from);
+    let o = execute(&spectra);
+    assert!(o.stderr.contains("err.tablems2.none"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}

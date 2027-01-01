@@ -1,17 +1,14 @@
-//! What the spectra of a timsTOF run give the index (TIC off the survey scans, base peak), and what a decoding thread of the index build needs:
-//! each frame is decoded once, whether this reader or a thread does it.
+//! What the spectra of a timsTOF run give the index (TIC off the survey scans of a TDF, base peak), and what a decoding thread of the index build
+//! needs: each frame is decoded once, whether this reader or a thread does it.
 use super::*;
 
 impl BrukerReader {
-    /// What the points `y` of spectrum `k`, just decoded, give the index and the BPC: its base peak and, off the survey scans (whose TIC is in `Frames`),
-    /// its TIC. The same sums as `sum_points`, also for no points. So `maxima[k]` known means the TIC is there too.
+    /// What the points `y` of spectrum `k`, just decoded, give the index and the BPC: its base peak and, where `Frames` does not hold it (the spectra
+    /// cut from a TDF frame), its TIC. The same sum as `sum_points`, also for no points. So `maxima[k]` known means the TIC is there too.
     pub(super) fn noted(&mut self, k: usize, y: &[f64]) {
         self.maxima[k] = Some(maximum(y));
-        if self.desc[k].livello != 1 {
-            self.indice[k].tic = match self.tsf {
-                true => y.iter().sum(),
-                false => y.iter().fold(0.0, |t, &x| t + x),
-            };
+        if !self.tsf && self.desc[k].livello != 1 {
+            self.indice[k].tic = y.iter().fold(0.0, |t, &x| t + x);
         }
     }
 
@@ -33,11 +30,8 @@ impl BrukerReader {
         Ok(())
     }
 
-    /// The sum of the intensities of spectrum `d`; for a TDF frame straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
+    /// The sum of the intensities of TDF spectrum `d`, straight from the points of its scan ranges (the counts are whole numbers, so the order of the sum does not matter).
     fn sum_points(&mut self, d: &Desc) -> Option<f64> {
-        if self.tsf {
-            return self.points(d).ok().map(|(_, y, _)| y.iter().sum());
-        }
         let p = self.peaks(d.frame).ok()?;
         Some(sum_scan(p, &d.scan))
     }

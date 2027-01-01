@@ -71,3 +71,25 @@ fn only_a_whole_download_counts_as_waiting() {
     store(d.path(), "2.0.0", b"payload").unwrap();
     assert!(any(d.path()));
 }
+
+#[test]
+fn a_write_that_fails_leaves_nothing_of_the_download() {
+    let d = tempfile::tempdir().unwrap();
+    // a folder where the record goes: the program is written, the record is not
+    fs::create_dir_all(meta(d.path(), "2.0.0")).unwrap();
+    assert!(store(d.path(), "2.0.0", b"payload").is_err());
+    assert!(!root(d.path()).join("2.0.0.part").exists());
+    assert!(!any(d.path()));
+}
+
+#[test]
+fn downloads_that_did_not_end_are_dropped_and_whole_ones_stay() {
+    let d = tempfile::tempdir().unwrap();
+    store(d.path(), "2.0.0", b"payload").unwrap();
+    fs::write(root(d.path()).join("2.0.0.part"), b"pay").unwrap();
+    fs::write(root(d.path()).join("3.0.0.part"), b"p").unwrap();
+    drop_partial(d.path());
+    assert!(!root(d.path()).join("2.0.0.part").exists());
+    assert!(!root(d.path()).join("3.0.0.part").exists());
+    assert!(take(d.path(), "2.0.0", |_| true).is_some());
+}

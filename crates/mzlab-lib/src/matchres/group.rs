@@ -38,7 +38,7 @@ fn shortlist<S: Source, T>(
     let rest = hits.split_off(per.min(hits.len()));
     let id = |h: &SetHit<T>| -> Result<Id> {
         let lib = set.lib(h.lib as usize);
-        let meta = lib.map(|l| l.meta(h.index)).transpose()?;
+        let meta = in_lib(h.lib, lib.map(|l| l.meta(h.index)).transpose())?;
         Ok(id_of(&meta.unwrap_or_default()))
     };
     let mut known: Vec<Id> = Vec::new();

@@ -63,9 +63,11 @@ def test_the_golden_json_and_csv_agree_with_an_independent_weighted_fit():
             _close(c[k], f[k], f"{an} {k}")
         assert c["range"] == [min(x), max(x)]
         lod, loq = ({m["method"]: m["value"] for m in c[k]} for k in ("lod", "loq"))
-        _close(lod["ich_3.3_s_yx_over_slope"], 3.3 * f["s_yx"] / f["b"], f"{an} LOD")
-        _close(loq["ich_10_s_yx_over_slope"], 10 * f["s_yx"] / f["b"], f"{an} LOQ")
         lo = min(x)
+        # a weighted line: σ at the lowest standard, s_w / √w with w = 1/lo
+        s_low = f["s_w"] * math.sqrt(lo)
+        _close(lod["ich_3.3_s_lowest_standard_over_slope"], 3.3 * s_low / f["b"], f"{an} LOD")
+        _close(loq["ich_10_s_lowest_standard_over_slope"], 10 * s_low / f["b"], f"{an} LOQ")
         sn_lo = snr[(an, next(s["sample"] for s in used if s["conc"] == lo))]
         _close(lod["sn_3_lowest_standard"], 3 * lo / sn_lo, f"{an} LOD S/N")
         _close(loq["sn_10_lowest_standard"], 10 * lo / sn_lo, f"{an} LOQ S/N")

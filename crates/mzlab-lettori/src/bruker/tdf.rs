@@ -149,14 +149,19 @@ impl BrukerReader {
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
-                tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
+                // a TSF frame is one spectrum and the table's sum is the TIC msconvert writes, at every level
+                tic: if self.tsf || d.livello == 1 {
+                    f.raw_sum()
+                } else {
+                    0.0
+                },
                 base_peak: None,
                 filtro,
                 precursore: d.mz_prec,
                 position: None,
             });
         }
-        self.known_tic = self.desc.iter().all(|d| d.livello == 1);
+        self.known_tic = self.tsf || self.desc.iter().all(|d| d.livello == 1);
         self.maxima = vec![None; self.desc.len()];
     }
 

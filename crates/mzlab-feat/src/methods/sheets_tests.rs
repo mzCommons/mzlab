@@ -134,6 +134,22 @@ fn without_a_sample_list_the_role_columns_stay_empty() {
 }
 
 #[test]
+fn an_injection_order_of_zero_is_not_known_and_stays_empty() {
+    let samples = SAMPLES
+        .replacen("\"series\"", "\"injection_order\":0,\"series\"", 1)
+        .replace("\"time\":30,", "\"time\":30,\"injection_order\":2,");
+    let all = methods_sheets(
+        RUN.as_bytes(),
+        Some(samples.as_bytes()),
+        Some(REGISTRY.as_bytes()),
+        None,
+    )
+    .unwrap();
+    assert_eq!(find(&all[1], "t0.mzML", 17), "");
+    assert_eq!(find(&all[1], "t30.mzML", 17), "2");
+}
+
+#[test]
 fn the_versions_steps_levels_and_references_hold_the_run() {
     let all = sheets();
     assert_eq!(find(&all[2], "massbank.mzlib", 1), "library");

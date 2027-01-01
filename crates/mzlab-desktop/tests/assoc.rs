@@ -3,8 +3,8 @@
 
 use mzlab_desktop::assoc::{kinds_of, standing_of, table, Kind, Seen, Standing, KINDS};
 use mzlab_desktop::assoc_linux::{
-    default_of, desktop_text, find_desktop, follow_appimage, outside, seen, set, set_defaults,
-    Dirs, MIME_XML,
+    default_of, desktop_text, find_desktop, follow_appimage, follow_at_start, outside, seen, set,
+    set_defaults, Dirs, MIME_XML,
 };
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -245,7 +245,13 @@ fn the_desktop_file_of_an_appimage_follows_only_when_the_old_one_is_gone_and_the
         "the types open with the other copy"
     );
     std::fs::remove_file(&old).unwrap();
-    assert!(follow_appimage(&d, new));
+    let kept = std::fs::read_to_string(&own).unwrap();
+    assert!(
+        !follow_at_start(&d, new, true),
+        "a portable copy leaves the computer's file"
+    );
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), kept);
+    assert!(follow_at_start(&d, new, false));
     let text = std::fs::read_to_string(&own).unwrap();
     assert_eq!(
         text,
