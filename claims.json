@@ -46,6 +46,22 @@
     ],
     "seen": 1798833773
   },
+  "DRIFT-COPIES": {
+    "branch": "claude/waters-drift-copies",
+    "created": 1798834415,
+    "expires": 1798848815,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/open/mzml_bins.rs",
+      "crates/mzlab-lettori/src/open/mzml_bins_tests.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798834415
+  },
   "E2E-FIRST-PAINT-RELOAD": {
     "branch": "claude/project-thread-7oa5ws",
     "checkout": "517a37f3665045eb96a0d3517f6a207b",
