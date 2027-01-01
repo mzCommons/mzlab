@@ -128,6 +128,7 @@
   },
   "PFAS-CL-P-FORMULA": {
     "branch": "claude/project-thread-9zx1y0",
+    "checkout": "074d7b83fc8640e6ab1b78be1f331d39",
     "created": 1798795049,
     "expires": 1798805849,
     "lease": 10800,
