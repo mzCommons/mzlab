@@ -109,6 +109,17 @@ fn profile_scan(shift: f64) -> FtPacket {
     }
 }
 
+/// An ion-trap full scan whose profile stores its zeros, over several disk blocks (packet kind 19): a healthy run with zeroed blocks.
+pub fn long_trap_profile() -> SetFile {
+    let mut long = profile_scan(0.0);
+    (long.centroids, long.resolutions, long.noise) = (Vec::new(), Vec::new(), Vec::new());
+    if let Some(p) = &mut long.profile {
+        p.chunks = vec![p.chunk_at(&CAL, 300.0, 3000, vec![0.0; 6000])];
+    }
+    let scans = [(long, full(true)), (profile_scan(0.5), full(true))];
+    file("long_trap.raw", "a trap profile", EXPLORIS, &scans, |_| {})
+}
+
 /// A full scan whose one profile chunk fills several disk blocks, then an ordinary one (not in [`files`]: for the tests of a zeroed block).
 pub fn long_profile() -> SetFile {
     let mut long = profile_scan(0.0);

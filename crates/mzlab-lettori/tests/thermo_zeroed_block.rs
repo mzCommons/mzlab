@@ -41,3 +41,10 @@ fn a_zeroed_block_inside_a_profile_is_said() {
         (0, Losses::RAW_ZEROED, true)
     );
 }
+
+#[test]
+fn the_zeros_a_trap_profile_stores_are_not_a_loss() {
+    let mut run = open(mzlab_rawsynth::set::long_trap_profile().bytes);
+    assert_eq!(filled(run.as_mut()), 0);
+    assert_eq!(run.losses(0).unwrap(), Losses::complete(2));
+}
