@@ -15,14 +15,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import release_compare as rc  # noqa: E402
 
 
-def spectrum(n=1, mz=(100.0, 200.0, 300.0), y=(1.0, 5.0, 2.0), time="0.5", level="1", precursor="", polarity="MS:1000130", name=None):
-    def term(acc, value=""):
-        return f'<cvParam cvRef="MS" accession="{acc}" name="" value="{value}"/>'
+def spectrum(n=1, mz=(100.0, 200.0, 300.0), y=(1.0, 5.0, 2.0), time="0.5", level="1", precursor="", polarity="MS:1000130", name=None, unit="UO:0000031"):
+    def term(acc, value="", unit=""):
+        return f'<cvParam cvRef="MS" accession="{acc}" name="" value="{value}"' + (f' unitCvRef="UO" unitAccession="{unit}"' if unit else "") + "/>"
 
     def array(acc, values):
         data = base64.b64encode(np.asarray(values, "<f8").tobytes()).decode()
         return f'<binaryDataArray encodedLength="{len(data)}">{term("MS:1000523")}{term("MS:1000576")}{term(acc)}<binary>{data}</binary></binaryDataArray>'
-    return (f'<spectrum index="0" id="{name or f"scan={n}"}" defaultArrayLength="{len(mz)}">{term("MS:1000511", level)}{term(polarity)}{term("MS:1000016", time)}'
+    return (f'<spectrum index="0" id="{name or f"scan={n}"}" defaultArrayLength="{len(mz)}">{term("MS:1000511", level)}{term(polarity)}{term("MS:1000016", time, unit) if time else ""}'
             f'{term("MS:1000744", precursor) if precursor else ""}<binaryDataArrayList count="2">{array("MS:1000514", mz)}{array("MS:1000515", y)}</binaryDataArrayList></spectrum>')
 
 
@@ -50,6 +50,35 @@ def test_every_change_of_the_numbers_is_seen(change, why):
     # the same change is a correction when MSConvert has it too, but not when it is something else
     assert rc.compare(read(spectrum()), read(spectrum(**change)), lambda: read(spectrum(**change)))[:2] == ({}, 1)
     assert list(rc.compare(read(spectrum()), read(spectrum(**change)), lambda: read(spectrum()))[0]) == [why]
+
+
+def test_the_unit_of_a_time_does_not_make_a_correction_a_change():
+    old, new = read(spectrum()), read(spectrum(y=(1.0, 6.0, 2.0)))
+    assert rc.compare(old, new, lambda: read(spectrum(y=(1.0, 6.0, 2.0), time="30", unit="UO:0000010")))[:2] == ({}, 1)
+    assert list(rc.compare(old, new, lambda: read(spectrum(y=(1.0, 6.0, 2.0), time="36", unit="UO:0000010")))[0]) == ["intensity"]
+    # between the two versions the unit is read too, and a time that differs still stops
+    assert rc.compare(old, read(spectrum(time="30", unit="UO:0000010"))) == ({}, 0, 0)
+    assert list(rc.compare(old, read(spectrum(time="0.5", unit="UO:0000010")))[0]) == ["time"]
+
+
+def test_a_trace_in_seconds_is_the_trace_in_minutes():
+    def trace(times, unit):
+        arrays = ""
+        for acc, values, u in (("MS:1000595", times, unit), ("MS:1000515", (1.0, 5.0), "MS:1000131")):
+            data = base64.b64encode(np.asarray(values, "<f8").tobytes()).decode()
+            arrays += f'<binaryDataArray encodedLength="{len(data)}"><cvParam accession="MS:1000523"/><cvParam accession="{acc}" unitAccession="{u}"/><binary>{data}</binary></binaryDataArray>'
+        return rc.parse(f'<chromatogram index="0" id="TIC"><binaryDataArrayList count="2">{arrays}</binaryDataArrayList></chromatogram>'.encode())
+    assert rc.compare(trace((0.5, 1.0), "UO:0000031"), trace((30.0, 60.0), "UO:0000010")) == ({}, 0, 0)
+    assert list(rc.compare(trace((0.5, 1.0), "UO:0000031"), trace((0.5, 1.0), "UO:0000010"))[0]) == ["time"]
+
+
+def test_no_time_in_msconvert_is_our_zero_and_nothing_else():
+    old = read(spectrum(time="0", y=(1.0, 6.0, 2.0)))
+    new = read(spectrum(time="0"))
+    assert rc.compare(old, new, lambda: read(spectrum(time="")))[:2] == ({}, 1)
+    assert list(rc.compare(old, read(spectrum(time="0.5")), lambda: read(spectrum(time="")))[0]) == ["intensity"]
+    # a time the last version had and the new one lost is still a loss
+    assert list(rc.compare(read(spectrum()), read(spectrum(time="")))[0]) == ["time"]
 
 
 def test_a_moved_precursor_and_a_lost_scan():

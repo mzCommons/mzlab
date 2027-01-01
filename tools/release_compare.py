@@ -5,7 +5,8 @@
     python3 tools/release_compare.py run --old CLI --new CLI --files DIR    # a table on stdout; --json: release-compare/1; --report FILE.md: the table too
 
 About 50 short runs of Agilent, Bruker, MOBILion, PNNL, SCIEX, Shimadzu, Thermo and Waters. Each is converted to mzML by both programs and compared spectrum by
-spectrum. A stop: a file or a spectrum that no longer opens, fewer points, or another m/z, intensity, time, precursor, level or polarity. A changed item that now
+spectrum. A stop: a file or a spectrum that no longer opens, fewer points, or another m/z, intensity, time, precursor, level or polarity (times are read in minutes,
+whatever unit the mzML states). A changed item that now
 equals the MSConvert mzML kept beside the run is a correction; that, and what the new version reads in addition, is only told. Any other change made on purpose goes
 in tools/release_compare_expected.json on main ({file: {from: the published version, why}}), so it counts for one release only. The files are not ours: they are fetched for each run and never kept or published.
 Exit codes: 0 nothing lost or changed, 1 something is, 2 usage, 4 the files did not come. Needs numpy and git."""
@@ -76,12 +77,21 @@ def arrays(item: bytes) -> dict[str, np.ndarray]:
         if b"MS:1000574" in head and raw:
             raw = zlib.decompress(raw)
         out[kind] = np.frombuffer(raw, "<f8" if b"MS:1000523" in head else "<f4").astype("f8")
+        if kind == "time" and b'"UO:0000010"' in head:      # seconds
+            out[kind] = out[kind] / 60
     return out
 
 
 def term(head: bytes, acc: bytes) -> str:
     m = re.search(rb'accession="' + acc + rb'"[^>]*?value="([^"]*)"', head)
     return m[1].decode() if m else ""
+
+
+def minutes(head: bytes) -> str:
+    """The scan start time in minutes (MSConvert writes seconds for some makers); "" when the spectrum states none."""
+    value = term(head, b"MS:1000016")
+    stated = re.search(rb'<cvParam\b[^>]*accession="MS:1000016"[^>]*>', head)
+    return str(float(value) / 60) if value and stated and b'"UO:0000010"' in stated[0] else value
 
 
 def parse(mzml: bytes) -> dict[str, dict]:
@@ -99,7 +109,7 @@ def parse(mzml: bytes) -> dict[str, dict]:
         name = re.search(rb' id="([^"]*)"', head)[1].decode(errors="replace")
         r = {"x": x, "y": y}
         if spectrum:
-            r["level"], r["time"], r["precursor"] = term(head, b"MS:1000511"), term(head, b"MS:1000016"), term(head, b"MS:1000744")
+            r["level"], r["time"], r["precursor"] = term(head, b"MS:1000511"), minutes(head), term(head, b"MS:1000744")
             r["polarity"] = "+" if b'"MS:1000130"' in head else "-" if b'"MS:1000129"' in head else ""
         out[("" if spectrum else "trace ") + name] = r
     return out
@@ -131,6 +141,13 @@ def differ(a: dict, b: dict) -> str | None:
     return None
 
 
+def matches(ref: dict, new: dict) -> bool:
+    """`new` holds what MSConvert holds. MSConvert states no time for some MALDI scans, where we write 0."""
+    if not ref.get("time") and new.get("time") and float(new["time"]) == 0:
+        ref = {**ref, "time": new["time"]}
+    return differ(ref, new) is None and differ(new, ref) is None
+
+
 def reference(files: Path, run: Path) -> dict[str, dict]:
     """The MSConvert mzML of a run, taken from the pinned commit only when something changed; empty when there is none."""
     name = run.relative_to(files).with_suffix(".mzML") if run.suffix.lower() in RUNS else Path(f"{run.relative_to(files)}.mzML")
@@ -156,7 +173,7 @@ def compare(old: dict[str, dict], new: dict[str, dict], ref=dict) -> tuple[dict[
         why = differ(a, b) if b is not None else ("lost" if len(a["y"]) else None)
         if why and b is not None:
             truth = ref() if truth is None else truth
-            if k in truth and differ(truth[k], b) is None and differ(b, truth[k]) is None:
+            if k in truth and matches(truth[k], b):
                 fixed += 1
                 continue
         if why:
