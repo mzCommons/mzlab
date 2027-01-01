@@ -1,6 +1,7 @@
 {
   "BRUKER-SITE-OPEN": {
     "branch": "claude/timstof-site-open",
+    "checkout": "1a9b115243d14e868b7940e4896fe16a",
     "created": 1798789331,
     "expires": 1798803731,
     "lease": 14400,
