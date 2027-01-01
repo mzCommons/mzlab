@@ -1,19 +1,4 @@
 {
-  "B10445": {
-    "branch": "codex/b-10445-truncated",
-    "checkout": "66366a1e317e49d88c15353cce64b6e7",
-    "created": 1798776296,
-    "expires": 1798790696,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_centroid_tests.rs",
-      "crates/mzlab-core/src/centroids/convert.rs",
-      "crates/mzlab-core/src/centroids/mod.rs"
-    ],
-    "seen": 1798776296
-  },
   "WIFF-OLD-RANGE": {
     "branch": "claude/wiff-old-range",
     "checkout": "03ce72f9a3224ab0bcf5cc739ebd69c2",
