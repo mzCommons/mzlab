@@ -233,6 +233,6 @@ fn an_index_of_zeros_alone_is_not_a_function_without_data() {
         assert!(r.method.contains("does not match"), "{}", r.method);
         let alone = holed(&folder(wide, Some(0)), 0, SCANS * size, 0);
         let e = mzlab_lettori::open_bare(file_set(alone), &Limits::sito()).err();
-        assert_eq!(e.map(|e| e.key), Some("err.file.indexCut".into()));
+        assert_eq!(e.map(|e| e.key), Some("err.file.indexCut"));
     }
 }
