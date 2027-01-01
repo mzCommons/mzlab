@@ -58,6 +58,7 @@
   },
   "DRAW-OH-RADICAL": {
     "branch": "claude/project-thread-00pnuj",
+    "checkout": "079558f594b449ad810f5c3a4fff201d",
     "created": 1798818937,
     "expires": 1798833337,
     "lease": 14400,
