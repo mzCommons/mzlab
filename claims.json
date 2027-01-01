@@ -24,22 +24,6 @@
     ],
     "seen": 1798772276
   },
-  "CUT-FILE-CACHED-SILENT": {
-    "branch": "claude/cut-file-cached-warning",
-    "checkout": "1c594ecee7f34916b1f4026defb4690c",
-    "created": 1798774502,
-    "expires": 1798788902,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/par.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-cli/tests/cut_file_warning.rs"
-    ],
-    "seen": 1798774502
-  },
   "EI-GC-RECORDS": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
