@@ -98,7 +98,8 @@ try:
             pg.click(".can-pop:not([hidden]) [data-group=tic]"); ready(pg)
             assert pg.evaluate(f"CANALI.chosen({CH})") == ["bpc"]
             wait_for_js(pg, "/Base Peak/.test(document.querySelector('#pbar .pbchip').textContent)")
-            pg.keyboard.press("Escape")
+            pg.mouse.move(2, 2); wait_for_js(pg, "document.querySelector('#qtip').hidden")       # as in `keys`: an open tooltip would take this Esc and leave the list open
+            pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('.can-pop').hidden")
         step("unticking TIC after adding Base Peak updates the chip of the panel bar", chip)
         def size():
             pg.click(".pnl.chrom [data-o=kind]"); wait_for_js(pg, "document.querySelector('.can-pop:not([hidden])')")
