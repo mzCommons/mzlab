@@ -35,6 +35,18 @@
     ],
     "seen": 1798814191
   },
+  "B10764": {
+    "branch": "codex/b-10764-missing-out",
+    "created": 1798814461,
+    "expires": 1798828861,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch_args.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs"
+    ],
+    "seen": 1798814461
+  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "created": 1798814336,
