@@ -8,15 +8,7 @@ pub fn in_filter(filter: &str) -> bool {
         .any(|w| w.eq_ignore_ascii_case("ei"))
 }
 
-/// The names of the instrument components (`Metadata::components`) hold an electron ionisation source: cvParam MS:1000389, or the older wording of ANDI.
-pub fn in_components(components: &[String]) -> bool {
-    components.iter().any(|c| {
-        let c = c.to_ascii_lowercase();
-        c.contains("electron ionization") || c.contains("electron impact")
-    })
-}
-
-/// The ion source the header of a run names among its components: "EI", "CI", "ESI", "APCI", "APPI" or "MALDI"; `None` when it names none
+/// The ion source the header of a run names among its components: "EI", "CI", "ESI", "APCI", "APPI", "MALDI" or "FAB"; `None` when it names none
 /// or more than one. The page labels the polarity with it, so nothing says ESI about a file that does not.
 pub fn source_of(components: &[String]) -> Option<&'static str> {
     // the longer names first: "chemical ionization" is part of "atmospheric pressure chemical ionization"
@@ -36,6 +28,14 @@ pub fn source_of(components: &[String]) -> Option<&'static str> {
     });
     let first = named.next()?;
     named.all(|s| s == first).then_some(first)
+}
+
+/// The names of the instrument components (`Metadata::components`) hold an electron ionisation source: cvParam MS:1000389, or the older wording of ANDI.
+pub fn in_components(components: &[String]) -> bool {
+    components.iter().any(|c| {
+        let c = c.to_ascii_lowercase();
+        c.contains("electron ionization") || c.contains("electron impact")
+    })
 }
 
 #[cfg(test)]
