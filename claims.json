@@ -43,6 +43,7 @@
   },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
+    "checkout": "a8d29adb9770401e82e62713b585dbc1",
     "created": 1798772535,
     "expires": 1798783335,
     "lease": 10800,
