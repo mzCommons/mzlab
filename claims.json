@@ -37,6 +37,27 @@
     ],
     "seen": 1798793451
   },
+  "CLI-HELP-COMPLETE": {
+    "branch": "claude/project-thread-t3sg69",
+    "created": 1798793599,
+    "expires": 1798822399,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/full.rs",
+      "crates/mzlab-cli/src/cmd/help_text.rs",
+      "crates/mzlab-cli/src/cmd/help_text_tests.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/cmd/msn.rs",
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/sirius_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/manual/cli"
+    ],
+    "seen": 1798793599
+  },
   "COMPARE-LONG-NAMES": {
     "branch": "codex/compare-names-10633",
     "checkout": "9a41d3a3f98a456faead3ec2d87c406d",
