@@ -24,6 +24,9 @@
         {"id": "trd", "step": "table.trend@1", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "cnd", "step": "table.conditions@1", "when": "conditions", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "gap.table"}},
+        {"id": "mat", "step": "table.match@1", "when": "ms2+library", "in": {"table": "gap.table", "samples": "@samples", "index": "idx.index", "library": "@libraries"}},
+        {"id": "lvl", "step": "annot.level@1", "params": {"resolution": "unit"}, "when": "ms2+library", "in": {"candidates": "mat.hits"}},
+        {"id": "ann", "step": "export.annotations@1", "when": "ms2+library", "in": {"table": "gap.table", "candidates": "mat.hits", "annot": "lvl.annot"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}}
       ]

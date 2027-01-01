@@ -361,6 +361,12 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     if batch.auto.groups.is_empty() {
         res.stderr = super::flow_auto::none_planned(&batch.auto);
     } else if res.code != 0 && res.stderr.is_empty() {
+        if res.code == crate::exit::SELECTOR
+            && let Some(message) = super::flow_auto::selector_error(batch.auto.tp.as_ref(), &a.opts)
+        {
+            res.stderr = message;
+            return res;
+        }
         res.stderr = own::unfinished(batch, "");
         res = crate::flow_json::refused(res, batch.auto.groups.iter(), batch.registry());
     }
