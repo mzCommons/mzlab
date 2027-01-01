@@ -187,6 +187,7 @@
   },
   "XIC-SESSION-WINDOW": {
     "branch": "claude/xic-saved-window-10643",
+    "checkout": "36ed897817184dfabc468578f51fe907",
     "created": 1798794672,
     "expires": 1798809072,
     "lease": 14400,
