@@ -87,6 +87,7 @@
   },
   "SHIMADZU-QTOF-EDGES": {
     "branch": "claude/project-thread-w8unfw",
+    "checkout": "b977284706444e56b3cc3ff8f98c551e",
     "created": 1798783158,
     "expires": 1798786758,
     "lease": 3600,
