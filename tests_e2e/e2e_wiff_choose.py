@@ -1,7 +1,7 @@
 """«Choose samples» dialog of a .wiff with several samples (wiff-choose.js, docs/agenti/wiff-sample-choice.md PR 4; the range copy of a partial choice, wiff-range-copy.md): shown only when the file has several samples, every non-empty sample ticked for a small
 set and an empty one (acquired nothing) not, a SIM-only sample listed with its cycles, the three-state box, Open selected (Enter too) opens only the ticked ones, X and Escape open nothing,
 phone width, the old setting gone (a stored value is ignored); the ticked samples are copied ahead while the dialog is open (start, untick, X, reuse by Open selected; mzlab/web/rust-prefetch.js). Synthetic pairs of tools/wiff_grande.py and the `tipi` pair of tools/wiff_tipi.py (MS, SIM-only and empty sample). Needs the site and the .wasm: python tools/build_site.py, and the .wasm built here when cargo and wasm-bindgen exist."""
-# covers: mzlab/web/archivio, crates/mzlab-core/src/readers/ranges, mzlab/web/wiff-choose, mzlab/web/settings, mzlab/web/shell, mzlab/web/rust-nativo, mzlab/web/rust-worker, mzlab/web/rust-prefetch, mzlab/web/rust-index-ahead, crates/mzlab-core/src/readers/selection
+# covers: mzlab/web/lista-file.js, mzlab/web/archivio, crates/mzlab-core/src/readers/ranges, mzlab/web/wiff-choose, mzlab/web/settings, mzlab/web/shell, mzlab/web/rust-nativo, mzlab/web/rust-worker, mzlab/web/rust-prefetch, mzlab/web/rust-index-ahead, crates/mzlab-core/src/readers/selection
 import os, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -107,6 +107,15 @@ try:
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
             assert rows(pg) == 2, rows(pg)
         step("Open selected opens only the ticked samples", open_some)
+        def vendor_names():
+            pg.wait_for_function("document.querySelectorAll('#flst .fl[data-k]').length === 2", timeout=30000)
+            labels = pg.locator("#flst .fl[data-k]").evaluate_all("""rows => rows.map(r => [
+                r.dataset.tip, r.querySelector('input[data-k]').getAttribute('aria-label'),
+                r.querySelector('.fl-x').getAttribute('aria-label')])""")
+            assert all("multi.wiff" in t and ".mzML" not in t for row in labels for t in row), labels
+            for sample in ("multi_s1", "multi_s3"):
+                assert any(all(sample in t for t in row) for row in labels), labels
+        step("the file list names the opened WIFF and distinguishes both samples", vendor_names)
         def range_copy():
             # the .wiff.scan in OPFS has the size of the original but holds only the chosen samples' bytes (the skipped sample's section is zeros): the engine's copy plan, putSparse
             got = pg.evaluate("""async () => { const out = []; const walk = async (d, path) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, path + n + '/'); else if (n.startsWith('nat~') && n.endsWith('.wiff.scan')) { const f = await h.getFile(); const b = new Uint8Array(await f.arrayBuffer()); let z = 0, nz = 0; for (const v of b) v === 0 ? z++ : nz++; out.push({ n, size: b.length, nz }); } } }; await walk(await navigator.storage.getDirectory(), ''); return out; }""")

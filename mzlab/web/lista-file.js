@@ -500,7 +500,11 @@ function fileRowRenderer(fileInfo) {
     // File metadata reports polarity, not an ion source. Keep the loading table and legend independent.
     const pol = f.polarity === "positive" ? I18N.t("files.ions.positive") : f.polarity === "negative" ? I18N.t("files.ions.negative") : f.polarity === "mixed" ? I18N.t("files.ions.mixed") : "";
     const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${POL_PATH[f.polarity]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>` : "";
-    const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
+    const key = fileBase(f.file), file = /** @type {any} */ (window).MZLAB_LR?.sourceOf?.(key) || key;
+    // A WIFF can contain several samples. Keep the sample name even after a custom rename.
+    const sample = /\.wiff2?$/i.test(file) ? noExt(key) : "";
+    const stem = noExt(file), parts = [f.label, sample].filter(s => s && s !== stem && s !== file && s !== key);
+    const name = [...new Set(parts), file].join(" · ");
     const show = I18N.t("files.showHide") + " " + name;
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
       <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color || "")}" aria-label="${EH(show)}" data-tip="${EH(pol ? show + " · " + pol : show)}"${pol ? ` aria-description="${EH(pol)}"` : ""}>
