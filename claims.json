@@ -103,6 +103,31 @@
     ],
     "seen": 1798782657
   },
+  "NORM-LIST-LIMITS": {
+    "branch": "claude/project-thread-bergis",
+    "created": 1798783959,
+    "expires": 1798794759,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/normative/markup.rs",
+      "crates/mzlab-cli/src/normative/table_rd.rs",
+      "crates/mzlab-cli/src/normative/table_rd_tests.rs",
+      "crates/mzlab-feat/src/normative/entry.rs",
+      "crates/mzlab-feat/src/normative/rows.rs",
+      "docs/agenti/normative.md",
+      "mzlab/data/regulatory/lists/EU_FCM_10_2011.csv",
+      "mzlab/data/regulatory/lists/EU_GWD.csv",
+      "mzlab/data/regulatory/lists/EU_PS_2013_39.csv",
+      "mzlab/data/regulatory/lists/EU_PS_2026_805.csv",
+      "mzlab/data/regulatory/lists/EU_WL_2025_439.csv",
+      "mzlab/data/regulatory/lists/US_SDWA_MCL.csv",
+      "mzlab/data/regulatory/provenance.json",
+      "mzlab/data/regulatory/sources.json",
+      "tests/test_normative_limits.py"
+    ],
+    "seen": 1798783959
+  },
   "PEAK-TABLE-FOOTER": {
     "branch": "codex/peak-table-10535",
     "checkout": "f3fc5a6b4c244fc5ba4f6be0fd5a28f6",
