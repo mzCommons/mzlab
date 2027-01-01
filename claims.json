@@ -202,19 +202,6 @@
     ],
     "seen": 1798793120
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/release-doc-150",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798793720,
-    "expires": 1798797320,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/parent-msn.md",
-      "docs/agenti/release.md"
-    ],
-    "seen": 1798793720
-  },
   "PIPE-QC-SAMPLE-ERROR": {
     "branch": "codex/pipe-qc-sample-10624",
     "checkout": "769633ff8b244a68a6379259a4a9d9aa",
