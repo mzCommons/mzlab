@@ -188,6 +188,8 @@ pub(super) fn notes(
         v.push("_HEADER.TXT missing: m/z without the calibration polynomial".into());
     }
     v.extend(header.map_or(Vec::new(), |h| uncalibrated(funs, h)));
+    let cal = header.and_then(super::temperature::calibrated_at);
+    v.extend(funs.iter().filter_map(|f| super::temperature::note(f, cal)));
     let mut out: Vec<(String, String)> = v
         .into_iter()
         .map(|a| (KEY.to_string(), format!("{name}: {a}")))

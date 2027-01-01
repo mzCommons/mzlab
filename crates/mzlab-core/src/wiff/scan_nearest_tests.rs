@@ -97,3 +97,13 @@ fn a_point_on_a_start_is_past_it_only_when_its_decimal_mass_is() {
     let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
     assert_eq!(p.intensity, [1.0, 1.0]);
 }
+
+#[test]
+fn a_later_start_is_cut_to_a_thousandth_like_the_first_one() {
+    // 521.04 * 1000 falls under 521040, so the window starts at 521.039 and the point on 521.04 is in it
+    let mut b = scaled([520.94, 521.04, 700.0, 800.0]);
+    let n = b.len() as u64;
+    let p = read_scan(&mut b, n, 44, n).unwrap().expect("a scan");
+    assert!((p.mz[1] - 521.04).abs() < 1e-9);
+    assert_eq!(p.intensity, [1.0, 2.0]);
+}
