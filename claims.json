@@ -1,17 +1,4 @@
 {
-  "B10483": {
-    "branch": "codex/b-10483-sweep-range",
-    "checkout": "648714461e6c4cad93a589f7c8ed4785",
-    "created": 1798779821,
-    "expires": 1798794221,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-core/src/flow/sweep.rs",
-      "crates/mzlab-core/src/flow/sweep_tests.rs"
-    ],
-    "seen": 1798779821
-  },
   "B10485": {
     "branch": "codex/b-10485-signed-zero",
     "checkout": "8991053c0bc74165bdb795e8793f9f34",
