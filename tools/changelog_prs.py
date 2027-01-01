@@ -1,5 +1,5 @@
 """Release notes from the merged PRs: each PR body carries a `## Changelog` section with one line (`Added: ...`, `Changed: ...`, `Fixed: ...` or `None`).
-A PR that wants a longer text adds a file of its own in docs/release/changelog.d (tools/changelog_fragment.py). An entry of that file, or one the PR added
+A PR that wants a longer text adds a file of its own in docs/release/changelog.d (the changelog_fragment tool). An entry of that file, or one the PR added
 under «Unreleased», stands for the line of the same kind in its body: the change is listed and counted once. A mark (Check again, Known problem) is never lost.
 
     python3 tools/changelog_prs.py --dry-run          # print the section and the proposed version, write nothing
