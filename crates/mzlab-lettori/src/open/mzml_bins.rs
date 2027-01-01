@@ -5,6 +5,7 @@ use super::super::mzml_extra::param_list;
 use super::super::mzml_header::tag_di;
 use super::{field, NumpressReader};
 use mzlab_core::error::{Error, Result};
+use mzlab_core::method::{self, obj, text, V};
 use mzlab_core::mzml::{mobility_of, Spectrum};
 use mzlab_core::mzmlwrite::{Column, Frame, SpectrumExtra, DRIFT_ARRAY};
 use mzlab_core::readers::{Field, Position, ScanEntry};
@@ -12,6 +13,9 @@ use mzlab_core::scantable::Row;
 
 /// An isolation window this wide (m/z) is one of all ions or of DIA.
 const WIDE: f64 = 10.0;
+
+/// A turned copy has one scan for each drift bin; no fewer times than this make the match telling.
+const TURNED_LEAST: usize = 50;
 
 impl NumpressReader {
     /// The rows of scan `k`.
@@ -158,6 +162,90 @@ pub(super) fn entries(rows: &[Row], scans: &[(u32, u32)]) -> Result<Vec<ScanEntr
     Ok(index)
 }
 
+/// The functions of a Waters mobility run that are another one turned over: their scan times (min) are, one for one, the drift times (ms) of the bins of
+/// another function. Their points are those of that function again, on a false time axis (`waters/drift.rs` says the same of a folder).
+pub(super) fn turned(rows: &[Row]) -> Vec<&str> {
+    let mut of: Vec<(&str, Vec<f64>, Vec<f64>)> = Vec::new();
+    for r in rows {
+        let Some(f) = function(&r.native) else {
+            continue;
+        };
+        let k = match of.iter().position(|e| e.0 == f) {
+            Some(k) => k,
+            None => {
+                of.push((f, Vec::new(), Vec::new()));
+                of.len() - 1
+            }
+        };
+        let Some((_, times, drifts)) = of.get_mut(k) else {
+            continue;
+        };
+        if times.last().is_none_or(|t| t.to_bits() != r.rt.to_bits()) {
+            times.push(r.rt);
+        }
+        if let Some((d, "ms")) = r.mob {
+            drifts.push(d);
+        }
+    }
+    for (_, times, drifts) in &mut of {
+        for v in [times, drifts] {
+            v.sort_by(f64::total_cmp);
+            v.dedup();
+        }
+    }
+    // the times of a copy are written rounded, so they may leave the drift axis by a part of a bin
+    let same = |a: &[f64], b: &[f64]| {
+        let span = b.last().zip(b.first()).map_or(0.0, |(l, f)| l - f);
+        let bin = span / b.len().max(2).saturating_sub(1) as f64;
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.1 * bin)
+    };
+    of.iter()
+        .filter(|(f, times, _)| {
+            times.len() >= TURNED_LEAST
+                && of
+                    .iter()
+                    .any(|(g, _, drifts)| g != f && same(times, drifts))
+        })
+        .map(|e| e.0)
+        .collect()
+}
+
+/// `function=F` of a Waters native id.
+fn function(native: &str) -> Option<&str> {
+    let (f, _) = native.split_once(' ')?;
+    f.starts_with("function=").then_some(f)
+}
+
+/// The note of a function left out as a turned copy.
+pub(super) fn turned_note(name: &str, function: &str) -> String {
+    let n = function.trim_start_matches("function=");
+    format!("{name}: function {n}: a copy of another function turned over (its scan times are drift times), its scans are left out")
+}
+
+/// The `method/1` document of an mzML: the one it carries (mzLab's), else the notes of the turned copies left out, else `{}`.
+pub(super) fn method_of(name: &str, head: &str, rows: &[Row]) -> String {
+    if let Some(m) = method::from_userparam(head) {
+        return m;
+    }
+    let notes: Vec<V> = turned(rows)
+        .into_iter()
+        .filter_map(|f| {
+            let place = turned_note(name, f);
+            obj(vec![
+                ("key", text("meta.notDecoded")),
+                ("place", text(&place)),
+            ])
+        })
+        .collect();
+    let doc = (!notes.is_empty()).then(|| {
+        obj(vec![
+            ("schema", Some(V::s(method::SCHEMA))),
+            ("warnings", Some(V::Arr(notes))),
+        ])
+    });
+    doc.flatten().map_or_else(|| "{}".to_string(), |d| d.json())
+}
+
 /// The rows of each scan, as ranges `a..b` of the table.
 pub(super) fn scans(rows: &[Row], untimed: bool) -> Vec<(u32, u32)> {
     let mut v: Vec<(u32, u32)> = Vec::with_capacity(rows.len());
@@ -173,6 +261,11 @@ pub(super) fn scans(rows: &[Row], untimed: bool) -> Vec<(u32, u32)> {
     }
     if v.len() < rows.len() {
         drop_strays(rows, &mut v);
+        let copies = turned(rows);
+        v.retain(|g| {
+            let f = rows.get(g.0 as usize).and_then(|r| function(&r.native));
+            f.is_none_or(|f| !copies.contains(&f))
+        });
     }
     v
 }
@@ -198,9 +291,10 @@ fn drop_strays(rows: &[Row], v: &mut Vec<(u32, u32)>) {
     *v = keep;
 }
 
-/// Whether row `b` is one more bin of the scan of row `a`, the one before it.
+/// Whether row `b` is one more bin of the scan of row `a`, the one before it. Two Waters functions at one time are two scans.
 fn same_frame(a: &Row, b: &Row) -> bool {
-    a.level == b.level
+    function(&a.native) == function(&b.native)
+        && a.level == b.level
         && a.polarity == b.polarity
         && a.rt.is_finite()
         && a.rt.to_bits() == b.rt.to_bits()

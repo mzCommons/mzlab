@@ -420,7 +420,7 @@ impl Reader for NumpressReader {
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;
         let head = self.head_xml()?;
-        Ok(method::from_userparam(&head).unwrap_or_else(|| "{}".to_string()))
+        Ok(mzml_bins::method_of(&self.name, &head, &self.rows))
     }
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
