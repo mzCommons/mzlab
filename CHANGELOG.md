@@ -9,7 +9,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ### Added
 - **The sample table as a file** is read and written the same way in the site, the app and `mzlab-cli` (new `sample export`). Missing values (`NA`, `n.d.`), new columns and dates are kept, with a preview before anything changes. An empty cell now keeps the old value: write `NA` to clear one. Two headers for one value are refused.
 - **Compare values** on the Flow page (site and app): choose a parameter, for example the noise floor, and write its values. mzLab runs Flow once for each value and one table says what changed: features, products, names and MS2. Open the results of any run from the table, or save the comparison as CSV. Steps the runs share are computed once (#10256).
-- **Flow: the parent ions in every MS2 scan, on the site too**: the step `tp.fragscan` runs in the browser on the files open in Data and lists the groups of scans that hold the ions of the parent, with the level of chance of the same run beside them. The run before the treatment takes its own scans out of the search, as in the app (`raw ms2 parent --reference`). The card draws the parent for each group, with a light area where the structure stays and an outline where the change can be, from the kept and moved ions of the group. It is evidence only: no score changes. With no ions written and a table from `tp.link` wired, the ions are the strongest peaks of the MS2 of the parent in its infusion, the same list in the app, the CLI and the site. The message of a refused ask now names the parameter and its value (#10320, #10222).
+- **Flow: the parent ions in every MS2 scan, on the site too**: the step `tp.fragscan` runs in the browser on the files open in Data and lists the groups of scans that hold the ions of the parent, with the level of chance of the same run beside them. The run before the treatment takes its own scans out of the search, as in the app (`raw ms2 parent --reference`). The card draws the parent for each group, with a light area where the structure stays and an outline where the change can be, from the kept and moved ions of the group. It is evidence only: no score changes. With no ions written and a table from `tp.link` wired, the ions are the strongest peaks of the MS2 of the parent in its infusion, the same list in the app, the CLI and the site. With two files or more, the document also puts the groups of the files together (a product seen in several files, with the same count for the moved ions beside it), on the site, in the app and in the command. The message of a refused ask now names the parameter and its value (#10320, #10222).
 - **Queue several studies** (`flow queue`, and the same tool for AI agents): write a list of jobs, each one a Flow run with its own files, molecule and values to try, and mzLab runs them one after the other. A job that fails does not stop the next ones, and the same command again computes only what is missing. On the site and in the app, "Add study" adds one more study while a run goes on (#10257).
 - **Try many values of a Flow parameter at once** (`flow sweep`, and the same tool for AI agents): give a list or a range of values, for example the lowest height of a peak, and mzLab runs Flow once for each one and compares the results. A table says how many features and products each value gives, which ones are always there and which ones appear with one value only. The steps the runs have in common are computed once (#10256).
 - **Short names of compounds**: `DEGDMA`, `HEMA`, `SMX`, `ATZ` and about 470 more find their compound in the search boxes, in Flow and with `mol find`. The catalog has 120 new compounds, most of them monomers and plastic additives. When a short name belongs to several compounds (`CBZ` is carbamazepine and carbendazim), Draw and `mol draw` show them all and draw none until you choose (#10219).
@@ -48,18 +48,142 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Reopen last session in the app** is under the example files and lists the names of the files. Over 12 files it shows the first ten, and "Show all" shows the others.
 - Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
+- a structural evidence report for each transformation scheme.
+- passing over a peak of the TIC shades the ion that makes it, with its m/z, and shows where else that ion appears.
+- in silico fragmentation in Flow names the fragment ion and the neutral loss behind each explained peak.
+- `mzlab-cli mol fukui` gives the Fukui densities in space too, with `"volume": true` in the request.
+- `mzlab-cli table qc` writes the quality control of a feature table. Quality control reports name the injection before each blank peak, and drift reports say why an area was not corrected.
+- `.mea.gz` files of G.A.S. GC-IMS instruments open directly, and a `.HITS` of an atom probe is refused with the files to open in its place.
+- Waters ion-mobility runs (HDMSe, HDDDA, Cyclic IMS) show their drift times in the mobility map and keep them in the mzML.
+- glycan compositions of an ion, with the residues that the MS2 fragments show or contradict.
+- in the desktop app, Read results from SIRIUS puts the formula, structure and compound classes found by the open SIRIUS on the rows of a Flow result; `table attrib --from-sirius` does the same from the command line.
+- CCS for Waters ion mobility runs that carry their calibration, in the mobilogram and in the feature table.
+- in Flow, each suspect says how its signal compares with the blanks, and the result file also counts samples, blanks and matrices and measures carry-over.
+- Search commands in the spectrum results list without filtering rows or changing the selected peak.
+- Open chart actions from the toolbar on chromatograms and spectra.
+- in the Flow report, each candidate of the regulatory lists says how its signal compares with the blanks.
+- lipids imported from MZmine carry a standard name written at the level their source supports.
+- the Mac menu bar has the menus Chart and Tools and the Flow page, and its entries turn grey when the open files do not allow them.
+- Flow can search the products of photolysis with nitrate or nitrite: nitration, nitrosation, nitrate and nitrite esters, and loss of HCl.
+- amounts of lipids by class from internal standards, each marked absolute or relative.
+- Flow compares conditions of a study without times and shows which signals are only in the treated samples.
+- a suspect list in Flow can hold a polymer: write its repeat unit and the chain lengths, and Flow searches the short chains with their end groups and losses, and says which ones elute in order as a series.
+- homologous series with any repeating unit written as a formula, a search over all the common units, and series of ions with charge 2 to 4.
+- the assistant in Flow summarises the quality of a series file by file and writes a methods text that holds only numbers of the run; the same in `table qc --series` and `flow report --facts|--check`.
+- a trial package for Windows 7 and 8.1 PCs with no internet, not tried yet on a real Windows 7 PC.
+- the assistant chooses, downloads and searches the spectral libraries for the open files, with the size and licence on a card and a button to stop.
+- the evidence of a row in one record and a shortlist that keeps the rows it leaves out, for the assistant and `mzlab-cli table evidence`.
+- a ranked hypothesis of where a transformation product changed, for products whose structure the spectra do not settle.
+- click the chromatogram of a compound in Flow to see the mass spectrum at that time, with zoom and MS2 marks.
+- download the table of the Flow results as CSV or Excel and filter its rows.
+- a Preview box in Flow that shows the parent curve, the signal per file and the new and gone signals before you press Start.
+- in Flow, one role or time for several files at once.
+- the calibration step reports the recovery of spiked samples.
+- the calibration window computes the recovery of spiked samples.
+- the Fragmentation graph and `msn graph --loss-groups` list the functional groups that can explain a measured loss, with their sources.
+- Transformation products of a polymer: `flow auto --tp '*CC(Cl)*' --tp-n 3-8` takes a repeat unit, its end groups and a range of n, applies the reactions to each chain and looks for the products in the files, with no row of the polymer needed and no decay curve.
+- Flow proposes formulas, also with fluorine, chlorine or bromine, from the MS2 fragments of a compound.
+- the page of a compound lists which fragments of the parent appear in the product, which moved with the change, and which are not seen.
+- Review and confirm experimental phases for samples with saved phase assignments.
+- the chlorination reaction set proposes chlorine on any aromatic ring.
+- Flow says how reliable the first formula of a compound is, when the files have MS2.
+- the page of a compound lists, for each product, what the evidence supports and why each alternative structure is kept or left out.
+- `quant targets` names the quantifier of each qualifier, and calibration shows its ion ratio verdict there too.
+- the functional groups behind a measured loss, with the other ions that point to them, for a formula you pick.
+- quant targets reads product ions of a chosen precursor (PRM), with a `precursor` column in the target list.
+- library matches of negative-mode glycerophospholipids say which fatty acyl chains the spectrum supports (in the JSON of `spectrum match`).
+- lipid amounts flag possible isotope overlap, give amounts by acyl chain and carry the stated uncertainty of the standard.
+- a warning when a lipid amount sums two rows at the same m/z and time.
+- lipid amounts take a standard over several rows, show the value corrected for the monoisotopic share, and the spread of repeated injections (mzTab-M).
+- combine the tables of several analyses of one study by sample, in the Flow page and with `mzlab-cli study`.
+- Sort the feature preview by any column to bring other rows into view.
+- the Flow results table of a polymer search shows units, end groups, lost molecule, reaction and series.
+- a row held back as background shows the measures behind that decision in the table export.
+- the mzML of an Agilent LC run names its ESI or APCI source
+- the saved evidence of each transformation product carries the level of structural detail its MS2 supports, the same as the compound page.
+- matrix effect with its uncertainty in the calibration curve, from standards in solvent and in matrix.
+- Shimadzu triple-quadrupole full, precursor ion and neutral loss scans are read.
+- the Flow results export says where on the molecule each product can have changed, at which level, and which generation rules give its formula.
+- how to convert a `.wiff2` to mzML, shown for your computer; the command line can run your own ProteoWizard for it.
+- an opt-in replicate rule for products without a feature row: a peak is kept only if every replicate has it and no blank does.
+- rate constants from competition kinetics with a probe compound (Flow step `quant.competition`).
+- Flow finds transformation products seen only as sodium or ammonium adducts, and proposes ester hydrolysis products.
+- the compound page says where a change can be, links a pointed ion to its evidence and groups, and lets the keyboard pick one zone at a time.
+- the retention time of a transformation product is read through the phase of the column (reversed, HILIC, other or unknown), set in the molecule choice of Flow or with `--tp-phase`.
+- the Method window shows the peak table stored in a chromatography .cdf by the program that wrote it.
+- `raw ms2 parent` lists MS2 scans that contain the ions of a parent, with a chance control.
+- Flow shows the competition kinetics report with its chart, fits and equations.
+- the retention time of the parent compound can be set in the product link step from the command line, MCP and saved plans.
+- Waters spectra say which function they come from, and an unseen format version is flagged.
+- a Flow step that reports how much of each feature was removed in the dark and under light, per reactor.
+- the downloaded Flow table says the level of detail and where the change is for each product.
+- the experiment name of each file can be corrected in the sample table.
+- the desktop app can convert a SCIEX .wiff2 with your own ProteoWizard and open the result.
+- `sample check` in the CLI, and warnings in the sample table of Flow when a file of an experiment has another instrument, method, m/z range or concentration unit than the others.
+- the Flow step `tp.fragscan` lists the MS2 scans that hold the ions of the parent, with the chance level of the run.
+- marks in the sample table for files that differ from the others of their experiment.
+- the scan information of a Waters SONAR run shows the range of the quadrupole.
+- Flow in the browser looks for the ions of the parent in the MS2 scans of the open runs and lists the groups with the chance level.
+- the comparison with a variable reads a variable measured at each sample as a trend inside each experiment, and keeps polarities and LC-MS methods apart.
 
 ### Changed
-
 - **Products of transformation, more known products explained**: the search for products no longer drops formulas in the alphabetical order of the reaction names. One generation keeps 200 formulas (before: 100), the best prediction level first, then the fewest steps. On eight development parents 56 of 61 reachable known products are now listed instead of 38; the rows shown on the development series do not change (#10032).
 - **One guided tour**: "Follow the story" is no longer in the example files. The example files and the guided tour are still there.
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 - **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
-
-### Changed
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
+- Scan, Chemistry and MS² search keep their labels on tablet-sized high-resolution workspaces.
+- at unit resolution, Flow shows the measured mass difference of a transformation product first and keeps its inferred formula in a separate "Tentative formula" part.
+- at unit resolution a product in the Flow results shows the part of the molecule that changed, and no longer whole proposed structures.
+- Navigate the library identification Download menu with arrow keys, Home and End. Escape returns to the trigger.
+- The About box links to the documentation only, no longer to a single tutorial.
+- the Reactivity tab of Drawing names the three most likely atoms with their value, in the flat drawing and in 3D, on a cleaner picture.
+- the box under the pointer on a chromatogram shows only the time; file names appear with more than two files ticked.
+- Keep open toolbar menus aligned when resizing and return focus to More when Scan folds into it.
+- Flow calculates the kinetics on several cores, so runs with many ions end sooner.
+- Flow runs that look for transformation products finish sooner in Chrome and Edge.
+- Excel files and the GNPS2 bundles saved from the page are much smaller, with the same content.
+- Flow no longer writes a second copy of files that are already centroided, so a run folder takes much less space.
+- the settings of Flow show the steps joined by arrows, with the main choice of each step on its card and its settings below; Identify can be switched off.
+- Flow orders the formula candidates with the MS2 spectrum of each compound when there is one.
+- the optional reports of Flow are questions, and each one says what data it still needs.
+- the Files step has the colour of each file and fewer words.
+- the index kept for files with MS2 scans takes less disk space, with identical results (up to about 40 % less on DIA runs).
+- the replicates of a time have the same colour in the file list and in the charts.
+- Focus a signal to find out why its structure preview is unavailable.
+- the compound page of the Flow results shows one bar per sample with the blanks folded together, the reference structure beside it, and a clearer chromatogram and MS2 comparison.
+- a Flow run shows the same five steps as the settings, with the signals found so far.
+- the Flow step Find signals is called Find peaks.
+- while Flow runs, the drawing shows the chromatograms, then the matched signals by m/z, then the possible products of the parent.
+- from the ninth file on every file has its own shade.
+- the MS2 spectra of a Full Scan are now opened from a row of precursor buttons and dots on the peaks.
+- clearer texts in the window that chooses which data files open with mzLab; on a Mac it no longer offers `.jpf`.
+- a saved Flow result is several times smaller; mzLab 1.4.2 and older cannot open it.
+- In the browser, Flow aligns the samples of a series faster.
+- the Flow preview no longer shows the total signal bars next to the parent curve.
+- Flow orders possible formulas also by the fragments that compounds of one study share.
+- «Delete everything» is now called «Forget everything».
+- in Flow, libraries of your own are added in the Libraries window; suspect lists have an example CSV to download.
+- in the sample table and in Flow's file list, Enter and the up and down arrows move to the next field of the column.
+- shorter, neutral interface and report text.
+- «Forget everything» in the desktop app also forgets saved molecules, assistant keys and chosen folders, as on the site.
+- right-click menus on graphs and in Drawing look like the file menu.
+- The spectrum panel explains how to switch off the last visible view.
+- the Flow results table sorts by every column, scrolls sideways and opens a card beside the table.
+- shorter Flow and error text.
+- menus are compact again.
+- "New session" offers Restart app; Forget everything moved to Settings; in the app, Close the files no longer keeps the files for the next start.
+- shorter text on the compound card of Flow.
+- shorter library text; the "What is it?" window is now titled "Identification".
+- copying or saving the "Search this spectrum" results keeps the supported structure resolution and the stereochemistry note.
+- a lipid found by one MS2 match is named by its chains, without positions or geometry.
+- a lipid found in a library shows its chains only when the spectrum has their fragments, otherwise the sum composition.
+- a product followed by a lighter ion at a water loss in two files now shows the note «in-source fragment coelutes».
+- a parent time picked in a Flow result is taken back when its data change, and a time read in a raw file finds its aligned peak.
+- Flow now uses the mass calibration of the run to choose the parent row when the choice is uncertain, and the report says where the value came from.
 
 ### Fixed
+- Bruker: the MS2 spectra of a timsTOF and of the older Q-TOF that record no dissociation mode now say collision-induced dissociation in the mzML, as msconvert writes them, instead of an unnamed method.
 - **A spectrum over a time window never mixes polarities** in the CLI and for AI agents: with positive and negative scans in turn, `spectrum get`, `export`, `match` and `compare` averaged both. They now ask for `--polarity +` or `-`, as the site, which shows each polarity on its own. AI agents can also give `-`, which every command refused before. The same for the profile and centroid events of a Shimadzu run.
 - **Exported XIC tables name the window really read** (`±0.5 Da`, `±5 ppm`): the first line of the CSV and the `Provenance` sheet of the Excel file said `1 Da` for every XIC. The data points were right (#10454).
 - A timsTOF run with broadband or in-source CID was listed as PRM, with the placeholder mass of the file as precursor. It is now all-ion fragmentation: the window is the scan range and no ion is selected (#10469).
@@ -110,6 +234,608 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 - Feature table, high resolution: a strong peak is no longer lost when the slope after it has more points than its top; the row with the top stays (#9515).
 - Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
+- in Firefox 115, Settings shows which option is chosen.
+- on macOS the three window buttons are level with the buttons of the header, at every zoom and after full screen. F11 opens full screen on Windows and Linux.
+- `mzlab-cli licenses` prints the licences of all third-party material, and the Linux packages carry the licence texts of the libraries inside them.
+- the plots stay still when a file opens, and «Last results» in Flow gives the keyboard focus to the title of the results.
+- in silico fragmentation no longer explains a peak with an ion that would have fewer than zero hydrogens; the score of a candidate can go down slightly.
+- the automatic integration finds the peaks of a run that is full of them from start to end, with the right areas
+- An ion image keeps the proportions of the sample when an imzML states the size of its pixels, shows one section at a time in a 3D or depth-profile file (`trace image --z N`), keeps the intensity before the division by the TIC, and its PNG says how it was made.
+- The ion image of a Bruker imaging folder (flexImaging, timsTOF) has the proportions of the sample and its axes in µm.
+- a damaged file now shows the same count of lost scans, and gives the same mzML, on the site and in the command line.
+- the injections of a Chromeleon backup, and the samples of a GAML or AnIML file, no longer show the traces and the end time of another sample of the same file.
+- on a slow computer a time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
+- on Windows, installing an update could close other programs that were reading the mzLab program file; now only mzLab is closed.
+- a level 1 name from your standards file now keeps the InChIKey of that standard, also when the library match is another stereoisomer, and the result lists the other isomers that the retention time does not exclude.
+- Samples with different concentration units no longer share replicate numbers in saved sample tables.
+- candidate formulas list radical neutrals last for adduct ions, and an MS2 spectrum takes the formulas of the feature at its own retention time.
+- a product in the Flow results without proposed structures now says why, and offers "Try again" when the calculation broke.
+- Equal times and repeated replicate names in different sample series no longer pool those series in PCA and reference analysis.
+- Keep a saved time in seconds, hours or days when reopening a sample session and after undoing a time edit. Keep the saved value and unit only when they match the exact minutes used by the engine. A changed measurement falls back to minutes. The single Blank role, dark time sign convention and scientific calculations stay unchanged. This does not change CSV parsing, per-file display preferences or cross-experiment control assignment.
+- printing the Data view no longer shades an ion on the chromatogram; the keyboard focus stays in the header of a panel; the Sample table button stays in the window on an iPad.
+- Flow no longer stops the search for transformation products when a trace with the same mass as the parent is present, and it lists the retention times when several signals could be the parent.
+- lipids in an MZmine feature table are kept on import, also without the annotations file, with the note for matches based on the precursor mass only.
+- Drawing saves and copies pictures whose texts hold characters such as • or ν next to subscripts and superscripts (•NO₂).
+- the product table and the Flow workbook show the real areas when the samples have no time, instead of 0
+- «Close All Files», Theme, side panels and Export Report in the Mac menu; shortcuts that stopped after a visit to Flow.
+- **Check again:** `quant targets` gave `ok` to peaks cut by the detector limit, whose area is too small. They now carry the flag `saturated` and a warning asks for a dilution. The numbers do not change.
+- Keep Identification library download links inside a narrow sidebar. [HANDOFF] Used Modern Web Guidance 1.0.4 on viewport-aware dropdowns and natural interactions. No new API, network request or change to scientific output.
+- the set of reactions you choose in Flow now also names the reactions in the table and in the scheme; before, these used the default set.
+- the order of the injections comes from the start time of each file, not from its name. Without the times, mzLab says that the order is not known and gives no carry-over and no drift correction.
+- «Average MS2 of ion» is again on the first level of the spectrum menu.
+- Flow now also searches for the products that lost a chlorine or a bromine; until now it left them out of the targeted search.
+- screen readers read the name of every field in Flow, the rows of the precursor tree and the resolution of the isotope form
+- a long tail or a background ion no longer reads as absent from the blank in some of its rows.
+- suspect lists downloaded from public sources keep their names and formulas; a list with only names and SMILES is searched; a polymer series counts the lengths seen with another adduct.
+- In Flow, the chromatogram of a compound stays readable when a much larger signal is beside it.
+- At low resolution the compound page no longer says the parent has no structure; it says structures are not proposed at unit resolution.
+- loading a folder with a Thermo sequence no longer opens a window over the runs; converted copies are not loaded twice; standard concentrations are filled for every standard.
+- in DIA runs, library names are compared only over the m/z range the scan recorded, and every ion of a compound can give the name.
+- the Flow page no longer stays blank when files are removed while it is reading them.
+- during a Flow run the name of the group at work had two colons; it now says the polarity.
+- an MS2 is named by the isolated peak, a ▽ opens the closest scan, and the open MS2 stays marked on the Full Scan.
+- in negative mode the [M-H]- ion is no longer hidden as a fragment of its formate adduct.
+- in negative mode, short library records with few fragments are no longer dropped before they are levelled.
+- formulas from MS2 are no longer empty when the recorded precursor of a scan is shifted from the feature.
+- Editing a sample time no longer drops saved study and acquisition identifiers.
+- the Identify settings of Flow line up again, and the settings of a molecule take less height.
+- nitrite and nitrate esters are no longer treated as nitro compounds in fragment and transformation rules.
+- in positive mode, short library records with few fragments are no longer dropped before they are levelled.
+- the highlighted zone on the parent is shown only when the position analysis declared a site or a region.
+- calibration with SIM ions that share a name gave no amounts.
+- «Back to work!» returns to Flow when the sample table was opened from Flow.
+- in the desktop app, the menu works again after a component update.
+- Files that could not be opened no longer appear as loaded in the Data summary.
+- Up and Down now navigate stacked Flow setup steps. Left and Right still navigate steps in a row.
+- in the desktop app «Delete everything» now deletes the files, drawings and indexes instead of keeping them as the last session.
+- tall narrow peaks are no longer missed when MS1 scans are far apart.
+- on a tablet the Flow results table no longer runs past the edge of the page.
+- in DIA runs, a compound that elutes together with another one is no longer hidden in its row as an in-source fragment on the MS2 alone. **Open question of the issue** (3 to 5 points): answered by #9632; no new point threshold here. **Checks** - `tests/families_dia_window.rs`, invented run: with a wide window the unrelated ion keeps its own family while the water loss and the sodium adduct stay; with a narrow window the fragment is grouped. The first case fails without the change. - `cargo test -p mzlab-feat`: all pass. `tools/pre_pr.py`: green (clippy and e2e left to CI). - Parity: native and `.wasm` (`mzlab-feat-wasm`, through Node) give the same `.mzfeatf` and `.mzfeat` bytes on one of the real DIA files, family mode. The app and the CLI use the same crate.
+- Keyboard users can reopen the Draw panel immediately after rotating a tablet.
+- Flow explains why a structure is unavailable when an ion, spectrum or transformation rule prevents a match.
+- Keyboard focus stays in the Files panel after you cancel one upload.
+- Tab and Shift+Tab keep your place when leaving the Sample table download menu.
+- Checking for regulatory list updates now shows a single status before the first download.
+- HTML and JSON study reports count infusion files separately from samples.
+- Keyboard users can reopen the Data sidebar immediately after rotating a tablet.
+- Cancel in Flow stops every calculation of the run. The Windows app and the site give the same last digit in lipid amounts.
+- Tab reaches each optional Flow report’s input buttons before moving to the next report.
+- Desktop library download errors now show the failed piece, server response or package ID when available.
+- Screen readers can identify the spectrum button that shows intensity as a percentage of the base peak.
+- Screen readers now announce the chart location as the menu title without offering it as a command.
+- Keyboard users keep their place after saving Flow results.
+- a damaged charge or peak line in a text list of spectra is no longer reported as a truncated file.
+- mzDB files with missing points or unreadable spectra now open with a warning.
+- the command line writes outputs with very long names, and `sample import` no longer removes a file named like its temporary copy.
+- Long channel lists in Data keep the focused row in view after you select a channel or reopen the list.
+- The Data sidebar resizes across the full touch handle and stops resizing when a drag is interrupted.
+- a file cut short in the browser storage is now marked as damaged after a reload, and adding the original again restores it.
+- Flow no longer links a singly charged isotope envelope to an incompatible doubly charged ion.
+- TIC background removal now says why it cannot run (empty blank or quiet window, unused blank, non-finite value) instead of returning wrong numbers.
+- a damaged Thermo .raw no longer shows blanked scans as empty without a warning.
+- `.cdf` chromatograms from some programs opened with wrong retention times and no notice.
+- mzXML 1.x files open; profile data, total ion current and FAIMS voltage of mzXML files are kept.
+- Desktop Flow discards late previews after cancellation, completion or a newer result.
+- a vendor file whose browser copy was cut short is now reported at start-up instead of opening as sound or vanishing.
+- channel names of Shimadzu files from Japanese or Chinese computers are no longer garbled.
+- an Agilent run with no scans is reported as empty, not damaged
+- a Waters folder whose function list was lost or emptied can now be read in part, with a notice.
+- opening an incomplete copy of a Bruker Q-TOF or FT-ICR run now says how many spectra are missing.
+- files with repeated chromatogram names can be rewritten, and mzML validation no longer fails many good ProteoWizard files.
+- a Thermo .raw cut near its end is reported as a partial read instead of complete.
+- more `.cdf` files open (netCDF-4 and 64-bit data, spectral libraries, cut or half-exported files).
+- The sidebar button describes the current panel state when switching between Data and Drawing.
+- parallel `file convert` runs into one folder no longer lose files.
+- a damaged SCIEX `.wiff` no longer shows wrong values, and runs with an Enhanced Multiply Charged scan now open.
+- Shimadzu files with a damaged channel list keep all their chromatograms.
+- some mzXML files kept neither the FAIMS voltage nor the isolation window width.
+- Long library filenames wrap so that Remove stays visible.
+- mzML files with text annotation arrays can be converted to mzPeak.
+- the scan header no longer shows a total ion current of zero when the file states none, and it now matches the scan list.
+- Flow results exported from a folder without a sample sheet now name every column.
+- downloading the shown rows with no row shown no longer saves the whole table.
+- SIM ion chromatograms of Agilent LC triple quadrupole runs are written in the mzML
+- the desktop installers of a release print the plain version number, and on Linux mzLab appears once in the application menu.
+- a cut `.cdf` chromatogram no longer opens with shifted retention times.
+- damaged mzData spectra are reported instead of being shown with a missing peak or as empty.
+- a DIA file that does not state its window widths is no longer named PRM.
+- Context menus opened with the mouse accept keyboard commands immediately.
+- Waters continuum data stored without lock mass correction are now corrected on their reference.
+- Flow table controls line up on tablets and sort arrows follow the text colour.
+- The 3D map lets sliders use arrow keys and respects browser zoom shortcuts.
+- Shimadzu Q-TOF files no longer lose spectra with points at the edge of the mass range.
+- files with repeated spectrum ids can be converted to mzML.
+- the partial-read notice no longer counts an incomplete spectrum twice in the declared total.
+- damaged Shimadzu scans no longer show peaks outside their mass range.
+- Waters SIR data are now read as one trace per mass.
+- interrupting a command or closing the app no longer leaves half-written `.part` or `.tmp` files.
+- Shimadzu UV/DAD spectra that were missing or wrongly reported as damaged are read.
+- named extra arrays keep their name when an mzPeak file is read.
+- a real transformation product is no longer dropped from the list when a blank or t0 file has a flat signal.
+- a damaged file inside an OpenLab `.dx` archive is reported instead of being read with wrong numbers.
+- pressure and temperature curves of older Shimadzu files are shown.
+- some healthy SCIEX `.wiff` files were reported as partly read.
+- converting a folder with `--peaks` no longer fails on a plain mzML in it.
+- a Waters folder copied without its data files now says that the data are missing.
+- a sample table exported as text can be imported again without changes.
+- `flow auto` with a molecule no longer stops with an invalid-plan error when the treated files are replicates and there is a control.
+- precursor ion and neutral loss runs are no longer labelled DDA.
+- the help of `--peaks` for MGF, mzML conversion and MCP says what the option does again.
+- Flow no longer uses an old table after a second file choice, no longer overwrites downloads of groups with similar names, and lets a corrected feature table be imported again from the same path.
+- keyboard focus is kept in «Open link» and «My lab», and calculator history can be used from the keyboard.
+- a dropped SMILES column is drawn, an empty drop is reported, and a very long file name no longer widens the page.
+- opening two time courses together keeps them as two experiments instead of replicates of one.
+- keyboard use of library matches, the chart export menu, and Esc over confirmations and Help.
+- the sample list now says when a SCIEX .wiff file is cut short.
+- a file removed from the folder list no longer comes back when the page is reloaded right after.
+- the reset «Files» also forgets the files you removed from the folder list.
+- Waters profile spectra now include the zero points around each peak, as in msconvert.
+- the column name typed in the settings of Flow is now used.
+- opening a UNIFI export in the Waters `.raw` format no longer warns about an unknown calibration flag.
+- the desktop app keeps the zoom chosen from the View menu, and the menus over the Flow results fit their labels and close with Escape or a click outside.
+- SCIEX .wiff files with windows that start at the same mass open completely instead of being reported as damaged.
+- at some window widths the button of the panel bar that shows the hidden tools flickered without end.
+- in the browser, a connection lost shortly after the first visit is less likely to leave opened files without the library reader and some spectrum tools.
+- the command line no longer reports a kept index when the cache could not keep it, the cache is limited to 4 GB, and `table diff` explains an unreadable table in words.
+- a few .wiff spectra no longer differ from the vendor conversion by a rounding step in mass or intensity.
+- Escape pressed right after opening a menu of the Flow results now closes it.
+- a flat-topped or double-topped peak is no longer integrated as two peaks of half the area; a decay faster than the sampling is now said to give only a lower limit of the rate.
+- an N-oxide written `n(=O)` in a SMILES no longer gets an extra hydrogen or is refused.
+- in SCIEX .wiff scans with several mass windows, a point on a window start no longer gets the intensity scale of the window before.
+- Waters time-of-flight runs that ask for a temperature correction now have it applied (their masses changed by tens of ppm).
+- **Damaged Agilent folders**: a hole in a mass calibration file could move masses by some ppm, and junk over a scan record could leave an empty spectrum, without a warning. Both are now detected and said (#10432).
+- **All Ions runs with ion mobility (Agilent 6560)**: the fragmented frames now carry an isolation window over the whole mass range and their collision energy, as the All Ions runs without mobility do. Before, they were MS2 spectra with no precursor in the mzML (#10387).
+- a file that was read only in part is now always reported, also by feature tables, estimates and Flow runs.
+- Shimadzu Q-TOF scans with ions at the edge of the mass range are no longer dropped; Shimadzu MRM traces keep their collision energy and compound name; a damaged Shimadzu file no longer puts points at time 0 without a warning.
+- **Ion mobility mzML with one spectrum per drift time** (MSConvert without «Combine ion mobility scans», also SONAR): chromatograms, areas and features were wrong, because each drift step was read as a scan. The steps of one frame are now one scan, as in the file of the instrument (#10392).
+- SCIEX .wiff methods of the older layout now show the mass range of their scans, also in the converted mzML.
+- UV spectra and traces of mzML written by msconvert (Thermo, Waters) and ThermoRawFileParser were 1000 times too large; UV spectra written by mzR and Spectra were counted as mass scans.
+- a Waters .raw folder without its mass calibration now says that the m/z are wrong.
+- **Waters UNIFI exports**: most scans of some exports were left out, because a very weak point was read as damage.
+- a sample table saved by mzLab 1.4.3 or earlier imports again, with its added columns.
+- after the browser is reopened, the sample table shows the stored concentrations of the standards again.
+- the Statistics panel no longer counts a file that has no column in the imported table as a file where nothing was found; it is left out and named.
+- TMT and iTRAQ quantification no longer drops peptides because the survey scans are profile.
+- «Save as mzML» and `file mzml` no longer refuse a Latin-1 file with an accented comment.
+- regulatory lists gave wrong masses for some salts (DDAC and other quaternary ammonium chlorides among them), wrong formulas for tin and nickel compounds, and could not screen glyphosate in the US drinking-water list.
+- some legal limits in the screening report were wrong or unreadable (the US limit of dioxin TCDD lost its exponent, watch-list quantification limits were glued together, food contact group numbers showed as limits).
+- the CAD trace of Thermo mzML written by msconvert was a million times too small; UV counts of an unknown scale were named mAU.
+- - **MS2 formulas of a multiply charged ion**: the fragments can keep fewer charges than the precursor. Before, every fragment was read with the charge of the precursor, so a singly charged fragment could get a formula of twice its mass, with no warning (#10491).
+- traces read back from mzPeak (TIC, UV, CAD, pressure) are no longer all zeros when the run has traces in more than one unit.
+- the mzML written from mz5 or mzPeak passes the official schema when a header id has a space or starts with a digit.
+- A saved or copied drawing keeps its stereochemistry also for bridged rings and double bonds with written hydrogens; cage molecules are no longer drawn with atoms on top of each other; logP and polar surface area of a nitro group or N-oxide no longer depend on how it was drawn.
+- on spectra, the neutral loss and the difference from the precursor are computed from the precursor of the scan, not from the value rounded to one decimal in the menu.
+- **Group ions**: a doubly charged ion is no longer named `[M+H]+` with about half of its neutral mass.
+- spectra of MS level 4 and higher are no longer titled and exported as MS³.
+- the internal standard tooltip of the calibration view no longer shows 100% as 1%, and report charts with a narrow range no longer repeat the same axis label.
+- UV spectra in an exported mzML keep their retention time in other programs and no longer declare mAU values as AU.
+- binned spectra (`--bin`, and Compare two MS² spectra) no longer put counts in the neighbouring bin; with `--bin 0.1` on unit-resolution data a bin could read several times its true value.
+- Shimadzu GC-MS (`.qgd`) intensities, TIC and MRM traces no longer include the baseline of the instrument; a damaged stretch of record times in a Shimadzu file costs only its own records.
+
+### Other merged changes
+- Add matched-acquisition TP comparability module and tests (#8985)
+- Preview supported structures beside Flow product signals
+- Render a single candidate region on a supplied parent SVG
+- Report cited neutral loss alternatives and linked steps without scoring
+- Preserve observed differences and stored TP alternatives in a group-local evidence report
+- Scope optional Flow evidence to its producing group and step
+- Represent reported lipid shorthand at the supported structural level
+- Keep supported TP sites and regions in parent atom order
+- Validate measured MS² and MS³ paths for gas-phase loss reports
+- Keep tied library alternatives across compound result limits
+- Keep the acquisition tree alongside the MSn graph for loss evidence
+- Keep the next Data close button steady when a plot closes
+- deps: bump playwright from 1.66.0 to 1.66.1 in /tools in the pip-ci group
+- Fit linked UV and additional MRM plots alongside the source
+- Validate source identity and scan polarity for neutral loss evidence
+- Docs: job queues and automatic merging for the Codex chats
+- Keep the most severe qualifier on the calibration summary
+- Open the shared sample table from Flow and sort times within groups
+- Read subscript counts in formula fields without rewriting typed text
+- Keep toolbar icons consistent and underline selected actions
+- Round file action menus and keep nested choices reachable
+- Report fragment evidence for each library alternative
+- Measure local peak support around an aligned retention time
+- Put the app window back when it opens off the screen (APP-WINDOW-ON-SCREEN)
+- Wrap long dialog questions and separate prompt actions
+- Recognize reaction doses, solvent blanks and zero controls in Flow
+- mzlab-core: replace 5 cold BTreeMaps with Vec (-19 KB motore wasm)
+- Check observed parent evidence before linking Flow products
+- Expose matched peak diagnostics and compare F1 support across treatment times
+- Keep long Flow progress labels clear of Cancel in Data
+- Align tool groups in the mobile More sheet
+- Validate interpretation offsets once per open table
+- [FLOW-WAIT-TEXT] Drop two texts of the Flow wait
+- composition: reject non-finite/overflowing m/z, bad tol, and i32::MIN z
+- changelog_prs: read two plain lines and ### kind headings (#9150)
+- Convert molar units among themselves in calibration standards (LIP-QUANT-PANEL)
+- Align figure export options on narrow screens
+- Keep guided tour controls in view as panels move
+- Distinguish keyboard focus from selection in the spectrum list
+- Speed up XIC/spectrum JSON, idxwalk buffer, and tile flush (AG-XIC-SPEED)
+- Clear RT_LAST, CANALI, and XICLENS caches on FILEMEM.forget() (AG-SESSION-MEM)
+- Offer nM, µM and mM in the sample tables (LIP-QUANT-PANEL)
+- Flow: share the percentage by measured time and end "Link product spectra" sooner
+- Use local trace support in both product ranking paths
+- Keep selected Drawing tools legible in dark mode
+- Keep Sample table taps clear of the sidebar resize handle
+- Calibration guide: molar units convert among themselves
+- Rotate signed 3D Fukui surfaces on demand in Drawing
+- Keep toolbar selection visible in forced colours
+- Check Flow sample name parity across desktop, CLI, WASM and MCP
+- Compare desktop and CLI mobility maps and bands on synthetic DIA data
+- Dismiss the panel overflow menu when keyboard focus leaves
+- Keep the original parent visible while inspecting structure alternatives
+- Keep stacked figures vector-only when desktop formats are unavailable
+- Explain missing raw files in reopened Flow structure previews
+- Preserve focus when dismissing file notices and pending help
+- Validate sample CSV and TSV headers and row widths before applying metadata
+- Keep keyboard focus on guided report controls in Flow
+- Keep Drawing selection actions reachable in short windows
+- Return keyboard focus to the file after using its colour picker
+- Flow: measure the target list on several files at once in the browser
+- Refuse damaged sessions and guard empty ref in session-away (AG-PROJECT-ROBUST)
+- Keep keyboard focus on the busy dialog choices
+- Separate apparent adsorption and light removal by reactor
+- Keep SVG copy feedback tied to the current figure preview
+- Keep the focused spectrum cell across peak list rebuilds
+- Flow: keep keyboard focus in the evidence list across pages
+- Drawing: dismiss tool menus when switching to the palette or structure field
+- Measure weak peak recovery against synthetic low-resolution controls
+- Avoid rejecting a parent on incomplete treatment evidence
+- Trace formula candidates for product rows hidden by F1
+- Data: keep focus and Close available in the panel file chooser
+- Resolve multi-sample artifact roots in Flow why() (web parity for #8835)
+- Add missing composition/1 and sample-vars/1 JSON Schemas (AG-CLI-SCHEMA)
+- Keep the keyboard focus ring opaque on unavailable panel icons
+- Reduce short-series fitting and bootstrap overhead
+- Measure local trace support per treatment file before product ranking
+- Show linked validation errors in the shared Sample table
+- Show the neutral formula change when Flow has no supported drawing
+- Keep spectrum table command search open on click and tap
+- Suppress parent overlays for overlapping site classes
+- Show intensity units and the normalization reference in the peak list
+- Bracket connected parent regions in Flow previews and unit-resolution detail
+- Check saved SVGs against stacked and overlaid chromatogram previews
+- Keep keyboard focus in the panel header when More disappears
+- Show level 1 standard isomer alternatives in Flow results and CSV
+- Keep long file warnings and their close button on screen
+- Return focus to Files when None removes the open panel
+- Import declared typed columns from sample metadata tables
+- Draw: the open end of a chain has no C, on the canvas and in the exports
+- Keep Average MS2 of ion visible in crowded DDA menus
+- Test synthetic motif decoys and ties at both library result limits
+- Recognize a library asset by its SHA-256, not by its name
+- Check selected sample colours in overlaid traces and SVG legends across themes
+- Reject duplicate scan contributors in neutral loss evidence
+- Keep lipid shorthand alternatives distinct in Flow confidence margins
+- Navigate chart menus and submenus with Home and End
+- Align panel Arrange menu geometry and support Home and End
+- Compare browser MS2 mobility maps and band spectra with CLI output
+- Keep focus in spectrum command search during text composition
+- Draw: the repeat unit under an open chain, and the common polymers in the palette
+- Restore Data shortcuts and delayed prompts after visiting Flow
+- Keep keyboard focus on the same Add command when the toolbar expands
+- Match study metadata by file identity and sub-sample
+- Keep Group by inside the viewport and restore Files menu focus
+- Report optional linked survey evidence for library coisolation
+- Keep keyboard focus visible on unavailable MS² navigation arrows
+- Preserve contradictory evidence across repeated TP scan reports
+- Keep keyboard focus inside nested Identification menus on narrow screens
+- Preserve prompt input and suggestions during text composition
+- Draw: an arrow for several steps that acts as one object
+- Check the Flow cache format and input types before resuming
+- Adjust the display opacity of a selected chromatogram trace
+- Summarize MS1 formula classes by measured sample area
+- Check parent blank decisions with a stronger off-window isobar
+- Verify F1 control flags and treatment support from aligned detections
+- Dismiss Drawing tool menus when focus moves to native editor controls
+- Support Home and End in the conversion format menu and enlarge touch targets
+- Check handwritten assignment tables through the molecules route
+- Preview unkeyed CLI sample tables and preserve multiline records
+- Keep the spectrum sort visible when hiding relative intensity
+- Keep sample series together when sorting by time
+- Skip empty figure previews during keyboard navigation
+- Identify steps and plan inputs in Flow JSONL progress
+- Dismiss offline update errors with Escape and restore focus
+- Measure local peak evidence from indexed survey scans
+- Assistant: reads the state of the program and runs its commands (ASSIST-COMMANDS-STATE)
+- Show the sample series beside the acquisition mode in Data and Flow
+- Reject fractional observation counts in Flow parent overlays
+- Find alkylamine ethoxylate candidates in the default ion search
+- Keep confirmed Flow formula changes available without raw files
+- Check isomer alternatives through the Flow CLI JSON manifest
+- Estimate initial probe disappearance rates from a known concentration
+- Add structure-dependent chlorination and ozonation profiles to Flow
+- Match toolbar menu targets and keyboard focus to File
+- Update English navigation instructions for the Data toolbar and desktop libraries
+- Expose precursor grouping and collision energy choices in msn graph and MCP
+- Keep keyboard focus on newly shown Flow signals
+- Write Flow grouping correlations without a second edge vector
+- Expose the Scan precursor acquisition tree in CLI and MCP
+- Filter samples by series and sort missing times within each phase
+- Filter scan lists by the full acquisition path in CLI and MCP
+- Test parent identity under changing controls and competing ions
+- Show unmatched sample records before CSV or TSV import
+- Preserve sample time when an imported unit is unknown
+- Use ephemeral ports in desktop e2e_shim tests (AG-LINUX-FLAKY)
+- Speed up DAD peak/subtraction/JSON and reuse rounded RT in quant targets (AG-QUANT-SPEED)
+- Generate and filter two generations for the metabolism profile
+- Compare matched-area peaks and drift on both product ranking routes
+- Simulate weighted isotope centroids and profiles from synthetic inputs
+- Show example files and Open link in the English getting-started guide
+- Rebuild Flow cache entries with incomplete second output metadata
+- List the bundled public library catalog offline through CLI and MCP
+- Count repeated suspect fragments once per CSV row
+- Show the location tier and tied leading zones on Flow product rows
+- Agent mailbox: continue in issue 462
+- Trace F1 warnings to their experiment and file
+- Build searchable mixed library archives with per-input diagnostics
+- Count overlapping weak peak references with one-to-one matching
+- Keep truncated MS1 formula searches ambiguous in class summaries
+- Offer transient group and product previews during Flow browser runs
+- Collect product location hypotheses per group in the chemistry engine
+- Check accessible raw-file notices and preserved changes in reopened Flow results (#9216)
+- Treat invalid precursor metadata as unknown in TP comparisons
+- Estimate probe saturation or a slope for a single concentration series
+- Speed up file opening (AG-OPEN-SPEED)
+- Keep the selected unit-resolution parent window for control checks
+- Check assignment tables without importing them into a list
+- Show the file name when a scrolled menu reopens (#9504)
+- Card of one compound for the side of the Flow results table
+- Refresh the English guide to Search, Scan and Formulas
+- Write a structural hypothesis sidecar for native Flow products
+- Cut peak memory of 2D map max paths, tolerant diff, medians, and base64 (AG-MAP-MEM)
+- Use treated-file trace evidence in Flow product ranking
+- Show inline errors in numeric Sample table columns
+- Preview the destination of each sample metadata column
+- Expose synthetic isotope simulation to the spectrum worker
+- Flow compound page: show sample over blank, not the inverse
+- Preserve study identifiers and resolve sample targets before editing
+- Speed up CSV, report, and mzML export with identical bytes (AG-EXPORT-SPEED)
+- Start-up weight back under its maximum: load the XIC lens with the first spectrum
+- Flow: faster peak engine for targeted quantitation (FLOW-TP-LINK-SPEED)
+- Flow: faster kinetic fit and a test for each cache invalidation (FLOW-STUDY-REUSE)
+- Publish imported library indexes without overwriting existing files
+- Flow: compare samples with the procedural blanks, one ratio per row and per sample
+- Report adsorption and light removal by reactor from explicit observations
+- Flow: read the record of a browser run while the run goes (FLOW-RUN-TAIL)
+- Verify cached Flow hypothesis documents and retire obsolete rows
+- Flow web: hidden worker-cap knob (?workers=N)
+- Match Flow table export metadata by source digest
+- Use the shared spectrum worker for isotope Replace
+- Start-up scripts back under 1,200,000 bytes
+- Say once what every MCP tool repeats, so the tool list is under its limit (#9585)
+- Expand authorized mixed library folders in stable order
+- Compound page: show the signal against the blank
+- Distinguish tied Flow rivals from lower scores
+- Show how to select Flow files with the bundled examples
+- Speed up CLI start-up and schema lookup with identical output (AG-START-TIME)
+- Example story: MS1 and MS2 no longer stay empty, plainer tour texts
+- Respect precursor adduct restrictions in versioned class rules
+- Flow: steps to reuse on a dry run, and the kinetic fit fast again in the browser (FLOW-STUDY-REUSE)
+- perf(xic): avoid duplicate RT formatting and intermediate JSON allocations (AG-XIC-SPEED)
+- Polymer TP search: a labelled table of the products, and the polymer form in Flow
+- perf(feat): stream slab loading, reuse lmz scratch, halve channel floor calls (AG-FEAT-MEM)
+- Move fuzz/ to tests/fuzz/
+- Show a common label for tied lipid alternatives in the Overview
+- Keep the library cache test independent of binary download retries
+- Keep short coeluting peaks separate when their relation is uncertain
+- Stream formula grid hits and tighten pruning/rules (AG-FORMULA-SPEED)
+- Explain unavailable Undo, Redo and Reset zoom actions in Data
+- Flow: read times from the number that changes along the series
+- Keep Drawing keyboard focus above the sticky footer
+- Keep the roles and times typed in Flow for .raw, .d and .wiff files (FLOW-TYPED-TIMES)
+- Flow: draw the window each sample was integrated over
+- Compare assignment table checks in the desktop app and site
+- Flow web: shorten the end-of-run record again (estimate facts early, run report only the documents it reads)
+- Open the Libraries window from the toolbar, without a menu
+- Export formula class assignments and sample totals to CSV and Excel
+- Do not report as broken the scripts a reload cuts (Firefox, WebKit)
+- Flow: leave out a file Data did not read, and name it (FLOW-REJECTED-FILE)
+- Leave the page only after its scripts ran when ?reset= acts
+- Flow: back from a compound, focus its own row past the first hundred
+- e2e: start the built generator of the synthetic .raw, not a cargo run each (CI-E2E-PR-GAP)
+- Flow: each sample has its own integration window, and the tooltip names the drawn channel
+- Move vendor/ to crates/vendor/
+- Expose isotope simulation through the CLI and MCP (ION-SIMULATE-9420)
+- Explain the Libraries button in the Full Scan walkthrough
+- Expose stored F1 scores and original limits per matched detection (#9069)
+- Guard parent ranking against stale baseline files and infinite areas
+- Do not infer fragment absence from an invalid search tolerance (#8985)
+- Preserve sample metadata and blank subtypes on reimport
+- Reject non-finite and non-positive fragment masses in suspect CSV files (#9701)
+- Check metabolism depth overrides in both polarities (#9435)
+- Test indexed peak evidence across mixed treated files
+- Compare blank and sample probe rates (KIN-COMPETITION-9302)
+- Stop Flow batch before starting another polarity pair
+- Reject malformed MGF boundaries before chimeric output (#9716)
+- Keep compact Flow result headings on one line
+- Verify guided Flow product stages and keyboard navigation
+- Locate first-paint pixel differences in browser failure logs
+- Keep stale sample roles out of parent evidence (#9068)
+- Expose linked formula class points for one selected sample
+- perf(report): stream qc/2 into report, reuse group buffers, avoid table clone (AG-REPORT-SPEED)
+- Respect recorded sample times when inferring the comparison reference
+- Export manual integration tables to Excel from CLI and MCP
+- perf(manint): eliminate O(N^2) loops and reuse buffers in manual integration (AG-INTEGRATE-SPEED)
+- fix(composition): reject overflowing formula/element counts and invalid comproute params (AG-CLI-ARGS-FUZZ)
+- Separate detected cell validation from the sparse table reader
+- Discard late Variants completion after cancellation (#9738)
+- Stream sweep trace-set/1 JSON and batch-search sorted m/z bounds (AG-XIC-BATCH-SPEED)
+- Report discarded nonfinite peaks in MGF and MS2
+- Handle multibyte duration suffixes as flag-specific usage errors (#9740)
+- Apply every weight supplied to estimate through CLI and MCP
+- Honor JSON precursor aliases in CLI and Flow target quantification
+- Keep spectrum panel CSV rows in the displayed order
+- Keep PKL spectra separate when a header charge is damaged (#9769)
+- Keep incomplete isolation windows from inventing scan precursors
+- Preserve alternative lipid assignments in mzTab-M summaries
+- Describe estimate budgets as durations in the CLI and MCP
+- Reject fractional precursor charges in joined DTA spectra (#9770)
+- Stream MGF export formatting and cut per-peak allocations (AG-MGF-EXPORT-SPEED)
+- Reject damaged first XY pairs before title inference (#9772)
+- Fix O(N^2) Last::view and cut clones/allocs in session I/O (AG-SESSION-SPEED)
+- Avoid redundant FileSet scans and member parsing when opening many files (AG-OPEN-MANY)
+- Show library worker errors in search and list export
+- Identify discarded peak rows without reporting a cut file
+- Report cancelled polarity pairs in browser Flow batches
+- Stream TIC/BPC background presence, skip pass 1 on blank, zero-clone chrom (AG-TIC-BPC-SPEED)
+- Require usable baseline areas when ranking parent candidates
+- Stop Flow batches cleanly on Ctrl-C and distinguish cancellation from timeouts
+- Validate detected areas before sparse Flow import (#9732)
+- Preserve negative exponents in MGF retention times
+- Add 1-vs-4 thread byte-parity test for detect, weak, report, and align (AG-THREADS-SAME)
+- Stream scanlist JSON and zero-copy CLI spectrum list (AG-SPECTRUM-LIST-SPEED)
+- Speed up isotope and ionnet grouping with CSR index, bitmasks, and cached masses (AG-ISOTOPE-GROUP-SPEED)
+- Keep structure arguments intact when a same-named file exists in the MCP root
+- Report complete MCP output sizes and digests alongside bounded previews
+- Speed up alignment and RT map with scratch buffers, peek_mut, and sliding window (AG-ALIGN-SPEED)
+- Avoid per-point allocs and share RT column in trace/XIC exports (AG-CHROM-EXPORT-SPEED)
+- Speed up SNIP, medians, smoothing, and arPLS bit-identically (AG-SMOOTH-BASELINE-SPEED)
+- Keep keyboard focus on the active Flow column after redraw
+- Keep sample roles on a second reopen after a filename is reused
+- Keep keyboard focus when stepping through Flow compound cards
+- Honor JSON and dry-run exit codes in layout render
+- Save Flow report workbooks atomically
+- Keep focused sample fields clear of pinned actions
+- Compare F1 detection support and formula traces on eligible and annotated negative rows
+- Show ranked location hypotheses and fragment evidence on the Flow side card
+- Protect existing files during archive staging
+- Keep files dropped during desktop startup
+- Keep focus on desktop update notices as controls change
+- Expose mixed spectral library imports through CLI and MCP
+- Expose assignment table checks through CLI and MCP
+- Keep confirmed formula changes visible without measured mass differences
+- Keep focus and announce the library count after removal
+- CLI: name a missing input, list exit 1, read flow results without samples.json
+- Restore focus after an example download fails
+- Verify two metabolism reactions in the Flow compound card
+- Treat invalid minimum isolation purity as unassessable
+- Keep Help scrollable in short windows and restore focus on Escape
+- Restore polite confirmations after a sample warning
+- Distinguish long filenames in the spectrum legend
+- Restore the previous pack when replacement fails
+- Keep what a match supports on saved results and exports (ANNOT-EXPORT)
+- Keep failed library imports visible alongside successful files
+- CLI discovery: show the required choice of peak window, sample pair and sample select
+- Bring the libraries .wasm back under its cap (std built with its small sort)
+- Read parent and product MS2 over replicates, with scan IDs and isotope groups (#8985)
+- Remove the unvalidated associations between tables from study (MULTI-STUDY)
+- State the basis for processing reports and link the privacy page
+- Preserve existing temporary files during unpack
+- Preserve empty molfile titles in parent structure input
+- Keep confirmations and sample warnings above the error panel
+- Say in --progress jsonl which rows a running Flow has made (FLOW-TP-STREAM)
+- Flow: isolate the retry failure from the previous compound
+- Separate unresolved parents from empty product counts in Flow
+- Keep a single reachable close button in the 3D map
+- study: replicate means do not depend on the order of the sample sheet (#9947)
+- Check the study design per experiment and reactor before TP inference
+- Move keyboard focus into Flow result cards and restore the original trigger
+- Add the formula.classes step (element classes per file)
+- Read a Bruker BAF run whose data file has another name
+- Bring the engine .wasm back inside its tolerance: manual_auto moves to flowcal
+- Take the strongest parent when comparable rows exist and record the others
+- Fix idx_cache TOCTOU race and atomic .partial sidecar write
+- Read Thermo precursor-ion and neutral-loss scans as MS2
+- Write XLSX worksheet XML directly into the stored ZIP buffer
+- Read phases and the two clocks from a metadata table (FLOW-CADS)
+- Read an ion trap run whose data file starts damaged, and say so
+- Ignore stale Flow report reads after a new selection or run
+- Validate nested Flow report fields before replacing evidence
+- Guard Last results against concurrent Flow batch writes across tabs
+- Preserve the partial-run marker when reopening Flow reports
+- Reject broken file references before reopening Flow reports
+- Offer a same-settings retry after stopping a Flow run
+- Focus the Flow failure heading and recovery instructions
+- Compare parent signals and select a retention time for a new Flow plan
+- Clear invalid bulk time feedback after applying Flow sample roles
+- Refresh Last batch when returning to the Flow tab
+- Show on simulated rows what each F1 aggregation rule keeps (FLOW-F1-AGGREGATION)
+- Give Thermo SRM spectra the collision energy of the method
+- Flow table at unit resolution: Δm/z digits and changes that fit the nominal mass
+- Compare a response across independent units against an experimental variable (FLOW-STUDY-COVARIATES)
+- Offer recovery without restarting Flow after export storage errors
+- Prevent stale file reads from replacing the active Flow Advanced plan
+- Preserve the selected final table when editing a Flow Advanced plan
+- Keep dotted Flow step identifiers and download extensions intact
+- Keep sample times within each experiment and phase when sorting (#9063)
+- Render the mirror canvas with its result table (#10036)
+- Focus the first MSP field when opening a record from the list (#10010)
+- Confirm before replacing unsaved MSP edits (#10011)
+- Return keyboard focus when the error panel closes (#10012)
+- Associate Library import and indexing progress with the visible reading label (#10013)
+- Bring stacked Drawing panels into view at high zoom (#10014)
+- Read the study columns of a metadata table (FLOW-STUDY-IMPORT)
+- Apply the recalibration of an FT-ICR run
+- Give old LCQ .raw scans their ion source and the zoom-scan charge
+- Flow exports: name the atoms a reaction rule acts on (#9429)
+- Keep pending notebook edits when a restore cannot write settings
+- Edit and delete the spectrum note that was clicked
+- Flow Advanced identifies a missing step by its output port reference
+- Help panel can completely cover the next focused page control
+- Drawing cuts off the zoom percentage at 720 CSS pixels
+- Drawing element buttons have low contrast in both themes
+- Adjacent library information buttons overlap on tablets
+- Failed import notice remains after a successful retry
+- Long names push the Data color picker beyond the viewport
+- Escape loses focus after opening Change color with the mouse
+- Data can leave the focused file below the screen after tablet rotation
+- Global keyboard commands operate behind the Shortcuts dialog
+- Match values wrap under the first heading on tablets
+- Mirror stretches after rotating a tablet twice
+- Read a BAF run whose start is overwritten
+- Add the table.covariate step: compare features with an experimental variable (FLOW-STUDY-COVARIATES)
+- Read the vendor peak table of an ANDI chromatogram (#10107)
+- Read the scan points of a Thermo .raw that lost its index
+- Refuse a metadata table whose two role columns disagree (FLOW-STUDY-IMPORT)
+- Say what was lost instead of "damaged header" in the partial read line
+- Report failed My lab imports and allow retry after storage recovery (#10138)
+- Return focus to invalid feature lists after keyboard submission (#10132)
+- Use map file controls for Alt+Left and Alt+Right outside extraction boxes (#10126)
+- Restore focus on tour timeout only when the invitation still has focus (#10097)
+- Keep a live region for notifications after desktop recovery (#10089)
+- Restore focus when closing a sample warning (#10088)
+- Return focus after dismissing a notebook recovery notice (#10086)
+- Restore keyboard retry after a failed session reopen (#10085)
+- Refresh sample column move controls when visibility changes (#10077)
+- Fix the reds of the 31 Dec night: Flow load order, Files label, privacy tooltip (NIGHT-STABLE)
+- Show the net formula change in the Structure cell when no drawing is available (#9071)
+- Flow: several infusion files of the parent and their MSn spectra
+- Show the ions grouped under a product, with areas and the one that stands for it (TP-GROUPED-IONS)
+- Show the element classes of assigned formulas in Flow (#9288)
+- Keep every scan window of a spectrum in the mzML written
+- Do not make up a number of lost spectra for a cut Bruker file
+- Sample table columns: a date type and an optional unit (FLOW-STUDY-IMPORT)
+- Show the variable comparison as a table in Flow (FLOW-STUDY-COVARIATE)
+- Say when an mzML states a schema newer than 1.1
+- Flow: pooled and QC files as MS2 evidence, outside the kinetics
+- List the rows joined as other adducts among the grouped ions of a product (TP-GROUPED-ADDUCT-ROWS)
+- Flow: the dialog passes on the gradient of the method of the open files
+- Read TSF profiles correctly and prefer them to the lines
+- Refuse a second --tp or TP option in flow auto, flow batch and MCP (#10221)
+- Pair SRM and SIM traces that agree within the intensity tolerance
+- Flow: the parent logP of the RT pillar comes from the parent structure
+- Show removal by phase as a table in Flow (FLOW-STUDY-PHASES)
+- Import CSV/TSV from the sample table (FLOW-STUDY-IMPORT)
+- Correct three unstable browser tests of the night, and run the tests of a changed helper
+- Shade the dark part of the time courses (FLOW-STUDY-PHASES)
+- Flow: read the column text of a Waters run and use it for Auto
+- CLI: table parent-msn reads the MSn spectra of the parent (#10216)
+- Bruker: read miniTDF folders (ProteoScape export)
+- Assign a sample phase and its durations by hand
+- Flow: read the column text of a Thermo method with an Accela or Surveyor pump
+- Propose the phase a file name suggests, for confirmation
+- Bruker miniTDF: write the 1/K0 of each point of the survey frames
+- Use the mass calibration uncertainty in the choice of the parent (#9068)
+- Fit the irradiation series from confirmed phases
+- Offer the sample columns in the comparison settings
+- Flow: an infusion or pooled file of another LC method no longer stops Start (#10312)
+- Compare each signal with a category, not only a number
+- Sample table: keep a literal apostrophe and write a readable file from MCP
+- Thermo .raw: Lumos EThcD precursor, filter segment order, zeroed trailer records
+- Leave out the mzML items whose arrays cannot be decoded
 
 ## [1.4.3] - 2026-12-30
 

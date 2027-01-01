@@ -16,12 +16,12 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
 
   --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm, or 0.5 Da on a unit-resolution table. Optional --rt selects ions within 0.1 min.
                 Each matching family appears once. Signed ppm is relative to VALUE. CSV exports lack the member data.
-  TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
+  TABLE.mzfeat  the feature table of a `flow run`: the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link for this table: `ms2` of row/2 also lists the links of the row (file, SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
-  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`), or the folder of a `flow run` (`idx-a.mzidx`)
+  --index DIR   with --traces: the --out folder of a `flow run` (`idx-a.mzidx`), or a folder with the `.mzidx` of each file named after it (`a.mzML` -> `a.mzidx`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 15 ppm on the other); row_traces/2 names it in `window`
   --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labeled
                 `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)

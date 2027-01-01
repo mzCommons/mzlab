@@ -233,3 +233,58 @@ fn an_ei_scan_is_exported_as_ei() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+/// What `spectrum get` writes (a scan without its background, a window) is exported with the file, the scans, the time, the polarity and, for GC-MS, EI.
+#[test]
+fn the_document_of_spectrum_get_is_exported() {
+    for (name, polarity, filter, mode) in [
+        ("spec_export_get_ei", 1, "EI Scan", "Positive"),
+        ("spec_export_get_neg", -1, "", "Negative"),
+    ] {
+        let d = dir(name);
+        let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+        w.open_spectra(3).unwrap();
+        for i in 0..3usize {
+            let s = Spectrum {
+                index: i,
+                id: format!("scan={}", i + 1),
+                level: 1,
+                rt: 5.0 + i as f64 * 0.01,
+                polarity,
+                filter: filter.into(),
+                mz: vec![77.0, 91.0, 207.0],
+                intensity: vec![250.0, 999.0 + 900.0 * i as f32, 300.0],
+                ..Default::default()
+            };
+            w.spectrum_with(&s, &SpectrumExtra::default()).unwrap();
+        }
+        w.close_spectra().unwrap();
+        let f = d.join("gc.mzML");
+        std::fs::write(&f, w.finish().unwrap()).unwrap();
+        let f = f.to_string_lossy().into_owned();
+        let j = d.join("s.json").to_string_lossy().into_owned();
+        for (args, scans) in [
+            (&["--rt", "5.02", "--minus-rt", "5,5"][..], "3"),
+            (&["--rt", "4.9,5.1"][..], "1-3"),
+        ] {
+            let mut a = vec!["spectrum", "get", &f, "--out", &j];
+            a.extend(args);
+            assert_eq!(run(&a).code, 0);
+            let o = run(&["spectrum", "export", "--spectrum", &j, "--format", "msp"]);
+            assert_eq!(o.code, 0, "{}", o.stderr);
+            let text = String::from_utf8(o.stdout).unwrap();
+            assert!(text.contains(&format!("_scan_{scans}\n")), "{text}");
+            assert!(text.contains(&format!("IONMODE: {mode}\n")), "{text}");
+            assert_eq!(
+                text.contains("\nIONIZATION: EI\n"),
+                filter == "EI Scan",
+                "{text}"
+            );
+            assert!(
+                !text.contains("PRECURSOR"),
+                "no precursor was measured: {text}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

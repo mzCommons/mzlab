@@ -45,6 +45,9 @@ LANES = {
         [
             "build -p mzlab-feat-table-wasm --example slots",
             "build -p mzlab-feat-table-wasm --example kinetics",
+            # programs the tests of the shards ran with cargo every time: they are not on the longest lane, so the job does not get longer
+            "build -p mzlab-ops --features table --example flow_package",
+            "build -p mzlab-mol --example layout_bench",
         ],
         # mzidx and the library examples share one mzlab-core
         [
@@ -53,6 +56,8 @@ LANES = {
             "build -p mzlab-core --example mzidx",
             "build -p mzlab-lib --example fdr_parity",
             "build -p mzlab-lib --example validate",
+            "build -p mzlab-lib --example build",
+            "build -p mzlab-lib --example complete",
         ],
     ],
     "wasm-a": [
@@ -65,7 +70,7 @@ LANES = {
         # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
         _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-figure-wasm", "mzlab-lib-wasm"),
         # Attributio and the regulatory lists
-        _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
+        _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula", "detect,proofs,finder_edge,flow_ms2")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane,
     # and a fourth lane with the peptide modules: in wasm-a they made its longest lane reach the 30 minute limit of the job on a cold cache

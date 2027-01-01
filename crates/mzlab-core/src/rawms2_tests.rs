@@ -349,3 +349,33 @@ fn every_high_resolution_code_of_the_index_groups_in_ppm() {
         assert_eq!(list_on(an).get("rows").unwrap().arr().len(), 2, "{an}");
     }
 }
+
+/// The sample of an `xic` at high resolution states both tolerances, each under its own key: the precursor's and the product window's.
+#[test]
+fn an_xic_at_high_resolution_writes_each_tolerance_once() {
+    let idx = mzidx();
+    let n = idx.len() as u64;
+    let mut ix = Index::open(idx, n).unwrap();
+    for s in std::sync::Arc::make_mut(&mut ix.scans) {
+        s.an = Some("TOFMS".into());
+    }
+    let q = Query::parse(&format!(
+        "op=xic&precursor={P1}&product=232.3&rt=3.6,4.4&tol=0.02"
+    ));
+    let t = crate::rawinfo::handle(&mut Routes::new(ix), "/api/rawms2", &q);
+    let t = t.unwrap().unwrap();
+    assert_eq!(t.matches("\"tolerance\":").count(), 1, "{t}");
+    let v = parse(t.as_bytes()).unwrap();
+    let (a, b) = (
+        v.get("tolerance").unwrap(),
+        v.get("product_tolerance").unwrap(),
+    );
+    assert_eq!(
+        (num(a, "value"), a.get("source").unwrap().str()),
+        (0.02, Some("user"))
+    );
+    assert_eq!(
+        (num(b, "value"), b.get("unit").unwrap().str()),
+        (10.0, Some("ppm"))
+    );
+}

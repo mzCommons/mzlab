@@ -93,15 +93,16 @@ impl Parent {
     }
 }
 
-/// The question of the operations that have their own: `find`, `checks`, `parent`.
-pub(crate) fn own_questions(
-    op: crate::rawms2::Op,
-    q: &Query,
-) -> Result<(
+/// What the operations that have their own question ask: `find`, `checks`, `parent`, `union`.
+pub(crate) type Own = (
     Option<crate::rawms2_find::Find>,
     Option<crate::rawms2_checks::Checks>,
     Option<Parent>,
-)> {
+    Option<crate::rawms2_union::Union>,
+);
+
+/// The question of the operations that have their own: `find`, `checks`, `parent`.
+pub(crate) fn own_questions(op: crate::rawms2::Op, q: &Query) -> Result<Own> {
     use crate::rawms2::Op;
     Ok((
         (op == Op::Find)
@@ -111,6 +112,9 @@ pub(crate) fn own_questions(
             .then(|| crate::rawms2_checks::Checks::of(q))
             .transpose()?,
         (op == Op::Parent).then(|| Parent::of(q)).transpose()?,
+        (op == Op::Union)
+            .then(|| crate::rawms2_union::Union::of(q))
+            .transpose()?,
     ))
 }
 
@@ -146,11 +150,11 @@ fn tail(q: &[f64], n: usize) -> f64 {
 }
 
 /// What one scan says for one arm (the real ions or the moved ones).
-struct Verdict {
+pub(crate) struct Verdict {
     kept: Vec<(f64, f64, f64)>,
     shifted: Vec<(f64, f64, f64)>,
     both: usize,
-    p: f64,
+    pub(crate) p: f64,
 }
 
 /// The peaks of a scan that count (`min_rel` % of its base peak, sorted by m/z) against the parent's ions moved by `off`.
@@ -186,17 +190,17 @@ fn verdict(ions: &[f64], off: f64, delta: f64, peaks: &[(f64, f64)], base: f64) 
 }
 
 /// A scan the search read: where it is, and the verdict of each arm (index 0 the real ions, then [`CONTROL`]).
-struct Seen {
-    sid: i64,
-    rt: f64,
-    prec: f64,
-    ce: Option<f64>,
-    arms: Vec<Option<Verdict>>,
-    group: usize,
+pub(crate) struct Seen {
+    pub(crate) sid: i64,
+    pub(crate) rt: f64,
+    pub(crate) prec: f64,
+    pub(crate) ce: Option<f64>,
+    pub(crate) arms: Vec<Option<Verdict>>,
+    pub(crate) group: usize,
 }
 
 /// The group of each scan: sorted by precursor then time, a scan joins the last group (a precursor within 5 ppm of its first scan) whose time is within 0.3 min of it.
-fn grouped(keys: &[(f64, f64)]) -> (Vec<usize>, usize) {
+pub(crate) fn grouped(keys: &[(f64, f64)]) -> (Vec<usize>, usize) {
     let mut order: Vec<usize> = (0..keys.len()).collect();
     crate::sortc::slice_by(&mut order, |&a, &b| {
         keys[a]
@@ -368,7 +372,7 @@ fn counted(peaks: &[(f64, f64)], base: f64, min_rel: f64) -> Vec<(f64, f64)> {
 }
 
 /// The groups that have a scan of arm `a` with a chance of at most `alpha`, in order.
-fn found_groups(seen: &[Seen], a: usize, alpha: f64) -> Vec<usize> {
+pub(crate) fn found_groups(seen: &[Seen], a: usize, alpha: f64) -> Vec<usize> {
     let mut v: Vec<usize> = seen
         .iter()
         .filter(|s| s.arms[a].as_ref().is_some_and(|x| x.p <= alpha))
@@ -432,6 +436,11 @@ fn answer(ask: &Ask, pd: &Parent, g: &Groups, seen: &[Seen], skipped: [usize; 3]
     m.raw(",\"groups_found\":[");
     for (i, c) in control.iter().enumerate() {
         m.raw(if i > 0 { "," } else { "" }).int(*c as i64);
+    }
+    m.raw("],\"groups\":[");
+    for a in 1..=CONTROL.len() {
+        m.raw(if a > 1 { "," } else { "" })
+            .raw(&crate::rawms2_union::arm_keys(seen, a, pd.alpha));
     }
     m.raw("],\"mean\":").num(round(mean, 2));
     m.raw(",\"max\":")

@@ -91,10 +91,10 @@
   }
   /** The number in a time field, null when it is empty; a text that is no time marks the field and gives NaN. @param {HTMLInputElement} time */
   function read(time) {
-    const v = parseDecimal(time.value, false), bad = Number.isNaN(v);
+    const v = parseDecimal(time.value, false), bad = v !== null && !Number.isFinite(v);
     time.setAttribute("aria-invalid", String(bad));
     time.title = bad ? I18N.t("flow.roles.bad") : "";
-    return v;
+    return bad ? NaN : v;
   }
   /** One role or time for several files: their names are buttons that select them (Shift takes a range), apart from the ticks, which choose the files of the run. @param {string[]} files in the order of the list */
   function several(files) {

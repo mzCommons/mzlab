@@ -11,7 +11,7 @@ pub const HELP: &str = "mzlab-cli table slots: what fills each slot of the featu
 
 usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links MS2LINKS.json] [--pillars PILLARS.json] [--estimates SEMI.csv] [--json] [--out PATH]
 
-  TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
+  TABLE.mzfeat  the feature table of a `flow run`: the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the ms2 slot lists the links of the row (file, SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
