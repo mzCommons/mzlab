@@ -151,6 +151,21 @@
     ],
     "seen": 1798827736
   },
+  "MZML-LOCK-DDA2": {
+    "branch": "claude/mzml-lock-dda",
+    "created": 1798828062,
+    "expires": 1798842462,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lockmass.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/tests_undeclared.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "docs/agenti/functions.md"
+    ],
+    "seen": 1798828062
+  },
   "STARTUP-FIRST-FILE-3": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
