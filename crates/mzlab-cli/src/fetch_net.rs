@@ -4,6 +4,7 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use mzlab_core::error::{Error, Result};
@@ -31,7 +32,10 @@ pub trait Net {
     fn size(&self, url: &str) -> Result<Option<u64>>;
 }
 
-pub struct Web(ureq::Agent);
+pub struct Web {
+    agent: ureq::Agent,
+    stop: Option<Arc<AtomicBool>>,
+}
 
 impl Default for Web {
     fn default() -> Web {
@@ -40,7 +44,10 @@ impl Default for Web {
             .timeout_connect(Duration::from_secs(20))
             .timeout_read(Duration::from_secs(120))
             .user_agent("mzlab (+https://github.com/mzCommons/mzlab)");
-        Web(b.build())
+        Web {
+            agent: b.build(),
+            stop: None,
+        }
     }
 }
 
@@ -52,6 +59,25 @@ fn host(url: &str) -> &str {
 struct Failed(Error, Option<u64>);
 
 impl Web {
+    /// The desktop dialog can be closed between requests or while waiting for a retry.
+    pub fn cancellable(stop: Arc<AtomicBool>) -> Self {
+        Self {
+            stop: Some(stop),
+            ..Self::default()
+        }
+    }
+
+    fn check_stop(&self) -> Result<()> {
+        if self
+            .stop
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Relaxed))
+        {
+            return Err(Error::new("err.publink.cancelled"));
+        }
+        Ok(())
+    }
+
     fn once(&self, url: &str, from: Option<u64>) -> std::result::Result<ureq::Response, Failed> {
         let mut url = url.to_string();
         let net = |detail: String, url: &str| {
@@ -60,13 +86,14 @@ impl Web {
                 .with("detail", detail)
         };
         for _ in 0..6 {
+            self.check_stop().map_err(|e| Failed(e, None))?;
             if !allowed(&url) {
                 return Err(Failed(
                     Error::new("err.publink.host").with("host", host(&url)),
                     None,
                 ));
             }
-            let mut ask = self.0.get(&url);
+            let mut ask = self.agent.get(&url);
             if let Some(n) = from {
                 ask = ask.set("Range", &format!("bytes={n}-"));
             }
@@ -124,7 +151,15 @@ impl Web {
                 Ok(r) => return Ok(r),
                 Err(Failed(e, None)) => return Err(e),
                 Err(Failed(_, Some(asked))) => {
-                    std::thread::sleep(Duration::from_secs(asked.clamp(wait, 60)))
+                    let seconds = asked.clamp(wait, 60);
+                    if self.stop.is_none() {
+                        std::thread::sleep(Duration::from_secs(seconds));
+                    } else {
+                        for _ in 0..seconds * 10 {
+                            self.check_stop()?;
+                            std::thread::sleep(Duration::from_millis(100));
+                        }
+                    }
                 }
             }
         }
@@ -268,3 +303,13 @@ const PAUSE: Duration = if cfg!(test) {
 } else {
     Duration::from_secs(1)
 };
+
+#[test]
+fn cancelled_dialog_stops_before_request_or_retry() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let web = Web::cancellable(stop.clone());
+    stop.store(true, Ordering::Relaxed);
+    // A blocked host would give a different error if a new attempt reached URL validation.
+    let err = web.size("https://example.invalid/").unwrap_err();
+    assert!(err.to_json().contains("err.publink.cancelled"));
+}
