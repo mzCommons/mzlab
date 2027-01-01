@@ -36,19 +36,6 @@
     ],
     "seen": 1798823431
   },
-  "WASM-RAW-XML": {
-    "branch": "claude/project-thread-idtd4q",
-    "checkout": "1a9b115243d14e868b7940e4896fe16a",
-    "created": 1798821945,
-    "expires": 1798836345,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.d/WASM-RAW-XML.md",
-      "tools/cargo_wasm.sh"
-    ],
-    "seen": 1798821945
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
