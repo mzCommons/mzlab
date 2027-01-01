@@ -67,6 +67,17 @@ impl<R: ReadAt> Routes<R> {
         Ok(self.chrom_raw(q)?.map(|(rt, y)| trace(&rt, &y)))
     }
 
+    /// The section a chromatogram is read from: a filter or one precursor picks its own scans, a point for each.
+    fn chrom_section(&mut self, level: u8, filtered: bool, one: bool) -> Option<usize> {
+        if filtered {
+            self.idx.section_of(level, self.pol)
+        } else if one {
+            self.idx.trace_section(level, self.pol)
+        } else {
+            self.idx.trace_cycles(level, self.pol)
+        }
+    }
+
     /// The TIC or base peak chromatogram of one file (the window, the scan type and the precursor `prec` within `ptol` of the query applied), not rounded;
     /// `None` = another kind of trace (Python's).
     pub fn chrom_raw(&mut self, q: &Query) -> Result<Option<(Vec<f64>, Vec<f64>)>> {
@@ -82,13 +93,8 @@ impl<R: ReadAt> Routes<R> {
         let level = q.level();
         let (mz0, mz1, prec) = (q.num("mz0")?, q.num("mz1")?, q.num("prec")?);
         let filt = q.some("filt");
-        // a filter or a precursor picks its own scans: a point for each
-        let si = match filt {
-            Some(_) => self.idx.section_of(level, self.pol),
-            None if prec.is_some() && level > 1 => self.idx.trace_section(level, self.pol),
-            None => self.idx.trace_cycles(level, self.pol),
-        };
-        let Some(si) = si else {
+        let one = prec.is_some() && level > 1;
+        let Some(si) = self.chrom_section(level, filt.is_some(), one) else {
             return Ok(Some((Vec::new(), Vec::new(), Vec::new())));
         };
         let mut mz = Vec::new();
@@ -131,7 +137,7 @@ impl<R: ReadAt> Routes<R> {
             let rt = &self.idx.arrays(si)?.rt;
             return Ok(Some(crate::scanturn::one_type_mz(&t, rt, &y, &mz)));
         }
-        if filt.is_none() && !(prec.is_some() && level > 1) {
+        if filt.is_none() && !one {
             return Ok(Some((self.idx.arrays(si)?.rt.clone(), y, mz)));
         }
         let (rt, ids) = {
