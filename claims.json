@@ -1,6 +1,7 @@
 {
   "DRAW-SHORT-TOOLS": {
     "branch": "claude/project-thread-vzntsv",
+    "checkout": "b0515a9df56e437292467b32fc0b0c2c",
     "created": 1798788270,
     "expires": 1798802670,
     "lease": 14400,
