@@ -114,6 +114,25 @@ try:
             step(f"{tag}: the card has the Open anyway button and no link", link)
             ctx.close()
 
+        def reduced_motion():
+            ctx = r.b.new_context(viewport={"width": 320, "height": 400}, is_mobile=True,
+                                  has_touch=True, user_agent=IPHONE, reduced_motion="reduce")
+            try:
+                q = ctx.new_page()
+                q.goto(U + "?telefono=1")
+                q.tap("#phinfo")
+                q.evaluate("scrollTo(0, 0)")
+                frames(q, 3)
+                q.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+                q.wait_for_selector("header.away", state="attached", timeout=5000)
+                assert q.locator("header").evaluate("e => getComputedStyle(e).transitionDuration") == "0s"
+                q.evaluate("scrollTo(0, 0)")
+                q.wait_for_selector("header.away", state="detached", timeout=5000)
+                assert q.locator("header").bounding_box()["y"] == 0
+            finally:
+                ctx.close()
+        step("phone: reduced motion hides and restores the header without sliding", reduced_motion)
+
         def look(scheme):
             ctx = r.b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=IPHONE, color_scheme=scheme)
             q = ctx.new_page(); reqs = []; q.on("request", lambda x: reqs.append(x.url))

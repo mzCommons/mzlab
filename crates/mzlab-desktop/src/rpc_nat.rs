@@ -113,11 +113,6 @@ impl State {
         self.lock_inner().progress.insert(pid, progress.clone());
         let mut l = natives::open_whole(&nat.members, nat.shape, nat.id)?;
         let tmp = std::env::temp_dir().join(format!("mzlab-{}-n{}.mzML", std::process::id(), pid));
-        let mut out = CountWrite {
-            inner: std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?),
-            progress: progress.clone(),
-            stop: None,
-        };
         // an error from here on removes the half-written file
         let guard = crate::temp_mzml::TempMzml::new(&tmp);
         let pr = progress.clone();
@@ -143,7 +138,18 @@ impl State {
             ..readers_mzml::Conversion::default()
         };
         conv.delay = conv.delay_choice(&mut *l, nat.c)?;
-        conv.write(&mut *l, nat.c, &mut out, &mut tell)?;
+        // written twice when a scan is found damaged only while it is decoded (`write_whole`)
+        let mut open = |_| {
+            progress.written.store(0, Ordering::Relaxed);
+            Ok(CountWrite {
+                inner: std::io::BufWriter::new(
+                    std::fs::File::create(&tmp).map_err(|e| io_error(&e))?,
+                ),
+                progress: progress.clone(),
+                stop: None,
+            })
+        };
+        let (mut out, _) = conv.write_whole(&mut *l, nat.c, &mut open, &mut tell)?;
         std::io::Write::flush(&mut out).map_err(|e| io_error(&e))?;
         drop(out);
         // the same check as `mzlab-cli file convert`: an mzML the validator calls INVALID is not handed out

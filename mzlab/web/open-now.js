@@ -85,7 +85,7 @@ const OPENNOW = /** @type {any} */ ((() => {
         if (own && w === null && seen === !f.hr) ST.files.forEach((/** @type {FileRiga} */ r) => { if (r !== f && ofWorld(r) && !!r.hr === !!f.hr && !q.includes(r.name)) q.push(r.name); });
         f.use = true; cur = name; t0 = Date.now(); opening.add(name);
         try {
-          if (first) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
+          if (first) { await post("api/explore", { samples: [sample(f)] }); await boot(); if (q.length) uiSave(true); }      // the others may leave no pause for a save before the page is stopped
           else { await post("api/explore", { samples: [sample(f)], append: true }); landed.add(name); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
         } catch (e_) { f.use = false; opening.delete(name); fail(e_); } finally { cur = ""; }

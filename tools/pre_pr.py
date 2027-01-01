@@ -71,10 +71,14 @@ def files_cambiati() -> list[str]:
     return [f for f in (d.stdout + u.stdout).split("\n") if f] if d.returncode == 0 else []
 
 
+CHANGELOG = [PY, "tools/changelog_fragment.py", "--check"]
+
+
 def doc_only_steps() -> list[tuple[str, list[str]]]:
     """The checks a documents-only diff needs."""
     p = [("code map", [PY, "tools/indice.py", "--verify"]), ("size limits", [PY, "tools/controlla.py"]),
          ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"]),
+         ("changelog entry", CHANGELOG),
          ("document tests (pytest)", [PY, "tools/ci_quick_tests.py", "--run", "--docs"])]
     return p
 
@@ -131,6 +135,7 @@ def steps(con_e2e: bool, veloce: bool = False, ui: list[str] | None = None) -> l
         ("code map", [PY, "tools/indice.py", "--verify"]),
         ("size limits", [PY, "tools/controlla.py"]),
         ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"]),
+        ("changelog entry", CHANGELOG),
         ("languages (i18n)", [PY, "tools/controlla_i18n.py"]),
         ("caps of the .wasm modules against the base", [PY, "tools/moduli.py", "--verify", "--base", "origin/main"]),
         ("entries of the .wasm cap log", [PY, "tools/wasm_caps_log.py", "--verify"]),

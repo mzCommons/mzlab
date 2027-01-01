@@ -109,6 +109,26 @@ try:
             files(); start.click(); review.get_by_role("tab", name="Find peaks").wait_for()
             assert pg.evaluate("async () => (await FLOW.batch.runs()).length") == 0, "the old queue is still the last result"
         step("a plain run takes the place of the queue", plain)
+        def interrupted():
+            files(); pg.evaluate(HOLD.replace("queue-2", "none")); start.click(); another(HEIGHT)
+            pg.wait_for_function("() => window.first === true"); pg.evaluate("() => release()")
+            expect(states).to_have_text(["complete", "complete"], timeout=240000)
+            files(); review.locator('.flow-file input[aria-label*="HRMS-0min"]').first.uncheck(); ready(start)
+            pg.evaluate(HOLD); start.click(); another("")
+            pg.wait_for_function("() => window.first === true")
+            expect(states).to_have_text(["running", "waiting"])
+            # The first batch is on disk but its caller has not advanced to the next study.
+            context = pg.context
+            pg.close()
+            reopened = context.new_page()
+            reopened.on("pageerror", lambda e: errs.append(str(e)))
+            reopened.goto(URL); reopened.wait_for_selector("#drop", state="attached")
+            reopened.locator("#flow-start").click(); reopened.locator("#flow-last").click()
+            result = reopened.locator("#flow-review")
+            result.locator(".flow-queue-table").or_(result.get_by_role("tab", name="Find peaks")).first.wait_for()
+            expect(result.locator(".flow-queue-table")).to_have_count(0)
+            expect(result.get_by_role("tab", name="Find peaks")).to_be_visible()
+        step("closing the tab after a new first batch cannot attach studies from an earlier queue", interrupted)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

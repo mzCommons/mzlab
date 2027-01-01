@@ -142,6 +142,7 @@ fn entry(o: Oligomer, formula: &elements::Formula) -> Entry {
         inchikey: String::new(),
         name: format!("{} n={} ({}){lost}", o.polymer, o.n, o.ends),
         smiles: String::new(),
+        bare_cation: false,
         formula: elements::fmt(formula),
         mass: elements::mass(formula),
         rt: None,

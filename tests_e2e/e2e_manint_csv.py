@@ -1,6 +1,6 @@
 """The CSV and copy buttons of the card «Integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
 transitions (one table, joined), only transitions (the engine's bytes). Synthetic files. Needs the site and the .wasm (python tools/prepara_sito.py)."""
-# covers: mzlab/web/integra-estremi.js, mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce
+# covers: mzlab/web/integra-estremi.js, mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce, mzlab/web/panel-names
 import csv, io, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +52,8 @@ try:
             load(D / "scan, one.mzML", 1); panel("chrom")
             pg.evaluate("addPanel('xic', {traces: [{id: E.seq++, mz: 364.4, w: 0.5, label: 'm/z 364'}]})")
             panel("xic")
+            name = pg.evaluate("plotName(E.panels.find(p => p.type === 'xic'))")
+            assert name.startswith("XIC_m-z363.9-364.9_"), name      # a unit window is named by its edges, not by a centre nobody typed
             pg.evaluate(PEAK % "chrom"); pg.evaluate(PEAK % "xic")
             wait_for_js(pg, "window.MANTR && MANTR.count() === 2 && document.querySelectorAll('#manint-x tbody tr').length === 2", timeout=60000)
             rows, text = exports()
@@ -97,6 +99,7 @@ try:
             wait_for_js(pg, "MANTR.count() === 0 && document.querySelectorAll('#manint-b table').length === 1", timeout=60000)
             _, text = exports()
             assert text.split("\n", 1)[1] == pg.evaluate("MANINT.state().csv")
+            assert " · file=std · " in text.split("\n", 1)[0], text[:200]      # the file of the rows, not the other one still open
         step("only transitions: the engine's bytes", transitions)
         def other_world():
             """The table follows each change of the list of files: with fewer files than the place its rows were made for, it still knows their sample."""

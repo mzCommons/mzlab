@@ -232,6 +232,23 @@ try:
             pg.evaluate("E.files[0].vis = true"); redraw(); need(pg.evaluate("!%s._eh" % C), "a ticked file must remove the prompt")
         step("no file ticked: the chromatogram panel points at the file list", chrom_files)
 
+        def below_fold():
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            pg.evaluate("E.files.forEach(f => f.vis = false)"); redraw()
+            try:
+                pg.evaluate("""() => { const p = %s, y = p._eh.go.getBoundingClientRect().top;
+                    p.el.style.marginTop = (innerHeight - y + 40) + 'px'; window.scrollTo(0, 130); }""" % C)
+                frames(pg, 6)
+                out(pg, C, "#flst", "scrolled into view")
+                pg.evaluate("window.scrollTo(0, 0)"); frames(pg, 5)
+                need(pg.evaluate("%s._eh.go.getBoundingClientRect().top >= innerHeight" % C), "prompt must be below the fold")
+                out(pg, C, "#flst", "below the fold", arrow=False)
+                pg.evaluate("window.scrollTo(0, 130)"); frames(pg, 5)
+                out(pg, C, "#flst", "back in view")
+            finally:
+                pg.evaluate("%s.el.style.removeProperty('margin-top'); window.scrollTo(0, 0); E.files[0].vis = true" % C); redraw()
+        step("scrolling the empty panel away hides its fixed arrow and scrolling back restores it", below_fold)
+
         def xic_none():
             pg.evaluate("E.files[0].vis = true"); redraw()
             pg.evaluate("setTab('full')"); pg.wait_for_selector('#pbar [data-a="xic"]', state="visible", timeout=30000)

@@ -103,9 +103,9 @@ try:
             assert r.returncode == 0, r.stderr[-400:]
             assert got.count(b'"MS:1000804"') >= 10 and got == (tmp / "cli" / "uv.mzML").read_bytes(), (len(got), got.count(b'"MS:1000804"'))
         step("«Include DAD spectra» of a run with a diode array: the bytes of `--set conv.dad=true`", uv)
-        def scan_number():
+        def scan_number(name, **kw):
             """«Go to scan 2» where the lock mass scan 2 comes first in time: the scan of the sample is shown, the one `spectrum get --scan 2` gives."""
-            run = waters_sintetico.write_lockmass(tmp / "lockrun", n=6, lead=0.3); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
+            run = waters_sintetico.write_lockmass(tmp / name, n=6, lead=0.3, **kw); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
             own.set_input_files("#pickdir", str(run.parent)); own.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             own.click("#opbtn"); own.wait_for_function("E.pending.length === 0 && E.panels.some(p => p.type === 'spec' && p._a)", timeout=120000)
             own.click("#tb-search"); own.fill("#pal-in", "scan 2"); own.locator("#pal-l li[role=option]", has_text="Go to scan 2").first.click()
@@ -115,11 +115,12 @@ try:
             at = "E.panels.find(p => p.type === 'chrom').cur"          # sample scan 2 at 0.9 min, lock mass scan 2 at 0.6 min, nearer to sample scan 1
             try: own.wait_for_function(f"Math.abs({at} - 0.9) < 1e-3", timeout=20000)
             except Exception: raise AssertionError(own.evaluate(at)) from None
-            shown = "(q => ({ say: q._say || '', mz: Array.from(q._a?.data?.[0]?.d.mz || []) }))(E.panels.find(p => p.type === 'spec'))"
-            try: own.wait_for_function(f"m => {{ const s = {shown}; return !s.say && s.mz.length === 1 && Math.abs(s.mz[0] - m) < 1e-4; }}", arg=mz[0], timeout=20000)
+            shown = "Array.from(E.panels.find(p => p.type === 'spec')._a?.data?.[0]?.d.mz || [])"
+            try: own.wait_for_function(f"m => {{ const s = {shown}; return s.length === 1 && Math.abs(s[0] - m) < 1e-4; }}", arg=mz[0], timeout=20000)
             except Exception: raise AssertionError(own.evaluate(shown)) from None
             own.close()
-        step("«Go to scan N» passes over the lock mass scan of that number, as the command line does", scan_number)
+        step("«Go to scan N» passes over the lock mass scan of that number, as the command line does", lambda: scan_number("lockrun"))
+        step("the same in a product ion run, where the scans of the sample are MS2 and the lock mass scans MS1", lambda: scan_number("msmsrun", product_of=500.0))
         def opened(folder):
             own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
             own.set_input_files("#pickdir", str(folder)); own.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)

@@ -216,7 +216,7 @@ function nbClean(/** @type {Bag} */ j) {
   if ("ui" in o && o.ui != null && !nbPlain(o.ui)) delete o.ui;
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui) NBP.cleanRows(o.ui);
-  if (o.ui && !Array.isArray(o.ui.aside)) delete o.ui.aside;
+  for (const key of ["aside", "coming"]) if (o.ui && !Array.isArray(o.ui[key])) delete o.ui[key];
   if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
@@ -342,8 +342,8 @@ function savedExclusions(/** @type {unknown} */ entries) {
     return [{action:e.action, at:e.at, source:E.files[k].sha256, windows, details}];
   });
 }
-/** The rows of the sample table that are read but not ticked («Choose», the other resolution): a reload must not open them. */
-const asideRows = () => { const l = unopenedRows().filter((/** @type {FileRiga} */ f) => !f.use && f.kind in GORD).map((/** @type {FileRiga} */ f) => f.name); return l.length ? l : undefined; };
+/** The rows read and not open: unticked ones («Choose», the other resolution) a reload must not open; ticked ones (`use`) are still coming and it must. */
+const asideRows = (use = false) => { const l = unopenedRows().filter((/** @type {FileRiga} */ f) => !!f.use === use && f.kind in GORD).map((/** @type {FileRiga} */ f) => f.name); return l.length ? l : undefined; };
 let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
   clearTimeout(/** @type {number} */ (uiTimer));
@@ -357,7 +357,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, place: f.place, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), aside: ST.files.length ? asideRows() : NB.ui?.aside, mrmIds: 1, fileIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), aside: ST.files.length ? asideRows() : NB.ui?.aside, coming: ST.files.length ? asideRows(true) : NB.ui?.coming, mrmIds: 1, fileIds: 1
     };
     nbSave(now);
   };

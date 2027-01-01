@@ -214,3 +214,29 @@ fn background_offset_by_selection_is_the_sorted_upper_median() {
         assert_eq!(yc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), want_c);
     }
 }
+
+/// A level with a narrow dip near its start and a small peak near its end: the stretch of the peak ran from end to end at the smoothed level, over
+/// the dip, and its signed area was negative.
+#[test]
+fn auto_integrate_brings_in_an_end_that_left_the_line_over_the_trace() {
+    let rt: Vec<f64> = (0..30).map(|i| f64::from(i) * 0.01).collect();
+    let mut y: Vec<f64> = (0..30)
+        .map(|i| 1010.0 + [0.0, 12.0, 5.0, 20.0][i % 4])
+        .collect();
+    y[0] = 1036.0;
+    for (i, v) in [
+        (2, 500.0),
+        (3, 30.0),
+        (4, 500.0),
+        (25, 1190.0),
+        (26, 1325.0),
+        (27, 1195.0),
+    ] {
+        y[i] = v;
+    }
+    let w = auto(&rt, &y, 0.0, 1.0);
+    assert_eq!(w.len(), 1, "{w:?}");
+    let k = w[0];
+    assert!(k.lo == 3 && k.hi > 26 && k.area > 0.0, "{k:?}");
+    assert!(k.base_lo == y[k.lo] && k.base_hi <= y[25], "{k:?}");
+}

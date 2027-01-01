@@ -210,6 +210,13 @@ fn a_multiply_protonated_ion_is_read_beyond_the_catalogue() {
             "{bad}"
         );
     }
+    // a permanent ion of charge 2 or more: the formula is the ion's
+    let (n, z) = ion_of("C12H12N2", "[M]2+").unwrap();
+    assert_eq!((n["C"], n["H"], n["N"], z), (12, 12, 2, 2));
+    assert_eq!(ion_of("C12H12N2", "[M]3-").unwrap().1, -3);
+    for bad in ["[M]1+", "[M]02+", "[M]2", "[M]0-"] {
+        assert!(ion_of("C12H12N2", bad).is_err(), "{bad}");
+    }
     // other cations beyond the catalogue are read by their terms too
     let (n, z) = ion_of("C10H12Cl2N2O", "[M+5Na]5+").unwrap();
     assert_eq!((n["Na"], n["H"], z), (5, 12, 5));

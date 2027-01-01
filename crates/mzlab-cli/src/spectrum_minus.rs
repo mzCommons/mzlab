@@ -92,7 +92,7 @@ pub(crate) fn answer(
         (Some((w, _)), _) => w,
         (None, false) => win,
         (None, true) => {
-            let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, None)?
+            let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, true, None)?
                 .ok_or_else(|| m.sample.routes.unanswered(level))?;
             let sc = &m.sample.routes.idx.scans[i];
             bg_scan = format!(
