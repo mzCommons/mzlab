@@ -251,17 +251,17 @@ fn spectra_kept(cause: &str) -> Option<(&'static str, &'static str)> {
 
 pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
-    cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
-    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CHECKSUM, CYCLES, DAMAGED,
-    EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, NO_TIMES, RAW_DAMAGED,
-    RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
+    cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH, BRUKER_CUT_BIN,
+    BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CHECKSUM, CYCLES, DAMAGED, EVENTS_REFUSED,
+    HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, NO_TIMES, RAW_DAMAGED, RECORD_WIDTH, STREAMS,
+    TRUNCATED, WATERS_DAMAGED,
 };
 pub use outcome::{
     AGILENT_MASS_CAL, AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE,
 };
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use reduced::PROFILE_REDUCED;
-pub use shown::other_mz_words;
+pub use shown::{losses_if_cut, other_mz_words};
 pub use shown::{CUT_END, SETTINGS_CUT, START_DAMAGED, TEXT_COPY, TRACES_ONLY, TRAILER_LOST};
 pub use shown::{CUT_UNKNOWN, NO_INDEX};
 pub use sim::filter_with_ions;
@@ -343,7 +343,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
     /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. `declared` counts every scan of the file; `read` those with their points; a scan not read may keep a row of the index with no points or have none, whatever the cause: the site gets `declared` too (`external.rs`). Default: the rows of `index_without_tic` plus `missing`.
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        outcome::default_losses(self, c)
+        shown::default_losses(self, c)
     }
     /// True when the engine's reader would not read sample `c` as the file is (another instrument model, a scan type it does not know): the readers module is then the one to open it (`docs/agenti/readers-module.md`).
     #[cfg(feature = "sciex")]

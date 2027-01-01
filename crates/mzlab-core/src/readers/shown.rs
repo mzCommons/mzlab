@@ -1,8 +1,8 @@
 //! What the page shows of the account of a read (`Losses`): one number and one cause, and the damaged chromatograms, which take no spectrum away.
 
 use super::{
-    Losses, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, DETECTOR_LOST, SPECTRUM_DAMAGED, TRUNCATED,
-    WIFF_NO_MASSES,
+    Losses, Reader, Result, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, DETECTOR_LOST,
+    SPECTRUM_DAMAGED, TRUNCATED, WIFF_NO_MASSES,
 };
 
 /// Cause of a run whose spectra are read and whose method, or list of the scans, is cut short: level, polarity, times or totals may be missing.
@@ -191,4 +191,16 @@ impl Losses {
             self.lost()
         }
     }
+}
+
+/// `Reader::losses` of a reader that does not override it: the rows of `index_without_tic` plus the scans `missing` counts.
+pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<Losses> {
+    let lacking = r.missing(c);
+    let n = r.index_without_tic(c)?.len();
+    Ok(Losses::of(n + lacking, n, TRUNCATED))
+}
+
+/// `default_losses` of a reader that knows whether its file ends before its own end.
+pub fn losses_if_cut<R: Reader + ?Sized>(cut: bool, r: &mut R, c: usize) -> Result<Losses> {
+    Ok(default_losses(r, c)?.with_cut_end(cut))
 }

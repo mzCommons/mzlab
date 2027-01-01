@@ -478,18 +478,6 @@ pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
 /// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
 pub const NO_ROOM: &str = "warn.profile.noRoom";
 
-/// `Reader::losses` of a reader that does not override it: the rows of `index_without_tic` plus the scans `missing` counts.
-pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<Losses> {
-    let lacking = r.missing(c);
-    let n = r.index_without_tic(c)?.len();
-    Ok(Losses::of(n + lacking, n, TRUNCATED))
-}
-
-/// `default_losses` of a reader that knows whether its file ends before its own end.
-pub fn losses_if_cut<R: Reader + ?Sized>(cut: bool, r: &mut R, c: usize) -> Result<Losses> {
-    Ok(default_losses(r, c)?.with_cut_end(cut))
-}
-
 /// The reads of a `Reader` with what they lost.
 pub trait ReadOutcomes {
     /// `index` with the losses of the sample.
