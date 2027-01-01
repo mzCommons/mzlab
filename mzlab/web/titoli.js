@@ -29,6 +29,8 @@
       const ch = Array.isArray(p.channels) ? p.channels : [], kind = ch.length && !ch.includes("tic") && ch[0] === "bpc" ? "bpc" : p.kind || "tic";
       if (kind === "pda") {
         if (p.mz0 == null) return T("panel.title.pdaAll");
+        const read = new Set((p._a?.sr || []).map((/** @type {any} */ s) => s.primaryNm).filter(Boolean));
+        if (read.size) return T("panel.title.pda", { nm: [...read].join(", ") });
         const a = fnm(p.mz0), b = p.mz1 != null && Math.abs(p.mz1 - p.mz0) > 1e-9 ? fnm(p.mz1) : null;
         return T("panel.title.pda", { nm: b ? `${a}–${b}` : a });
       }

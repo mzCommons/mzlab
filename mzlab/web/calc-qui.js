@@ -137,7 +137,7 @@ const CALCQUIG = (() => {
   /** The pairs of adducts whose difference is `v` (a number), or the characteristic differences (otherwise). */
   async function differenze(/** @type {{ kind: string, v: number }} */ a, /** @type {any} */ o, /** @type {any} */ dep) {
     const isNum = a.kind === "num" && a.v > 0;
-    const ref = DIFF_REF, tab = await dep.table("", "", String(ppmFor(o, ref, true)), isNum ? String(a.v) : "");
+    const ref = DIFF_REF, tab = await dep.table("", "", String(ppmFor(o, ref, true)), isNum ? String(a.v) : o.delta || "");
     if (!isNum) return { id: "diff", n: tab.diffs.length, near: 3, items: tab.diffs, tab, catalogue: true };
     const items = (tab.delta ? tab.delta.hits : []).slice().sort((x, y) => Math.abs(x.err_mda) - Math.abs(y.err_mda));
     return { id: "diff", n: items.length, near: items.length ? Math.abs(items[0].err_mda) / 1000 / (ref * ppmFor(o, ref, true) * 1e-6) : 1, items, tab };
