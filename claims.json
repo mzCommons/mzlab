@@ -1,4 +1,17 @@
 {
+  "LAB-EDIT-STORAGE": {
+    "branch": "codex/lab-storage-10860",
+    "created": 1798823966,
+    "expires": 1798838366,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/liste-lab.js",
+      "tests_e2e/e2e_lab_quota.py"
+    ],
+    "seen": 1798823966
+  },
   "SIR-TRACES": {
     "branch": "claude/waters-sir-ions",
     "created": 1798820893,
