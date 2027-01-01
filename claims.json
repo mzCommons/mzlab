@@ -26,6 +26,7 @@
   },
   "CHROM-EMPTY-ENTER": {
     "branch": "codex/empty-chart-enter",
+    "checkout": "061113f5cebb4fa2ac4412c1f8747883",
     "created": 1798779557,
     "expires": 1798793957,
     "lease": 14400,
