@@ -409,3 +409,46 @@ fn records_that_share_a_moment_are_all_kept_and_a_stream_of_zeros_is_told() {
     let x = open("t.lcd", b).unwrap().losses(0).unwrap();
     assert_eq!((x.declared, x.read, x.cause), (20, 0, SPECTRUM_DAMAGED));
 }
+
+/// A `.qgd` record head with the zero of the counts at byte 10, `kind` and point count at `at`.
+fn gc_record(at: usize, kind: u16, zero: u16, points: &[&[u16]]) -> Vec<u8> {
+    let mut r = vec![0u8; 32];
+    r[10..12].copy_from_slice(&zero.to_le_bytes());
+    r[at..at + 2].copy_from_slice(&kind.to_le_bytes());
+    r[at + 2..at + 4].copy_from_slice(&(points.len() as u16).to_le_bytes());
+    r.extend(points.concat().iter().flat_map(|v| v.to_le_bytes()));
+    r
+}
+
+#[test]
+fn the_zero_of_a_qgd_record_is_taken_off_its_counts() {
+    let scan: &[&[u16]] = &[&[1000, 1470], &[1020, 470], &[1040, 400], &[1100, 3470]];
+    let mrm: &[&[u16]] = &[&[4000, 2000, 970], &[4000, 2400, 450]];
+    let (a, b) = (gc_record(20, 2, 470, scan), gc_record(24, 102, 470, mrm));
+    let off = [0u32, a.len() as u32].map(u32::to_le_bytes).concat();
+    let tic = [5810u64, 1420].map(u64::to_le_bytes).concat();
+    let file = common::ole::ole(&[
+        ("GCMS Raw Data/MS Raw Data", [a, b].concat()),
+        ("GCMS Raw Data/Spectrum Index", off),
+        (
+            "GCMS Raw Data/Retention Time",
+            [1000u32, 1500].map(u32::to_le_bytes).concat(),
+        ),
+        ("GCMS Raw Data/TIC Data", tic),
+    ]);
+    let mut l = open("z.qgd", file).unwrap();
+    assert!(!l.losses(0).unwrap().partial());
+    let s = l.scan(0, 0).unwrap();
+    assert_eq!(
+        (s.mz, s.intensity),
+        (vec![50.0, 55.0], vec![1000.0, 3000.0])
+    );
+    // as the maker's export: the stored sum less the zero of every point, those under it included
+    assert_eq!(l.index(0).unwrap()[0].tic, 3930.0);
+    assert_eq!(l.chromatogram(0, "TIC").unwrap().intensity, [3930.0, 500.0]);
+    let traces: Vec<f64> = (l.chromatograms(0).unwrap().iter())
+        .filter(|c| c.tipo == ChromKind::Srm)
+        .map(|c| l.chromatogram(0, &c.id).unwrap().intensity[0])
+        .collect();
+    assert_eq!(traces, [500.0, 0.0]);
+}

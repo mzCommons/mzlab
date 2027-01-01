@@ -103,8 +103,8 @@ impl Reader for ShimadzuReader {
                 // an unused channel of a `.qgd` SIM record is a point of zeros; zeros in any other scan are damage, kept so that the scan is told as damaged
                 (0..f.npk)
                     .map(|j| rec::point(r, &f, j))
-                    .filter(|p| !(f.sim && p.0 == 0 && p.2 == 0))
-                    .map(|(mz, _, y)| (f64::from(mz) / 20.0, y))
+                    .filter(|p| !(f.sim && p.0 == 0 && p.2 == 0) && !f.under_zero(p.2))
+                    .map(|(mz, _, y)| (f64::from(mz) / 20.0, f.counts(y)))
                     .collect(),
             ),
         };

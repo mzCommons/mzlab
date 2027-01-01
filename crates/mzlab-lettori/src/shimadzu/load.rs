@@ -242,6 +242,10 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
     };
     let mut srm = Traces::default();
     let times = clock(&rt, 4, n);
+    // the TIC of each record, `None` when there is none to show
+    let mut tics: Vec<Option<f64>> = (0..n)
+        .map(|i| (!tic.is_empty()).then(|| tic_at(&tic, i)))
+        .collect();
     let prints = if fam == Fam::Tlm {
         tlm(&mut d, (&raw, &idx, &times, &tic), &mut srm, limits)?
     } else {
@@ -251,7 +255,12 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
             let status = ole.read(&format!("{g}/Status")).unwrap_or_default();
             d.axis = profile::axis(&status, |i| record(&raw, &offs, i), n);
         }
-        scans(&mut d, (fam, &raw, &offs, &times, &tic), &mut srm, limits)?
+        scans(
+            &mut d,
+            (fam, &raw, &offs, &times, &mut tics),
+            &mut srm,
+            limits,
+        )?
     };
     if ole.is_gone(&format!("{g}/TIC Data")) {
         // the copy lost the TIC, not the points: it is told as a lost stream
@@ -259,7 +268,7 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
     }
     if !tic.is_empty() {
         let (time, intensity) = (times.iter().enumerate())
-            .filter_map(|(i, t)| Some(((*t)?, tic_at(&tic, i))))
+            .filter_map(|(i, t)| Some(((*t)?, tics[i]?)))
             .unzip();
         d.cromat.push(Chromatogram {
             index: 0,
@@ -362,7 +371,7 @@ fn record<'a>(raw: &'a [u8], offs: &[u64], i: usize) -> Option<&'a [u8]> {
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
 fn scans(
     d: &mut Data,
-    (fam, raw, offs, times, tic): (Fam, &[u8], &[u64], &Times, &[u8]),
+    (fam, raw, offs, times, tics): (Fam, &[u8], &[u64], &Times, &mut [Option<f64>]),
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
@@ -377,15 +386,20 @@ fn scans(
             None => rec::lc_shape(r),
         });
         let (Some(r), Some(f), Some(at)) = (r, f, t) else {
+            // the stored TIC of a `.qgd` record holds the zero of every point: with no points it cannot be taken off
+            if fam == Fam::Gc {
+                tics[i] = None;
+            }
             d.unreadable += 1;
             // a whole profile record that only lacks its time is damaged, not an unconfirmed axis
             let lc = fam == Fam::Lc && t.is_some();
             d.profiles += usize::from(lc && r.is_some_and(rec::is_profile));
             continue;
         };
-        if axis.is_none() && !tic.is_empty() {
+        if let (None, Some(total)) = (axis, tics[i]) {
             let y = (0..f.npk).map(|j| rec::point(r, &f, j).2);
-            d.compare(i + 1 == n, y, tic_at(tic, i));
+            d.compare(i + 1 == n, y, total);
+            tics[i] = Some(shown_tic(r, &f, total));
         }
         if f.mrm {
             gc_mrm(r, &f, at, srm, limits)?;
@@ -414,7 +428,7 @@ fn scans(
             } else {
                 0
             },
-            tic: tic_at(tic, i),
+            tic: tics[i].unwrap_or(0.0),
             base_peak: None,
             filtro: filter,
             precursore: None,
@@ -432,6 +446,16 @@ fn scans(
     Ok(prints)
 }
 
+/// The TIC to show for a record whose stored TIC is `total`. A `.qgd` scan: less the zero of each point that has a value, those under it included, as the
+/// maker's export does. A `.qgd` MRM record: the sum of its traces, so that it is never negative.
+fn shown_tic(r: &[u8], f: &Shape, total: f64) -> f64 {
+    let stored = (0..f.npk).map(|j| rec::point(r, f, j).2);
+    if f.mrm {
+        return stored.map(|y| f.counts(y)).fold(0, u64::saturating_add) as f64;
+    }
+    total - (f.zero * stored.filter(|&y| y != 0).count() as u64) as f64
+}
+
 /// The points of an MRM record of a `.qgd`, which does not say its event, into `srm`.
 fn gc_mrm(r: &[u8], f: &Shape, at: f64, srm: &mut Traces, limits: &Limits) -> Result<()> {
     for j in 0..f.npk {
@@ -443,7 +467,7 @@ fn gc_mrm(r: &[u8], f: &Shape, at: f64, srm: &mut Traces, limits: &Limits) -> Re
             q3: q3.unwrap_or(0).into(),
             pol: 0,
         };
-        srm.add(c, 20.0, at, y as f64, limits)?;
+        srm.add(c, 20.0, at, f.counts(y) as f64, limits)?;
     }
     Ok(())
 }
