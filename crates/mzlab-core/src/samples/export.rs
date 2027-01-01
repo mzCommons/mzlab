@@ -3,8 +3,8 @@
 //! the `#` line declares the free columns (type, unit, category values) and an unchanged table changes nothing.
 
 use super::csv::{fixed, free_cell, provenance_cell, quote, sep_of};
-use super::import::COLUMNS_LINE;
-use super::{table_from_value, Sample, Table};
+use super::import::{column_of, reserved, COLUMNS_LINE, FREE};
+use super::{table_from_value, Column, Sample, Table};
 use crate::error::{Error, Result};
 use crate::json::{parse, Out};
 
@@ -124,6 +124,19 @@ fn declaration(t: &Table) -> String {
     j.0
 }
 
+/// The header of a free column, one `import` can only read as that column: `name (unit)` or the name, else `extra:name`,
+/// which always means the column `name`. A name some field is read from is always written that way.
+fn heading(t: &Table, c: &Column) -> String {
+    if reserved(&c.name) || c.name.starts_with(FREE) {
+        return format!("{FREE}{}", c.name);
+    }
+    let with_unit = c.unit.as_ref().map(|u| format!("{} ({u})", c.name));
+    let reads_back = |h: &String| !reserved(h) && column_of(t, h).is_some_and(|f| f.name == c.name);
+    with_unit
+        .filter(reads_back)
+        .unwrap_or_else(|| c.name.clone())
+}
+
 /// The table of `t`, the files in the order given.
 fn write(t: &Table, sep: char) -> String {
     let held = |column: &&str| t.samples.iter().any(|c| !value(c, column).is_empty());
@@ -135,13 +148,7 @@ fn write(t: &Table, sep: char) -> String {
     let traced = t.samples.iter().any(|c| !c.provenance.is_empty());
     let sep_s = sep.to_string();
     let mut head: Vec<String> = fields.iter().map(|f| f.to_string()).collect();
-    head.extend(free.iter().map(|c| {
-        let name = match &c.unit {
-            Some(u) => format!("{} ({u})", c.name),
-            None => c.name.clone(),
-        };
-        quote(&name, sep, false)
-    }));
+    head.extend(free.iter().map(|c| quote(&heading(t, c), sep, false)));
     if traced {
         head.push("provenance".into());
     }
