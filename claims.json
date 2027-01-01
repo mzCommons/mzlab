@@ -97,6 +97,7 @@
   },
   "UV-DETECTOR-UNITS": {
     "branch": "claude/project-thread-f0gthr",
+    "checkout": "c2a0157ab68c45f6864af842bc489fc3",
     "created": 1798820806,
     "expires": 1798835206,
     "lease": 14400,
