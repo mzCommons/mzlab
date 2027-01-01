@@ -2,12 +2,13 @@
 //! `name` straight from its reader, the scan the page shows under the provisional TIC and at a click on it while `lr_index` still runs. The reader is
 //! a second opening of the file (the index build keeps its own), read by positioned reads (`in_order`: the map faults slowly on a cold external
 //! disk), and it lives on one thread of its own, since a reader does not cross threads: the requests reach it through a channel.
+//! It is closed once nothing was asked for `IDLE`: when the index exists nobody asks, and it held the head of a large run for the whole session.
 //! An mzML answers the same requests from the scan table its index build has read (`Unindexed`), as long as that build runs.
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use mzlab_core::early_scan::{self, mzml};
 use mzlab_core::rawreader::{Warm, Which as RawWhich};
@@ -34,6 +35,25 @@ pub(crate) fn pause() {
     let ms = PAUSE_MS.load(std::sync::atomic::Ordering::Relaxed);
     if ms > 0 {
         std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+}
+
+/// The early reader is closed after this long with nothing asked; the next ask opens it again.
+const IDLE: Duration = Duration::from_secs(30);
+
+/// Serves what comes on `rx` with what `held` keeps, and drops that after `idle` with no request; ends when the sender is gone.
+fn serve<A, H>(rx: &Receiver<A>, idle: Duration, mut answer: impl FnMut(A, &mut Option<H>)) {
+    let mut held = None;
+    loop {
+        let next = match held {
+            Some(_) => rx.recv_timeout(idle),
+            None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match next {
+            Ok(a) => answer(a, &mut held),
+            Err(RecvTimeoutError::Timeout) => held = None,
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
     }
 }
 
@@ -171,8 +191,7 @@ impl Early {
         }
         let (tx, rx) = channel::<Ask>();
         std::thread::spawn(move || {
-            let mut held: Option<Kept> = None;
-            for a in rx {
+            serve(&rx, IDLE, |a: Ask, held: &mut Option<Kept>| {
                 let key = (
                     a.nat.ds.clone(),
                     a.nat.c,
@@ -181,21 +200,21 @@ impl Early {
                     stamp(&a.nat),
                 );
                 if held.as_ref().is_none_or(|(k, _)| *k != key) {
-                    held = None; // the old reader closes before the new one opens
+                    *held = None; // the old reader closes before the new one opens
                     match Source::new(&a.nat) {
-                        Ok(l) => held = Some((key, l)),
+                        Ok(l) => *held = Some((key, l)),
                         Err(e) => {
                             let _ = a.answer.send(Err(e));
-                            continue;
+                            return;
                         }
                     }
                 }
                 let Some((_, l)) = held.as_mut() else {
-                    continue;
+                    return;
                 };
                 let out = l.read(&a.nat, a.which);
                 let _ = a.answer.send(out);
-            }
+            })
         });
         *g = Some(tx.clone());
         tx
@@ -245,3 +264,7 @@ impl State {
         Ok(Answer::Bytes(got.recv().map_err(|_| gone())??))
     }
 }
+
+#[cfg(test)]
+#[path = "early_tests.rs"]
+mod tests;

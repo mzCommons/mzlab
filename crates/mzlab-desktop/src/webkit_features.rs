@@ -16,7 +16,10 @@ const WANTED: [&str; 4] = [
 
 /// The NVIDIA driver and WebKitGTK disagree on explicit sync: an empty window, or an end at the start on Wayland. This switch of the driver costs nothing;
 /// a value of the user stands. The slower ones wait for a page that really ended (`view_lost_app.rs`). In `main`, before any thread.
+/// First it limits the allocator pools (`few_arenas`), which only counts before the first thread.
 pub fn before_window() {
+    // the window lives on with its files: one allocator pool per core, not up to eight
+    mzlab_cli::entry::heap::few_arenas();
     const SWITCH: &str = "__NV_DISABLE_EXPLICIT_SYNC";
     if std::env::var_os(SWITCH).is_none()
         && std::path::Path::new("/proc/driver/nvidia/version").exists()
