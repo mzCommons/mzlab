@@ -24,6 +24,17 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
   html.phone-device #pbar .pbchip+.pbtools{margin-left:calc(20ch + 21px);font-size:calc(12px*var(--tz,1))}
 }
 
+@media (orientation:landscape) and (min-width:600px) and (max-width:760px){
+  /* Keep the full Files label but give its unused reserved space to the toolbar.
+     Four 44px targets plus three gaps fit before the strip wraps. */
+  html.phone-device header #sb-toggle{min-inline-size:120px!important;padding-inline:4px}
+  html.phone-device:not(.phone) header{column-gap:2px}
+  html.phone-device header #nav{margin-inline-start:0;gap:1px;padding-inline:2px}
+  html.phone-device header .hq{margin-inline-end:0}
+  html.phone-device:not(.phone) header #stbar{flex-basis:185px;min-width:185px}
+  html.phone-device #pbar{gap:4px}
+}
+
 /* Forced card (?telefono=1): only the header with logo and info, and the card with the open-anyway button; nothing else is built or downloaded */
 #phone{max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:calc(100dvh - 70px);justify-content:center;padding:24px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}#phone h1{font-size:1.5rem;margin:0}#phone h2{font-size:1.125rem;margin:0 0 6px}#phone p{line-height:1.55;margin:0}
 #phone[hidden]{display:none}
