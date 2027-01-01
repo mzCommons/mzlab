@@ -63,6 +63,7 @@ pub fn program_in(unit: &Path, exe_name: &str) -> PathBuf {
 
 /// Copies the unit (file or folder, symbolic links kept as links) to `<dir>/prev/<name>`, replacing an older copy.
 /// On Windows the copy gets another name (`<stem>-prev.exe`): the installer stops every running `mzlab.exe` by name.
+/// A copy that fails (a full disk) is taken away.
 pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
     let prev = dir.join(PREV);
     if prev.exists() {
@@ -81,7 +82,9 @@ pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
         let stem = unit.file_stem().unwrap_or(name).to_string_lossy();
         dest = prev.join(format!("{stem}-prev.exe"));
     }
-    copy_all(unit, &dest)?;
+    copy_all(unit, &dest).inspect_err(|_| {
+        let _ = fs::remove_dir_all(&prev);
+    })?;
     Ok(dest)
 }
 
@@ -105,7 +108,8 @@ pub(crate) fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
     fs::copy(from, to).map(|_| ())
 }
 
-/// Starts a watch: writes the trial and clears the marks of an earlier one.
+/// Starts a watch: writes the trial and clears the marks of an earlier one. When it cannot be written, the copy of this version and the staged
+/// program are taken away: nothing is installed, and they may be what fills the disk.
 pub fn begin(dir: &Path, t: &Trial) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let _ = fs::remove_file(dir.join(OK));
@@ -114,6 +118,12 @@ pub fn begin(dir: &Path, t: &Trial) -> io::Result<()> {
         &dir.join(TRIAL),
         &serde_json::to_vec(t).map_err(io::Error::other)?,
     )
+    .inspect_err(|_| {
+        if let Some(p) = &t.staged {
+            let _ = fs::remove_file(p);
+        }
+        abandon(dir);
+    })
 }
 
 /// The trial being watched, if any.
@@ -154,9 +164,10 @@ pub fn abandon(dir: &Path) {
     let _ = fs::remove_dir_all(dir.join(PREV));
 }
 
-/// Removes a copy that no trial needs any more. On Windows the watcher runs from the copy, so it cannot delete it when it ends, and after a return
+/// Removes a copy that no trial needs any more, and a download that did not end. On Windows the watcher runs from the copy, so it cannot delete it when it ends, and after a return
 /// to the previous version it stays on every system: the next start of the app does it, or the copy would keep the size of the app until the next update.
 pub fn sweep(dir: &Path) {
+    crate::selfupdate_pending::drop_partial(dir);
     if trial(dir).is_none() {
         let _ = fs::remove_dir_all(dir.join(PREV));
     }
@@ -212,8 +223,11 @@ pub fn mark_told(dir: &Path) {
 
 fn write_atomic(p: &Path, body: &[u8]) -> io::Result<()> {
     let tmp = p.with_extension("part");
-    fs::write(&tmp, body)?;
-    fs::rename(&tmp, p)
+    fs::write(&tmp, body)
+        .and_then(|()| fs::rename(&tmp, p))
+        .inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })
 }
 
 /// One decision of the watcher.
