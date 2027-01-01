@@ -105,12 +105,15 @@ fn n_oxides(
     oxide
 }
 
+/// The bonds to make double and the atoms given a hydrogen by choice.
+type Choice = (Vec<(usize, usize)>, Vec<usize>);
+
 /// The double bonds of the aromatic `pairs` when `needs(atom, extra_h)` says which atoms take one, and the atoms given a hydrogen by choice.
 fn choose(
     pairs: &[(usize, usize)],
     atoms: &[Facts],
     needs: impl Fn(usize, u32) -> bool,
-) -> Option<(Vec<(usize, usize)>, Vec<usize>)> {
+) -> Option<Choice> {
     let n = atoms.len();
     let needy: Vec<bool> = (0..n).map(|i| needs(i, 0)).collect();
     if let Some(doubles) = kekulize(n, pairs, &needy) {
