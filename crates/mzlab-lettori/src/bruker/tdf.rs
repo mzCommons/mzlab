@@ -86,7 +86,7 @@ impl BrukerReader {
         // the spectra of a frame without a usable MzCalibration have no m/z: left out and counted; a run with none left is refused
         let uncalibrated = keep_calibrated(&mut desc, &data)?;
         let mut header = BrukerHeader::read(&data, tsf);
-        header.uncalibrated = uncalibrated;
+        header.count(uncalibrated, &desc);
         header.no_mobility = if tsf { 0 } else { data.without_mobility() };
         header.left_out = std::mem::take(&mut db.left_out);
         let unlisted = super::tables::unlisted(&header.left_out, &data.frames);
@@ -378,12 +378,10 @@ impl Reader for BrukerReader {
                 Some("m/z"),
                 Some("MS:1000827"),
             ));
-            o.push(field(
-                "isolation window width",
-                w.width.to_string(),
-                Some("m/z"),
-                None,
-            ));
+            if w.width.is_finite() && w.width >= 0.0 {
+                let width = w.width.to_string();
+                o.push(field("isolation window width", width, Some("m/z"), None));
+            }
             o.push(field(
                 "collision energy",
                 w.ce.to_string(),
