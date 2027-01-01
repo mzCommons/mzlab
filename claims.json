@@ -33,6 +33,19 @@
     ],
     "seen": 1798769894
   },
+  "DEPS-ZBUS-0101": {
+    "branch": "claude/project-thread-3kexne",
+    "created": 1798771887,
+    "expires": 1798786287,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "docs/licenses/THIRD-PARTY-NOTICES.txt",
+      "mzlab/web/vendor/README.md"
+    ],
+    "seen": 1798771887
+  },
   "EI-GC-RECORDS": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
