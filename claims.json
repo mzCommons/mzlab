@@ -86,6 +86,7 @@
   },
   "SPEC-ISOLATION-LABEL": {
     "branch": "codex/spec-isolation-10801",
+    "checkout": "265c4769394c413f9411e629097c631c",
     "created": 1798835030,
     "expires": 1798842230,
     "lease": 7200,
