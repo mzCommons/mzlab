@@ -19,6 +19,8 @@ mod one;
 mod read;
 #[path = "manual_table_rtref.rs"]
 mod rt;
+#[path = "manual_table_params.rs"]
+mod settings;
 #[path = "manual_table_xlsx.rs"]
 mod xlsx;
 use crate::sample_label::wiff_names::wiff_labels;
@@ -326,6 +328,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
         } else {
             std::fs::read_to_string(p).map_err(io)?
         };
+        settings::file(&p.display().to_string(), &params)?;
         let found = mzlab_core::manint::auto_text(&files, &params)?;
         return if c.with_table {
             one::with_table(&files, &found, &c.columns)
@@ -336,6 +339,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
     let text = std::fs::read_to_string(&c.windows).map_err(io)?;
     let name = c.windows.display().to_string();
     // the reference moves the windows of each sample before anything reads them
+    settings::of_windows(&name, &text)?;
     let (text, ev) = rt::prepare(c.rt_ref, &files, &name, text, warn)?;
     if c.shifts {
         let doc = mzlab_core::json::parse(windows_doc(&name, &text, &[], None)?.as_bytes())?;
