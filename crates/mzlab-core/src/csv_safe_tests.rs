@@ -10,6 +10,16 @@ fn formula_starts_get_a_quote_and_round_trip() {
 }
 
 #[test]
+fn a_literal_apostrophe_before_a_formula_start_is_kept() {
+    for s in ["'=1+1", "''=1+1", "'+x", "'-0.5", "'@a"] {
+        let w = text_cell(s);
+        assert_eq!(w, format!("'{s}"));
+        assert_eq!(strip_guard(&w), s);
+        assert_eq!(safe_cell(s), w);
+    }
+}
+
+#[test]
 fn ordinary_names_and_numbers_do_not_change() {
     for s in [
         "(-)-epicatechin",
