@@ -57,21 +57,6 @@
     ],
     "seen": 1798835662
   },
-  "FTAB-PLAN-EXPORT": {
-    "branch": "claude/project-thread-hyjpsr",
-    "checkout": "d94c7072b450498689b1aa31218e5a27",
-    "created": 1798835405,
-    "expires": 1798849805,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "crates/mzlab-feat/src/export_sheet.rs",
-      "crates/mzlab-feat/tests/export_qc_rsd.rs",
-      "flow/lazy/flow-views-features.js"
-    ],
-    "seen": 1798835405
-  },
   "SCREEN-SALT-PARENT": {
     "branch": "claude/project-thread-a51bvq",
     "checkout": "a51be5853bdf4455bc65157095fa13ef",
