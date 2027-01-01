@@ -27,8 +27,9 @@ impl Calibration {
                             let o = 4 + k * 8;
                             *x = f64::from_le_bytes(r[o..o + 8].try_into().unwrap_or([0; 8]));
                         }
-                        // without its slope, or with the first bytes of it, a record gives no mass
-                        (n == 10 && v[0].abs() > 1e-12).then_some(v)
+                        // without its slope, or with the first bytes of it, a record gives no mass; nor does one with a value that is no number
+                        let whole = n == 10 && v[0].abs() > 1e-12;
+                        (whole && v.iter().all(|x| x.is_finite())).then_some(v)
                     })
                     .collect()
             })

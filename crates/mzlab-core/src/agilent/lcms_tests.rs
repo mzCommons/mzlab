@@ -150,6 +150,7 @@ fn a_calibration_record_with_damaged_bytes_gives_no_mass() {
         (0, 1.02),
         (1, 0.0),
         (1, f64::NAN),
+        (2, f64::INFINITY),
     ] {
         let cal = file(&[bad]);
         let kept: Vec<bool> = (0..5).map(|k| has(&cal, k)).collect();
