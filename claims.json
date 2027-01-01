@@ -152,6 +152,21 @@
     ],
     "seen": 1798793672
   },
+  "KIN-NA-ZERO": {
+    "branch": "claude/project-thread-0samwa",
+    "created": 1798793807,
+    "expires": 1798801007,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/kinetics.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_formation.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_read.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_tests.rs",
+      "docs/agenti/kinetics-series.md"
+    ],
+    "seen": 1798793807
+  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
