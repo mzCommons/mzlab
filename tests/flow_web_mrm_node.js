@@ -29,6 +29,7 @@ globalThis.window = {
   },
 };
 globalThis.FLOW = {
+  inData: name => name,      // flow-fix.js maps a name of the disk to the one in Data; here they are the same
   defaults: () => ({ snr: 10, fill: true }), stepOf: () => ({}), refs: () => ["file:a.mzML", "file:bb.mzML"], message: e => "[" + e.key + "]",
   runners: { web: { kit: { getPool: async () => pool } } },
   liveJobs: {
