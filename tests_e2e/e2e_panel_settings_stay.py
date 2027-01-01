@@ -39,9 +39,10 @@ try:
         def scans():
             # The first chart can paint before the async apex lookup has selected a scan.
             wait_for_js(pg, f"{SPEC}?.r0 != null && !{SPEC}._pre")
-            pg.evaluate("uiSave(true)"); ready(pg)
-            pg.wait_for_function("""async () => (await (await fetch('api/notebook')).json()).ui?.panels?.some(
-                q => q.type === 'spec' && q.link >= 0 && q.r0 != null)""")
+            # The time cursor of the chromatogram is saved (#10779): take it off, so the saved work has a spectrum and no cursor.
+            pg.evaluate(f"E.panels.find(q => q.id === {SPEC}.link).cur = null; uiSave(true)"); ready(pg)
+            pg.wait_for_function("""() => fetch('api/notebook').then(r => r.json()).then(d => { const ps = d.ui?.panels;
+                return !!ps?.some(q => q.type === 'spec' && q.link >= 0 && q.r0 != null && ps[q.link].cur == null) })""")
             pg.reload(); ready(pg); wait_for_js(pg, f"{SPEC}?._a"); ready(pg)
             assert pg.evaluate(f"{SPEC}.r0 != null && E.panels.find(q => q.id === {SPEC}.link).cur == null"), "a spectrum and no cursor yet"
             was = pg.evaluate(f"({{ cur: E.cur, rt: {SPEC}.r0 }})"); pg.locator(f".pnl.spec canvas").first.click(position={"x": 400, "y": 60}); pg.keyboard.press("ArrowRight")
