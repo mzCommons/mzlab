@@ -40,6 +40,7 @@
   },
   "FLOW-GROUP-TABLE-CHARGE": {
     "branch": "claude/project-thread-mqsjfl",
+    "checkout": "4e19ccdd38b1409e91f23a86d130f860",
     "created": 1798785336,
     "expires": 1798799736,
     "lease": 14400,
