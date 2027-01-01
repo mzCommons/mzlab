@@ -181,39 +181,8 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// The window of `seg` (sorted by KMD) that holds the most distinct nominal masses, at least `min`; among equals the tightest, then the lowest.
-fn densest(seg: &[usize], rows: &[KmdRow], width: f64, min: usize) -> Option<(usize, usize)> {
-    let kmd = |i: usize| rows[seg[i]].kmd;
-    let mut masses: Vec<f64> = seg.iter().map(|&k| rows[k].nkm).collect();
-    crate::sortc::by(&mut masses, f64::total_cmp);
-    masses.dedup();
-    let id: Vec<usize> = seg
-        .iter()
-        .map(|&k| masses.partition_point(|m| *m < rows[k].nkm))
-        .collect();
-    let mut held = vec![0usize; masses.len()];
-    let (mut distinct, mut e) = (0, 0);
-    let mut best: Option<(usize, usize, usize)> = None;
-    for s in 0..seg.len() {
-        while e < seg.len() && kmd(e) - kmd(s) <= width {
-            distinct += usize::from(held[id[e]] == 0);
-            held[id[e]] += 1;
-            e += 1;
-        }
-        let tighter = |(n, a, b): (usize, usize, usize)| {
-            distinct > n || (distinct == n && kmd(e - 1) - kmd(s) < kmd(b) - kmd(a))
-        };
-        if distinct >= min.max(1) && best.is_none_or(tighter) {
-            best = Some((distinct, s, e - 1));
-        }
-        held[id[s]] -= 1;
-        distinct -= usize::from(held[id[s]] == 0);
-    }
-    best.map(|(_, s, e)| (s, e))
-}
-
-/// The series of one remainder class (`cls` sorted by KMD): the densest window of 2 x tolerance first (given with each series, with its lowest KMD),
-/// then the densest of what lies below it and above it, so an unrelated ion never decides where a window ends.
+/// The windows of one remainder class (`cls` sorted by KMD) that are a series: a window starts at the lowest free KMD and takes every ion within
+/// 2 x tolerance (given with each series); without enough distinct nominal masses it starts again one ion later.
 fn windows_of(
     cls: &[usize],
     rows: &[KmdRow],
@@ -222,17 +191,20 @@ fn windows_of(
     min: usize,
 ) -> Vec<(f64, Series)> {
     let mut out = Vec::new();
-    let mut todo = vec![cls];
-    while let Some(seg) = todo.pop() {
-        let Some((s, e)) = densest(seg, rows, width, min) else {
-            continue;
-        };
-        if let Some(ser) = series_of(&seg[s..=e], rows, u, 0, min) {
-            out.push((rows[seg[s]].kmd, ser));
+    let mut s = 0;
+    while s < cls.len() {
+        let mut e = s;
+        while e + 1 < cls.len() && rows[cls[e + 1]].kmd - rows[cls[s]].kmd <= width {
+            e += 1;
         }
-        todo.extend([&seg[..s], &seg[e + 1..]]);
+        match series_of(&cls[s..=e], rows, u, 0, min) {
+            Some(ser) => {
+                out.push((rows[cls[s]].kmd, ser));
+                s = e + 1;
+            }
+            None => s += 1,
+        }
     }
-    crate::sortc::slice_by(&mut out, |a, b| a.0.total_cmp(&b.0));
     out
 }
 

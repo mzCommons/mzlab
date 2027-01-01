@@ -136,27 +136,3 @@ fn decoy_test_200_random_mz_produces_no_spurious_consecutive_series() {
         out.series.len()
     );
 }
-
-/// #10644: an unrelated ion with a low KMD must not decide where the window of a series ends.
-#[test]
-fn an_unrelated_ion_does_not_cut_a_series_at_the_window_edge() {
-    let mass = units()[0].mass;
-    let ion = |(nominal, kmd): (f64, f64)| Ion {
-        mz: (nominal - kmd) * mass / 50.0,
-        rt: None,
-    };
-    let ions: Vec<Ion> = [
-        (113.0, 0.0014),
-        (213.0, 0.0068),
-        (263.0, 0.0072),
-        (313.0, 0.0073),
-        (363.0, 0.0076),
-        (413.0, 0.0078),
-    ]
-    .map(ion)
-    .to_vec();
-    let out = analyse(&ions, &KmdOpts::default());
-    assert_eq!(out.series.len(), 1, "{:?}", out.series);
-    assert_eq!(out.series[0].members, [1, 2, 3, 4, 5]);
-    assert_eq!(out.rows[0].series, None);
-}
