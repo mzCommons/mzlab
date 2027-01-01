@@ -89,6 +89,19 @@
     ],
     "seen": 1798834087
   },
+  "PEPTIDE-WINDOW-CSV": {
+    "branch": "codex/peptide-window-10792",
+    "created": 1798834703,
+    "expires": 1798841903,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/peptide.js",
+      "mzlab/web/peptide.js",
+      "tests_e2e/e2e_peptide.py"
+    ],
+    "seen": 1798834703
+  },
   "STARTUP-FIRST-FILE-4": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
