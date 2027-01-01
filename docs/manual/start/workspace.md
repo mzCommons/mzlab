@@ -13,7 +13,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
-| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
+| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide**, **Peptide search**, **Protein amounts** and **DIA peptides** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
 | New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Restart app** also loads mzLab again from scratch. To delete all stored data, use **Forget everything** in the settings (gear). |
