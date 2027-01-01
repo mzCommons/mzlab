@@ -235,7 +235,13 @@ fn unquoted(line: &str) -> std::borrow::Cow<'_, str> {
         .into()
 }
 
-/// The first positive precursor of the record: some sources write 0 in one field and the value in another.
+/// The value of `"key=value"` in the comments: MoNA writes there what has no field of its own.
+pub(super) fn commented<'a>(c: &'a Rec, key: &str) -> Option<&'a str> {
+    let (_, rest) = c.get(&[K::Comments])?.split_once(&format!("\"{key}="))?;
+    rest.split('"').next()
+}
+
+/// The first positive precursor of the record: some sources write 0 in one field and the value in another, MoNA some only in the comments.
 fn precursor_of(
     c: &Rec,
     mode: CommaMode,
@@ -245,6 +251,7 @@ fn precursor_of(
     [K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass]
         .iter()
         .filter_map(|k| c.get(&[*k]))
+        .chain(std::iter::once_with(|| commented(c, "pepmass")).flatten())
         .map(|raw| parse_float_noted(raw, mode, ev, stats))
         .find(|p| p.is_finite() && *p > 0.0)
 }

@@ -1,7 +1,7 @@
 //! Which records are GC-EI spectra, and their retention index: read from the ionisation, the comments, the catalogue fields of the GC-MS programs or the
 //! index itself. An EI record has no precursor; `rec::finish` keeps it with precursor 0.
 
-use super::rec::{Rec, K};
+use super::rec::{commented, Rec, K};
 use super::*;
 
 /// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RTI` and `RETENTION_INDEX`; a plausible positive number only.
@@ -110,14 +110,11 @@ pub(super) fn is_ei(c: &Rec) -> bool {
     if c.has(K::Ionization) || c.has(K::IonizationType) || c.has(K::Ionisation) {
         return false;
     }
-    let comments = c.get(&[K::Comments]).unwrap_or("").to_ascii_lowercase();
-    comments
-        .split_once("\"ionization=")
-        .and_then(|(_, rest)| rest.split('"').next())
-        .is_some_and(|v| {
-            // «electron capture» is another source, its spectra do not compare with EI ones
-            v.contains("electron impact") || v.contains("electron ioni") || names_ei(v)
-        })
+    commented(c, "ionization").is_some_and(|v| {
+        let v = v.to_ascii_lowercase();
+        // «electron capture» is another source, its spectra do not compare with EI ones
+        v.contains("electron impact") || v.contains("electron ioni") || names_ei(&v)
+    })
 }
 
 /// An EI record that does not name its ionisation, as the GC-MS programs export it (NIST MSP, AMDIS `.msl`): a catalogue field of those layouts (`MW`,
