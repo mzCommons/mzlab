@@ -149,14 +149,15 @@ fn was_calibrated(header: &WatersHeader) -> bool {
             .any(|k| header.get(k).is_some_and(coefficient))
 }
 
-/// Function `f` has scans stored as measured, and no `Cal Function` line that can be read to calibrate them with (a lone number is one: no calibration).
+/// Function `f` has scans stored as measured, and no `Cal Function` line that can be read to calibrate them with (a lone `0` is one: no calibration).
+/// Any other lone number is a line cut after its first coefficient.
 fn lacks_line(f: &Fun, header: Option<&WatersHeader>) -> bool {
     let line = format!("Cal Function {}", f.f.indice);
     f.cod.is_some()
         && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
         && !header.is_some_and(|h| {
             h.tarature.contains_key(&f.f.indice)
-                || h.get(&line).is_some_and(|v| v.parse::<f64>().is_ok())
+                || h.get(&line).is_some_and(|v| v.trim() == "0")
         })
 }
 
