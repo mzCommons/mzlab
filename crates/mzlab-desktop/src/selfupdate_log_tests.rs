@@ -7,15 +7,15 @@ fn log_omits_private_paths_from_failures_and_old_watcher_entries() {
     let file = dir.join(LOG);
     fs::write(
         &file,
-        "1 watch 1 -> 2 (/home/Private/My App)\n2 1 restored and started\n",
+        "1 watch 1 -> 2 (/tmp/Private/My App)\n2 1 restored and started\n",
     )
     .unwrap();
     log(
         dir,
-        "install failed, nothing changed: cannot access C:\\Users\\Private\\app.exe",
+        "install failed, nothing changed: cannot access C:\\Private\\app.exe",
     );
-    log(dir, "mac install: new app in /Users/Private/My App");
-    log(dir, "watch failed: /home/Private\n3 invented event");
+    log(dir, "mac install: new app in /Applications/Private/My App");
+    log(dir, "watch failed: /tmp/Private\n3 invented event");
     let text = fs::read_to_string(file).unwrap();
     assert!(!text.contains("Private") && !text.contains("invented"));
     assert!(text.contains("restored and started"));
