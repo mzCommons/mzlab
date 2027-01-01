@@ -33,7 +33,8 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
   html.phone-device header #nav button{padding-inline:2px}
   html.phone-device header .hq{margin-inline-end:0}
   html.phone-device:not(.phone) header #stbar{flex-basis:185px;min-width:185px}
-  html.phone-device #pbar{gap:4px}
+  html.phone-device #pbar,html.phone-device #pbar.over .pbrow{gap:4px}
+  html.phone-device #pbar:not(.phone):not([data-more]) .tbg{gap:2px;padding-inline:4px}
 }
 
 /* Forced card (?telefono=1): only the header with logo and info, and the card with the open-anyway button; nothing else is built or downloaded */

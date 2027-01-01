@@ -57,16 +57,20 @@ function legClearBars(/** @type {any} */ p) {
     legInk(p, el.offsetLeft - cv.offsetLeft, y, w, h) <= LEGENDE_INK;
   el.style.translate = move ? "0 " + (y - top) + "px" : "";
 }
+function clearStickyBars() {
+  for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
+}
 let legScrollPending = false;
 function scheduleLegendPlacement() {
   if (legScrollPending || !E.panels.some(ESP.mrm)) return;
   legScrollPending = true;
   FRAME.next(() => {
     legScrollPending = false;
-    for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
+    clearStickyBars();
   });
 }
-document.addEventListener("scroll", scheduleLegendPlacement, { passive: true });
+// Scroll already runs before paint. Waiting another frame leaves controls behind the sticky header.
+document.addEventListener("scroll", clearStickyBars, { passive: true });
 
 /** The list `lst` of the chip of legend `L` opens on the side that has room inside the PLOT AREA of the canvas (never over the header, the axis labels or the readout), is as tall and as wide as that room and scrolls. */
 function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {HTMLElement} */ lst) {
