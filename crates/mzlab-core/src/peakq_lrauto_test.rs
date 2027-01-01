@@ -446,7 +446,11 @@ fn a_tall_peak_before_a_long_tail_keeps_its_row() {
     let y: Vec<f64> = rt
         .iter()
         .map(|&t| {
-            let tail = if t > 4.4 { 900.0 * (-(t - 4.4) / 3.0).exp() } else { 0.0 };
+            let tail = if t > 4.4 {
+                900.0 * (-(t - 4.4) / 3.0).exp()
+            } else {
+                0.0
+            };
             let v = 100.0 + g(t, 4.0, 0.12, 20_000.0) + g(t, 4.4, 0.11, 18_000.0) + tail;
             (v + 5.0 * gauss(&mut sd)).max(0.0)
         })
@@ -465,6 +469,9 @@ fn a_tall_peak_before_a_long_tail_keeps_its_row() {
         }
         let second = out.peaks.iter().find(|k| (rt[k.apex] - 4.4).abs() < 0.05);
         let second = second.unwrap_or_else(|| panic!("{split:?}: the tall second peak is gone"));
-        assert!(second.sn > 100.0 && second.area > second.below, "{second:?}");
+        assert!(
+            second.sn > 100.0 && second.area > second.below,
+            "{second:?}"
+        );
     }
 }
