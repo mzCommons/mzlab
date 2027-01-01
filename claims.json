@@ -188,6 +188,20 @@
     ],
     "seen": 1798804983
   },
+  "PARENT-CARD-REFUSED": {
+    "branch": "claude/project-thread-8i6rnj",
+    "created": 1798805094,
+    "expires": 1798819494,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_biot_cmd_tests.rs",
+      "crates/mzlab-cli/src/mol_parent_cmd_tests.rs",
+      "crates/mzlab-core/src/adduct_table.rs",
+      "crates/mzlab-feat/src/chem/parent_card.rs"
+    ],
+    "seen": 1798805094
+  },
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "30af168e591940a79c426057a3761680",
