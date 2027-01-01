@@ -177,6 +177,7 @@ I18N.add("en", {
   "msngrafo.export.tip": "Download the spectra in the chosen format",
   "msngrafo.copy": "Copy",
   "msngrafo.copy.tip": "Copy the spectra to the clipboard",
+  "msngrafo.exportFailed": "Could not export the spectra. Try again.",
   "msngrafo.copied": "Copied",
   "msngrafo.copy.fail": "Copy failed",
   "msngrafo.copydata": "Copy data",
