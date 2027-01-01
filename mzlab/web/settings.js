@@ -8,7 +8,7 @@ const TONE_V = 2;      // saved with the tint: older settings are moved once to 
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 loadScript("pbar.js");   // the shared panel bar: always on
-let a11yMem = /** @type {any} */ (null);          // the choices of this page session: a storage that refuses writes must not undo them at the next media event
+let a11yMem = /** @type {any} */ (null);          // choices the storage refused: they must not be undone at the next media event
 function a11yRead() { return a11yMem ? { ...a11yMem } : lsObj(NOMI.KEY("a11y")); }  // a copy: callers mutate it before COMMANDS.run takes its snapshot
 /** @param {any} o the saved a11y choices @returns {boolean} high contrast: the app's own switch when it was touched, else the system's «more contrast» / forced colours */
 function a11yHighContrast(o) {
@@ -29,8 +29,8 @@ function a11yApply(o) {
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
 }
 function a11yWrite(o) {
-  a11yMem = o;
-  try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { /* storage blocked: the setting applies now and is not remembered */ }
+  a11yMem = null;      // saved: the next read takes the record, with what another tab has chosen meanwhile
+  try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { a11yMem = o; /* storage blocked: the setting applies now and is not remembered */ }
   a11yApply(o);
 }
 if (/** @type {any} */ (window).matchMedia) for (const q of ["(prefers-contrast: more)", "(forced-colors: active)", "(prefers-reduced-motion: reduce)"]) matchMedia(q).addEventListener("change", () => {      // the system setting changes while the page is open

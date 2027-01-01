@@ -37,6 +37,13 @@ try:
                 one.reload()
                 ready(one)
                 assert one.evaluate(ATTRS)[:2] == ["dark", "sage"], one.evaluate(ATTRS)
+                size = lambda tab, v: tab.locator(f'input[name="uip-size"][value="{v}"]').evaluate("b => b.click()")
+                size(two, "lg")
+                one.click("#np-set")
+                one.locator('input[name="uip-font"][value="atkinson"]').evaluate("b => b.click()")
+                size(two, "xl")
+                a11y = two.evaluate("JSON.parse(localStorage.getItem('mzlab.a11y'))")
+                assert [a11y.get("size"), a11y.get("font")] == ["xl", "atkinson"], a11y
                 two.click("#uip-reset")
                 prefs = two.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))")
                 assert [prefs["theme"], prefs["tone"]] == ["light", "slate"], prefs
