@@ -48,6 +48,18 @@
     ],
     "seen": 1798792635
   },
+  "COMPARE-LONG-NAMES": {
+    "branch": "codex/compare-names-10633",
+    "created": 1798792656,
+    "expires": 1798807056,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/spettro-confronto.js",
+      "tests_e2e/e2e_spettro_confronto.py"
+    ],
+    "seen": 1798792656
+  },
   "CURVE-LOD-WEIGHTED": {
     "branch": "claude/curve-lod-weighted",
     "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
