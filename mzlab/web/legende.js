@@ -45,7 +45,8 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   const C = p.cv.getBoundingClientRect(), B = L.getBoundingClientRect(), g = 4;
   const P = { left: C.left + M.l, right: C.right - M.r, top: C.top + M.t, bottom: C.bottom - M.b };
   lst.style.maxWidth = Math.max(100, Math.min(480, P.right - P.left - 2 * g)) + "px";
-  lst.style.maxHeight = "none";
+  // scrollHeight includes off-screen rows. Removing maxHeight here would reset
+  // scrollTop on pointer entry, moving a different trace under the pointer.
   const need = Math.min(260, lst.scrollHeight + 2 || 260), below = P.bottom - B.bottom - g, above = B.top - P.top - g, up = below < need && above > below;
   lst.style.top = lst.style.bottom = "";
   if (Math.max(above, below) < 40) {
@@ -59,6 +60,26 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   lst.classList.toggle("up", up); lst.style.maxHeight = Math.max(40, Math.min(260, up ? above : below)) + "px";
   const w = lst.offsetWidth, x = Math.min(Math.max(B.right - w, P.left + g), Math.max(P.left + g, P.right - g - w));
   lst.style.right = "auto"; lst.style.left = x - B.left - L.clientLeft + "px";
+}
+function traceToggleKey(/** @type {KeyboardEvent} */ e) {
+  if ((e.key !== "Enter" && e.key !== " ") || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  e.stopPropagation(); // Space also controls playback in the panel.
+  if (!e.repeat) /** @type {HTMLElement} */ (e.currentTarget).click();
+}
+
+/** @param {HTMLElement} legend @param {string | undefined} focusedKey */
+function legTraceKeys(legend, focusedKey) {
+  for (const toggle of legend.querySelectorAll(".tg[data-h]:not([data-lk])")) {
+    if (!(toggle instanceof HTMLElement)) continue;
+    toggle.setAttribute("role", "button");
+    toggle.tabIndex = 0;
+    toggle.setAttribute("aria-pressed", String(!toggle.classList.contains("off")));
+    toggle.onkeydown = traceToggleKey;
+    // The page-wide sticky toolbar margin can exceed a short list's height.
+    if (toggle.closest(".lgl")) toggle.style.scrollMarginTop = "3px";
+    if (toggle.dataset.h === focusedKey) toggle.focus();
+  }
 }
 // (called by legend in grafici.js) many traces, or a legend taller than the plot (a phone): a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
 function legCollapse(/** @type {any} */ p) {
