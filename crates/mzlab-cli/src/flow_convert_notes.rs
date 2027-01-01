@@ -59,9 +59,17 @@ pub(crate) fn note_losses(made: &mut Made, lost: &Losses) {
 }
 
 /// The loss `spectra.centroid` records: that of the reader that made its mzML copy (`read`), else that of the mzML it centroided (`cut`). The
-/// centroids of a cut mzML are a whole file, so no later step has anything to say: its line is said here.
-pub(crate) fn said_cut(read: Option<Losses>, cut: Losses, name: &str) -> Option<Losses> {
-    if let Some(t) = cut.partial().then(|| cut.report(Path::new(name))).flatten() {
+/// centroids of a cut mzML are a whole file, so no later step has anything to say: its line is said here, unless the caller has said it (`told`).
+pub(crate) fn said_cut(
+    read: Option<Losses>,
+    cut: Losses,
+    name: &str,
+    told: bool,
+) -> Option<Losses> {
+    if let Some(t) = (!told && cut.partial())
+        .then(|| cut.report(Path::new(name)))
+        .flatten()
+    {
         crate::said::say(&t);
     }
     read.or(Some(cut))

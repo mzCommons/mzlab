@@ -116,10 +116,14 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
     // the index of each file is most of the wait: the files are read together, on threads that keep the cache, the time limit and the options of the command,
     // and the answers and what each read left out come back in the order of the files
     let workers = crate::flow_inputs::threads(files.len());
+    // a later file of the same name is named with its folder in the warning of a read in part, as in the table (`tell_apart`)
+    let names: Vec<String> = files.iter().map(|f| name_of(f)).collect();
+    let apart = select::members::told_apart(files, names.clone());
     let read = crate::par::par_map_with(workers, files.len(), |k| {
         let _core = mzlab_core::spare::busy(1);
         let seen = partial_read::count();
-        let made = facts_of(&files[k], wanted);
+        let column = (apart[k] != names[k]).then_some(apart[k].as_str());
+        let made = partial_read::as_column(column, || facts_of(&files[k], wanted));
         (made, partial_read::take(seen))
     });
     for (f, (made, left_out)) in files.iter().zip(read) {

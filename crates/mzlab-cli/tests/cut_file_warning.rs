@@ -149,6 +149,67 @@ fn a_flow_that_centroids_a_cut_mzml_says_it_and_records_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// `flow batch` reads every file before its steps run: a step that centroids a cut mzML does not say the line again, on the first run and on the next,
+/// and each of two files of one name is named as its column.
+#[test]
+fn a_flow_batch_says_each_cut_file_once_by_the_name_of_its_column() {
+    let dir = fixture("batch");
+    std::fs::create_dir_all(dir.join("d2")).unwrap();
+    std::fs::copy(dir.join("p.mzML"), dir.join("d2/p.mzML")).unwrap();
+    for run in 0..2 {
+        let o = cli(
+            &["flow", "batch", "p.mzML", "d2/p.mzML", "--out", "b"],
+            &dir,
+        );
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(0), "run {run}: {err}");
+        for name in ["p.mzML", "p (d2).mzML"] {
+            let line = format!("warn.file.truncated: {name}:");
+            assert_eq!(err.matches(&line).count(), 1, "run {run} {name}: {err}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Of two files of one name, the cut one is named as its column of the table, whichever comes first, also on a cached index.
+#[test]
+fn a_cut_twin_is_named_as_its_column() {
+    let dir = fixture("twin");
+    for d in ["d1", "d2"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
+    }
+    std::fs::copy(dir.join("c.mzML"), dir.join("d1/c.mzML")).unwrap();
+    // `d2` holds the whole file
+    let whole = "import sys, numpy as np; sys.path.insert(0, sys.argv[1]); from pathlib import Path; import dati_sintetici as d; \
+                 d.full_scan(Path(sys.argv[2]), 60, np.random.default_rng(1))";
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let made = Command::new("python3")
+        .args(["-c", whole])
+        .arg(&tools)
+        .arg(dir.join("d2/c.mzML"))
+        .status()
+        .expect("python3 with numpy");
+    assert!(made.success());
+    for (files, said) in [
+        (["d2/c.mzML", "d1/c.mzML"], "c (d1).mzML"),
+        (["d1/c.mzML", "d2/c.mzML"], "c.mzML"),
+    ] {
+        for how in ["index built", "index reused"] {
+            let mut call = vec!["features"];
+            call.extend(files);
+            let cache = format!("cache of {said}");
+            call.extend(["--cache", &cache]);
+            let o = cli(&call, &dir);
+            let err = String::from_utf8_lossy(&o.stderr);
+            assert!(err.contains(how), "{files:?}: {err}");
+            let line = format!("warn.file.truncated: {said}:");
+            assert_eq!(err.matches(&line).count(), 1, "{files:?}: {err}");
+            assert_eq!(err.matches("warn.file.truncated").count(), 1, "{err}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// An index the app kept says what its file lost (`source.lost`): `--cache` on the app's folder says it, the first call and the next.
 #[test]
 fn a_cut_mzml_is_said_through_the_index_the_app_kept() {

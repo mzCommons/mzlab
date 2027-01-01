@@ -36,6 +36,23 @@ pub(crate) struct Partial {
 
 thread_local! {
     static SEEN: RefCell<Vec<Partial>> = const { RefCell::new(Vec::new()) };
+    static COLUMN: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// `f` with the lines of a read in part naming the file `column`: a file that has the name of an earlier one is told apart by its folder, as in the
+/// columns of the table.
+pub(crate) fn as_column<T>(column: Option<&str>, f: impl FnOnce() -> T) -> T {
+    let before = COLUMN.with(|c| c.replace(column.map(str::to_string)));
+    let made = f();
+    COLUMN.with(|c| *c.borrow_mut() = before);
+    made
+}
+
+/// The name a line of a read in part gives the file `name`.
+pub(crate) fn said_name(name: &str) -> String {
+    COLUMN
+        .with(|c| c.borrow().clone())
+        .unwrap_or_else(|| name.to_string())
 }
 
 /// Records the read of `name` when it was partial; `printed` tells that `Losses::report` already went to stderr.
@@ -44,7 +61,7 @@ pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
     if !lost.partial() {
         return;
     }
-    if let Some(message) = lost.report(Path::new(name)) {
+    if let Some(message) = lost.report(Path::new(&said_name(name))) {
         add(Partial {
             declared: lost.declared,
             read: lost.read,
@@ -259,7 +276,10 @@ pub(crate) fn static_cause(c: &str) -> &'static str {
 /// every command, so it is said here too; any other line waits for `finish`, as after a build.
 pub(crate) fn restore(mut p: Partial, name: &str, at_build: bool) {
     // the line of the first read: the same words for the same file
-    p.message = p.losses.report(Path::new(name)).unwrap_or_default();
+    p.message = p
+        .losses
+        .report(Path::new(&said_name(name)))
+        .unwrap_or_default();
     if at_build {
         crate::said::say(&p.message);
         p.printed = true;

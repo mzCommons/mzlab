@@ -203,6 +203,8 @@ pub struct FileRunner {
     pub(crate) limit: Option<Limit>,
     /// Who listens to the command (`said.rs`), for the threads its jobs run on.
     ear: Option<crate::said::Heard>,
+    /// The caller has said each file read in part (`Style::cut_said`): no job says it again.
+    pub(crate) cut_said: bool,
 }
 
 impl FileRunner {
@@ -224,7 +226,14 @@ impl FileRunner {
             watch: None,
             limit: None,
             ear: crate::said::ear(),
+            cut_said: false,
         }
+    }
+
+    /// The runner whose caller has (`told`) or has not said the files read in part.
+    pub(crate) fn cut_said(mut self, told: bool) -> FileRunner {
+        self.cut_said = told;
+        self
     }
 
     /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget) and the time limit of the run.
