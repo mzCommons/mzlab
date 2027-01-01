@@ -62,6 +62,13 @@ export async function readStructure(file) {
   return engineText(new Uint8Array(await file.arrayBuffer()));
 }
 
+/** The text the editor reads for a structure text the engine wrote or the page holds, with the several `M  CHG`/`M  ISO`/`M  RAD` lines of a V2000 molfile joined: Ketcher reads only the first line of each, so a molecule with more than 8 charges or labelled atoms (13C16 palmitic acid) lost the rest. An engine that is not there leaves the text as it is.
+ * @param {string} text */
+export async function forEditor(text) { return (await engineOrRaw(new TextEncoder().encode(text))).text; }
+
+/** True for a V2000 molfile text with two lines of one property, which Ketcher's own reader would cut: it goes through the engine. @param {string} t */
+const manyProps = t => /V2000/.test(t) && ["CHG", "ISO", "RAD"].some(k => (t.match(new RegExp("^M  " + k, "gm")) || []).length > 1);
+
 /** The notice for what was changed, or "" when nothing was.
  * @param {string} name @param {{ key: string, params?: Record<string, string> }[]} changes @param {(key: string, p?: Record<string, any>) => string} t translator */
 export function changesNote(name, changes, t) {
@@ -109,25 +116,25 @@ export function mountImport(doc, k, ui) {
     const text = dt.getData("text/plain");
     if (text) await addText(text);
   });
-  // pasted CDXML (text that opens with the XML declaration, a DOCTYPE or the CDXML root): the engine's text is added, so an empty attribute is dropped and named, where Ketcher's own paste would draw nothing; any other paste is Ketcher's
+  // pasted CDXML (text that opens with the XML declaration, a DOCTYPE or the CDXML root): the engine's text is added, so an empty attribute is dropped and named, where Ketcher's own paste would draw nothing; a molfile with many charges or isotopes goes the same way; any other paste is Ketcher's
   doc.addEventListener("paste", e => {
     // a paste into Ketcher's own text fields (the text tool, the Open dialog's box, a search field) is theirs, whatever it holds
     const tg = /** @type {HTMLElement | null} */ (e.target);
     if (tg && ((tg.closest && tg.closest("input, textarea, select")) || tg.isContentEditable)) return;
     const text = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
-    if (!isCdxml(text)) return;
+    if (!isCdxml(text) && !manyProps(text)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     told(addText(text));
   }, true);
-  // Ketcher's Open dialog: a .cdxml that needs a change is swapped for the changed copy before Ketcher's own handler reads the input, which then gets the event again
+  // Ketcher's Open dialog: a .cdxml (or a molfile under 4 MB) that needs a change is swapped for the changed copy before Ketcher's own handler reads the input, which then gets the event again
   const seen = new WeakSet();
   doc.addEventListener("change", async e => {
     const input = /** @type {HTMLInputElement} */ (e.target), file = input && input.type === "file" && input.files && input.files[0];
-    if (!file || seen.has(input) || !/\.cdxml$/i.test(file.name)) return;
+    if (!file || seen.has(input) || !(/\.cdxml$/i.test(file.name) || (/\.(mol|sdf|mdl)$/i.test(file.name) && file.size < 4e6))) return;
     e.stopImmediatePropagation(); said.length = 0;
     try {
       const r = await readStructure(file);
-      if (r.changes.length) { const dt = new w.DataTransfer(); dt.items.add(new w.File([r.text], file.name, { type: file.type })); input.files = dt.files; note(changesNote(file.name, r.changes, t)); }
+      if (r.changes.length || (!/\.cdxml$/i.test(file.name) && r.text !== await file.text())) { const dt = new w.DataTransfer(); dt.items.add(new w.File([r.text], file.name, { type: file.type })); input.files = dt.files; note(changesNote(file.name, r.changes, t)); }
     } catch (err_) { if (!(/** @type {any} */ (err_)).unavailable) note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); }   // Ketcher then reads the file as it is
     seen.add(input); input.dispatchEvent(new w.Event("change", { bubbles: true })); seen.delete(input);
   }, true);

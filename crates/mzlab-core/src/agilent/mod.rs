@@ -9,6 +9,7 @@ mod dad_spectra;
 mod datams;
 mod detector;
 mod doc;
+mod gcmethod;
 mod icp;
 mod ims;
 mod inflate;

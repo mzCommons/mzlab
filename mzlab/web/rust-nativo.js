@@ -14,6 +14,7 @@ import { createTicNativo } from "./tic-nativo.js";
 import { createIndexAhead } from "./rust-index-ahead.js";
 
 export const MAGIC = "mzlab/nat1";
+const START = `{"mzlab":"${MAGIC}"`;                     // how every stub begins (JSON.stringify keeps the order of the keys)
 export const PREFIX = "nat~";                              // the members of a dataset in files/: nat~<key>~<path with ~ for />
 const TICK = 200;                                         // ms between two progress messages
 const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the phase numbers of build_mzidx_native -> the phases of W (nativo-fasi.js), in the order they run
@@ -24,8 +25,9 @@ const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  //
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
 export async function readStub(/** @type {Blob} */ f) {
-  if (!f || f.size > 65536 || f.size < 20) return null;
-  try { const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
+  if (!f || f.size < 20) return null;
+  // its head tells it from an mzML, not its size: a run folder of hundreds of members makes a stub of more than 64 KB
+  try { if (await f.slice(0, START.length).text() !== START) return null; const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
 }
 
 /** the file or folder the user opened: the first member, or the folder its name starts with («Example.D/AcqData/...»); the sample is listed under an mzML name */
@@ -89,10 +91,8 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
   if (j.st.lean || j.st.measured) Object.assign(rd, { lean: j.st.lean, measured: j.st.measured });
-  // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
-  const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
-  // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
-  const runs = one ? (await import("./idx-scansioni.js")).ahead(help.workers.slice(0, Math.max(1, help.workers.length - 2)), { members: j.st.members, mod: j.st.mod, files: j.files, c: j.st.c }) : null;
+  // the helpers of a big file (idxpool.js) order the rounds of the index; a single `.raw` or a timsTOF TDF run has its scans decoded ahead too, once the builder has its handles
+  const help = await helpers, runs = help?.workers.length && !writeCen ? await (await import("./idx-scansioni.js")).forBuild(help.workers, j) : null;
   if (runs) ext.decoded(runs);
   try {
     // Phase zero supplies a snapshot of the already open reader. Hold it until

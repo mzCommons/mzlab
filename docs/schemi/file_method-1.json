@@ -17,7 +17,8 @@
     "unavailable",
     "warnings",
     "lc",
-    "dad"
+    "dad",
+    "gc"
   ],
   "properties": {
     "run_order": {"description": "Only with --sequence (run_order/1, also the answer of the `sequence` route with `run`). The row of the run (by file name), the nearest blank and standard before and after it (roles from the row names) and what the row plans differently from what the run recorded. A run no row names has only the first five keys. Code: crates/mzlab-core/src/sequence_run.rs.", "type": "object", "additionalProperties": false, "required": ["schema", "sequence", "run", "found", "rows"], "properties": {"schema": {"const": "run_order/1"}, "sequence": {"type": "string"}, "run": {"type": "string"}, "found": {"type": "boolean"}, "rows": {"type": "integer", "minimum": 0}, "position": {"type": "integer", "minimum": 1}, "matches": {"type": "integer", "minimum": 1}, "around": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["where", "role", "position", "name"], "properties": {"where": {"enum": ["before", "after"]}, "role": {"enum": ["blank", "standard"]}, "position": {"type": "integer", "minimum": 1}, "name": {"type": "string"}, "conc": {"type": "number"}, "unit": {"type": "string"}}}}, "differences": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["key", "sequence", "run"], "properties": {"key": {"enum": ["injection_uL", "method_file"]}, "sequence": {"type": ["number", "string"]}, "run": {"type": ["number", "string"]}}}}}},
@@ -793,6 +794,26 @@
             }
           }
         }
+      }
+    },
+    "gc": {
+      "type": ["object", "null"],
+      "description": "The gas chromatograph of a GC method (Agilent GC/MS): the oven program step by step and the rest as labelled rows. id is the lang key suffix method.gc.<id> (run_time: method.runTime).",
+      "additionalProperties": false,
+      "required": ["program", "rows", "source"],
+      "properties": {
+        "program": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["rate_C_min", "to_C", "hold_min", "shown"], "properties": {
+          "rate_C_min": {"type": ["number", "null"], "description": "null: the initial temperature."},
+          "to_C": {"type": "number"},
+          "hold_min": {"type": ["number", "null"]},
+          "shown": {"type": "object", "additionalProperties": false, "required": ["rate", "to", "hold"], "properties": {"rate": {"type": "string"}, "to": {"type": "string"}, "hold": {"type": "string"}}}}}},
+        "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "value", "shown", "unit"], "properties": {
+          "id": {"type": "string"},
+          "value": {"type": ["number", "null"]},
+          "shown": {"type": "string"},
+          "unit": {"type": "string"},
+          "in_sample": {"const": true, "description": "The sample section of method/1 has this value too."}}}},
+        "source": {"type": "object", "additionalProperties": false, "required": ["kind", "at"], "properties": {"kind": {"enum": ["read", "inferred"]}, "at": {"type": "string"}}}
       }
     }
   }

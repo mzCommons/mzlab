@@ -121,9 +121,27 @@ def link_parents(run, refs: dict):
     run.hr1 = bool(mass_profile([s for s in run.scans if s.level == 1])["hr"])        # high-resolution survey scans (used to size the peak table)
 
 
+def source_of(components) -> str | None:
+    """The ion source the header names; None when it names none or several (ei.rs `source_of`)."""
+    names = (("atmospheric pressure chemical ionization", "APCI"), ("chemical ionization", "CI"), ("electrospray", "ESI"), ("photoionization", "APPI"),
+             ("electron ionization", "EI"), ("electron impact", "EI"), ("matrix-assisted laser desorption", "MALDI"), ("fast atom bombardment", "FAB"))
+    found = set()
+    for c in components:
+        c = str(c).lower()
+        found.update([s for n, s in names if n in c][:1])
+    return found.pop() if len(found) == 1 else None
+
+
 def is_ei(run, components) -> bool:
     """Electron ionisation: a scan filter with EI as a word of its own, or the source in the header (the Rust rule is `ei.rs`)."""
     return any("ei" in (s.filter or "").lower().split() for s in run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in components)
+
+
+def ion_facts(run, components) -> dict:
+    """`ei` and `source` of a file's facts, each only when the file says it."""
+    ei = is_ei(run, components)
+    src = source_of(components) or ("EI" if ei else None)
+    return {**({"ei": True} if ei else {}), **({"source": src} if src else {})}
 
 
 def over_the_run(seen) -> bool:
@@ -133,10 +151,3 @@ def over_the_run(seen) -> bool:
         lo, hi = by.get(round(mz * 10), (rt, rt)); by[round(mz * 10)] = (min(lo, rt), max(hi, rt))
     span = max(hi for _, hi in by.values()) - min(lo for lo, _ in by.values())
     return sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
-
-
-def spectra(run) -> list:
-    """The scans that are spectra of their own: an SRM scan of a run that has its SRM chromatograms is a point of those traces."""
-    if not any(c["kind"] == "srm" for c in run.chromatograms()):
-        return run.scans
-    return [s for s in run.scans if "srm" not in (s.filter or "").lower().split()]

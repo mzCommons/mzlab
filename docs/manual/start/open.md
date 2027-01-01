@@ -33,4 +33,4 @@ The app checks for updates when it starts and from "Check for updates" in Settin
 
 ## The guided tour
 
-The first time you open mzLab it offers a short tour on an example file. You can replay it from the "i" button (About mzLab) with "Replay tour". High-resolution files have a tour of their own.
+When your first files open, mzLab offers a short tour. You can replay it from the "i" button (About mzLab) with "Replay tour". High-resolution files have a tour of their own.

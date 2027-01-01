@@ -1,5 +1,5 @@
 """The Method window shows `file_method/1` (docs/agenti/method.md) on the built site: a synthetic .wiff pair (tools/wiff_riferimento.py `dispersione`: product ion 253.1, CE 35,
-CES 15, DP 60, a sample named for 237.1) is opened; /api/filemethod gives the document, the window lists the segment with its values (two decimals), marks fill time and Q1 resolution n/r with a legend and the reason as tooltip and aria-label and shows the name/precursor warning with its numbers, and nothing is blocked. Needs the site and the .wasm (python tools/build_site.py)."""
+CES 15, DP 60, a sample named for 237.1) is opened; /api/filemethod gives the document, the window lists the segment with its values (two decimals), marks fill time and Q1 resolution n/r with a legend and the reason as tooltip and aria-label and shows the name/precursor warning with its numbers, and nothing is blocked. The `gc` view of a GC method is drawn from a made-up document. Needs the site and the .wasm (python tools/build_site.py)."""
 # covers: mzlab/web/metodo-file.js, mzlab/web/metodo-doc.js, mzlab/web/lr-method.js
 import shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -48,6 +48,14 @@ try:
             assert "237.10" in t and "253.10" in t and "16.00" in t, t
             pg.keyboard.press("Escape")
         step("the name/precursor warning shows its numbers and blocks nothing", warning)
+        def gas():
+            html = pg.evaluate("""async () => { await loadScript("m:metodo-file.js"); return METODO_FILE.parts({ gc: {
+                program: [{ rate_C_min: null, to_C: 45, hold_min: 2, shown: { rate: "", to: "45.00", hold: "2.00" } }],
+                rows: [{ id: "inlet", value: null, shown: "Front SS Inlet He", unit: "" }, { id: "column_flow", value: 1.1, shown: "1.10", unit: "mL/min" }],
+                source: { kind: "read", at: "acqmeth.txt" } } }).gc; }""")
+            for want in ("Chromatographic method (GC)", "initial", "45.00", "Inlet", "Front SS Inlet He", "1.10 mL/min", "acqmeth.txt"):
+                assert want in html, (want, html)
+        step("the gas chromatograph of a GC method has its oven table and rows", gas)
         def noerr():
             assert not errs, errs
         step("no page error", noerr)

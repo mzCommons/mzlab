@@ -23,6 +23,7 @@ export async function rawSink(/** @type {string} */ dest, capMb = 0) {
     return {
       write: (/** @type {Uint8Array} */ p) => {
         if (over) throw new Error("memory budget");
+        if (!p.length) { parts = []; held = 0; return; }   // the writer starts the file again
         held += p.length;
         if (capMb > 0 && held > capMb * MB) { over = true; parts = []; throw new Error("memory budget"); }   // the pieces go at once: the page must stay alive to show the notice
         parts.push(p);
@@ -32,7 +33,8 @@ export async function rawSink(/** @type {string} */ dest, capMb = 0) {
   let at = 0, need = 0, full = false;      // `at` = bytes really written, `need` = bytes the file needs once the failing block is counted
   return {
     // a full disk makes write() return less than asked (or throw): the mzML would be cut short, so the conversion stops with `error` (error.quota) instead of ending "well"
-    write: p => { if (full) throw new Error("storage full"); const n = writeFull(ah, p, at); at += n; need = at; if (n < p.length) { need = at + (p.length - n); full = true; throw new Error("storage full"); } },
+    // an empty piece: the writer starts the file again (a scan found damaged only while it was decoded, so the record at its head was wrong)
+    write: p => { if (full) throw new Error("storage full"); if (!p.length) { ah.truncate(0); at = 0; return; } const n = writeFull(ah, p, at); at += n; need = at; if (n < p.length) { need = at + (p.length - n); full = true; throw new Error("storage full"); } },
     abort: async () => { try { ah.close(); } catch (_) { /* closed */ } await dir.removeEntry(dest).catch(() => {}); },
     // the error the page shows if the disk filled up, else null; the mzML must also END as an mzML (a cut-short file is the cause of "cannot be read" later)
     error: () => full ? quotaError(need, at) : null,

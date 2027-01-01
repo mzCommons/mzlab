@@ -18,7 +18,7 @@ use crate::pick::{register, PickedFile};
 /// The folder of Downloads the files go to, one folder for each record.
 const FOLDER: &str = "mzLab files";
 
-/// The record listed last with the insides of its archives read since, and the sign that stops the download under way.
+/// The record listed last with the insides of its archives read since, and the cancellation flag of the current request.
 static RECORD: Mutex<Vec<Arc<Record>>> = Mutex::new(Vec::new());
 static STOP: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 
@@ -26,27 +26,51 @@ fn locked<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn begin() -> Arc<AtomicBool> {
+    let stop = Arc::new(AtomicBool::new(false));
+    if let Some(old) = locked(&STOP).replace(stop.clone()) {
+        old.store(true, Ordering::Relaxed);
+    }
+    stop
+}
+
+/// Publish only while this request still owns the dialog. Cancel and replacement take the same lock.
+fn publish(stop: &Arc<AtomicBool>, r: Record, archive: bool) -> Result<String, String> {
+    let doc = r.json(&r.runs(), false);
+    let mut current = locked(&STOP);
+    if !current.as_ref().is_some_and(|s| Arc::ptr_eq(s, stop)) {
+        return Err(Error::new("err.publink.cancelled").to_json());
+    }
+    let mut records = locked(&RECORD);
+    if !archive {
+        records.clear();
+    }
+    records.push(Arc::new(r));
+    *current = None;
+    Ok(doc)
+}
+
 /// `public-files/1` of the record that `link` names; an error is its `{error_key, params}`.
 #[tauri::command]
 pub(crate) async fn public_list(link: String) -> Result<String, String> {
-    let r = blocking(move || list(&Web::default(), &link))
+    let stop = begin();
+    let web = Web::cancellable(stop.clone());
+    let r = blocking(move || list(&web, &link))
         .await?
         .map_err(|e| e.to_json())?;
-    let doc = r.json(&r.runs(), false);
-    *locked(&RECORD) = vec![Arc::new(r)];
-    Ok(doc)
+    publish(&stop, r, false)
 }
 
 /// `public-files/1` of what is inside the `.zip` that the record listed last calls `name`.
 #[tauri::command]
 pub(crate) async fn public_look(name: String) -> Result<String, String> {
     let outer = of(None).map_err(|e| e.to_json())?;
-    let r = blocking(move || look(&Web::default(), &outer, &name))
+    let stop = begin();
+    let web = Web::cancellable(stop.clone());
+    let r = blocking(move || look(&web, &outer, &name))
         .await?
         .map_err(|e| e.to_json())?;
-    let doc = r.json(&r.runs(), false);
-    locked(&RECORD).push(Arc::new(r));
-    Ok(doc)
+    publish(&stop, r, true)
 }
 
 /// The record listed last, or the inside of its archive `zip`.
@@ -71,10 +95,7 @@ pub(crate) async fn public_open(
     asked: Vec<Asked>,
 ) -> Result<Vec<PickedFile>, String> {
     let st = state.inner().clone();
-    let stop = Arc::new(AtomicBool::new(false));
-    if let Some(old) = locked(&STOP).replace(stop.clone()) {
-        old.store(true, Ordering::Relaxed);
-    }
+    let stop = begin();
     let done = blocking(move || {
         let out = |d: &str| Error::new("err.run.output").with("detail", d);
         let r = of(None)?;
@@ -91,13 +112,14 @@ pub(crate) async fn public_open(
                 let _ = app.emit("public-got", got);
             }
         };
+        let web = Web::cancellable(stop.clone());
         let mut paths = Vec::new();
         for a in &asked {
             let r = of(a.zip.as_deref())?;
             // the files of an archive go into a folder with its name
             let to = root.join(a.zip.as_deref().map_or("", |z| &z[..z.len() - 4]));
             let runs = r.pick(&a.names)?;
-            paths.extend(save_in(&Web::default(), &r, &runs, &to, &stop, &mut on)?);
+            paths.extend(save_in(&web, &r, &runs, &to, &stop, &mut on)?);
         }
         let (folders, files): (Vec<_>, Vec<_>) = paths.iter().cloned().partition(|p| p.is_dir());
         crate::recent_cmd::note(&app, &files, Kind::File);
@@ -107,7 +129,7 @@ pub(crate) async fn public_open(
     done.await?.map_err(|e| e.to_json())
 }
 
-/// Stops the download under way; the files already whole stay.
+/// Stops the listing or download under way; the files already whole stay.
 #[tauri::command]
 pub(crate) fn public_stop() {
     if let Some(s) = locked(&STOP).take() {

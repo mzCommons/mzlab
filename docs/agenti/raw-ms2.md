@@ -61,8 +61,7 @@ Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.
   - No analyzer in the whole file: `prof1.an` is `HRMS` with `"from":"data"` when 5-75 % of the gaps between neighbouring centroids (m/z up to 1000, 12 scans, up to 120 when they have few points, at most 12 MB of an mzML) are under 0.02, or at least 0.15 % (and 3)
     are under 0.09. Unit-resolution centroids have none. A profile file
     has it when the median m/z (200 when it is lower) over the width at half height is 4000 or more (`scantable/resolution.rs`); else it stays unknown (`?`, low resolution).
-  - SRM scans (the filter says `SRM`, triple quadrupole) are not plain MS2: no PRM or DDA name, as for an MRM file. In a run that also has its SRM chromatograms
-    (a Thermo `.raw`) they are the points of those traces (`acquisition::in_srm_trace`): they make no MS2 item, and a run of SRM alone is `lc-mrm`.
+  - SRM scans (the filter says `SRM`, triple quadrupole) are not plain MS2: no PRM or DDA name, as for an MRM file.
   - A PRM of >= 5 min is no infusion for a method without LC (`infusion.rs`, `MIN_GRADIENT`); so is a scheduled one whose scans change precursor more often than not (`in_turns`); the file name can still say infusion.
 
 ## `raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--at RT] [--tol DA|--ppm P]` (LIB-QUERY-CHECKS)

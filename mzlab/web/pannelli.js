@@ -427,7 +427,7 @@ function specCaption(p) {
 /** One line that says what the plot shows: files, kind of plot, range, corrections. @param {Pannello} p */
 function plotCaption(p) {
   const a = p._a || {}, fs = imageFiles(p), typed = p.title && p.title[0] !== "@" ? p.title : "";
-  const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter((/** @type {string} */ x) => x && x !== "ESI?"))].join(" ");
+  const pol = [...new Set(fs.map((/** @type {MzFile} */ f) => polLabel(f)).filter(Boolean))].join(", ");
   const fn = p.type === "map" && a.ref ? `${a.f.label} − ${a.ref.label}` : fs.map((/** @type {MzFile} */ f) => f.label).join(", ");
   const kind = ptitleP({ ...p, title: "" }), parts = [fn && fn + (pol ? ` (${pol})` : ""), typed];
   if (p.uv) parts.push(kind, p.leg.querySelector(".uvrt")?.textContent.trim());

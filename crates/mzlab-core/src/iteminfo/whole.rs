@@ -28,6 +28,7 @@ pub(crate) struct Whole {
     pub mobs: usize,
     /// Electron ionisation: the header or a scan filter says it (`ei.rs`).
     pub ei: bool,
+    source: Option<&'static str>,
     /// `profile` or `centroid`, of the first MS1 scans and of the first product ions.
     pub mode1: Option<&'static str>,
     pub mode2: Option<&'static str>,
@@ -105,20 +106,8 @@ fn acq(sc1: &[&Scan], sc2: &[&Scan], why: Option<&'static str>) -> Vec<&'static 
 impl Whole {
     /// `name` = the name of the file (a part's `name#tag` says the same).
     pub fn of(scans: &[Scan], facts: &Facts, name: &str) -> Whole {
-        let srm = facts.srm > 0;
-        // an SRM run and nothing else says what an mzML of its chromatograms says
-        let scans = match scans
-            .iter()
-            .all(|s| crate::acquisition::in_srm_trace(s, srm))
-        {
-            true => &[],
-            false => scans,
-        };
         let one: Vec<&Scan> = scans.iter().filter(|s| s.level == 1).collect();
-        let two: Vec<&Scan> = scans
-            .iter()
-            .filter(|s| s.level > 1 && !crate::acquisition::in_srm_trace(s, srm))
-            .collect();
+        let two: Vec<&Scan> = scans.iter().filter(|s| s.level > 1).collect();
         let (why, dda) = crate::acquisition::of_file(&one, &two);
         let (mut unit, mut mobility, mut mobs) = (None, (f64::INFINITY, f64::NEG_INFINITY), 0);
         for (v, u) in scans.iter().filter_map(Scan::mobility) {
@@ -133,10 +122,7 @@ impl Whole {
         }
         Whole {
             surveys: one.len(),
-            more: scans
-                .iter()
-                .filter(|s| s.level != 1 && !crate::acquisition::in_srm_trace(s, srm))
-                .count(),
+            more: scans.len() - one.len(),
             msn: crate::infusion::infusione(scans, facts.lc, name),
             p1: mass_profile(&one),
             p2: mass_profile(&two),
@@ -151,6 +137,7 @@ impl Whole {
             mobility,
             mobs,
             ei: facts.ei || scans.iter().any(|s| crate::ei::in_filter(&s.filter)),
+            source: facts.source,
             mode1: spectrum_mode(&one),
             mode2: spectrum_mode(&two),
         }
@@ -242,9 +229,7 @@ impl Whole {
         }
         self.write_mobility(o);
         // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
-        if self.ei {
-            o.raw(",\"ei\":true");
-        }
+        write_ion(o, self.ei, self.source);
         o.raw(",\"mode1\":");
         match self.mode1 {
             Some(m) => o.str(m),
@@ -276,5 +261,15 @@ impl Whole {
     /// The survey or the product ions are read as high resolution.
     pub fn hr(&self) -> bool {
         self.p1.hr || self.p2.hr
+    }
+}
+
+/// `ei` and `source`, each only when the file says it: the page writes no "ESI" that the file does not name.
+fn write_ion(o: &mut Out, ei: bool, source: Option<&str>) {
+    if ei {
+        o.raw(",\"ei\":true");
+    }
+    if let Some(s) = source.or(ei.then_some("EI")) {
+        o.raw(",\"source\":").str(s);
     }
 }

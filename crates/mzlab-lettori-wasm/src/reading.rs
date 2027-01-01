@@ -363,6 +363,12 @@ pub fn index(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
 pub fn index_rows(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.index_rows(h, c as usize))
 }
+/// The intensities of scan `k`, decoded by a helper's module: what this reader notes of them (`Reader::decoded_elsewhere`), so that it decodes none again.
+#[cfg(feature = "bruker")]
+#[wasm_bindgen]
+pub fn decoded_elsewhere(h: u32, c: u32, k: u32, intensity: Vec<f64>) -> Result<(), JsValue> {
+    with_sessions(|s| s.decoded_elsewhere(h, c as usize, k as usize, intensity))
+}
 /// A scan as one `Uint8Array` (`mzlab_core::transport::encode_scansione`).
 #[wasm_bindgen]
 pub fn scan(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {

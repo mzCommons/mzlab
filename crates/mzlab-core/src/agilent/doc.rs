@@ -3,6 +3,7 @@
 //! the side files (`AgilentD::metadata`) with the section that carries it. The method report, the run start and the converter log go whole to `raw`. A block of
 //! the folder that is not decoded is named in `warnings`.
 
+use super::method::AcqMethod;
 use super::AgilentD;
 use crate::method::{self, num, obj, text, Source, V};
 use crate::method_fields::{Field, Ident};
@@ -88,40 +89,58 @@ fn tune(d: &AgilentD) -> Vec<V> {
         .collect()
 }
 
-/// One experiment for a scan method (its mass range), one per group for a SIM method (start time, resolution, and each ion with its dwell time).
+/// One experiment for a scan method (its mass range), one per group for a SIM method (start time, resolution, and each ion with its dwell time), both for
+/// SIM/Scan.
 fn experiments(d: &AgilentD) -> Vec<V> {
-    let Some(m) = &d.method else { return vec![] };
-    if m.mode == "SIM" {
-        return m
-            .groups
-            .iter()
-            .enumerate()
-            .filter_map(|(k, g)| {
-                let mut p = vec![param("start", "Group start time", g.start_min, "min")];
-                p.push(
-                    g.resolution
-                        .and_then(|r| param("resolution", "Resolution", r, "")),
-                );
-                for (n, (mz, dwell)) in g.ions.iter().enumerate() {
-                    p.push(param(&format!("ion{}", n + 1), "SIM ion", *mz, "m/z"));
-                    p.push(param(
-                        &format!("dwell{}", n + 1),
-                        "Dwell time",
-                        *dwell,
-                        "ms",
-                    ));
-                }
-                obj(vec![
-                    ("index", Some(V::Num((k + 1) as f64))),
-                    ("type", Some(V::s("SIM"))),
-                    (
-                        "parameters",
-                        Some(V::Arr(p.into_iter().flatten().collect())),
-                    ),
-                ])
-            })
-            .collect();
+    d.method.as_ref().map(experiments_of).unwrap_or_default()
+}
+
+fn experiments_of(m: &AcqMethod) -> Vec<V> {
+    let mut out: Vec<V> = Vec::new();
+    if m.mode != "SIM" {
+        out.extend(scan_experiment(m));
     }
+    if m.mode == "SIM" || m.mode == "SIM/Scan" {
+        let first = out.len() + 1;
+        out.extend(sim_experiments(m, first));
+    }
+    out
+}
+
+/// The groups of the SIM part, numbered from `first`.
+fn sim_experiments(m: &AcqMethod, first: usize) -> Vec<V> {
+    m.groups
+        .iter()
+        .enumerate()
+        .filter_map(|(k, g)| {
+            let mut p = vec![param("start", "Group start time", g.start_min, "min")];
+            p.push(
+                g.resolution
+                    .and_then(|r| param("resolution", "Resolution", r, "")),
+            );
+            for (n, (mz, dwell)) in g.ions.iter().enumerate() {
+                p.push(param(&format!("ion{}", n + 1), "SIM ion", *mz, "m/z"));
+                p.push(param(
+                    &format!("dwell{}", n + 1),
+                    "Dwell time",
+                    *dwell,
+                    "ms",
+                ));
+            }
+            obj(vec![
+                ("index", Some(V::Num((first + k) as f64))),
+                ("type", Some(V::s("SIM"))),
+                (
+                    "parameters",
+                    Some(V::Arr(p.into_iter().flatten().collect())),
+                ),
+            ])
+        })
+        .collect()
+}
+
+/// The scan part: its mass range.
+fn scan_experiment(m: &AcqMethod) -> Option<V> {
     let range = m.low_mass.zip(m.high_mass);
     let mut p = vec![
         m.solvent_delay_min
@@ -138,8 +157,6 @@ fn experiments(d: &AgilentD) -> Vec<V> {
             Some(V::Arr(p.into_iter().flatten().collect())),
         ),
     ])
-    .into_iter()
-    .collect()
 }
 
 fn ms(d: &AgilentD) -> Option<V> {
@@ -340,6 +357,8 @@ impl AgilentD {
             ),
             ("ms", acquisition),
         ];
+        let gc = self.method.as_ref().map(|m| &m.gc);
+        parts.push(("gc", gc.and_then(super::gcmethod::section)));
         parts.extend(super::lcdoc::sections(self));
         parts.extend([
             ("fields", Some(V::Arr(fields(self, &ident)))),
@@ -349,5 +368,26 @@ impl AgilentD {
         ]);
         let doc = obj(parts);
         doc.map_or_else(String::new, |d| d.json())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sim_scan_method_lists_the_scan_and_the_sim_groups() {
+        let text = |mode: &str| {
+            format!("MS Information\nAcquisition Mode         : {mode}\nLow Mass                 : 40\nHigh Mass                : 400\nGroup 1               Group ID                  : 1\nGroup Start Time          : 3\nDwell In Group            :(  Mass,  Dwell)\n                           (  91.00,50  )\n")
+        };
+        let doc = |mode| {
+            let m = super::super::method::parse(text(mode).as_bytes());
+            V::Arr(experiments_of(&m)).json()
+        };
+        let both = doc("SIM/Scan");
+        assert!(both.contains("\"index\":1,\"mz\":[40,400]"), "{both}");
+        assert!(both.contains("\"index\":2,\"type\":\"SIM\""), "{both}");
+        assert!(!doc("Scan").contains("SIM"), "{}", doc("Scan"));
+        assert!(!doc("SIM").contains("\"mz\""), "{}", doc("SIM"));
     }
 }

@@ -216,7 +216,7 @@ function nbClean(/** @type {Bag} */ j) {
   if ("ui" in o && o.ui != null && !nbPlain(o.ui)) delete o.ui;
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui) NBP.cleanRows(o.ui);
-  if (o.ui && !Array.isArray(o.ui.aside)) delete o.ui.aside;
+  for (const key of ["aside", "coming"]) if (o.ui && !Array.isArray(o.ui[key])) delete o.ui[key];
   if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
@@ -342,8 +342,8 @@ function savedExclusions(/** @type {unknown} */ entries) {
     return [{action:e.action, at:e.at, source:E.files[k].sha256, windows, details}];
   });
 }
-/** The rows of the sample table that are read but not ticked («Choose», the other resolution): a reload must not open them. */
-const asideRows = () => { const l = unopenedRows().filter((/** @type {FileRiga} */ f) => !f.use && f.kind in GORD).map((/** @type {FileRiga} */ f) => f.name); return l.length ? l : undefined; };
+/** The rows read and not open: unticked ones («Choose», the other resolution) a reload must not open; ticked ones (`use`) are still coming and it must. */
+const asideRows = (use = false) => { const l = unopenedRows().filter((/** @type {FileRiga} */ f) => !!f.use === use && f.kind in GORD).map((/** @type {FileRiga} */ f) => f.name); return l.length ? l : undefined; };
 let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
   clearTimeout(/** @type {number} */ (uiTimer));
@@ -357,7 +357,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, place: f.place, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), aside: ST.files.length ? asideRows() : NB.ui?.aside, mrmIds: 1, fileIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), aside: ST.files.length ? asideRows() : NB.ui?.aside, coming: ST.files.length ? asideRows(true) : NB.ui?.coming, mrmIds: 1, fileIds: 1
     };
     nbSave(now);
   };
@@ -445,9 +445,9 @@ const getFormula = (/** @type {string} */ f, /** @type {string | undefined} */ a
 // default adduct from the polarity of the visible files
 // polarity of the files (read from the mzML): a small sign next to the name, the default adduct of a graph follows ITS files
 const POLS = /** @type {Record<string, string[]>} */ ({ positive: ["+", "pol.positive"], negative: ["−", "pol.negative"], mixed: ["±", "pol.mixed"], unknown: ["?", "pol.unknown"] });
-// the polarity: beside a file only its sign (+, −, ±; the tooltip says "ESI positive"...), to leave the room to the name; "ESI+" / "ESI−" only in figure captions (polLabel). Beside every file whose polarity is known, also when all the files share it (owner, 11 Dec: the polarity must be seen at a glance); list is kept for old callers
-const polLabel = (/** @type {Bag | null | undefined} */ f) => (/** @type {Record<string, string>} */ ({ positive: "ESI+", negative: "ESI\u2212", mixed: "ESI\u00b1" })[f && f.polarity] || "ESI?");
-const polSign = /** @type {(f: Bag | null | undefined, list?: FileAperto[] | null) => string} */ ((f, list) => { const q = POLS[f && f.polarity]; if (!q || q === POLS.unknown) return ""; return `<span class="pol" title="${I18N.t(q[1])}" aria-label="${I18N.t(q[1])}">${q[0]}</span>`; });
+// the polarity: beside a file only its sign (+, −, ±; the tooltip says "Positive ions (ESI)"), to leave the room to the name; figure captions (polLabel) write "ESI+", or "positive" when the file names no source. Beside every file whose polarity is known, also when all the files share it (owner, 11 Dec: the polarity must be seen at a glance); list is kept for old callers
+const polLabel = (/** @type {Bag | null | undefined} */ f) => (!f || f.polarity === "unknown" || !POLS[f.polarity] ? "" : f.source ? f.source + POLS[f.polarity][0] : I18N.t(`method.pol.${f.polarity}`));
+const polSign = /** @type {(f: Bag | null | undefined, list?: FileAperto[] | null) => string} */ ((f, list) => { const q = POLS[f && f.polarity]; if (!q || q === POLS.unknown) return ""; const tip = I18N.t(q[1]) + (f?.source ? ` (${f.source})` : ""); return `<span class="pol" title="${tip}" aria-label="${tip}">${q[0]}</span>`; });
 // the polarity written once in the heading of a group when all its files share it: " · ESI+"
 const polMixed = () => new Set(shown().map((/** @type {FileAperto} */ f) => f.polarity).filter((/** @type {unknown} */ x) => x && x !== "unknown")).size > 1;
 // the legend shows the sign only when positive and negative files are drawn together

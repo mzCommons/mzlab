@@ -197,8 +197,8 @@ fn chart(o: &mut H, slot: &str, c: &Ctx) {
                 Some(s) => {
                     svg::sticks(o, s);
                     o.p(true).t(match num(t, "polarity") {
-                        Some(x) if x < 0.0 => "ESI−",
-                        Some(_) => "ESI+",
+                        Some(x) if x < 0.0 => "negative ions",
+                        Some(_) => "positive ions",
                         None => "polarity not recorded",
                     });
                     if ms2 {

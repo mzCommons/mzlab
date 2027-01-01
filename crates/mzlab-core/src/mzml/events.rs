@@ -7,7 +7,7 @@ use super::mend::{Mend, TORN};
 use super::{attrs, build, get, scan_extra, xml_error, Item, FEWER};
 use crate::error::{Error, Result};
 use crate::mzmlsrm::ChromTerms;
-use crate::readers::Losses;
+use crate::readers::{recorded, Losses};
 use crate::spechead::{self, tags::local, Head};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
@@ -50,6 +50,8 @@ struct Items<'a> {
     spec_declared: usize,
     opened: bool,
     in_analyzer: bool,
+    /// The `conversion/1` record of the run, as the file gives it.
+    record: Option<String>,
     /// `Item::Header` before every spectrum.
     whole: bool,
 }
@@ -163,6 +165,9 @@ impl Items<'_> {
             }
             "mzML" => self.opened = true,
             "analyzer" if !empty => self.in_analyzer = true,
+            "userParam" if self.inside.is_none() && get(a, "name") == Some(recorded::PARAM) => {
+                self.record = get(a, "value").map(str::to_string)
+            }
             "cvParam" if self.in_analyzer => self.out.item(
                 Item::Analyzer(get(a, "name").unwrap_or("").to_string()),
                 self.f,
@@ -196,7 +201,7 @@ impl Items<'_> {
     }
 
     /// The end of the file: what it lost.
-    fn losses(self) -> Result<Losses> {
+    fn losses(self) -> Result<(Losses, Option<String>)> {
         if self.met == 0 && self.declared > 0 {
             return Err(Error::new("err.file.mzmlNoItems").with("count", self.declared));
         }
@@ -226,7 +231,8 @@ impl Items<'_> {
         } else {
             crate::readers::TRUNCATED
         };
-        Ok(Losses::of(self.spec_declared, self.read, cause))
+        let losses = Losses::of(self.spec_declared, self.read, cause);
+        Ok((losses, self.record))
     }
 }
 
@@ -241,7 +247,7 @@ pub(super) fn parse_loop<R: Read>(
     f: &mut dyn FnMut(Item),
     out: &mut dyn Decode,
     whole: bool,
-) -> Result<Losses> {
+) -> Result<(Losses, Option<String>)> {
     let mut xml = Reader::from_reader(Mend::new(reader));
     let mut buf = Vec::new();
     let mut it = Items {
@@ -264,6 +270,7 @@ pub(super) fn parse_loop<R: Read>(
         spec_declared: 0,
         opened: false,
         in_analyzer: false,
+        record: None,
         whole,
     };
     it.rd.keep_binary = true;

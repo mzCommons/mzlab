@@ -197,30 +197,40 @@ pub fn align(files: &[&FileFeatures], p: &MrmParams) -> Aligned {
             .then(a.2.total_cmp(&b.2))
             .then((a.3, a.4).cmp(&(b.3, b.4)))
     });
-    // clusters in order of key then RT: a peak joins the last cluster of its transition when it is within the gap of its RT and the file is not in it yet
+    // Clusters in order of key then RT. Peaks of one transition at the same RT are taken together: they join the last cluster when it is within the gap of
+    // their RT and holds none of their files, else they start a new one. The file index never decides where a peak goes, so the rows are the same
+    // whatever the order and the names of the files.
     let mut clusters: Vec<Cluster> = Vec::new();
-    for &(a, b, rt, k, i) in &all {
+    for tie in all.chunk_by(|x, y| (x.0, x.1) == (y.0, y.1) && x.2 == y.2) {
+        let (a, b, rt, ..) = tie[0];
         let joins = clusters.last().is_some_and(|(ky, m)| {
             *ky == (a, b)
-                && !m.iter().any(|x| x.0 == k)
+                && !m.iter().any(|x| tie.iter().any(|peak| peak.3 == x.0))
                 && m.iter()
-                    .map(|&(kk, ii)| f64::from(files[kk].rt[ii]))
+                    .map(|&(k, i)| f64::from(files[k].rt[i]))
                     .sum::<f64>()
                     / m.len() as f64
                     - f64::from(rt)
                     >= -p.rt_gap
         });
-        if joins {
-            clusters.last_mut().expect("checked").1.push((k, i));
-        } else {
-            clusters.push(((a, b), vec![(k, i)]));
+        let from = clusters.len() - usize::from(joins);
+        for &(_, _, _, k, i) in tie {
+            match (from..clusters.len()).find(|&c| !clusters[c].1.iter().any(|x| x.0 == k)) {
+                Some(c) => clusters[c].1.push((k, i)),
+                None => clusters.push(((a, b), vec![(k, i)])),
+            }
         }
     }
     let mut t = Aligned::with_capacity(nf, clusters.len());
     for (_, m) in &clusters {
-        let (k0, i0) = m[0];
-        t.mz.push(files[k0].mz[i0]);
-        t.q3.push(files[k0].q3[i0]);
+        // the lowest Q1 and Q3 of the row: files that round them differently give the same row in any order
+        let lowest = |of: fn(&FileFeatures, usize) -> f64| {
+            m.iter()
+                .map(|&(k, i)| of(files[k], i))
+                .fold(f64::INFINITY, f64::min)
+        };
+        t.mz.push(lowest(|f, i| f.mz[i]));
+        t.q3.push(lowest(|f, i| f.q3[i]));
         t.rt.push(
             m.iter()
                 .map(|&(k, i)| f64::from(files[k].rt[i]))

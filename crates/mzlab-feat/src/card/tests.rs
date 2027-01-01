@@ -100,7 +100,7 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_thin() {
     assert!(h.contains("aria-label=\"XIC of every file on one intensity scale\""));
     assert!(h.contains("stroke-width=\"0.7\"") && !h.contains("stroke-dasharray=\"6 3\""));
     assert!(h.contains("M+1/M 0.120"));
-    assert!(h.contains("ESI+, MS1 at 5.40 min"));
+    assert!(h.contains("positive ions, MS1 at 5.40 min"));
     assert_eq!(page_of(TRACES), h);
 }
 
@@ -117,8 +117,8 @@ fn the_ms2_of_a_co_isolated_ion_says_so() {
         let t = TRACES.replace("\"ms2\":null", &ms2);
         page(&d.replace(empty, filled), &t, "", "", "t.mzfeat", "cd").unwrap()
     };
-    assert!(with("true").contains("ESI+, precursor 200.4000"));
-    assert!(with("false").contains("ESI+, MS2 of a co-isolated ion, m/z 200.4000"));
+    assert!(with("true").contains("positive ions, precursor 200.4000"));
+    assert!(with("false").contains("positive ions, MS2 of a co-isolated ion, m/z 200.4000"));
 }
 
 #[test]

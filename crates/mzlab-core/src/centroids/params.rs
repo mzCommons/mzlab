@@ -272,6 +272,10 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
     }
 }
 
+/// Survey scans (MS1), equally spaced, read for the width when the first sample of a run gives none: in a data-dependent run half of that sample or more
+/// are MS2 scans, and a few dozen survey scans may hold fewer than the 8 isolated peaks a width asks for.
+pub(crate) const SURVEY_SAMPLE: usize = 256;
+
 /// `estimate` of a run read scan by scan. When too few isolated peaks give a width and the run is high resolution (`high`, asked only then: the answer of
 /// `Index::hr1`), it is estimated again from the fallback of such a file, as `centroid_index` does: 0.7 Da would melt every ion of a Da into one centroid.
 /// Every other run keeps the bits of `estimate`.

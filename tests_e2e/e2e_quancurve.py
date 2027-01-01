@@ -222,6 +222,44 @@ try:
             pg.locator("#manint [data-qcal]").click()
             pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-pt').length === 3", timeout=60000)
         step("a spiked sample chosen in the dialog gives its recovery", recovery)
+        def typed_form():
+            """The engine's answer arrives while the added amount is being typed: the redraw waits, and what is typed and not added yet stays."""
+            pg.keyboard.press("Escape")
+            pg.evaluate("""async () => {
+                window.__kept = { roles: E.files.map(f => ({ role: f.role, conc: f.conc })), nb: structuredClone(NB.qcal), ex: structuredClone(NB.sampleEx) };
+                NB.sampleEx = {};
+                E.files.forEach((f, i) => Object.assign(f, i < 2 ? { role: 'std', conc: i + 1, cunit: 'ng/mL' } : { role: 'sample', conc: undefined }));
+                window.__names = E.files.map(f => f.file.replace(/\\.mzML$/i, ''));
+                await QUANCURVE.open(['sample,channel,area\\n' + [100, 200, 290, 100].map((a, i) => `"${__names[i]}",m,${a}`).join('\\n') + '\\n']);
+                const hold = CAMPI.hold; window.__held = 0; CAMPI.hold = (...a) => { const r = hold(...a); if (r) __held++; return r; };
+            }""")
+            d = pg.locator("#qcal-dlg[open]"); d.wait_for(timeout=60000)
+            names = pg.evaluate("__names")
+            d.locator(".qcal-spikes summary").click()
+            d.locator("[data-spike=s]").select_option(names[2])
+            d.locator("[data-spike=x]").click(); pg.keyboard.type("2")
+            drawn = "!document.querySelector('#qcal-dlg [data-stale]')"
+            # another choice asks the engine again; the focus stays in the amount
+            pg.evaluate("""() => { document.querySelector('#qcal-dlg h3').dataset.stale = '1';
+                const w = document.querySelector('#qcal-dlg [data-k=weight]'); w.selectedIndex = (w.selectedIndex + 1) % w.options.length; w.dispatchEvent(new Event('change')); }""")
+            pg.wait_for_function(f"window.__held > 0 || {drawn}", timeout=60000)
+            x = d.locator("[data-spike=x]")
+            assert x.input_value() == "2", repr(x.input_value())
+            pg.keyboard.type("5")
+            pg.keyboard.press("Tab")
+            pg.wait_for_function(drawn, timeout=60000)
+            assert x.input_value() == "25", repr(x.input_value())
+            assert d.locator("[data-spike=s]").input_value() == names[2] and x.is_visible()
+            assert pg.evaluate("document.activeElement?.dataset.spike") == "u"
+            d.locator("[data-spike=u]").select_option(names[3])
+            d.locator("[data-spike-form] button").click()
+            pg.wait_for_function("NB.qcal.spikes.length === 1 && document.querySelector('#qcal-dlg [data-qcal-checks]')?.textContent.includes('Recovery')", timeout=60000)
+            assert x.input_value() == "", "an added sample leaves an empty form"
+            pg.keyboard.press("Escape")
+            pg.evaluate("""() => { __kept.roles.forEach((v, i) => Object.assign(E.files[i], v)); NB.qcal = __kept.nb; NB.sampleEx = __kept.ex; renderFileList(); }""")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-pt').length === 3", timeout=60000)
+        step("a value typed for a spiked sample survives the redraw", typed_form)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")

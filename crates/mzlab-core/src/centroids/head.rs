@@ -10,8 +10,19 @@ use crate::spechead::{groups, Groups};
 /// The most bytes read to find the first list of the run.
 const HEAD_MAX: usize = 64 << 20;
 
-/// The text of the file up to its first spectrum or chromatogram list.
-pub(super) fn head_text(mut r: impl Read) -> Result<String> {
+/// The `count` of the list whose name starts `rest`, 0 when it is not there to read.
+fn declared(rest: &[u8]) -> usize {
+    let tag = rest.split(|&b| b == b'>').next().unwrap_or_default();
+    let tag = String::from_utf8_lossy(tag);
+    let value = tag.split_once("count=").map(|(_, v)| v);
+    value
+        .and_then(|v| v.split(['"', '\'']).nth(1))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+/// The text of the file up to its first spectrum or chromatogram list, and the spectra a spectrum list declares there (0: not read).
+pub(super) fn head_text(mut r: impl Read) -> Result<(String, usize)> {
     let mut head: Vec<u8> = Vec::new();
     let mut piece = vec![0u8; 1 << 16];
     let end = loop {
@@ -29,10 +40,14 @@ pub(super) fn head_text(mut r: impl Read) -> Result<String> {
             None => {}
         }
     };
+    let count = match head.get(end..) {
+        Some(rest) if rest.starts_with(b"spectrumList") => declared(rest),
+        _ => 0,
+    };
     head.truncate(end);
     let start = head.clone();
     let head = crate::mzml::in_utf8(head, &start[..start.len().min(1024)]);
-    Ok(String::from_utf8_lossy(&head).into_owned())
+    Ok((String::from_utf8_lossy(&head).into_owned(), count))
 }
 
 /// The header of the copy and the ids of the instrument configurations, in the order of `Header::configs`.

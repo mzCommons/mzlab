@@ -21,7 +21,7 @@ I18N.add("en", {
   "err.export.contributor": "The contributor code has only letters, digits and “_” (up to 32).",
   "err.export.id": "The identifier has only letters, digits and “_” (up to 64).",
   "err.export.instrument": "Type the instrument.",
-  "err.export.itype": "The instrument type looks like LC-ESI-QFT, LC-ESI-QTOF, LC-ESI-ITFT…",
+  "err.export.itype": "The instrument type looks like LC-ESI-QTOF, LC-APCI-QFT, GC-EI-QQ…",
   "err.export.precType": "Unknown precursor type.",
   "err.export.polarity": "The precursor does not match the polarity of the spectrum.",
   "err.methods.numbers": "A number of the methods text is not in the record of the run ({count} in all, the first is {first}): correct or remove it.",

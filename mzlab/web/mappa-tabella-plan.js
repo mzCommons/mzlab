@@ -10,14 +10,14 @@ async function behind(name) {
   try {
     let d = await navigator.storage.getDirectory();
     for (const p of ["mzlab", "files"]) d = await d.getDirectoryHandle(p);
-    const f = await (await d.getFileHandle(name)).getFile(), j = f.size < 65536 ? JSON.parse(await f.text()) : null;
-    return j && j.mzlab === "mzlab/nat1" ? j : null;
+    const f = await (await d.getFileHandle(name)).getFile(), stub = await f.slice(0, 20).text() === '{"mzlab":"mzlab/nat1';      // by its head: a large folder makes a large stub
+    return stub ? JSON.parse(await f.text()) : null;
   } catch (_) { return null; }      // no stub: an mzML, or the app (no browser storage)
 }
 
-/** the name `flow run` finds the file by @param {string} name */
-export async function onDisk(name) {
-  const m = await behind(name), first = m && m.members[0];
+/** the name `flow run` finds the file by; a part of a data-dependent file («NAME.mzML#MS1») is the whole file on disk @param {string} part */
+export async function onDisk(part) {
+  const name = part.replace(/#MS\d+$/, ""), m = await behind(name), first = m && m.members[0];
   if (!m || !first) return name;
   const file = first.name.split("/")[0];      // the members of a folder are named from the folder
   return /\.wiff2?$/i.test(file) || m.id > 1 ? `${file}@${m.id}` : file;
