@@ -148,6 +148,19 @@
     ],
     "seen": 1798799856
   },
+  "LR-META-ROLES": {
+    "branch": "claude/project-thread-0samwa",
+    "created": 1798801042,
+    "expires": 1798808242,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lr.js",
+      "tests/lr_meta_node.mjs",
+      "tests/test_lr_carico_node.py"
+    ],
+    "seen": 1798801042
+  },
   "MZML-ASCII-TEXT": {
     "branch": "claude/project-thread-fd3qqs",
     "checkout": "8b2d3a27ff754134873db48c95fdea5e",
