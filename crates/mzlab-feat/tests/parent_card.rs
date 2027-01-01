@@ -53,6 +53,37 @@ fn formula_mass_adducts_and_isotopes_are_the_hand_values() {
 }
 
 #[test]
+fn a_molecule_without_hydrogen_or_with_a_rare_element_gets_its_card() {
+    let names = |p: &Value, pol: &str| -> Vec<String> {
+        p["adducts"][pol]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["adduct"].as_str().unwrap().to_string())
+            .collect()
+    };
+    // hexachlorobenzene has no H to lose: no [M-H]-, and the negative pattern is that of the first adduct it can form
+    let p = card(json!({"spec": "smiles:Clc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl"}));
+    assert_eq!(p["formula"], "C6Cl6");
+    assert_eq!(
+        names(&p, "negative"),
+        ["[M+HCOO]-", "[M+CH3COO]-", "[M+Cl]-"]
+    );
+    assert_eq!(p["isotopes"][1]["adduct"], "[M+HCOO]-");
+    // butylboronic acid, triethyltin chloride, cacodylic acid
+    for (smiles, formula) in [
+        ("CCCC[B](O)O", "C4H11BO2"),
+        ("CC[Sn](CC)(CC)Cl", "C6H15ClSn"),
+        ("C[As](C)(=O)O", "C2H7AsO2"),
+    ] {
+        let p = card(json!({"spec": format!("smiles:{smiles}")}));
+        assert_eq!(p["formula"], formula);
+        assert_eq!(names(&p, "negative")[0], "[M-H]-");
+        assert_eq!(p["isotopes"].as_array().unwrap().len(), 2);
+    }
+}
+
+#[test]
 fn predictions_are_marked_and_the_pka_groups_are_the_table_ones() {
     let p = card(json!({"spec": "smiles:NCC(=O)O"}));
     assert_eq!(p["predicted"]["logp"]["basis"], "prediction");

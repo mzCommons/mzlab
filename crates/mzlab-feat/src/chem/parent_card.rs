@@ -389,9 +389,10 @@ fn predicted_out(
     Ok(())
 }
 
-/// The common adducts of each polarity as `{"positive": [...], "negative": [...]}`; the first of each polarity is returned (its isotope pattern is listed).
+/// The common adducts of each polarity as `{"positive": [...], "negative": [...]}`, without the ones that remove an atom the molecule does not
+/// have (`[M-H]-` of C6Cl6); the first of each polarity is returned (its isotope pattern is listed).
 fn adducts_out(o: &mut Out, formula: &str) -> Result<Vec<String>> {
-    let t = adduct_table::table(formula, "", "", "")
+    let t = adduct_table::structure_table(formula)
         .and_then(|t| json::parse(t.as_bytes()))
         .map_err(|_| Error::new("err.parent.formula").with("formula", formula))?;
     let rows: Vec<&Value> = t
@@ -417,6 +418,9 @@ fn adducts_out(o: &mut Out, formula: &str) -> Result<Vec<String>> {
             ) else {
                 continue;
             };
+            if ion_counts(formula, n).is_err() {
+                continue;
+            }
             o.raw(if first {
                 "{\"adduct\":"
             } else {

@@ -1,8 +1,9 @@
 //! Adduct catalogue of the m/z calculator: shifts, ion m/z, ppm against an observed m/z, the neutral mass each adduct implies and the
 //! mass differences between adducts. The one source of these numbers for the page (`api/adduct_table`) and for the search box.
 
-use crate::elements::{fmt, mass, parse_formula, round_half_up, ELECTRON};
+use crate::elements::{fmt, mass, parse_formula, round_half_up, Formula, ELECTRON};
 use crate::error::Result;
+use crate::formula_any::parse_formula_any;
 use crate::json::{round, Out};
 
 /// `id` is the suffix of the page's short note key (`tbl.add.note.<id>`); `common` rows are shown before the fold.
@@ -126,6 +127,15 @@ pub fn table(f: &str, obs: &str, tol: &str, delta: &str) -> Result<String> {
     } else {
         Some(parse_formula(f)?)
     };
+    rows_of(parsed, obs, tol, delta)
+}
+
+/// [`table`] of the formula of a structure, with any element of the nuclide table (`B`, `Sn`, `As`, metals): for a card, not for typed text.
+pub fn structure_table(f: &str) -> Result<String> {
+    rows_of(Some(parse_formula_any(f)?), "", "", "")
+}
+
+fn rows_of(parsed: Option<Formula>, obs: &str, tol: &str, delta: &str) -> Result<String> {
     let m = parsed.as_ref().map(mass);
     let (obs, tol, delta) = (number(obs), number(tol).unwrap_or(5.0).abs(), number(delta));
     let shifts = CATALOG.iter().map(shift).collect::<Result<Vec<_>>>()?;
