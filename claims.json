@@ -1,21 +1,4 @@
 {
-  "10891": {
-    "branch": "claude/project-thread-m8dl4e",
-    "checkout": "4f0b3d1a93a8445f86fe66f5a717fe62",
-    "created": 1798831243,
-    "expires": 1798842043,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/entry_heap.rs",
-      "crates/mzlab-cli/src/entry_heap_tests.rs",
-      "crates/mzlab-desktop/src/early.rs",
-      "crates/mzlab-desktop/src/early_tests.rs",
-      "crates/mzlab-desktop/src/webkit_features.rs",
-      "docs/agenti/memory.md"
-    ],
-    "seen": 1798831243
-  },
   "APP-LINUX-THEME": {
     "branch": "claude/project-thread-8zoprz",
     "checkout": "1bda865fe74942bfb25ee16c43e4463d",
