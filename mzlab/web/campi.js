@@ -59,6 +59,12 @@
   const typing = new WeakSet();   // typed in, no change event yet
   /** @type {(() => void) | null} */
   let owed = null;
+  /** @type {any} */
+  let down = null;   // what the mouse button or the finger is on: a redraw before the release takes it away and the click is lost
+  document.addEventListener("pointerdown", e => { down = e.target; }, true);
+  for (const k of ["pointerup", "pointercancel", "contextmenu"]) document.addEventListener(k, () => { down = null; if (owed) later(); }, true);
+  // a list that opens on the press may give no release: its choice ends the press (the change of a field left by the press is not it)
+  document.addEventListener("change", e => { if (e.target === down) down = null; }, true);
   document.addEventListener("input", e => { if (e.target) typing.add(e.target); }, true);
   document.addEventListener("change", e => { if (e.target) typing.delete(e.target); }, true);
   const later = () => setTimeout(() => {
@@ -70,11 +76,13 @@
     const x = /** @type {any} */ (document.querySelector(`${at.tagName}[aria-label="${CSS.escape(label)}"]`));
     x?.focus(); if (x?.type === "text") x.setSelectionRange(x.value.length, x.value.length);
   }, 0);
-  /** true = a field of `box` is being typed in: `draw` runs once the user has left it @param {Element | null} box @param {() => void} draw */
+  /** true = `box` is being used (a field typed in, a press not yet released): `draw` runs after that @param {Element | null} box @param {() => void} draw */
   function hold(box, draw) {
     const a = /** @type {HTMLInputElement} */ (document.activeElement);
     owed = null;
-    if (!(box?.contains(a) && a.type === "text" && typing.has(a) && a.value !== a.defaultValue)) return false;
+    if (box?.contains(down)) { owed = draw; return true; }
+    // a number field with half a number («1e») has an empty value
+    if (!(box?.contains(a) && (a.type === "text" || a.type === "number") && typing.has(a) && (a.value !== a.defaultValue || a.validity.badInput))) return false;
     owed = draw;
     a.addEventListener("blur", later, { once: true });
     return true;
