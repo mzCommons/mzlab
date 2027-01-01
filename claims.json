@@ -195,6 +195,7 @@
   },
   "SPEC-POL-MIX": {
     "branch": "claude/project-thread-t8pkdo",
+    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
     "created": 1798780369,
     "expires": 1798794769,
     "lease": 14400,
