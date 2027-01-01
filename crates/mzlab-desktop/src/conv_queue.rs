@@ -322,7 +322,8 @@ pub(crate) fn lone_bruker(name: &str, path: &Path) -> bool {
     let [folder, file] = parts[..] else {
         return false;
     };
-    let data = file.eq_ignore_ascii_case("analysis.yep") || file.eq_ignore_ascii_case("analysis.baf");
+    let data =
+        file.eq_ignore_ascii_case("analysis.yep") || file.eq_ignore_ascii_case("analysis.baf");
     let parent = path.parent().and_then(Path::file_name);
     data && !parent.is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(folder))
 }
