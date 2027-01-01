@@ -1,5 +1,5 @@
 //! Notice of a newer desktop release: asks GitHub for the latest published release of the project and compares its tag with the
-//! version of this binary. The request carries nothing of the user (no cookies, no identifiers) and any failure is just «no news».
+//! version of this binary. The request carries nothing of the user (no cookies, no identifiers) and a failed check can be retried.
 
 use std::io::Read;
 use std::time::Duration;
@@ -40,15 +40,32 @@ pub fn parse_version(s: &str) -> Option<[u64; 3]> {
     Some(out)
 }
 
+enum Notice {
+    Current,
+    Newer(String),
+}
+
 /// The version to announce: the tag of the release if it is a stable one and strictly newer than `current`.
 pub fn newer_tag(body: &[u8], current: &str) -> Option<String> {
+    match compare(body, current)? {
+        Notice::Current => None,
+        Notice::Newer(tag) => Some(tag),
+    }
+}
+
+// Only a stable release can establish that the installed version is current.
+fn compare(body: &[u8], current: &str) -> Option<Notice> {
     let r: Latest = serde_json::from_slice(body).ok()?;
     if r.draft || r.prerelease {
         return None;
     }
     let tag = parse_version(&r.tag_name)?;
     let cur = parse_version(current)?;
-    (tag > cur).then(|| r.tag_name.trim().trim_start_matches(['v', 'V']).to_string())
+    Some(if tag > cur {
+        Notice::Newer(r.tag_name.trim().trim_start_matches(['v', 'V']).to_string())
+    } else {
+        Notice::Current
+    })
 }
 
 /// One short request (5 s in all, no redirects, 256 KB at most); `None` on any error.
@@ -74,21 +91,28 @@ pub fn fetch_latest(url: &str) -> Option<Vec<u8>> {
     Some(body)
 }
 
-/// JSON for the page: `{"status":"newer","version":"X","url":PAGE}` or `{"status":"none"}`.
+/// Single-address notification check. Stay silent on failure.
 pub fn check(url: &str, current: &str) -> String {
-    check_any(&[url], current)
+    notice(&[url], current, "none")
 }
 
-/// `check` over several addresses: the first that answers with a release decides.
+/// The desktop distinguishes an unavailable check from a confirmed current version.
 pub fn check_any(urls: &[&str], current: &str) -> String {
-    match urls
+    notice(urls, current, "error")
+}
+
+fn notice(urls: &[&str], current: &str, unavailable: &str) -> String {
+    let result = urls
         .iter()
-        .find_map(|u| fetch_latest(u))
-        .and_then(|b| newer_tag(&b, current))
-    {
-        Some(v) => serde_json::json!({ "status": "newer", "version": v, "url": PAGE }).to_string(),
-        None => r#"{"status":"none"}"#.to_string(),
+        .find_map(|u| compare(&fetch_latest(u)?, current));
+    match result {
+        Some(Notice::Newer(v)) => {
+            serde_json::json!({ "status": "newer", "version": v, "url": PAGE })
+        }
+        Some(Notice::Current) => serde_json::json!({ "status": "none" }),
+        None => serde_json::json!({ "status": unavailable }),
     }
+    .to_string()
 }
 
 fn full_commit(s: &str) -> bool {

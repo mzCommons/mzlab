@@ -227,9 +227,7 @@ fn lib_config(app: &AppHandle, state: &State) -> LibConfig {
 
 fn save_config(app: &AppHandle, f: impl FnOnce(&mut Config)) -> Result<(), String> {
     let d = data_dir(app).map_err(|e| e.detail)?;
-    let mut c = libraries::read_config(&d);
-    f(&mut c);
-    libraries::write_config(&d, &c).map_err(|e| e.key.to_string())
+    libraries::update_config(&d, f).map_err(|e| e.key.to_string())
 }
 
 #[tauri::command]

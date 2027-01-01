@@ -19,10 +19,8 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
                 ex::begin(url.as_str(), destination);
             }
             DownloadEvent::Finished { url, path, success } => {
-                if let Some(p) = ex::take(url.as_str(), path) {
-                    let ok = ex::saved_ok(success, &p);
-                    let id = if ok { ex::remember(&p) } else { 0 };
-                    let _ = webview.emit("export-saved", ex::payload(&p, ok, id));
+                if let Some(notice) = ex::finished(url.as_str(), path, success) {
+                    let _ = webview.emit("export-saved", notice);
                 }
             }
             _ => {}
