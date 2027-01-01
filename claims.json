@@ -190,20 +190,5 @@
       "tools/waters_sintetico.py"
     ],
     "seen": 1798771391
-  },
-  "WIFF-CUT-STARTS": {
-    "branch": "claude/project-thread-ntds8r",
-    "checkout": "88b5347c67a949f98f5b1b7fbdd9f9d5",
-    "created": 1798772548,
-    "expires": 1798794148,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/scan.rs",
-      "crates/mzlab-core/src/wiff/scan_nearest_tests.rs",
-      "docs/agenti/wiff-variants.md",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1798772548
   }
 }
