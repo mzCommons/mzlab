@@ -1,6 +1,7 @@
 {
   "APP-UPDATE-FULL-DISK-MSG": {
     "branch": "claude/update-full-disk-message",
+    "checkout": "ef82aede2dba4296927f51e612a848b0",
     "created": 1798816270,
     "expires": 1798830670,
     "lease": 14400,
