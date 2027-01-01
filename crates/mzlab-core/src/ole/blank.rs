@@ -8,7 +8,7 @@ use crate::readers::Limits;
 /// The largest sector of the container: a whole file ends with a sector in use, so it never ends with so many zeros.
 pub(super) const STEP: u64 = 4096;
 
-/// The zeros a small stream must hold before the zero end of the file to be read as padded with zeros by its writer.
+/// The zeros a small stream holds before the zero end of a file its writer left in zeros, and the most a large one may have there.
 const ZEROS: usize = 64;
 
 /// Where the zeros at the end of a file of `len` bytes start; `len` when they are fewer than a sector (a whole file) or the end does not read.
@@ -76,38 +76,66 @@ impl Ole {
         Ok(o)
     }
 
-    /// Whether the zeros from byte `up` on can be the own bytes of a whole file: only small streams lie there, and each one that reaches them was
-    /// already zero before them (a status block of mostly zeros written last). `self` is the file up to `up`.
-    pub(super) fn ends_in_padding(&self, up: u64) -> bool {
+    /// Whether the zeros from byte `up` on can be the own bytes of a whole file: only streams lie there, and each one that reaches them was already
+    /// zero before them (a status block or a table of mostly zeros written last). The zeros start at `end`; `self` is the file up to `up`.
+    pub(super) fn ends_in_padding(&self, end: u64, up: u64) -> bool {
         let Some(root) = self.dir.first() else {
             return false;
         };
         let mini = self.places(&self.fat, root.start, usize::MAX);
+        let mut tails = vec![];
+        let small = self.streams.iter().all(|(path, i)| {
+            let Some(e) = self.dir.get(*i) else {
+                return true;
+            };
+            if e.size >= self.cutoff {
+                // a large stream may only end past `up`, with few zeros before it: its other sectors stay unexplained below
+                if up - end <= ZEROS as u64 {
+                    tails.extend(self.zero_tail(e.start, u64::from(e.size), up));
+                }
+                return true;
+            }
+            let sids = self.places(&self.minifat, e.start, e.size as usize / self.mss);
+            let lies_past = |&s: &u32| {
+                let at = s as usize * self.mss;
+                let sector = mini.get(at / self.ss);
+                sector.is_none_or(|&m| self.offset(m, at % self.ss) >= up)
+            };
+            let Some(k) = sids.iter().position(lies_past) else {
+                return true;
+            };
+            let bytes = self.read(path).unwrap_or_default();
+            let before = (k * self.mss).checked_sub(ZEROS).zip(Some(k * self.mss));
+            before
+                .and_then(|(a, b)| bytes.get(a..b))
+                .is_some_and(|b| b.iter().all(|&v| v == 0))
+        });
         let first = usize::try_from(up / self.ss as u64).unwrap_or(usize::MAX);
-        let first = first.saturating_sub(1);
-        let in_mini = |(sid, _): (usize, &u32)| u32::try_from(sid).is_ok_and(|s| mini.contains(&s));
-        let mut used = self.fat.iter().enumerate().skip(first);
+        let used = self.fat.iter().enumerate().skip(first.saturating_sub(1));
+        let explained = |s| mini.contains(&s) || tails.contains(&s);
         !self.unlisted
-            && used.all(|s| *s.1 == FREE || in_mini(s))
-            && self.streams.iter().all(|(path, i)| {
-                let Some(e) = self.dir.get(*i).filter(|e| e.size < self.cutoff) else {
-                    return true;
-                };
-                let sids = self.places(&self.minifat, e.start, e.size as usize / self.mss);
-                let lies_past = |&s: &u32| {
-                    let at = s as usize * self.mss;
-                    let sector = mini.get(at / self.ss);
-                    sector.is_none_or(|&m| self.offset(m, at % self.ss) >= up)
-                };
-                let Some(k) = sids.iter().position(lies_past) else {
-                    return true;
-                };
-                let bytes = self.read(path).unwrap_or_default();
-                let before = (k * self.mss).checked_sub(ZEROS).zip(Some(k * self.mss));
-                before
-                    .and_then(|(a, b)| bytes.get(a..b))
-                    .is_some_and(|b| b.iter().all(|&v| v == 0))
-            })
+            && small
+            && used
+                .filter(|(_, v)| **v != FREE)
+                .all(|(s, _)| u32::try_from(s).is_ok_and(explained))
+    }
+
+    /// The sectors from byte `up` on of a large stream that has at most `ZEROS` bytes there and is zero just before them.
+    fn zero_tail(&self, start: u32, size: u64, up: u64) -> Vec<u32> {
+        let sids = self.places(&self.fat, start, usize::MAX);
+        let Some(k) = sids.iter().position(|&s| self.offset(s, 0) >= up) else {
+            return vec![];
+        };
+        let short = size.saturating_sub((k * self.ss) as u64) <= ZEROS as u64;
+        let before = k.checked_sub(1).and_then(|k| sids.get(k));
+        let zero = before.is_some_and(|&s| {
+            let last = self.src.read(self.offset(s, self.ss - 8), 8);
+            last.iter().all(|&v| v == 0)
+        });
+        match short && zero {
+            true => sids.into_iter().skip(k).collect(),
+            false => vec![],
+        }
     }
 
     /// Whether a stream starts at or after byte `end` of the file, or a part of a stream that `full` gives lies there.

@@ -127,3 +127,30 @@ fn zeros_of_a_small_stream_at_the_end_are_not_a_cut() {
     let o = Ole::open_cut(f, "x", &Limits::held()).unwrap();
     assert!(o.cut_short().is_some() && o.lost_streams() == 1);
 }
+
+/// A file of 12,288 bytes whose table `b` (6,696 bytes in the sectors 2 to 15) ends 40 bytes past byte 8,192: its first `written` bytes are 2, the rest
+/// zeros, and free sectors follow.
+fn with_zero_table(written: usize) -> Vec<u8> {
+    let mut b = entry("b", 2, NONE, NONE, NONE);
+    b[0x74..0x78].copy_from_slice(&2u32.to_le_bytes());
+    b[0x78..0x7C].copy_from_slice(&6696u32.to_le_bytes());
+    let mut f = file(9, &[entry("Root Entry", 5, NONE, NONE, 1), b]);
+    for sid in 2..16u32 {
+        let next = if sid < 15 { sid + 1 } else { END };
+        let at = 512 + 4 * sid as usize;
+        f[at..at + 4].copy_from_slice(&next.to_le_bytes());
+    }
+    f.resize(12_288, 0);
+    f[1536..1536 + written].fill(2);
+    f
+}
+
+/// A table that ends in zeros just before and after the last boundary is whole; zeros that start well before it are a copy not written to its end.
+#[test]
+fn zeros_of_a_large_stream_at_the_end_are_not_a_cut() {
+    let o = Ole::open_cut(with_zero_table(6648), "x", &Limits::held()).unwrap();
+    assert_eq!((o.cut_short(), o.lost_streams()), (None, 0));
+    assert_eq!(o.read("b").unwrap().len(), 6696);
+    let o = Ole::open_cut(with_zero_table(6464), "x", &Limits::held()).unwrap();
+    assert!(o.cut_short().is_some() && o.lost_streams() == 1);
+}

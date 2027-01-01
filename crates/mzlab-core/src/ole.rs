@@ -45,7 +45,7 @@ impl Ole {
         // up to the end of the last sector with something in it first: a whole file whose last sectors are free ones is not a cut copy
         let up = end.next_multiple_of(blank::STEP).min(len);
         let o = build(Box::new(data), up)?;
-        let cut = o.cut_short().is_some() && !o.ends_in_padding(up);
+        let cut = o.cut_short().is_some() && !o.ends_in_padding(end, up);
         let src = o.src.0.into_inner();
         let mut o = build(src, if cut { end } else { len })?;
         o.blank = len - o.src.len();
