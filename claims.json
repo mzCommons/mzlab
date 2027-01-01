@@ -67,6 +67,7 @@
   },
   "DIA-CHANNEL-LABEL": {
     "branch": "claude/dia-channel-label",
+    "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
     "created": 1798826163,
     "expires": 1798840563,
     "lease": 14400,
