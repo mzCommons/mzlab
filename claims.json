@@ -181,6 +181,32 @@
     ],
     "seen": 1798794610
   },
+  "MZML-ASCII-TEXT": {
+    "branch": "claude/project-thread-fd3qqs",
+    "created": 1798799247,
+    "expires": 1798828047,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/index.rs",
+      "crates/mzlab-core/src/mzmlwrite/index_wasm.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_ascii.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_units.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_xmlchar.rs",
+      "crates/mzlab-core/src/mzmlwrite/text.rs",
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/copy.rs",
+      "crates/mzlab-lettori/src/open/mzml_header.rs",
+      "crates/mzlab-lettori/src/open/mzml_opaque.rs",
+      "docs/agenti/mzml-rewrite.md",
+      "mzlab/reader/mzml.py",
+      "mzlab/web/conv-dad.js"
+    ],
+    "seen": 1798799247
+  },
   "NIGHT-STABLE": {
     "branch": "release/1.5",
     "checkout": "130fb1d55e884160b62b284cea015058",
