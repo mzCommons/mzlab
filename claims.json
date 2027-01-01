@@ -1,4 +1,18 @@
 {
+  "DAD-MZML-10458": {
+    "branch": "claude/mzml-dad-cli-10458",
+    "created": 1798799948,
+    "expires": 1798828748,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/dad_cmd/read.rs",
+      "crates/mzlab-cli/src/dad_tests.rs",
+      "crates/mzlab-core/src/mzml_dad.rs"
+    ],
+    "seen": 1798799948
+  },
   "E-GROUP-C": {
     "branch": "codex/e-group-c",
     "checkout": "1b98117eac8540beacd2e609e9b697b2",
