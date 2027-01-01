@@ -67,18 +67,12 @@ def scan_block(points, version=2) -> bytes:  # `version`: a block version, or th
     return block if points else block + bytes(4)
 
 
-def cut_start(x):
-    """A window start cut down to 0.001, as the reference converter reads it (521.04 gives 521.039)."""
-    cut = math.floor(x * 1000.0)
-    return (cut - 1 if cut / 1000.0 > x else cut) / 1000.0
-
-
 def expected_scan(points, version=2):
     rs = RANGES[version]
-    mz = [cut_start(rs[0][0]) + b * rs[0][2] for b, _ in points]
+    mz = [rs[0][0] + b * rs[0][2] for b, _ in points]
     k, out = 0, []
     for (_, c), m in zip(points, mz):
-        k += k + 1 < len(rs) and round(m, 6) > cut_start(rs[k + 1][0])  # one range per point at most
+        k += k + 1 < len(rs) and round(m, 6) > rs[k + 1][0]  # one range per point at most
         out.append(c * rs[k][3])
     return mz, out
 
