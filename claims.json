@@ -16,5 +16,23 @@
       "crates/mzlab-core/src/samples/file_names.rs"
     ],
     "seen": 1798769894
+  },
+  "MZML-REWRITE-ARRAYS": {
+    "branch": "claude/project-thread-tg1dcn",
+    "created": 1798770240,
+    "expires": 1798799040,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/check.rs",
+      "crates/mzlab-lettori/src/mzml_cmd.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/arrays.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/mod.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/plan.rs",
+      "crates/mzlab-lettori/tests/mzml_rewrite.rs",
+      "docs/agenti/mzml-rewrite.md"
+    ],
+    "seen": 1798770240
   }
 }
