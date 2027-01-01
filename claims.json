@@ -93,6 +93,20 @@
     ],
     "seen": 1798805698
   },
+  "LR-META-ROLES": {
+    "branch": "claude/project-thread-0samwa",
+    "created": 1798806754,
+    "expires": 1798813954,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lr-functions.js",
+      "mzlab/web/lr.js",
+      "tests/lr_meta_node.mjs",
+      "tests/test_lr_carico_node.py"
+    ],
+    "seen": 1798806754
+  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
