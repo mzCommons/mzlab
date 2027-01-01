@@ -30,6 +30,7 @@
   },
   "AGILENT-DAMAGED-CAL": {
     "branch": "claude/project-thread-sbi28o",
+    "checkout": "1263cd916e1a4f89aeb777b4e24ebe20",
     "created": 1798778493,
     "expires": 1798785693,
     "lease": 7200,
