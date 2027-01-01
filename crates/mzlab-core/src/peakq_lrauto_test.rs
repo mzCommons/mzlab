@@ -392,3 +392,46 @@ fn the_waves_of_a_trace_smoothed_by_the_instrument_are_no_peaks() {
         assert!(noise::smoothed_noise(&slope).unwrap() < 1e-6);
     }
 }
+
+/// Small peaks on a curved baseline: one group of touching peaks shares a line that runs above a stretch of the trace. A stretch that never rises above
+/// its line is no peak.
+#[test]
+fn a_stretch_under_its_baseline_is_no_peak() {
+    let mut s: u64 = 138;
+    let mut unit = move || {
+        s = (s * 1_103_515_245 + 12_345) % (1 << 31);
+        (s + 1) as f64 / ((1_u64 << 31) + 2) as f64
+    };
+    let peaks = [
+        (9.5, 0.169),
+        (10.113, 0.182),
+        (10.726, 0.142),
+        (11.34, 0.158),
+        (11.953, 0.134),
+        (12.566, 0.185),
+        (13.179, 0.169),
+        (13.793, 0.065),
+        (14.406, 0.175),
+    ];
+    let g = |t: f64, c: f64, w: f64, h: f64| h * (-0.5 * ((t - c) / w).powi(2)).exp();
+    let rt: Vec<f64> = (0..5000).map(|i| f64::from(i) * 0.004).collect();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| {
+            let noise =
+                0.008 * (-2.0 * unit().ln()).sqrt() * (std::f64::consts::TAU * unit()).cos();
+            let bumps: f64 = peaks.iter().map(|&(c, h)| g(t, c, 0.308, h)).sum();
+            g(t, 3.0, 0.08, 200.0) + 0.655 * (t - 12.0).powi(2).min(16.0) + bumps + noise
+        })
+        .collect();
+    let out = run(&rt, &y);
+    assert!(out.peaks.len() > 1);
+    for k in &out.peaks {
+        assert!(
+            k.height > 0.0 && k.area > 0.0 && k.sn > 0.0,
+            "{} to {}: {k:?}",
+            rt[k.lo],
+            rt[k.hi]
+        );
+    }
+}
