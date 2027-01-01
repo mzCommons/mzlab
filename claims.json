@@ -41,5 +41,18 @@
       "crates/mzlab-feat/src/flow_screen_suspects/evidence.rs"
     ],
     "seen": 1798785112
+  },
+  "C-UI-10553": {
+    "branch": "codex/session-folder-10553",
+    "created": 1798785477,
+    "expires": 1798799877,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/src/portable.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/src/view_lost_app.rs"
+    ],
+    "seen": 1798785477
   }
 }
