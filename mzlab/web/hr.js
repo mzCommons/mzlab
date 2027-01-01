@@ -138,7 +138,7 @@ const HR = (() => {
     if (!t.ion || !q) return null;
     const d = q.dec, w = t.wda != null ? t.wda : t.mz * ionPpm(f, t) * 1e-6; return [+(t.mz - w).toFixed(d + 1), +(t.mz + w).toFixed(d + 1)];
   }
-  return { isoSeries, isoPat, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles, savedWins };
+  return { isoSeries, isoPat, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
 })();
 window.HR = HR;
 function ionPpm(/** @type {any} */ f, /** @type {any} */ t) { return t?.ppm ?? t?.wins?.[f.file] ?? HR.prof(f, f.lv).xic; }      // of an ion trace in a file: chosen by hand, else the saved work's, else the file's
