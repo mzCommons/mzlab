@@ -116,6 +116,18 @@
     ],
     "seen": 1798804459
   },
+  "UI-SAMPLE-OVERFLOW": {
+    "branch": "claude/project-thread-daeswu",
+    "created": 1798806479,
+    "expires": 1798835279,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/samples-panel.js",
+      "tests_e2e/e2e_sample_overflow.py"
+    ],
+    "seen": 1798806479
+  },
   "WIFF-SHA1-10666": {
     "branch": "claude/project-thread-j7mqzp",
     "created": 1798806461,
