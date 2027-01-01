@@ -180,6 +180,7 @@
   },
   "WORLD-SWITCH-REPAINT": {
     "branch": "claude/project-thread-1zwrji",
+    "checkout": "06285179427e46739ae8d298d2bac8eb",
     "created": 1798795241,
     "expires": 1798809641,
     "lease": 14400,
