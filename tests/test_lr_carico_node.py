@@ -35,3 +35,9 @@ def test_a_wiff_pair_is_parsed_once_and_checked_in_the_cache_before_the_probe(tm
     r = subprocess.run(["node", str(ROOT / "tests" / "wiff_pair_node.cjs"), str(fn), str(WEB)], capture_output=True, text=True, check=False)
     assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
     assert r.stdout.strip() == "ok"
+
+
+def test_the_roles_of_the_samples_stay_on_the_session_items():
+    r = subprocess.run(["node", str(ROOT / "tests" / "lr_meta_node.mjs"), str(WEB)], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
+    assert r.stdout.strip().endswith("ok")
