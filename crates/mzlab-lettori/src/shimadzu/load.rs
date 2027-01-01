@@ -142,30 +142,44 @@ pub(super) fn clock(rt: &[u8], step: usize, n: usize) -> Vec<Option<f64>> {
         let s = rt.get(step * i..step * i + 4)?;
         s.try_into().ok().map(u32::from_le_bytes)
     };
-    let mut ms: Vec<Option<u32>> = (0..n).map(read).collect();
-    let (mut last, mut same, mut most) = (0, 0usize, 1usize);
-    for i in 0..n {
-        let next = ms.get(i + 1).copied().flatten();
-        let Some(t) = ms[i] else { continue };
-        // a lone value above the next one, which fits, is the wrong one of the two
-        if t < last || next.is_some_and(|x| t > x && x >= last) {
-            ms[i] = None;
-            continue;
-        }
-        same = if t == last { same + 1 } else { 1 };
-        if t > 0 {
-            most = most.max(same);
-        }
-        last = t;
-    }
-    // zeros at the start, shared by more records than any later moment of the run: a zeroed head of the stream
+    let ms: Vec<Option<u32>> = (0..n).map(read).collect();
+    let mut kept = longest_rise(&ms);
+    // zeros at the start are kept when no later moment of the run has fewer records than them: more is a zeroed head of the stream
     let zeros = ms.iter().take_while(|&&t| t == Some(0)).count();
-    if zeros > most && zeros < n {
-        ms[..zeros].fill(None);
+    let moments: Vec<u32> = kept.iter().flatten().copied().collect();
+    let most = moments.chunk_by(|a, b| a == b).map(<[u32]>::len).max();
+    if zeros <= most.unwrap_or(1) {
+        kept[..zeros].fill(Some(0));
     }
-    ms.into_iter()
+    kept.into_iter()
         .map(|t| t.map(|t| f64::from(t) / 60_000.0))
         .collect()
+}
+
+/// The longest sequence of times above zero that never goes back, the others `None`: the garbled ones are the few that do not fit it, high or low.
+/// Of two sequences as long, the one that ends lower.
+fn longest_rise(ms: &[Option<u32>]) -> Vec<Option<u32>> {
+    // for each length, the lowest time that ends a sequence that long and its record
+    let mut ends: Vec<(u32, usize)> = Vec::new();
+    let mut before = vec![None; ms.len()];
+    for (i, t) in ms.iter().enumerate() {
+        let Some(t) = t.filter(|&t| t > 0) else {
+            continue;
+        };
+        let k = ends.partition_point(|&(x, _)| x <= t);
+        before[i] = k.checked_sub(1).map(|j| ends[j].1);
+        match ends.get_mut(k) {
+            Some(e) => *e = (t, i),
+            None => ends.push((t, i)),
+        }
+    }
+    let mut out = vec![None; ms.len()];
+    let mut at = ends.last().map(|e| e.1);
+    while let Some(i) = at {
+        out[i] = ms[i];
+        at = before[i];
+    }
+    out
 }
 
 /// The records of the run and how many of the first ones have their time, TIC and (for `TLM Raw Data`, whose records do not say where they start) place in the file.
@@ -374,18 +388,7 @@ fn scans(
             d.compare(i + 1 == n, y, tic_at(tic, i));
         }
         if f.mrm {
-            for j in 0..f.npk {
-                let (q1, q3, y) = rec::point(r, &f, j);
-                // a `.qgd` record does not say its event
-                let c = Channel {
-                    event: 0,
-                    place: 0,
-                    q1: q1.into(),
-                    q3: q3.unwrap_or(0).into(),
-                    pol: 0,
-                };
-                srm.add(c, 20.0, at, y as f64, limits)?;
-            }
+            gc_mrm(r, &f, at, srm, limits)?;
             continue;
         }
         // an unused channel of a SIM record is a point at m/z 0
@@ -427,6 +430,22 @@ fn scans(
         prints.push((h, (mn, mx)));
     }
     Ok(prints)
+}
+
+/// The points of an MRM record of a `.qgd`, which does not say its event, into `srm`.
+fn gc_mrm(r: &[u8], f: &Shape, at: f64, srm: &mut Traces, limits: &Limits) -> Result<()> {
+    for j in 0..f.npk {
+        let (q1, q3, y) = rec::point(r, f, j);
+        let c = Channel {
+            event: 0,
+            place: 0,
+            q1: q1.into(),
+            q3: q3.unwrap_or(0).into(),
+            pol: 0,
+        };
+        srm.add(c, 20.0, at, y as f64, limits)?;
+    }
+    Ok(())
 }
 
 /// A scan of `Mass Raw Data` whose m/z list (at most 64 values) repeats is SIM: its filter says so, and the events are tallied with the m/z range seen.

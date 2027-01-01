@@ -357,8 +357,15 @@ fn with_times(mut file: Vec<u8>, step: u32, (a, b): (usize, usize), value: u32) 
 
 #[test]
 fn records_with_a_zeroed_or_garbled_time_are_left_out_and_told() {
-    // a stretch zeroed in the middle, one at the start, and one value far ahead of the next
-    for (range, value, lost) in [((5, 10), 0, 5), ((1, 5), 0, 5), ((7, 8), 900_000, 1)] {
+    // a stretch zeroed in the middle, one at the start, and garbled values far ahead or far behind, alone or in a row
+    for (range, value, lost) in [
+        ((5, 10), 0, 5),
+        ((1, 5), 0, 5),
+        ((7, 8), 900_000, 1),
+        ((7, 9), 900_000, 2),
+        ((10, 14), u32::MAX, 4),
+        ((7, 9), 1, 2),
+    ] {
         let b = with_times(lcd_tlm(20), 600, range, value);
         via_session::loses_the_same(|| open("t.lcd", b.clone()).unwrap());
         let mut l = open("t.lcd", b).unwrap();
@@ -372,6 +379,7 @@ fn records_with_a_zeroed_or_garbled_time_are_left_out_and_told() {
             let t = l.chromatogram(0, &c.id).unwrap().time;
             assert_eq!(t.len(), 20 - lost, "{range:?} {}", c.id);
             assert!(t.windows(2).all(|w| w[0] < w[1]), "{range:?} {}", c.id);
+            assert!(t.iter().all(|&t| t < 0.2), "{range:?} {}", c.id);
         }
 
         let b = with_times(lcd2020(10), 300, range, value);
@@ -380,4 +388,24 @@ fn records_with_a_zeroed_or_garbled_time_are_left_out_and_told() {
         let x = l.losses(0).unwrap();
         assert_eq!((x.declared, x.read), (20, 20 - lost), "{range:?}");
     }
+}
+
+#[test]
+fn records_that_share_a_moment_are_all_kept_and_a_stream_of_zeros_is_told() {
+    // two events per moment, the first one at zero
+    let mut b = lcd_tlm(20);
+    let times: Vec<u8> = (0..16u32).flat_map(|i| (600 * i).to_le_bytes()).collect();
+    let at = b.windows(times.len()).position(|w| w == times).unwrap();
+    for i in 0..20u32 {
+        let o = at + 4 * i as usize;
+        b[o..o + 4].copy_from_slice(&(600 * (i / 2)).to_le_bytes());
+    }
+    let mut l = open("t.lcd", b).unwrap();
+    assert!(!l.losses(0).unwrap().partial());
+    let id = l.chromatograms(0).unwrap()[0].id.clone();
+    assert_eq!(l.chromatogram(0, &id).unwrap().time.len(), 20);
+
+    let b = with_times(lcd_tlm(20), 600, (0, 20), 0);
+    let x = open("t.lcd", b).unwrap().losses(0).unwrap();
+    assert_eq!((x.declared, x.read, x.cause), (20, 0, SPECTRUM_DAMAGED));
 }
