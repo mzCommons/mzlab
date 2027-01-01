@@ -8,6 +8,12 @@ use crate::spechead::{Head, Stage, Term};
 
 const MZ: (&str, &str) = ("MS:1000040", "m/z");
 
+/// The unit of a userParam a reader gives, known by its name: msconvert writes m/z on the bounds of the scanning quadrupole.
+pub(super) fn user_unit(name: &str) -> Option<(&'static str, &'static str)> {
+    name.starts_with("scanning quadrupole position ")
+        .then_some(MZ)
+}
+
 /// A text that comes back from the header as it went in: nothing the writer escapes or replaces (`esc_into`), so also safe where it writes a text
 /// as it is (accessions, units).
 fn plain(t: &str) -> bool {
@@ -104,7 +110,7 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         if k.starts_with("cv:") {
             continue;
         }
-        t.push(term("", k, v, None));
+        t.push(term("", k, v, user_unit(k)));
     }
     match extra
         .combination
