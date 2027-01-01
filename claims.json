@@ -276,6 +276,17 @@
     ],
     "seen": 1798800221
   },
+  "WATERS-CAL-LINE-BROKEN-SILENT": {
+    "branch": "claude/waters-sonar-window",
+    "created": 1798800574,
+    "expires": 1798814974,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/waters_header.rs"
+    ],
+    "seen": 1798800574
+  },
   "XIC-DEFAULT-WINDOW": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
