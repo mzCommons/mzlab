@@ -1,4 +1,15 @@
 {
+  "DRAW-MENU-FOCUS": {
+    "branch": "claude/draw-menu-focus-179883815814354",
+    "created": 1798838188,
+    "expires": 1798852588,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-menu.js"
+    ],
+    "seen": 1798838188
+  },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
