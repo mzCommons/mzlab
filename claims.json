@@ -88,6 +88,22 @@
     ],
     "seen": 1798777114
   },
+  "MZML-DAD-HEADER": {
+    "branch": "claude/mzml-dad-cli-10458",
+    "created": 1798777887,
+    "expires": 1798806687,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/dad_tests.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5_run.rs",
+      "crates/mzlab-lettori/src/mzpeak/head.rs",
+      "crates/mzlab-lettori/tests/hdf5_mz5.rs",
+      "crates/mzlab-lettori/tests/mzpeak_read.rs"
+    ],
+    "seen": 1798777887
+  },
   "PANEL-STAT-FILES": {
     "branch": "claude/project-thread-8728w1",
     "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
