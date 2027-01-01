@@ -32,6 +32,25 @@ try:
               } finally { window.QTZ = saved; }
             }""")
         step("short panels keep linear and log labels apart at both text sizes", short_axes)
+        def y_title():
+            pg.evaluate("""() => {
+              const g = document.createElement("canvas").getContext("2d"), saved = window.QTZ, draw = g.fillText, want = "Relative intensity (%)";
+              let seen;
+              g.fillText = function (t, x, y) { if (String(t).endsWith("(%)")) seen = [t, this.getTransform().f, this.measureText(t).width]; return draw.call(this, t, x, y); };
+              try {
+                for (const scale of [1, 1.5]) for (const H of [60, 90, 130, 160, 200, 400]) {
+                  window.QTZ = scale; seen = null;
+                  frame(g, 460, H, [], [], "", want);
+                  g.resetTransform();
+                  const [t, mid, w] = seen, at = [scale, H, t, mid, w];
+                  if (mid - w / 2 < 0 || mid + w / 2 > H) throw Error("Title outside the canvas " + at);
+                  g.font = fpx(12);
+                  if (g.measureText(want).width <= H - 4 && t !== want) throw Error("Title cut with room to spare " + at);
+                  if (t !== want && !t.includes("… (%)") && t !== "(%)") throw Error("Cut title lost its unit " + at);
+                }
+              } finally { window.QTZ = saved; }
+            }""")
+        step("the y axis title stays inside the canvas of a short panel", y_title)
         def rect(expr):   # canvas rectangle + margins of a panel
             return pg.evaluate(f"(()=>{{const p={expr},r=p.cv.getBoundingClientRect();p.el.scrollIntoView({{block:'center'}});const q=p.cv.getBoundingClientRect();return {{l:q.left,t:q.top,w:q.width,h:q.height,M:M}}}})()")
         def pt(expr, xs, ys):  # pixel of axis values
