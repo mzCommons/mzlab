@@ -125,6 +125,18 @@
     ],
     "seen": 1798809982
   },
+  "MRM-POL-10528": {
+    "branch": "claude/project-thread-j7mqzp",
+    "created": 1798810430,
+    "expires": 1798817630,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/mzidx.md",
+      "tests/golden/e2e/e2e_lr.json.gz"
+    ],
+    "seen": 1798810430
+  },
   "NIGHT-STABLE": {
     "branch": "claude/compare-expected-150",
     "checkout": "d5563291a5dc4e98a8091e6b6afb9afe",
