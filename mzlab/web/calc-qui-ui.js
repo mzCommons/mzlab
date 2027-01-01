@@ -71,8 +71,15 @@
     const ad = gs.find(g => g.id === "adducts");
     v.tab = ad ? ad.tab : null; v.formula = ad && /** @type {Bag} */ (ad).formula ? ad.tab.formula || "" : "";
     v.diffs = v.open.has("diff");
+    // Check at replacement time: the user may have tabbed into or out of the table during the delay.
+    const active = document.activeElement;
+    const keep = active && v.cfg.out.contains(active) && [".cadd-wrap", ".cadd-more:not(.cq-all)"].find(sel => active.matches(sel));
     v.cfg.out.innerHTML = H.groupsHtml(gs, o, v, { formula: a.kind === "formula", flat: !!v.cfg.flat });
     if (v.cfg.catalogue && v.cfg.quiet && !v.cfg.out.innerHTML.trim()) v.cfg.out.innerHTML = /** @type {any} */ (window).EMPTYLEAF("empty.adducts");     // a panel with nothing to list shows the quiet leaf
+    if (keep) {
+      const next = v.cfg.out.querySelector(keep);
+      if (next instanceof HTMLElement) next.focus();
+    }
     if (v.cfg.after) v.cfg.after(a, gs);
   }
   const later = (/** @type {CqView} */ v) => { clearTimeout(v.timer); v.timer = window.setTimeout(() => render(v).catch(e => { v.cfg.out.innerHTML = h`<p class="muted">${e && e.message || ""}</p>`; }), DEBOUNCE); };
