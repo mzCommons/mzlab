@@ -106,6 +106,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 - Feature table, high resolution: a strong peak is no longer lost when the slope after it has more points than its top; the row with the top stays (#9515).
 - Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
+- A compressed netCDF-4 `.cdf` file, as `nccopy -d` writes it, opens. Before, many were refused as damaged or cut short, most often with Fletcher-32 checksums (#10382).
 
 ## [1.4.3] - 2026-12-30
 
