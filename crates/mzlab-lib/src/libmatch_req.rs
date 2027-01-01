@@ -364,9 +364,9 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     let mut libs = Vec::with_capacity(files.len());
     for (n, f) in files.iter().enumerate() {
         let open = |p: &std::path::Path| -> Result<Library<ReadSeekSource<std::fs::File>>> {
-            let file = std::fs::File::open(p)
-                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
-            Library::open(ReadSeekSource::new(file)?, CACHE_BYTES / files.len())
+            let file = std::fs::File::open(p).map_err(|_| Error::new("lib.err.io"));
+            file.and_then(|x| Library::open(ReadSeekSource::new(x)?, CACHE_BYTES / files.len()))
+                .map_err(|e| named(e, f))
         };
         let lib = open(f)?;
         if lib.is_indexed() {
@@ -380,7 +380,7 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
             "mzlab-slim-{}-{serial}-{n}.mzlib",
             std::process::id()
         ));
-        complete_copy(f, &copy, &mut copies)?;
+        complete_copy(f, &copy, &mut copies).map_err(|e| named(e, f))?;
         libs.push(open(&copy)?);
     }
     match_set(libs, &files, request)
@@ -410,11 +410,17 @@ fn private_new(p: &std::path::Path) -> std::io::Result<std::fs::File> {
     o.open(p)
 }
 
+/// The error of one library of a list says which file it is.
+#[cfg(not(target_arch = "wasm32"))]
+fn named(e: Error, file: &std::path::Path) -> Error {
+    e.with("path", file.display())
+}
+
 /// Copies the slim file `from` to the new file `copy` and adds the Flash index there; `from` is never written.
 #[cfg(not(target_arch = "wasm32"))]
 fn complete_copy(from: &std::path::Path, copy: &std::path::Path, owned: &mut Copies) -> Result<()> {
     use crate::io::FileIo;
-    let io_err = || Error::new("lib.err.io").with("path", from.display());
+    let io_err = || Error::new("lib.err.io");
     let mut dst = private_new(copy).map_err(|_| io_err())?;
     owned.0.push(copy.to_path_buf());
     let mut src = std::fs::File::open(from).map_err(|_| io_err())?;

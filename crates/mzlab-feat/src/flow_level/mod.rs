@@ -26,6 +26,7 @@ const DATA: &str = include_str!("../../data/livelli-1.json");
 pub struct Cand {
     pub name: String,
     pub ik: String,
+    pub smiles: String,
     pub ent: Option<f64>,
     pub cos: Option<f64>,
     pub shared: Option<f64>,
@@ -271,8 +272,11 @@ fn by_best(p: &Value, e: &Evidence, list: &[Cand], score: &str, res: &mut Assess
     let bad: Vec<&GateResult> = res.gates.iter().filter(|g| !g.ok).collect();
     if bad.is_empty() {
         let cap = p.get("cap").and_then(Value::str);
-        res.level = cap.unwrap_or("2a").to_string();
-        res.why = if cap.is_some() { "tetto" } else { "2a" };
+        (res.level, res.why) = match cap {
+            Some(cap) => (cap.to_string(), "tetto"),
+            None if identity::states_structure(list) => ("2a".into(), "2a"),
+            None => ("3a".into(), "no_structure"),
+        };
         return true;
     }
     if !bad.iter().any(|g| g.role == "source") {
@@ -364,6 +368,7 @@ pub(super) fn from_hits(docs: &[Value]) -> Vec<(String, Evidence)> {
             all[n].1.cands.push(Cand {
                 name,
                 ik: text(h, "inchikey"),
+                smiles: text(h, "smiles"),
                 ent: score.filter(|_| is_entropy),
                 cos: score.filter(|_| !is_entropy),
                 shared: get("shared"),
