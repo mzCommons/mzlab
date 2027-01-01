@@ -1,7 +1,7 @@
 """The Data history and zoom buttons explain why they are disabled.
 Hover first so the tooltip cache also has to follow keyboard edits.
 """
-# covers: mzlab/web/history.js, mzlab/web/azioni-barra.js
+# covers: mzlab/web/tooltip.js, mzlab/web/history.js, mzlab/web/azioni-barra.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -31,11 +31,23 @@ def check(page):
         assert button.evaluate("b => b.dataset.tip || b.title") == text
         assert button.get_attribute("aria-description") in (None, text)
 
+    group = page.locator("#g-tools")
+    page.locator("#np-closeall").press("Shift+Tab")
+    expect(group).to_be_focused()
+    expect(tip).to_be_visible()
+    expect(tip).to_have_text("Nothing to undo · Nothing to redo · Reset zoom: The chart is not zoomed")
+    expect(group).to_have_accessible_name(tip.inner_text())
+    page.keyboard.press("Escape")
+    expect(tip).to_be_hidden()
+    expect(group).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#np-closeall")).to_be_focused()
     reason(undo, "Nothing to undo")
     reason(redo, "Nothing to redo")
     reason(fit, "The chart is not zoomed")
     page.evaluate("E.panels.find(p => p.type === 'chrom').cv.focus()")
     page.keyboard.press("+")
+    expect(group).to_have_accessible_name("Nothing to redo")
     available(undo, "history.btn.undo")
     available(fit, "panel.fit.title")
     undo.press("Enter")
