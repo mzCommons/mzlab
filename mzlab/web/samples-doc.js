@@ -27,7 +27,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   }
   /** what the statistics need to tell a re-injection from a replicate, one entry per file; nothing when no file is a re-injection */
   const injections = (/** @type {any[]} */ files) => files.some(f => f.cx?.reinjection)
-    ? files.map(f => ({ reinjection: !!f.cx?.reinjection, sample: f.cx?.sample_id || "", group: f.cx?.group || "" })) : undefined;
+    ? files.map(f => ({ reinjection: !!f.cx?.reinjection, sample: f.cx?.sample_id || "", series: f.cx?.series || "" })) : undefined;
   /** the samples/1 role of a file: the one set, else the one the name suggests (QC, dark), else the base type */
   function kindOf(/** @type {any} */ f) {
     if (f.role) return f.role === "calibration" ? "std" : f.role === "t0" ? "sample" : f.role;

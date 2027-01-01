@@ -50,7 +50,7 @@ impl Layout {
     }
 }
 
-/// What each file is to its sample (`samples::injections`: same type, condition and sample ID). A QC or a blank counts once per injection.
+/// What each file is to its sample (`samples::injections`: same type, series and sample ID). A QC or a blank counts once per injection.
 pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
     let keys: Vec<_> = samples
         .iter()
@@ -61,7 +61,7 @@ pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
             );
             let key = (
                 s.kind.as_str(),
-                s.group.as_str(),
+                s.series.as_str(),
                 vial(&s.sample_id, s.reinjection),
             );
             (s.reinjection && tied, Some(key).filter(|k| !k.2.is_empty()))

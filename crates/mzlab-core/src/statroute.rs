@@ -57,7 +57,7 @@ fn roles(b: &Value) -> R<Vec<String>> {
 }
 
 /// The roles of the page with each re-injection of a sample that is there marked `reinjection`, and those columns. `injections` holds one `{reinjection,
-/// sample, group}` per file; without it the roles are as sent. The rule is the one of `table.stats` (`samples::injections`).
+/// sample, series}` per file; without it the roles are as sent. The rule is the one of `table.stats` (`samples::injections`).
 fn counted(b: &Value) -> R<(Vec<String>, Vec<usize>)> {
     let mut roles = roles(b)?;
     let list = b.get("injections").map_or(&[][..], Value::arr);
@@ -71,7 +71,7 @@ fn counted(b: &Value) -> R<(Vec<String>, Vec<usize>)> {
     let keys: Vec<_> = list.iter().zip(&roles).map(|(v, role)| {
         let again = v.get("reinjection").and_then(|x| x.bool()) == Some(true) && matches!(role.as_str(), "sample" | "dark" | "standard");
         let id = vial(&said(v, "sample"), again).to_string();
-        (again, (!id.is_empty()).then(|| (role.clone(), said(v, "group"), id)))
+        (again, (!id.is_empty()).then(|| (role.clone(), said(v, "series"), id)))
     }).collect();
     let out: Vec<usize> = injections(&keys).iter().enumerate().filter(|(_, i)| **i != Injection::Own).map(|(f, _)| f).collect();
     out.iter().for_each(|&f| roles[f] = "reinjection".into());

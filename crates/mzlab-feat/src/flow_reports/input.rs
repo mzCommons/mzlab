@@ -40,6 +40,7 @@ pub(super) fn file_uid(s: &Sample) -> String {
         file: s.file.clone(),
         sha256: s.sha256.clone(),
         sample_id: s.sample_id.clone(),
+        series: s.series.clone(),
         blank_kind: None,
         kind: s.kind.clone(),
         time_min: s.time_min,

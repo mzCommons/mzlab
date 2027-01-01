@@ -54,6 +54,15 @@ fn the_reference_difference_neither_treats_it_nor_takes_it_as_reference() {
 }
 
 #[test]
+fn the_same_sample_id_in_another_series_is_another_vial() {
+    let other = r#"[{},{},{"sample":"S1","series":"P"},{"sample":"S1","series":"Q","reinjection":true},{"sample":"S2"}]"#;
+    assert_eq!(
+        left_out(&post("api/stat/blank", "", other)),
+        Vec::<f64>::new()
+    );
+}
+
+#[test]
 fn a_list_of_another_length_is_refused() {
     let body = r#"{"matrix":[[1,2]],"roles":["blank","sample"],"injections":[{}]}"#;
     assert!(stat_route("api/stat/blank", body).unwrap().is_err());

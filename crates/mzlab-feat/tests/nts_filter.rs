@@ -281,3 +281,38 @@ fn a_reinjection_is_no_replicate() {
     assert!(!got.rows.contains(&TWO), "{:?}", got.rows);
     assert!(got.rows.contains(&STD), "{:?}", got.rows);
 }
+
+#[test]
+fn the_filter_ties_a_reinjection_by_series_as_the_statistics_do() {
+    use mzlab_core::samples::{to_json, Sample as Document};
+    let read = |again_series: &str| {
+        let list: Vec<Document> = samples()
+            .iter()
+            .enumerate()
+            .map(|(k, x)| {
+                let mut s = Document::new(&x.file, &format!("{k:064x}"), k as u32 + 1);
+                s.kind.clone_from(&x.kind);
+                s.series = "P".into();
+                s.set_time(x.time_min, "min");
+                if k == 4 || k == 5 {
+                    s.sample_id = "S".into();
+                }
+                if k == 5 {
+                    s.reinjection = true;
+                    s.series = again_series.into();
+                    // the group the user gave does not say which vial it is
+                    s.group = "again".into();
+                }
+                s
+            })
+            .collect();
+        mzlab_feat::samples::from_json(to_json(&list).as_bytes()).unwrap()
+    };
+    let left = |series: &str| {
+        mzlab_feat::stat::sample_injections(&read(series))
+            .iter()
+            .filter(|i| **i != mzlab_core::samples::Injection::Own)
+            .count()
+    };
+    assert_eq!((left("P"), left("Q")), (1, 0));
+}
