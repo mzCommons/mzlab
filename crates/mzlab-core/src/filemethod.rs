@@ -427,7 +427,7 @@ pub fn precursors_of(method: Option<&str>, items: &Value) -> Vec<f64> {
 }
 
 /// The `file_method/1` document of sample `sample` (`None` for an mzML) from its `method/1` text (`None`: the file carries none) and its `items/1` text:
-/// the head (everything but the `lc` and `dad` views) with the views of `methodview::attach` after it.
+/// the head (everything but the `lc`, `dad` and `gc` views) with the views of `methodview::attach` after it.
 pub fn document(sample: Option<u32>, method: Option<&str>, items: &str) -> Result<String> {
     crate::methodview::attach(&document_head(sample, method, items)?, method)
 }
