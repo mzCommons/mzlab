@@ -56,7 +56,7 @@ impl Losses {
         Losses {
             declared,
             // wrong m/z are told with every item there: the record beside a cache entry is read back through here
-            cause: if read < declared || cause == Self::WATERS_NO_CALIBRATION {
+            cause: if read < declared || Self::told_when_whole(cause) {
                 cause
             } else {
                 ""
@@ -234,6 +234,7 @@ impl Losses {
             || self.headers > 0
             || self.detectors > 0
             || self.members > 0
+            || self.cause == super::RECORDED
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -256,17 +257,7 @@ impl Losses {
     }
     /// The stderr line of a partial read of `file` (cause, file, spectra read of declared), none for a complete one.
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
-        let end = if self.cause == TRUNCATED {
-            ", the file ends before the rest"
-        } else if self.cause == AGILENT_NO_PEAKS {
-            ", AcqData/MSPeak.bin is missing or empty"
-        } else if self.cause == AGILENT_NO_PROFILE {
-            ", AcqData/MSProfile.bin is missing or empty"
-        } else if self.cause == SHIMADZU_PROFILE {
-            ", the others are profile scans, not read yet"
-        } else {
-            ""
-        };
+        let end = super::recorded::end_words(self.cause);
         let traces = if self.traces > 0 {
             format!(", chromatograms or other parts damaged: {}", self.traces)
         } else {
@@ -457,6 +448,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         super::shown::CUT_UNKNOWN,
         super::shown::TRAILER_LOST,
         super::shown::NO_INDEX,
+        super::RECORDED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,

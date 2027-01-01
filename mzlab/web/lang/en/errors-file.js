@@ -145,6 +145,7 @@ I18N.add("en", {
   "warn.file.invalidPeak": "mzLab discarded peak rows with nonfinite masses and kept the valid peaks.",
   "warn.file.unreadLines": "Some lines or header values could not be read: the rest of those spectra is kept. Check them in the file.",
   "warn.file.truncated": "The file ends before some of the scans it declares: what it holds is read and written, the rest is missing. Check the copy of the file.",
+  "warn.file.recordedPartial": "This mzML was converted from a run that was not read in full: what the file holds is shown, some data or header values of the run are not in it. Convert from the original run again if you have a sound copy.",
   "err.pack.manifest": "The pack manifest cannot be used: {detail}. Fetch the .pack.json file again.",
   "err.pack.path": "The path {path} is not a plain relative name (it is empty, absolute, or has a .., a backslash or a colon), so nothing was written for it.",
   "err.pack.duplicate": "The paths {path} and {other} cannot both be written: they differ only in letter case (one file on macOS or Windows) or one is a file named like the folder of the other. Rename one of them and pack again.",
