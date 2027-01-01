@@ -35,7 +35,7 @@ function legPlace(/** @type {any} */ p, /** @type {HTMLElement} */ el) {
   let best = cand[0];
   for (const c of cand) if (c[2] < best[2]) best = c;
   set(best[0], best[1]);
-  if (p.type === "mrm") legClearBars(p);
+  if (ESP.mrm(p)) legClearBars(p);
   if (best[2] <= LEGENDE_INK || p._legPad) return false;
   // no free corner: room above the data, once per view
   p._legPad = Math.min(0.4, (h + 12) / Math.max(60, H - M.t - M.b));
@@ -57,11 +57,11 @@ function legClearBars(/** @type {any} */ p) {
 }
 let legScrollPending = false;
 document.addEventListener("scroll", () => {
-  if (legScrollPending || !E.panels.some(p => p.type === "mrm")) return;
+  if (legScrollPending || !E.panels.some(ESP.mrm)) return;
   legScrollPending = true;
   FRAME.next(() => {
     legScrollPending = false;
-    for (const p of E.panels) if (p.type === "mrm") legClearBars(p);
+    for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
   });
 }, { passive: true });
 
