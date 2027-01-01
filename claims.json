@@ -140,6 +140,7 @@
   },
   "FORMULA-PLAUSIBILITY": {
     "branch": "claude/formula-plausibility",
+    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
     "created": 1798799015,
     "expires": 1798827815,
     "lease": 28800,
