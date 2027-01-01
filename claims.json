@@ -101,6 +101,7 @@
   },
   "MZML-DAD-HEADER-2": {
     "branch": "claude/mzml-dad-cli-10458",
+    "checkout": "4a52aa867861452582c823f342a0981e",
     "created": 1798778925,
     "expires": 1798807725,
     "lease": 28800,
