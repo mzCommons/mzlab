@@ -22,10 +22,14 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-          sparse-checkout: tools/pr_issue_link.py
+          # changelog_prs.py: the tool imports it. Without it the step died on the import and stayed green (the pipe to tee hid it)
+          sparse-checkout: |
+            tools/pr_issue_link.py
+            tools/changelog_prs.py
           sparse-checkout-cone-mode: false
       - name: Look for the issue link
         if: hashFiles('tools/pr_issue_link.py') != ''
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash      # with pipefail: a tool that cannot run is a red step, not an empty summary
         run: python3 tools/pr_issue_link.py --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}" --annotate | tee -a "$GITHUB_STEP_SUMMARY"
