@@ -192,6 +192,7 @@
   },
   "UI-DESIGN-GE-ADDON": {
     "branch": "codex/design-ge-addon",
+    "checkout": "d0a9cbb7c20b47869022905e8501bb3d",
     "created": 1798798310,
     "expires": 1798812710,
     "lease": 14400,
