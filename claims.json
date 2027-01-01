@@ -160,6 +160,7 @@
   },
   "PIPE-QC-SAMPLE-ERROR": {
     "branch": "codex/pipe-qc-sample-10624",
+    "checkout": "769633ff8b244a68a6379259a4a9d9aa",
     "created": 1798792646,
     "expires": 1798807046,
     "lease": 14400,
