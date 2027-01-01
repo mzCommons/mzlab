@@ -74,6 +74,7 @@
   },
   "SPECTRUM-HR-LINE-SPLIT": {
     "branch": "claude/line-split",
+    "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
     "created": 1798790378,
     "expires": 1798804778,
     "lease": 14400,
