@@ -77,19 +77,6 @@
     ],
     "seen": 1798772276
   },
-  "C-UI-10471": {
-    "branch": "codex/empty-arrow-10471",
-    "checkout": "07f8f211d1ce4b538d2bd2a524aa89fe",
-    "created": 1798778321,
-    "expires": 1798792721,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/empty-hint.js",
-      "tests_e2e/e2e_empty_hint.py"
-    ],
-    "seen": 1798778321
-  },
   "MZML-DAD-HEADER": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
