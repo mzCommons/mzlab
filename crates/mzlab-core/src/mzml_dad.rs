@@ -140,7 +140,8 @@ impl<R: ReadAt> Mzml<R> {
                 // the term sits in the block or, with a param group, in the group it refers to: only those blocks are parsed
                 let groups = self.groups_of(block)?;
                 if (OPTICAL.iter().any(|t| find(block, t, 0).is_some())
-                    || find(block, b"referenceableParamGroupRef", 0).is_some())
+                    || find(block, b"referenceableParamGroupRef", 0).is_some()
+                    || find(block, b"controllerType=", 0).is_some())
                     && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid, writer)?
                 {
                     if let Some((w, head)) = w
@@ -324,7 +325,8 @@ fn uv_row(
     grid: &Grid,
     writer: Writer,
 ) -> Result<Option<UvRow>> {
-    let Some(h) = head_of(block, groups).filter(|h| is_optical(&h.terms)) else {
+    let Some(h) = head_of(block, groups).filter(|h| h.light_detector() || is_optical(&h.terms))
+    else {
         return Ok(None);
     };
     let Some(rt) = h
@@ -337,8 +339,14 @@ fn uv_row(
     let item = h.id.clone();
     let scale = writer.uv_of(&h).0;
     let (mut wl, mut same, mut ab) = (None, false, None);
+    // mzR leaves the wavelengths of a UV or PDA spectrum in an m/z array
+    let axis = if h.light_detector() && !h.arrays.iter().any(|a| a.terms.has("MS:1000617")) {
+        "MS:1000514"
+    } else {
+        "MS:1000617"
+    };
     for arr in h.arrays {
-        if arr.terms.has("MS:1000617") {
+        if arr.terms.has(axis) {
             if !grid.wl.is_empty() && arr == grid.head {
                 same = true;
             } else {

@@ -395,7 +395,7 @@ impl Rows {
         let sh = spechead::parse(h, &self.head.groups).unwrap_or_default();
         // a spectrum of the optical detector is not a scan (`mzml_dad` takes it): its term is in the header, damaged or not, or in a param group
         let named = |t: &&str| super::find(h.as_bytes(), t.as_bytes()).is_some();
-        if super::OPTICAL.iter().any(|t| named(t) || sh.terms.has(t)) {
+        if sh.light_detector() || super::OPTICAL.iter().any(|t| named(t) || sh.terms.has(t)) {
             self.optical.push((a, b));
             return;
         }

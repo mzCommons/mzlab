@@ -28,6 +28,14 @@ fn as_scan(xml: &mut [u8]) -> bool {
             term.copy_from_slice(*to);
         }
     }
+    // a UV or PDA spectrum known by its controller alone (`Head::light_detector`): name the mass spectrometer, so the parser takes it too
+    const KEY: &[u8] = b"controllerType=";
+    if let Some(i) = xml.windows(KEY.len()).position(|w| w == KEY)
+        && let Some(digit) = xml.get_mut(i + KEY.len())
+        && matches!(*digit, b'3' | b'4')
+    {
+        *digit = b'0';
+    }
     timed
 }
 
