@@ -15,20 +15,6 @@
     ],
     "seen": 1798817690
   },
-  "B10797": {
-    "branch": "codex/b-10797-kinetics-na",
-    "checkout": "86bcf09b8d3341899bf5bf0329db5352",
-    "created": 1798817845,
-    "expires": 1798832245,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_kinetics_tests.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_read.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_tests.rs"
-    ],
-    "seen": 1798817845
-  },
   "MSN-GRAPH-EXPORT-RESPONSE": {
     "branch": "codex/graph-export-10793",
     "checkout": "46de5aefbba34c7b91925a1b14c84f33",
