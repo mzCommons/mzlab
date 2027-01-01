@@ -183,6 +183,9 @@ fn batches<'a>(
     })
 }
 
+/// A scan taken for the estimate: its place in the file, its m/z and intensities.
+type Taken = (usize, Vec<f64>, Vec<f64>);
+
 /// The scans `ks` of the file that have points, in the order of the file.
 fn taken<R: ReadAt>(
     index: &mut Index<R>,
@@ -191,8 +194,8 @@ fn taken<R: ReadAt>(
     holders: &[(usize, Vec<Option<usize>>)],
     counts: &[Vec<usize>],
     held: &mut Batch,
-) -> Result<Vec<(usize, Vec<f64>, Vec<f64>)>> {
-    let mut picked: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
+) -> Result<Vec<Taken>> {
+    let mut picked: Vec<Taken> = Vec::new();
     for ((si, of), counts) in holders.iter().zip(counts) {
         let mine: Vec<(usize, usize)> = ks
             .iter()
@@ -213,7 +216,7 @@ fn taken<R: ReadAt>(
 }
 
 /// `estimate` of the scans taken from an index.
-fn measured(picked: &[(usize, Vec<f64>, Vec<f64>)], fallback: f64) -> Estimate {
+fn measured(picked: &[Taken], fallback: f64) -> Estimate {
     let refs: Vec<(&[f64], &[f64])> = picked
         .iter()
         .map(|s| (s.1.as_slice(), s.2.as_slice()))
