@@ -69,24 +69,5 @@
       "tests_e2e/e2e_remove_all_pending.py"
     ],
     "seen": 1798782701
-  },
-  "SHIMADZU-QTOF-EDGES": {
-    "branch": "claude/project-thread-w8unfw",
-    "checkout": "b977284706444e56b3cc3ff8f98c551e",
-    "created": 1798782348,
-    "expires": 1798789548,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/mrm.rs",
-      "crates/mzlab-lettori/src/shimadzu/qtof/mod.rs",
-      "crates/mzlab-lettori/src/shimadzu/qtof/points.rs",
-      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
-      "crates/mzlab-wasm/src/external.rs",
-      "docs/agenti/shimadzu-qtof.md",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798782348
   }
 }
