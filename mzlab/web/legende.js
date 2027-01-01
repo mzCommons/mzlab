@@ -63,7 +63,7 @@ function scheduleLegendPlacement() {
   legScrollPending = true;
   FRAME.next(() => {
     legScrollPending = false;
-    for (const p of E.panels) if (ESP.mrm(p)) scheduleLegendPlacement();
+    for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
   });
 }
 document.addEventListener("scroll", scheduleLegendPlacement, { passive: true });
