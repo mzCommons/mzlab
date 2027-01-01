@@ -32,7 +32,7 @@ pub(crate) fn par_map_with<T: Send>(
         use std::sync::Mutex;
         if workers > 1 && n > 1 {
             let next = AtomicUsize::new(0);
-            let slots: Mutex<Vec<Option<T>>> = Mutex::new((0..n).map(|_| None).collect());
+            let slots = Mutex::new((0..n).map(|_| None).collect::<Vec<_>>());
             std::thread::scope(|s| {
                 for _ in 0..workers.min(n) {
                     s.spawn(crate::idx_cache::carry(|| loop {
@@ -40,13 +40,19 @@ pub(crate) fn par_map_with<T: Send>(
                         if k >= n {
                             break;
                         }
-                        let r = f(k);
+                        let seen = crate::partial_read::count();
+                        let r = (f(k), crate::partial_read::take(seen));
                         slots.lock().unwrap_or_else(|e| e.into_inner())[k] = Some(r);
                     }));
                 }
             });
             let slots = slots.into_inner().unwrap_or_else(|e| e.into_inner());
-            return slots.into_iter().flatten().collect();
+            // a partial read is recorded on the thread that read: the caller says it, in file order
+            let answers = slots.into_iter().flatten().map(|(r, lost)| {
+                crate::partial_read::give(lost);
+                r
+            });
+            return answers.collect();
         }
     }
     (0..n).map(f).collect()
@@ -278,6 +284,8 @@ struct Pool {
     recipe_err: Option<mzlab_core::error::Error>,
     detected: Vec<Option<Result<Vec<u8>>>>,
     weak: Vec<Option<Result<Vec<u8>>>>,
+    /// The partial reads of each index build, said by the caller in file order.
+    lost: Vec<Vec<crate::partial_read::Partial>>,
 }
 
 /// Stores the recipe made from the first index (or why there is none) and lets the detections start.
@@ -361,6 +369,7 @@ fn pooled(
         recipe_err: None,
         detected: (0..n).map(|_| None).collect(),
         weak: (0..n).map(|_| None).collect(),
+        lost: (0..n).map(|_| Vec::new()).collect(),
     });
     let ready = Condvar::new();
     let lock = || pool.lock().unwrap_or_else(|e| e.into_inner());
@@ -378,8 +387,10 @@ fn pooled(
                     Job::Index(k) => {
                         // a core in use: the passes that split in two use the others
                         let _core = mzlab_core::spare::busy(1);
+                        let seen = crate::partial_read::count();
                         let r = index_one(files, labels, idxs, k);
                         let ok = r.is_ok();
+                        lock().lost[k] = crate::partial_read::take(seen);
                         lock().indexed[k] = Some(r);
                         if k == 0 {
                             let made = ok.then(|| {
@@ -414,7 +425,9 @@ fn pooled(
             }));
         }
     });
-    let out = collect(pool.into_inner().unwrap_or_else(|e| e.into_inner()));
+    let mut done = pool.into_inner().unwrap_or_else(|e| e.into_inner());
+    crate::partial_read::give(std::mem::take(&mut done.lost).concat());
+    let out = collect(done);
     mzlab_feat::prof::report("features");
     Some(out)
 }
