@@ -11,6 +11,9 @@ use crate::rawms2_parent::{found_groups, grouped, Seen, CONTROL};
 use crate::rawscan::ScanOut;
 use crate::routes::Query;
 
+/// A product put together: the files that hold it and its key `(precursor, rt, log10 chance)`, the surest of its groups.
+type Joined = (Vec<usize>, (f64, f64, f64));
+
 /// A group is in two files at least to count as found again.
 pub const MIN_FILES: usize = 2;
 
@@ -84,10 +87,9 @@ impl Union {
 }
 
 /// The groups of `keys` put together: the files of each, the key of the best one (the lowest chance, then the earliest time) and its chance.
-fn joined(keys: &[(usize, f64, f64, f64)]) -> Vec<(Vec<usize>, (f64, f64, f64))> {
+fn joined(keys: &[(usize, f64, f64, f64)]) -> Vec<Joined> {
     let (gid, n) = grouped(&keys.iter().map(|k| (k.1, k.2)).collect::<Vec<_>>());
-    let mut out: Vec<(Vec<usize>, (f64, f64, f64))> =
-        vec![(Vec::new(), (0.0, 0.0, f64::INFINITY)); n];
+    let mut out: Vec<Joined> = vec![(Vec::new(), (0.0, 0.0, f64::INFINITY)); n];
     for (k, &g) in keys.iter().zip(&gid) {
         let o = &mut out[g];
         if !o.0.contains(&k.0) {
@@ -98,7 +100,7 @@ fn joined(keys: &[(usize, f64, f64, f64)]) -> Vec<(Vec<usize>, (f64, f64, f64))>
         }
     }
     for o in &mut out {
-        o.0.sort_unstable();
+        crate::sortc::slice_ord(&mut o.0);
     }
     out
 }
@@ -114,8 +116,7 @@ pub(crate) fn answer(ask: &crate::rawms2::Ask) -> Result<ScanOut> {
 /// The members, summary and rows of `op=union`.
 pub fn union_of(u: &Union) -> ScanOut {
     let found = joined(&u.real);
-    let multi =
-        |g: &[(Vec<usize>, (f64, f64, f64))]| g.iter().filter(|x| x.0.len() >= MIN_FILES).count();
+    let multi = |g: &[Joined]| g.iter().filter(|x| x.0.len() >= MIN_FILES).count();
     let (mut totals, mut in_files) = (Vec::new(), Vec::new());
     for a in 0..CONTROL.len() {
         let keys: Vec<(usize, f64, f64, f64)> = u
@@ -146,7 +147,7 @@ pub fn union_of(u: &Union) -> ScanOut {
     m.raw(",\"max\":")
         .int(in_files.iter().copied().max().unwrap_or(0) as i64)
         .raw("}");
-    let mut rows: Vec<&(Vec<usize>, (f64, f64, f64))> = found.iter().collect();
+    let mut rows: Vec<&Joined> = found.iter().collect();
     crate::sortc::slice_by(&mut rows, |a, b| {
         b.0.len()
             .cmp(&a.0.len())

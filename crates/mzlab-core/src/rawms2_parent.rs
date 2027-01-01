@@ -93,16 +93,16 @@ impl Parent {
     }
 }
 
-/// The question of the operations that have their own: `find`, `checks`, `parent`.
-pub(crate) fn own_questions(
-    op: crate::rawms2::Op,
-    q: &Query,
-) -> Result<(
+/// What the operations that have their own question ask: `find`, `checks`, `parent`, `union`.
+pub(crate) type Own = (
     Option<crate::rawms2_find::Find>,
     Option<crate::rawms2_checks::Checks>,
     Option<Parent>,
     Option<crate::rawms2_union::Union>,
-)> {
+);
+
+/// The question of the operations that have their own: `find`, `checks`, `parent`.
+pub(crate) fn own_questions(op: crate::rawms2::Op, q: &Query) -> Result<Own> {
     use crate::rawms2::Op;
     Ok((
         (op == Op::Find)
