@@ -17,6 +17,19 @@
     ],
     "seen": 1798820189
   },
+  "C-UI-10821": {
+    "branch": "codex/app-10821",
+    "created": 1798821316,
+    "expires": 1798835716,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/columns-samples.js",
+      "tests_e2e/e2e_sample_sort_time.py"
+    ],
+    "seen": 1798821316
+  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
