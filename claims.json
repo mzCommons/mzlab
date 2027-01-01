@@ -150,6 +150,7 @@
   },
   "MYLAB-EXPORT": {
     "branch": "claude/mylab-export",
+    "checkout": "df4df795583e4296b9de227f59f4237a",
     "created": 1798804833,
     "expires": 1798819233,
     "lease": 14400,
