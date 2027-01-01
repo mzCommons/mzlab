@@ -68,11 +68,6 @@ fn folders(app: &App) {
         }
         app.state::<Arc<State>>().set_flow_folder(flow);
     }
-    // the list of the files, the notebook and the files the app makes itself: the data folder of the app
-    if let Ok(d) = data_dir(app.handle()) {
-        app.state::<Arc<State>>()
-            .set_data_folder(d.join("sessione"));
-    }
     if let Some(dir) = data_dir(app.handle())
         .ok()
         .and_then(|d| libraries::read_config(&d).cartella)
@@ -98,6 +93,11 @@ fn crash_notes(app: &App) {
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     crate::selfupdate_app::arm_first(app.handle());
+    let Some(session) = mzlab_desktop::portable::session_dir(data_dir(app.handle()).ok()) else {
+        crate::view_lost_app::close(app.handle(), "mzLab cannot open its data folder. Check that the drive is connected and the folder is writable, then open mzLab again.");
+        return Ok(());
+    };
+    app.state::<Arc<State>>().set_data_folder(session);
     open::queue_command_line(app.handle());
     folders(app);
     crash_notes(app);
