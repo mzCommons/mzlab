@@ -512,7 +512,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         rest.retain(|a| a != "--json");
     }
     let mut o = functions_opt::finish(out_guard::run(e.name, e.run, rest));
-    partial_read::finish(e.name, &mut o);
+    error_text::partial_finish(e.name, &mut o);
     // `index reused` / `index built`: what the cache did, beside the answer; the message of a failure stays alone in the outcome (`error/1` reads it)
     let notes = idx_cache::take_notes();
     if o.code == 0 {
