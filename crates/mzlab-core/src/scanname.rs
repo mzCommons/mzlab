@@ -49,11 +49,15 @@ pub fn from_filter(f: &str) -> Option<String> {
     if let Some(n) = fixed {
         return Some(n.into());
     }
-    let w: Vec<&str> = f.split_whitespace().collect();
+    let mut w: Vec<&str> = f.split_whitespace().collect();
+    // `brukeryep` says `ITMS d MS2 ..` when the instrument picked the ion
+    if matches!(w.as_slice(), ["ITMS", "d", ..]) {
+        w.remove(1);
+    }
     let scan = |t: &str| if t == "SIM" { "SIM" } else { "Scan" };
     let mut out = String::new();
     match w.as_slice() {
-        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`
+        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`, `ITMS d MS2 ..`
         [a @ ("TOF" | "FTICR"), k, ..] | [a @ "ITMS", k, ..]
             if *a != "ITMS" || k.starts_with("MS") =>
         {

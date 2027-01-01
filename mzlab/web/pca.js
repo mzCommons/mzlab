@@ -25,7 +25,8 @@ const PCA = (() => {
     const files = TABELLA.fileObjs(), roles = files.map(f => SAMPLES.roleOf(f)), bp = BIANCO.params;
     const groups = files.map(f => SAMPLES.repKey(f, SAMPLES.roleOf(f)));
     const j = await fetch("api/stat/pca", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ matrix: TABELLA.matrix(), roles, groups,
-      factor: bp.factor, stat: bp.stat, min_detect: bp.min, min_intensity: st.min, min_samples: st.k, transform: st.transform, scaling: st.scaling }) }).then(r => r.json());
+      factor: bp.factor, stat: bp.stat, min_detect: bp.min, min_intensity: st.min, min_samples: st.k, transform: st.transform, scaling: st.scaling,
+      injections: SAMPLES_DOC.injections(files) }) }).then(r => r.json());
     if (j.error) throw I18N.err(j);
     res = { r: j, feats: j.features.map(i => tb.features[i]), files, groups, roles };
     sel = null;
@@ -125,7 +126,7 @@ const PCA = (() => {
     const el = box.querySelector("#pca-res");
     if (!el) return;
     if (!res) { el.innerHTML = ""; return; }
-    el.innerHTML = `${stepsHtml()}<h4 class="sm" style="margin:8px 0 2px">${t("pca.scores")} <button type="button" id="pca-help" class="pca-q" aria-expanded="false" aria-controls="pca-help-text" aria-label="${eh(t("pca.help"))}" title="${eh(t("pca.help"))}">?</button></h4>
+    el.innerHTML = `${stepsHtml()}${BIANCO.againHtml(res.r, res.files.map(f => f.file))}<h4 class="sm" style="margin:8px 0 2px">${t("pca.scores")} <button type="button" id="pca-help" class="pca-q" aria-expanded="false" aria-controls="pca-help-text" aria-label="${eh(t("pca.help"))}" title="${eh(t("pca.help"))}">?</button></h4>
 <p class="sm" id="pca-help-text" hidden>${t("pca.help.text")}</p>${scoresSvg()}${SAMPLES.gradientLegend()}<p class="sm">${t("pca.traj")}</p>
 <h4 class="sm" style="margin:8px 0 2px">${t("pca.loadings")}</h4>${loadingsSvg()}<p class="sm">${t("pca.stab.note")}</p>${tableHtml()}
 <div class="qq-form"><button type="button" id="pca-xlsx">Excel</button></div>`;

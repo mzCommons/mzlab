@@ -34,7 +34,7 @@ fn a_flag_that_takes_one_value_is_refused_when_given_twice() {
 fn a_repeatable_flag_passes_twice_in_every_command() {
     let mut seen = 0;
     for e in crate::cmd::entries() {
-        for f in crate::catalog::usage_of(e).flags {
+        for f in crate::catalog::full::flags(e, &crate::catalog::usage_of(e)) {
             let line: Vec<String> = [&f.name, "a=1", &f.name, "b=2"].map(String::from).to_vec();
             let refused = super::check(e, &line).is_err();
             let one = !f.repeat && !matches!(f.kind, "bool" | "set");
@@ -43,6 +43,36 @@ fn a_repeatable_flag_passes_twice_in_every_command() {
         }
     }
     assert!(seen > 50, "{seen}");
+}
+
+/// A flag that only the command's own help names (#10540).
+#[test]
+fn a_flag_of_the_detailed_help_alone_is_refused_twice_too() {
+    for (a, b) in [("pos", "neg"), ("neg", "pos")] {
+        usage(
+            &["flow", "auto", "x.mzML", "--polarity", a, "--polarity", b],
+            &["--polarity is given twice"],
+        );
+    }
+    let o = run(&["flow", "auto", "x.mzML", "--polarity", "pos"]);
+    assert!(!o.stderr.contains("given twice"), "{}", o.stderr);
+    let o = run(&["flow", "auto", "x.mzML", "--lib", "a", "--lib", "b"]);
+    assert!(!o.stderr.contains("given twice"), "{}", o.stderr);
+}
+
+/// The global flags are taken before the command: twice is refused like any other.
+#[test]
+fn a_global_flag_given_twice_is_refused() {
+    for (flag, value) in [
+        ("--cache", "a"),
+        ("--max-runtime", "90s"),
+        ("--lock-mass", "off"),
+    ] {
+        usage(
+            &["schema", "error/1", flag, value, flag, value],
+            &[&format!("{flag} is given twice")],
+        );
+    }
 }
 
 #[test]

@@ -89,6 +89,7 @@
     "../../mzlab/web/disegno-rari.js",
     "../../mzlab/web/disegno-tablet.js",
     "../../mzlab/web/disegno-indigo.js",
+    "../../mzlab/web/disegno-keys.js",
     "../../mzlab/web/disegno-testo.js",
     "../../mzlab/web/disegno-open-ends.js",
     "../../mzlab/web/disegno-steps-arrow.js",

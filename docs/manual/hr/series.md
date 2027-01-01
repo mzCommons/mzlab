@@ -4,7 +4,7 @@ These views work on a feature table and on several files, and they are in "Serie
 
 ## Feature table
 
-This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. An open file without a column in the table is left out of the blank subtraction, the comparison with the reference and the PCA, and each of these sections names it. Click a row to see the time profile of the ion.
+This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. An open file without a column in the table is left out of the blank subtraction, the comparison with the reference and the PCA, and each of these sections names it. A re-injection of a sample (the `reinjection` column of an imported sample table) is not a replicate: with its first injection in the table, these three sections leave it out and name it. Click a row to see the time profile of the ion.
 
 ![The feature table section with six ions given as m/z and retention time.](../img/hr-feature-table.png)
 
@@ -56,7 +56,9 @@ For every ion of the feature table, the view looks for a candidate formula with 
 
 ![The PFAS view: MD/C against m/C, squares for the ions with evidence in the MS2, and the table of candidate formulas.](../img/hr-pfas.png)
 
-- "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
+- **Chlorine.** The MS1 of the same files can show a second peak 1.997 above the ion (³⁷Cl). At about 0.32 of the ion it means one chlorine, at about 0.65 two. The ratio has to stay the same along the peak, otherwise it is another ion. The formula is then searched again with them, and the answer of `table pfas` (`chlorine`) keeps the ratio and the formula it replaced.
+- **Phosphorus** is not searched. The formula of an ion that contains phosphorus (for example a phosphate ester) is wrong. Give your own elements on the command line: `--set elements=C:1-30,H:0-20,F:3-40,O:0-6,P:1-2`.
+- "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances (an MS2 ion also matches within 2 mDa, which is more than 5 ppm at low m/z); "Smallest peak (%)" drops weak MS2 peaks. A fragment heavier than its ion (times the charge) is not counted: with wide windows it comes from another ion.
 - The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with a small mass error and few rings and double bonds, because PFAS chains are saturated. It also gives how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.
 - "Possible labeled standard" replaces the formula of an ion that may be an internal standard labeled with 13C. The ion elutes with the same compound without 13C, or it loses 13CO2 in the MS2. A standard with neither sign still gets an unlabeled formula.

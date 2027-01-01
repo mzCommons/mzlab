@@ -64,6 +64,7 @@ export function back() {
     Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, sf.place >= 0 ? { place: sf.place } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
   }
   if (here.some(sf => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(here));
+  W.syncBrowse?.();      // before the panels are drawn: the list is painted later, and with one file back they still followed the current one
   a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
   const others = E.panels.slice(), made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
   for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }

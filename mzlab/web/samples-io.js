@@ -68,7 +68,8 @@ window.SAMPLE_IO = (() => {
         else { extra[GROUP] = f.rep; grouped = true; }
       }
       // the place of the «Order» column, when it is shown
-      const order = /** @type {any} */ (window).ORDER, at = order?.shown() ? Number(order.value(fileBase(f.file))) : 0;
+      const order = /** @type {any} */ (window).ORDER;
+      const at = m.injection_order ?? (order?.shown() ? Number(order.value(fileBase(f.file))) : 0);
       if (Number.isInteger(at) && at >= 1) s.injection_order = at;
       // a blank or a standard that was given a time keeps it in the table
       if (s.time == null && f.time != null) Object.assign(s, { time: +f.time, time_min: +f.time, time_unit: "min", time_confirmed: f.tconf !== false });
@@ -135,6 +136,7 @@ window.SAMPLE_IO = (() => {
       if (differ(s => s.extra?.[GROUP])) e.rep = b.extra?.[GROUP] ?? "";
       else if (differ(s => s.replicate)) e.rep = String(b.replicate);
       entries.push(e);
+      if (differ(s => s.injection_order)) cells.push([fileBase(f.file), "injection_order", b.injection_order]);
       const put = (/** @type {string | undefined} */ id, /** @type {any} */ v) => { if (!id) return; cells.push([fileBase(f.file), id, v]); if (filled(v)) on.add(id); };
       for (const [id, field] of Object.entries(FIELD)) if (differ(s => s[field] || null)) put(id, b[field] || null);
       for (const name of new Set([...Object.keys(a.extra || {}), ...Object.keys(b.extra || {}), ...Object.keys(b.missing || {})])) {

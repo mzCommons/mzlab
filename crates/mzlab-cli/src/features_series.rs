@@ -68,6 +68,18 @@ pub fn features_full(
         &|k| open(&idxs[k]),
         &mut table,
     )?;
+    if let Ok(Some(f)) = mzlab_feat::rtfar::far_files(&mut series, &budget, &recipe) {
+        let name = |k: usize| match labels.get(k).filter(|l| !l.is_empty()) {
+            Some(label) => label.clone(),
+            None => files[k]
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
+        };
+        eprintln!(
+            "warning: {}: {} of the {} strong ions it shares with {} come out more than {:.2} min apart: another gradient or column? One compound can be in two rows",
+            name(f.file), f.far, f.shared, name(f.reference), f.limit
+        );
+    }
     let mut list = Out::default();
     list.raw("{\"files\":[");
     for (k, (name, sha)) in origin.inputs.iter().enumerate() {

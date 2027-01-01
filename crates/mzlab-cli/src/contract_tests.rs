@@ -169,6 +169,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["peak", "noise", "/nonexistent/t.csv"],
     &["peak", "qc", "/no/t.mzML", "--mz", "3", "--rt", "5"],
     &["peak", "candidates", "/nonexistent/t.csv"],
+    &["peak", "alkanes", "/nonexistent/x.mzML"],
     &[
         "peak",
         "area",
@@ -428,7 +429,6 @@ fn a_command_without_a_json_form_says_so_and_never_reports_an_unknown_option() {
     assert_eq!(v["error_key"], "err.cli.json.unsupported");
     assert!(!v["message"].as_str().unwrap().contains("unknown option"));
 }
-
 #[test]
 fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
     let cases: Vec<_> = MISSING

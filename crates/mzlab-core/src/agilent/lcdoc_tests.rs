@@ -216,3 +216,25 @@ fn the_eluents_are_the_bottles_selected_with_the_names_the_user_gave() {
     // a method that says nothing of the pump has no section, not one with sources alone
     assert!(lc(&LcMethod::default()).is_none());
 }
+
+#[test]
+fn the_flow_of_a_capillary_or_nano_pump_is_given_in_ml_per_min() {
+    let second: Place = Some(("Timetable", 1));
+    for (unit, value) in [("µL/min", "300"), ("μL/min", "300"), ("nL/min", "300000")] {
+        let mut m = pump(&[
+            (None, "Flow", value),
+            (FIRST, "Time", "0.00"),
+            (FIRST, "B", "2.0"),
+            (FIRST, "Flow", value),
+            (second, "Time", "5.00"),
+            (second, "Function", "Change Flow"),
+            (second, "Parameter", &format!("Flow: {value} {unit}")),
+        ]);
+        for r in &mut m.rc {
+            r.unit = (r.name == "Flow").then(|| unit.into());
+        }
+        let doc = lc(&m).unwrap().json();
+        let rows = "\"gradient\":[{\"t_min\":0,\"B_pct\":2,\"flow_mL_min\":0.3},{\"t_min\":5,\"flow_mL_min\":0.3}],\"flow_mL_min\":0.3";
+        assert!(doc.contains(rows), "{unit}: {doc}");
+    }
+}

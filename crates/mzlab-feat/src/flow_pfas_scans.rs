@@ -1,10 +1,12 @@
-//! The MS2 scans `flow_pfas` looks at, from an mzML or from the `.mzidx` index the page keeps (the browser never holds the mzML): the same fields either way, so the evidence of a
+//! The scans `flow_pfas` looks at (the MS2, and the M and M+2 of each feature in MS1), from an mzML or from the `.mzidx` index the page keeps (the browser never holds the mzML): the same fields either way, so the evidence of a
 //! scan does not depend on where it was read.
 
 use crate::flow_src::{Data, Extra};
+use crate::pfas::chlorine;
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
-use mzlab_core::idxread::Index;
+use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzml_estimate;
 
 /// One MS2 scan: its position in the file, id, RT (min), selected ion, isolation window and centroids.
@@ -33,9 +35,97 @@ impl Ms2Scan {
     }
 }
 
-fn of_index(d: &mut Data) -> Result<Vec<Ms2Scan>> {
+/// The ion of a feature whose M and M+2 are read in MS1: m/z, RT (min), half width in Da.
+pub struct Target {
+    pub mz: f64,
+    pub rt: f64,
+    pub tol: f64,
+}
+
+/// What a file holds for the evidence: its MS2 scans, and for each target the (M, M+2) of the MS1 scans of its peak.
+pub struct Scans {
+    pub ms2: Vec<Ms2Scan>,
+    pub ms1: Vec<Vec<(f64, f64)>>,
+}
+
+/// The intensity of a spectrum within `tol` of `mz`, summed as the index does.
+fn window(s: &Spectrum, sorted: bool, mz: f64, tol: f64) -> f64 {
+    let (lo, hi) = (mz - tol, mz + tol);
+    let from = if sorted {
+        s.mz.partition_point(|&x| x < lo)
+    } else {
+        0
+    };
+    (from..s.mz.len())
+        .take_while(|&i| !sorted || s.mz[i] <= hi)
+        .filter(|&i| s.mz[i] >= lo && s.mz[i] <= hi)
+        .map(|i| s.intensity_f64(i))
+        .sum()
+}
+
+/// (M, M+2) of every target in the MS1 scans of polarity `pol` (or of none) of a decoded run.
+fn ms1_of_run(spectra: &[Spectrum], pol: i8, targets: &[Target]) -> Vec<Vec<(f64, f64)>> {
+    let mut ms1: Vec<(&Spectrum, bool)> = spectra
+        .iter()
+        .filter(|s| s.level == 1 && (s.polarity == pol || s.polarity == 0))
+        .map(|s| (s, s.mz.windows(2).all(|w| w[0] <= w[1])))
+        .collect();
+    ms1.sortc_by(|a, b| a.0.rt.total_cmp(&b.0.rt).then(a.0.index.cmp(&b.0.index)));
+    targets
+        .iter()
+        .map(|t| {
+            let from = ms1.partition_point(|s| s.0.rt < t.rt - chlorine::RT_HALF);
+            ms1[from..]
+                .iter()
+                .take_while(|s| s.0.rt <= t.rt + chlorine::RT_HALF)
+                .map(|&(s, sorted)| {
+                    (
+                        window(s, sorted, t.mz, t.tol),
+                        window(s, sorted, t.mz + chlorine::STEP, t.tol),
+                    )
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// `ms1_of_run` from the index: two m/z windows of the MS1 section for each target.
+fn ms1_of_index<R: ReadAt>(
+    ix: &mut Index<R>,
+    pol: i8,
+    targets: &[Target],
+) -> Result<Vec<Vec<(f64, f64)>>> {
+    let Some(si) = ix
+        .section_of(1, Some(pol))
+        .or_else(|| ix.section_of(1, Some(0)))
+    else {
+        return Ok(vec![Vec::new(); targets.len()]);
+    };
+    let rt = ix.arrays(si)?.rt.clone();
+    let mut out = Vec::with_capacity(targets.len());
+    for t in targets {
+        let near: Vec<usize> = (0..rt.len())
+            .filter(|&i| (rt[i] - t.rt).abs() <= chlorine::RT_HALF)
+            .collect();
+        if near.is_empty() {
+            out.push(Vec::new());
+            continue;
+        }
+        let mut sum = |mz: f64| -> Result<Vec<f64>> {
+            let a = ix.search(si, mz - t.tol, false)?;
+            let b = ix.search(si, mz + t.tol, true)?;
+            ix.sum_window(si, a, b.max(a))
+        };
+        let (m, m2) = (sum(t.mz)?, sum(t.mz + chlorine::STEP)?);
+        out.push(near.into_iter().map(|i| (m[i], m2[i])).collect());
+    }
+    Ok(out)
+}
+
+fn of_index(d: &mut Data, pol: i8, targets: &[Target]) -> Result<Scans> {
     let size = d.len() as u64;
     let mut ix = Index::open(d.at(), size)?;
+    let ms1 = ms1_of_index(&mut ix, pol, targets)?;
     let mut out = Vec::new();
     for pol in [1i8, -1, 0] {
         let Some(si) = ix.section_of(2, Some(pol)) else {
@@ -66,15 +156,21 @@ fn of_index(d: &mut Data) -> Result<Vec<Ms2Scan>> {
         }
     }
     out.sortc_by(|a, b| a.index.cmp(&b.index));
-    Ok(out)
+    Ok(Scans { ms2: out, ms1 })
 }
 
-/// The MS2 scans of a file in scan order; a file whose decoding does not fit in `cap` bytes (`held` bytes of files are in memory, at least its own) is refused
+/// The MS2 scans of a file in scan order and the MS1 of the targets; a file whose decoding does not fit in `cap` bytes (`held` bytes of files are in memory, at least its own) is refused
 /// with `error.memoryBudget` (phase `read`).
-pub fn scans_of(d: &mut Data, held: usize, cap: usize) -> Result<Vec<Ms2Scan>> {
+pub fn scans_of(
+    d: &mut Data,
+    held: usize,
+    cap: usize,
+    pol: i8,
+    targets: &[Target],
+) -> Result<Scans> {
     if d.starts_with(b"MZIDX")? {
         mzml_estimate::check(held.max(d.len()) * 3, cap)?;
-        return of_index(d);
+        return of_index(d, pol, targets);
     }
     let x = d.inputs()?;
     mzml_estimate::check(mzml_estimate::bytes(&x, held.max(d.len())), cap)?;
@@ -85,7 +181,8 @@ pub fn scans_of(d: &mut Data, held: usize, cap: usize) -> Result<Vec<Ms2Scan>> {
     } else {
         vec![Extra::default(); run.spectra.len()]
     };
-    Ok(run
+    let ms1 = ms1_of_run(&run.spectra, pol, targets);
+    let ms2 = run
         .spectra
         .into_iter()
         .zip(extra)
@@ -103,7 +200,8 @@ pub fn scans_of(d: &mut Data, held: usize, cap: usize) -> Result<Vec<Ms2Scan>> {
                 y,
             }
         })
-        .collect())
+        .collect();
+    Ok(Scans { ms2, ms1 })
 }
 
 #[cfg(test)]

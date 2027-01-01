@@ -309,7 +309,7 @@
     return out;
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, askMore?: (i: any) => Promise<boolean>, run?: string, label?: string }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, askMore?: (i: any) => Promise<boolean>, run?: string, label?: string, beforeReplace?: () => Promise<void> }} [o] */
   const start = async (q, o = {}) => {
     const run = named(o.run || ""), where = at(run), OUT = where.out;
     if (now) throw oops("err.cli.run.busy", { path: now.at.out });
@@ -321,6 +321,7 @@
       if (!F.live) await F.whenLate;
       return await F.liveJobs.guard(async () => {
         b = await make(q);
+        if (!run) await o.beforeReplace?.();
         await empty(OUT);      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
         const written = [], groups = [], p = await kit().getPool();
         if (run) await p.fs.write(RUNS + run + "/run.json", enc(JSON.stringify({ label: o.label || "", made: new Date().toISOString() })));

@@ -238,6 +238,7 @@ fn files_of(d: &Value) -> Vec<Sample> {
             condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            series: String::new(),
             blank_kind: None,
         })
         .collect()

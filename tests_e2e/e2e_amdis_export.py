@@ -1,10 +1,11 @@
-"""«Export for AMDIS…» of the chromatogram menu: a synthetic GC/MS .D (EI) with one integrated peak writes the MSP library of the engine (same text as `spectrum export --format amdis`); a chart without an integrated peak is grey with the reason.
+"""«Export for AMDIS…» of the chromatogram menu: a synthetic GC/MS .D (EI) with four integrated peaks writes the MSP library of the engine (same text as `spectrum export --format amdis`); a chart without an integrated peak is grey with the reason.
 Needs the site and the .wasm, as e2e_agilent.py."""
 # covers: mzlab/web/amdis-azione.js, mzlab/web/workflow.js, tools/agilent_sintetico.py
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
+from unittest.mock import patch
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT, Steps, bar, open_first, open_xic, ready
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 sys.path.insert(0, str(ROOT / "tests_e2e"))
@@ -26,7 +27,14 @@ if not wasm.exists():
 
 D = Path(tempfile.mkdtemp(prefix="amdis_e2e_"))
 top = D / "serie"
-agilent_sintetico.write_old(top, "gcsynth.D", 60, gc=True)
+# Both ions have two peaks. Only the middle scan is shared.
+scans = agilent_sintetico.scans(101)
+ions = [str(m) for m, _ in scans[0][1][1:3]]
+earlier = [(t - 0.4, [*pts[:2], scans[0][1][2], pts[3]]) for t, pts in scans[:-1]]
+later = [(t + 0.4, [pts[0], scans[0][1][1], *pts[2:]]) for t, pts in scans[1:]]
+run = earlier + scans + later
+with patch.object(agilent_sintetico, "scans", return_value=run):
+    agilent_sintetico.write_old(top, "gcsynth.D", len(run), gc=True)
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(100):
     try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1); break
@@ -53,18 +61,41 @@ try:
             # the file of the first line of the chart; what the page holds goes in the message if that line names no open file
             held = pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0];return [s.k, Object.keys(s).slice(0, 12), E.files.filter(Boolean).map(f => [f.k, f.gone, f.label])]}})()")
             assert any(f[0] == held[0] for f in held[2]), ("the first line of the chart names no open file", held)
-            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files.find(x=>x&&x.k===s.k)||E.files.find(x=>x&&!x.gone)||{{}};p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
-            pg.wait_for_function(f"AZIONI.why(AZIONI.get('chrom.exportAmdis'),{ctx}) === ''", timeout=60000)
+            open_first(pg)
+            ready(pg)
+            open_xic(pg)
+            pg.fill("#xic-mz", ions[0])
+            pg.click("#xic-add")
+            pg.locator("#xic-rows input").nth(1).fill(ions[1])
+            pg.click("#xic-go")
+            ready(pg)
+            xic = "E.panels.find(p => p.type === 'xic')"
+            pg.wait_for_function(f"{xic}?._a?.sr.length === 2")
+            bar(pg, ".pnl.xic", "iall", keep=True)
+            pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.all')")).first.click()
+            pg.wait_for_function(f"{xic}.ints.length === 4", timeout=30000)
+            first = pg.evaluate(f"{xic}.ints[0].name")
+            pg.evaluate(f"{xic}.cv.focus()")
+            pg.keyboard.press("Shift+F10")
+            pg.wait_for_selector("#ctx [data-azione]")
+            entry = pg.locator('#ctx [data-azione="chrom.exportAmdis"]')
+            if not entry.count():
+                pg.locator('#ctx [data-azione="menu.more"]').press("Enter")
+            entry.wait_for(timeout=5000)
             with pg.expect_download() as d:
-                pg.evaluate(f"AZIONI.get('chrom.exportAmdis').run({ctx})")
+                entry.press("Enter")
             t = Path(d.value.path()).read_text()
             assert d.value.suggested_filename.endswith("_amdis.msp"), d.value.suggested_filename
-            assert t.startswith("Name: Peak A\nRT: ") and "Num Peaks: " in t and "; " in t, t[:300]
+            assert first and t.startswith(f"Name: {first}\nRT: ")
+            names = [line for line in t.splitlines() if line.startswith("Name: ")]
+            assert len(names) == len(set(names)) == 3
+            assert sorted(float(line[4:]) for line in t.splitlines() if line.startswith("RT: ")) == [2.8, 3.2, 3.6]
+            assert t.count("Num Peaks: ") == 3 and "; " in t
         def known_as_ei():
             pg.wait_for_function("EI_FILES.any()", timeout=20000)
             assert pg.evaluate("askedEarly") > 0, "the file was never seen while it was being read: the test does not try the case"
         step("a file asked about while it was being read is known as EI once open", known_as_ei)
-        step("one integrated peak of the EI file: the AMDIS library is downloaded", writes_the_library)
+        step("four XIC peaks on three scans: the AMDIS library has three distinct records", writes_the_library)
         def msp_of_an_ei_file():
             # the MSP of the MS/MS of a GC file: no [M+H]+ is assumed, the record says EI; another file keeps the ion of its polarity
             text = lambda f: pg.evaluate("async f => { const get = window.dl; let t = ''; window.dl = async (_, parts) => { for await (const x of parts) t += x; };"

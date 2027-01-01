@@ -78,7 +78,19 @@ fn write_scanlist_cols(
         o.raw(if i > 0 { "," } else { "" })
             .int(scans[sid].number(sid));
     });
-    o.raw("],\"rt\":[");
+    o.raw("]");
+    // The places in these lists of the lock mass scans: they count from 1 like the sample's, so a jump to a scan number passes over them.
+    let mut open = ",\"lock\":[";
+    for_each_sel(n, sel, |i, j| {
+        if scans[ar.scan_ids[j] as usize].is_lock() {
+            o.raw(open).int(i as i64);
+            open = ",";
+        }
+    });
+    if open == "," {
+        o.raw("]");
+    }
+    o.raw(",\"rt\":[");
     for_each_sel(n, sel, |i, j| {
         o.raw(if i > 0 { "," } else { "" });
         let v = if untimed {

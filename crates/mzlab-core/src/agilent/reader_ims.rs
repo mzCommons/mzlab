@@ -8,6 +8,8 @@ use crate::readers::{Losses, AGILENT_DAMAGED, AGILENT_MASS_CAL};
 pub(super) const FRAMES: &str = "AcqData/IMSFrame.bin";
 pub(super) const FRAMES_XSD: &str = "AcqData/IMSFrame.xsd";
 pub(super) const FRAME_METHODS: &str = "AcqData/IMSFrameMeth.xml";
+/// The CCS calibration, in a folder that has one.
+pub(super) const CCS_CALIBRATION: &str = "AcqData/OverrideImsCal.xml";
 
 fn lack(name: &str) -> Error {
     Error::new("err.file.agilent").with("detail", format!("{name} is missing"))
@@ -41,6 +43,7 @@ pub(super) fn open_run<'a>(
         frames: need(FRAMES)?,
         frames_xsd: need(FRAMES_XSD)?,
         methods: need(FRAME_METHODS)?,
+        calibration: get(CCS_CALIBRATION),
     };
     Ims::open(name, scan, &own, files, files.ms_profile_len)
 }

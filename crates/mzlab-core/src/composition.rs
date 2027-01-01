@@ -339,7 +339,7 @@ impl Default for Opts<'_> {
             sigma_ppm: 3.0,
             sigma_int: 0.10,
             weights: (1.0, 2.0, 1.0),
-            pool: 100,
+            pool: 1000,
             iso_min_rel: 1.0,
             iso_noise_rel: 1.0,
             frag_ppm: None,

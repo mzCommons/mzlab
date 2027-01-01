@@ -19,7 +19,7 @@ mod cut;
 mod noise;
 pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
 pub use noise::AUTO_FRAC;
-use noise::{auto_half, ground, sg_variance};
+use noise::{auto_half, drop_swung, ground, sg_variance, stands};
 
 /// A trace above the background under its peaks, and its noise, as `lr_auto_integrate` reads them.
 pub(crate) fn level_and_noise(y: &[f64]) -> (Vec<f64>, f64) {
@@ -326,30 +326,30 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
         Some(q) => 3.0 * ((noise * noise + q * level) * w0).sqrt(),
         None => 3.0 * noise * w0.sqrt(),
     };
-    let tall = |i: usize| sharp[i] >= p.snr * noise;
-    let top = |i: usize| sharp[i] >= sharp[i - 1] && sharp[i] >= sharp[i + 1];
     let apex: Vec<usize> = maxima(&s, thr, p.valley, floor)
         .into_iter()
-        .filter(|&a| {
-            s[a] >= p.snr * noise
-                || (a.saturating_sub(m).max(1)..(a + m + 1).min(n - 1)).any(|i| tall(i) && top(i))
-        })
+        .filter(|&a| stands(&s, sharp, a, m, p.snr * noise))
         .collect();
-    out.peaks = peaks_of(
-        &Trace {
-            rt,
-            y,
-            b: &g.level,
-            s: &s,
-            thr,
-            floor: crate::baseline::floor(y),
-        },
-        &apex,
-        p,
-    )
-    .into_iter()
-    .filter(|k| rt[k.apex] >= x0.min(x1) && rt[k.apex] <= x0.max(x1))
-    .collect();
+    // `s` and its cuts are read over the fit; no line is drawn under the level of `ground`
+    let trace = |b| Trace {
+        rt,
+        y,
+        b,
+        fit: g.swung.as_deref().unwrap_or(&g.level),
+        s: &s,
+        thr,
+        floor: crate::baseline::floor(y),
+        noise,
+    };
+    out.peaks = peaks_of(&trace(&g.level), &apex, p);
+    if let Some(fit) = &g.swung {
+        let as_fitted = peaks_of(&trace(fit), &apex, p);
+        let lifted: Vec<f64> = y.iter().zip(&g.level).map(|(v, b)| v - b).collect();
+        let det = spikeless(&lifted);
+        drop_swung(&mut out.peaks, &as_fitted, &det, (m, narrow), p.snr * noise);
+    }
+    out.peaks
+        .retain(|k| rt[k.apex] >= x0.min(x1) && rt[k.apex] <= x0.max(x1));
     for k in out.peaks.iter_mut() {
         k.sn = k.height / noise;
     }
@@ -360,17 +360,24 @@ struct Trace<'a> {
     rt: &'a [f64],
     y: &'a [f64],
     b: &'a [f64],
+    /// The level `s` is read over, so `fit + s` is the smoothed trace; `b` is the same except where `Ground::swung`.
+    fit: &'a [f64],
     s: &'a [f64],
     thr: f64,
     /// The lowest level of a baseline (`baseline::floor`).
     floor: f64,
+    noise: f64,
 }
 
 impl Trace<'_> {
     /// A baseline end on the trace at `i`: the background, or the smoothed level on a cut or a cap, clamped (`clamp`).
     fn end(&self, i: usize, e: End, split: Split) -> (f64, Clamp) {
         let on = matches!(e, End::Cap) || (matches!(e, End::Valley) && split == Split::Valley);
-        let v = if on { self.b[i] + self.s[i] } else { self.b[i] };
+        let v = if on {
+            self.fit[i] + self.s[i]
+        } else {
+            self.b[i]
+        };
         clamp(v, self.y[i], self.floor)
     }
 }
@@ -494,7 +501,15 @@ fn peaks_of(t: &Trace, apex: &[usize], p: LrAutoParams) -> Vec<LrAutoPeak> {
         .zip(&base)
         .zip(apex)
         .filter(|(((lo, _, hi, _), _), _)| hi + 1 >= lo + p.min_pts.max(2))
-        .map(|((ends, base), &a)| measure((t.rt, t.y), *ends, *base, a))
+        .filter_map(|((ends, base), &a)| {
+            let k = measure((t.rt, t.y), *ends, *base, a);
+            // more under its line than above it: its signed area would be negative, so its ends come in, or it is no peak
+            if k.area > k.below {
+                Some(k)
+            } else {
+                cut::trim(t, *ends, *base, a, &p)
+            }
+        })
         .collect()
 }
 

@@ -199,6 +199,17 @@ impl Members {
             .collect();
         FileSet { members }
     }
+
+    /// `fileset` with the SHA-1 the page already has of each member (in the order of `names`; empty or absent: the reader takes it from the bytes).
+    pub(crate) fn fileset_with(&self, sha1: Option<&js_sys::Array>) -> FileSet {
+        let mut fs = self.fileset();
+        if let Some(known) = sha1 {
+            for (x, v) in fs.members.iter_mut().zip(known.iter()) {
+                x.sha1 = v.as_string().filter(|t| !t.is_empty());
+            }
+        }
+        fs
+    }
 }
 
 /// The family of this module (`agilent`, `sciex`, `thermo`, ...).
@@ -300,11 +311,7 @@ pub fn open_with_sha1(
     sha1: js_sys::Array,
 ) -> Result<u32, JsValue> {
     let m = Members::new(names, sizes, read)?;
-    let mut fs = m.fileset();
-    for (x, v) in fs.members.iter_mut().zip(sha1.iter()) {
-        x.sha1 = v.as_string().filter(|t| !t.is_empty());
-    }
-    open_members(fs, &m.read)
+    open_members(m.fileset_with(Some(&sha1)), &m.read)
 }
 /// The choice of the page for the lock mass correction (`read.measured`, rust-nativo.js): the m/z as measured (`Reader::leave_lock_mass`). Only the module with such a reader.
 pub(crate) fn as_measured(
@@ -349,6 +356,12 @@ pub fn protocol() -> u32 {
 #[wasm_bindgen]
 pub fn index(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.index(h, c as usize))
+}
+/// `index` less the TIC of the product scans (`Reader::index_rows`): no timsTOF frame is decoded for its sum before the scans are read.
+#[cfg(feature = "bruker")]
+#[wasm_bindgen]
+pub fn index_rows(h: u32, c: u32) -> Result<Vec<u8>, JsValue> {
+    with_sessions(|s| s.index_rows(h, c as usize))
 }
 /// A scan as one `Uint8Array` (`mzlab_core::transport::encode_scansione`).
 #[wasm_bindgen]

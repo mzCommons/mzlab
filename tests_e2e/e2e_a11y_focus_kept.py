@@ -1,9 +1,10 @@
 """The keyboard focus never falls on the page body when the control in use goes grey, is drawn again or closes its panel; no wrong mass on a narrow periodic table.
 - Undo and Redo of the panel bar: when the last step is used up the focus goes to the other button;
 - Flow, view List: Move, Disconnect and Remove keep the focus in the list; Terminal: Run here keeps it, Close gives it back to the menu «More»;
+- libraries dialog at 720x450: a link reached with Tab is not under the bar at the bottom;
 - periodic table at 820, 720 and 640 px (tablet in portrait, 200 % zoom): the mass is whole or not shown, never cut;
 - the «ok» green is readable (4.5:1) on every tint of the light theme."""
-# covers: mzlab/web/history.js, mzlab/web/tavola-periodica.js, flow/lazy/flow-page.js, flow/lazy/flow-run-ui.js, flow/lazy/flow-terminal.js
+# covers: mzlab/web/history.js, mzlab/web/tavola-periodica.js, mzlab/web/libreria-corpo.js, flow/lazy/flow-page.js, flow/lazy/flow-run-ui.js, flow/lazy/flow-terminal.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_flow import more, template
@@ -32,7 +33,23 @@ try:
                 pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#refdlg').open")
             assert seen[1440] == seen[1024] == "12.0000" and seen[820] == "12.0", seen
         step("periodic table: no mass is cut on a narrow page", table)
-        pg.evaluate("document.querySelector('#refdlg').close()"); pg.set_viewport_size({"width": 1500, "height": 2200})
+        pg.evaluate("document.querySelector('#refdlg').close()")
+
+        def libraries():
+            pg.set_viewport_size({"width": 720, "height": 450}); pg.evaluate("LIB.open()")
+            wait_for_js(pg, "document.querySelector('#libdlg')?.open && document.querySelectorAll('#libdlg a[href]').length > 4 && !document.getAnimations().length")
+            links, hidden = set(), []
+            for _ in range(40):
+                pg.keyboard.press("Tab"); frames(pg)
+                at = pg.evaluate("""() => { const a = document.activeElement; if (!a?.closest('#libdlg') || a.tagName !== 'A') return null;
+                  const b = a.getClientRects()[0], top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return [a.href, a.contains(top)]; }""")
+                if not at: continue
+                links.add(at[0])
+                if not at[1]: hidden.append(at[0])
+            assert len(links) > 4 and not hidden, (len(links), hidden)
+            pg.evaluate("document.querySelector('#libdlg').close()")
+        step("libraries on a short window: Tab never puts a link under the bar at the bottom", libraries)
+        pg.set_viewport_size({"width": 1500, "height": 2200})
 
         def green():
             low = pg.evaluate("""() => { const R = document.documentElement, was = [R.dataset.theme, R.dataset.tone], out = [], d = document.createElement('i'); document.body.append(d);

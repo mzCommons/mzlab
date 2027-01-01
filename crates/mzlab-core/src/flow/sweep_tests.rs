@@ -15,6 +15,19 @@ fn ids(t: &[Trial]) -> Vec<&str> {
 }
 
 #[test]
+fn fine_ranges_keep_distinct_trials_and_negative_offsets() {
+    assert_eq!(
+        values("gap.rt_tol=0:3e-10:1e-10"),
+        ["0", "0.0000000001", "0.0000000002", "0.0000000003"]
+    );
+    assert_eq!(
+        values("gap.rt_tol=-1e-10:1:1"),
+        ["-0.0000000001", "0.9999999999"]
+    );
+    assert_eq!(values("gap.rt_tol=1e-10:0:-1e-10"), ["0.0000000001", "0"]);
+}
+
+#[test]
 fn the_values_are_a_list_a_range_or_auto() {
     assert_eq!(values("det.x=1,2.5,2.5,auto"), ["1", "2.5", "auto"]);
     assert_eq!(values("det.x=1:3:1,10"), ["1", "2", "3", "10"]);

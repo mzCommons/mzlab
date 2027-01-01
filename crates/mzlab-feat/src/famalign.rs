@@ -7,7 +7,7 @@
 //! in the members and are what the gap filling does not need to guess.
 
 use crate::align::{align_grouped, AlignParams};
-use crate::rtmap::{build, RtMap, RtParams};
+use crate::rtmap::{build, split_anchors, RtMap, RtParams};
 use crate::sortc;
 use crate::table::{
     Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
@@ -99,6 +99,8 @@ struct Votes {
     base: Vec<u16>,
     role: Vec<[u16; 7]>,
     proved: Vec<(u32, u32)>,
+    /// The links of an in-source fragment proved in the MS2 of its root.
+    fragments: Vec<(u32, u32)>,
 }
 
 impl Votes {
@@ -131,6 +133,7 @@ impl Collector {
                 base: filled(groups, 0)?,
                 role: filled(groups, [0; 7])?,
                 proved: Vec::new(),
+                fragments: Vec::new(),
             },
             links: Vec::new(),
             last: filled(groups, u32::MAX)?,
@@ -166,6 +169,9 @@ impl Collector {
                 if matches!(f.role[i], ROLE_ADDUCT | ROLE_DIMER | ROLE_ISF) {
                     self.votes.proved.push((g, gr));
                 }
+                if f.role[i] == ROLE_ISF {
+                    self.votes.fragments.push((g, gr));
+                }
             }
         }
     }
@@ -174,6 +180,7 @@ impl Collector {
     fn done(mut self) -> (Votes, Vec<(u32, u32)>) {
         sortc::ord(&mut self.links);
         sortc::ord(&mut self.votes.proved);
+        sortc::ord(&mut self.votes.fragments);
         (self.votes, self.links)
     }
 }
@@ -211,9 +218,31 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
         {
             continue;
         }
+        if apart(ions, g, best.1) {
+            continue;
+        }
         sets.join(g, best.1, p.max_span);
     }
     (sets, votes)
+}
+
+/// Apex distance (minutes) above which two ions of one file do not elute together (`coelution_min` of the family rules).
+const APART_RT: f32 = 0.05;
+
+/// Whether most files that show both ions show them eluting apart: the ions of one compound elute together in every file, so a single file
+/// where two compounds happen to cross must not fold one of them into the other.
+fn apart(ions: &Aligned, a: u32, b: u32) -> bool {
+    let nf = ions.n_files;
+    let cell = |g: u32, k: usize| g as usize * nf + k;
+    let both = (0..nf).filter(|&k| {
+        ions.state[cell(a, k)] == CELL_DETECTED && ions.state[cell(b, k)] == CELL_DETECTED
+    });
+    let (mut n, mut off) = (0, 0);
+    for k in both {
+        n += 1;
+        off += usize::from((ions.apex_rt[cell(a, k)] - ions.apex_rt[cell(b, k)]).abs() > APART_RT);
+    }
+    2 * off > n
 }
 
 /// Whether the link of `g` with its root (files, root) is there in fewer than half of the files that show both ions.
@@ -257,12 +286,20 @@ fn contradicts(ions: &Aligned, floor: &[f32], a: u32, b: u32) -> bool {
 
 /// Reference ion of a set of groups: the ones that are mostly a base come first; then most votes as the root of a family, the largest total area
 /// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
-/// many files: where the molecular ion is weak its fragment is alone and votes for itself.
+/// many files: where the molecular ion is weak its fragment is alone and votes for itself. Last, a stronger ion of the set takes the place, unless it
+/// is an isotopologue or a fragment proved in the MS2: a strong peak read from its mass step as the dimer or adduct of a weak one would otherwise
+/// leave the table. Stronger is larger in total area and in total height: a low, wide trace can have more area than a sharp, tall peak.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
         ions.area[g as usize * nf..(g as usize + 1) * nf]
             .iter()
+            .sum::<f64>()
+    };
+    let height = |g: u32| {
+        ions.height[g as usize * nf..(g as usize + 1) * nf]
+            .iter()
+            .map(|&h| f64::from(h))
             .sum::<f64>()
     };
     let key = |g: u32| {
@@ -283,10 +320,24 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
             .any(|&x| x != g && votes.derives(g, x) && 2 * seen(x) >= seen(g))
     };
     let free: Vec<u32> = set.iter().copied().filter(|&g| !yields(g)).collect();
-    let set = if free.is_empty() { set } else { &free };
-    let mut best = set[0];
-    for &g in &set[1..] {
+    let among = if free.is_empty() { set } else { &free };
+    let mut best = among[0];
+    for &g in &among[1..] {
         if key(g) > key(best) || (key(g) == key(best) && area(g) > area(best)) {
+            best = g;
+        }
+    }
+    let fragment = |g: u32| {
+        set.iter().any(|&x| {
+            x != g && votes.fragments.binary_search(&(g, x)).is_ok() && 2 * seen(x) >= seen(g)
+        })
+    };
+    for &g in set {
+        if main_role(&votes.role[g as usize]) != ROLE_ISOTOPE
+            && !fragment(g)
+            && area(g) > area(best)
+            && height(g) > height(best)
+        {
             best = g;
         }
     }
@@ -370,6 +421,41 @@ fn rows(mut t: Aligned, sets: &mut Sets, votes: &Votes) -> Aligned {
     t
 }
 
+/// The map of the first alignment (`fine`, the parameters of the recipe), or the one of `coarse`, made with the wide RT gap of `warp.coarse_gap`, when
+/// that one brings within `rt_gap` at least one anchor in ten (and 3) more: a drift larger than the gap keeps the two apexes of a peak out of one group
+/// of the first alignment, so its map never learns it.
+pub(crate) fn drift_map(fine: &Aligned, coarse: &Aligned, p: &FamAlignParams) -> RtMap {
+    let near = rt_map(fine, p);
+    if !wide_applies(&p.ion) {
+        return near;
+    }
+    let rt = RtParams {
+        max_spread: p.warp.coarse_gap.max(p.rt.max_spread),
+        ..p.rt
+    };
+    let wide = build(coarse, &rt);
+    if !wide.ok() {
+        return near;
+    }
+    let (left, _) = split_anchors(coarse, &near, &rt, p.ion.rt_gap);
+    let (still, anchors) = split_anchors(coarse, &wide, &rt, p.ion.rt_gap);
+    let gain = left.saturating_sub(still);
+    if gain >= MIN_GAIN && gain * 10 >= anchors {
+        wide
+    } else {
+        near
+    }
+}
+
+/// The wide map and the warning of `rtfar` need m/z in ppm: at unit resolution many ions share a nominal mass, so the anchors and the landmarks of a
+/// wide search are often different compounds.
+pub(crate) fn wide_applies(ion: &AlignParams) -> bool {
+    ion.ppm >= 0.0
+}
+
+/// Fewest anchors the wide map must bring together to be taken.
+const MIN_GAIN: usize = 3;
+
 /// The map of RT of the first alignment, or none when the parameters ask for none or the map is not usable.
 pub(crate) fn rt_map(first: &Aligned, p: &FamAlignParams) -> RtMap {
     if p.use_rtmap {
@@ -398,9 +484,14 @@ pub fn align_ions(files: &[&FileFeatures], p: &FamAlignParams, rt: &RtParams) ->
 pub fn align_families(files: &[&FileFeatures], p: &FamAlignParams) -> Result<Aligned> {
     let map = if p.warp.on() {
         crate::rtwarp::warp_map(files, &p.ion, &p.rt, &p.warp)?
+    } else if p.use_rtmap && !wide_applies(&p.ion) {
+        rt_map(&align_grouped(files, &p.ion, None, false)?.table, p)
+    } else if p.use_rtmap {
+        let fine = align_grouped(files, &p.ion, None, false)?.table;
+        let coarse = crate::rtwarp::coarse(&p.ion, &p.warp);
+        drift_map(&fine, &align_grouped(files, &coarse, None, false)?.table, p)
     } else {
-        let first = align_grouped(files, &p.ion, None, false)?.table;
-        rt_map(&first, p)
+        RtMap::default()
     };
     let adj = map.ok().then_some(&map);
     let g = align_grouped(files, &p.ion, adj, true)?;

@@ -136,6 +136,11 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
     out.to_string()
 }
 
+/// The answer of a download or an install that failed; `full`: for lack of disk space.
+fn failed(detail: &str) -> serde_json::Value {
+    serde_json::json!({"status": "error", "detail": detail, "full": pending::disk_full(detail)})
+}
+
 /// Downloads and checks an update (the updater checks the signature), reporting `selfupdate-progress {bytes,total}`.
 async fn fetch(app: &AppHandle, u: &Update) -> tauri_plugin_updater::Result<Vec<u8>> {
     let (h, mut got) = (app.clone(), 0u64);
@@ -157,7 +162,7 @@ static PREFETCHING: AtomicBool = AtomicBool::new(false);
 
 /// Downloads the newer version in the background and keeps it checked in `selfupdate/pending/`, so that «Install and relaunch» only
 /// installs. Progress as `selfupdate-progress`, then `selfupdate-ready {version}`; every download is logged. An interrupted download
-/// starts again at the next check. JSON `{status: "ready", version, alone, at_close}` (`alone`: the app may relaunch by itself, `at_close`: it installs when it closes), `busy`, `none`, `off` or `error` with `detail`.
+/// starts again at the next check. JSON `{status: "ready", version, alone, at_close}` (`alone`: the app may relaunch by itself, `at_close`: it installs when it closes), `busy`, `none`, `off` or `error` with `detail` and `full`.
 #[tauri::command]
 pub async fn selfupdate_prefetch(app: AppHandle) -> String {
     // the start check tries the program it was given: a newer release kept here would replace it at close, and the next start would try that one
@@ -181,7 +186,7 @@ pub async fn selfupdate_prefetch(app: AppHandle) -> String {
         Ok(None) => serde_json::json!({"status": "none"}),
         Err(e) => {
             selfupdate::log(&d, &format!("background download failed: {e}"));
-            serde_json::json!({"status": "error", "detail": e})
+            failed(&e)
         }
     }
     .to_string()
@@ -213,7 +218,7 @@ async fn prefetch(app: &AppHandle, d: &Path, at: &Place) -> Result<Option<String
 }
 
 /// Downloads and checks the new version (progress as `selfupdate-progress` `{bytes, total}`), keeps a copy of this one, starts the watcher,
-/// installs and closes: the watcher starts the new version (on Windows the installer does). JSON `{status: "restarting"}` or `error`.
+/// installs and closes: the watcher starts the new version (on Windows the installer does). JSON `{status: "restarting"}` or `error` with `detail` and `full`.
 #[tauri::command]
 pub async fn selfupdate_install(app: AppHandle) -> String {
     relaunch(app, Mode::Click).await
@@ -229,7 +234,7 @@ pub(crate) async fn relaunch(app: AppHandle, mode: Mode) -> String {
             });
             r#"{"status":"restarting"}"#.to_string()
         }
-        Err(e) => serde_json::json!({"status": "error", "detail": e}).to_string(),
+        Err(e) => failed(&e).to_string(),
     }
 }
 

@@ -1,5 +1,5 @@
 //! The channels of a triple quadrupole mzML: every SRM chromatogram (Q1 > Q3) and every SIM one (Q1 only, `mzmlhead` reads both as kind SRM), with the
-//! polarity its id writes (`polarity=positive|negative` or the sign of msconvert; none = not written, which matches either). The SRM reader of the engine
+//! polarity its id writes (`polarity=positive|negative` or the sign of msconvert), else its header's term; none = not written, which matches either. The SRM reader of the engine
 //! (`srm::leggi`) keeps only the traces with a Q3, so the SIM ions are read here and that reader stays as it is.
 
 use mzlab_core::error::Result;
@@ -43,7 +43,7 @@ pub fn channels_of(src: impl mzlab_core::idxread::ReadAt, size: u64) -> Result<V
         out.push(Channel {
             q1,
             q3: c.q3,
-            polarity: chromid::id_polarity(&c.id),
+            polarity: c.polarity(),
             t,
             y,
         });

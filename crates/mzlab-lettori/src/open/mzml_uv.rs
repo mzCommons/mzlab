@@ -96,7 +96,7 @@ impl NumpressReader {
             };
             if nm.is_empty() {
                 nm = s.mz;
-            } else if s.mz != nm {
+            } else if !same_grid(&s.mz, &nm) {
                 continue;
             }
             time_min.push(s.rt);
@@ -136,4 +136,9 @@ impl NumpressReader {
             .filter(|c| c.intensity.len() == rows)
             .map_or_else(Vec::new, |c| c.intensity)
     }
+}
+
+/// Whether two rows are on the same wavelengths: a Numpress array decodes a hair off the plain one next to it, far below any step of a detector.
+fn same_grid(a: &[f64], b: &[f64]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01)
 }

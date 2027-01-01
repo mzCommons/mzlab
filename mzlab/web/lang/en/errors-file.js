@@ -184,6 +184,7 @@ I18N.add("en", {
   "warn.file.arrayWidth": "Some spectra of the file label their arrays as 32-bit or 64-bit, but the bytes hold the other width (old 0.99 drafts do this). They were read at the width the bytes prove.",
   "warn.file.noChannel": "The file holds no spectrum and no SIM or MRM channel, so there is nothing to integrate. This is not a sample without peaks: check that it is the right file and that the copy is whole.",
   "warn.file.damaged": "Some spectra of the file do not decode (their data are damaged): they are left out with no points and counted, the rest is read and written. Check the copy of the file.",
+  "warn.file.damagedTrace": "Some chromatograms or other parts of the file do not decode (their data are damaged): what does not decode is left out and counted, the rest is read and written. Check the copy of the file.",
   "warn.file.noTimes": "The file states no retention time: its spectra are read, and no time is shown for them.",
   "warn.file.brukerCutBin": "The analysis.tdf_bin (or analysis.tsf_bin) file of this .d folder ends before some of the frames analysis.tdf lists: the spectra of the whole frames are read and written, those of the frames past its end are missing. Copy the whole .d folder again.",
   "warn.file.memberMissing": "A data file is missing (for example _FUNC002.DAT, spectra_metadata.parquet or the .wiff.scan): what it holds is not read, the rest is read and written. Check the copy of the file or folder.",

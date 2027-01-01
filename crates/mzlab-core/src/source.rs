@@ -352,7 +352,7 @@ pub fn srm_of<M: ReadAt>(m: &mut Mzml<M>, list: &[Chrom]) -> Result<Vec<crate::s
             q3: c.q3.unwrap_or_default(),
             ce: c.ce,
             name: c.name.clone(),
-            pol: crate::mzmlhead::chromid::id_polarity(&c.id).unwrap_or(0),
+            pol: c.polarity().unwrap_or(0),
             t,
             y,
         });

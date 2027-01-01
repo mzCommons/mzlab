@@ -12,6 +12,16 @@ pub enum Injection {
     Untied,
 }
 
+/// The sample ID that says of what a file is an injection: a re-injection read from a name keeps its `-R` in the ID (`sample_id::read`), so it is
+/// taken off; any other ID is as written.
+pub fn vial(id: &str, reinjection: bool) -> &str {
+    let mark = id.len().checked_sub(2).and_then(|at| id.get(at..));
+    match mark {
+        Some("-R" | "_R" | "-r" | "_r") if reinjection && id.len() > 2 => &id[..id.len() - 2],
+        _ => id,
+    }
+}
+
 /// The injections of files given as `(re-injection flag, sample)`; the sample is `None` without a sample ID. The first injection counts for the
 /// sample; without it the first re-injection does.
 pub fn injections<K: PartialEq>(files: &[(bool, Option<K>)]) -> Vec<Injection> {
@@ -59,5 +69,15 @@ mod tests {
                 Injection::Own,
             ]
         );
+    }
+
+    #[test]
+    fn the_mark_of_a_name_is_not_part_of_the_vial() {
+        assert_eq!(vial("S1-R", true), "S1");
+        assert_eq!(vial("S1_r", true), "S1");
+        // only a file flagged as a re-injection; any other ID is as written
+        assert_eq!(vial("S1-R", false), "S1-R");
+        assert_eq!(vial("S1", true), "S1");
+        assert_eq!(vial("-R", true), "-R");
     }
 }
