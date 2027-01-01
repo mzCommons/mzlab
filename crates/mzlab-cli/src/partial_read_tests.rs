@@ -416,3 +416,52 @@ fn the_raw_commands_say_that_a_file_is_cut() {
     }
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// A run of traces only (no spectrum, two total ion chromatograms), whole or with one NaN in the second trace: no spectrum is spoken of.
+#[test]
+fn a_file_of_traces_only_is_told_of_its_chromatograms_not_of_spectra() {
+    let dir = folder("traces");
+    let text = |v: &[f64]| {
+        crate::convert_fixtures::b64(&v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>())
+    };
+    let array = |acc: &str, v: &[f64]| {
+        format!(
+            r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000576"/><cvParam accession="{acc}"/><binary>{}</binary></binaryDataArray>"#,
+            text(v)
+        )
+    };
+    let trace = |i: usize, y: &[f64]| {
+        format!(
+            r#"<chromatogram index="{i}" id="TIC{i}" defaultArrayLength="4"><cvParam accession="MS:1000235"/><binaryDataArrayList count="2">{}{}</binaryDataArrayList></chromatogram>"#,
+            array("MS:1000595", &[0.0, 0.5, 1.0, 1.5]),
+            array("MS:1000515", y)
+        )
+    };
+    for (name, second, code) in [("whole.mzML", 6.0, 0), ("damaged.mzML", f64::NAN, 3)] {
+        let file = dir.join(name);
+        let mzml = format!(
+            r#"<mzML><run><chromatogramList count="2">{}{}</chromatogramList></run></mzML>"#,
+            trace(0, &[5.0, 6.0, 7.0, 8.0]),
+            trace(1, &[5.0, second, 7.0, 8.0])
+        );
+        std::fs::write(&file, mzml).unwrap();
+        let o = run(&["file", "info", p(&file)]);
+        assert_eq!(o.code, code, "{name}: {}", o.stderr);
+        let doc = parse(&o.stdout).unwrap();
+        let sample = doc.get("files").unwrap().arr()[0]
+            .get("samples")
+            .unwrap()
+            .arr()[0]
+            .clone();
+        let report = sample.get("read_report").unwrap();
+        let parts: Vec<&str> = (report.get("parts").unwrap().arr().iter())
+            .map(|x| x.get("part").unwrap().str().unwrap())
+            .collect();
+        assert!(!parts.contains(&"spectra"), "{name}: {parts:?}");
+        assert!(!o.stderr.contains("spectra"), "{name}: {}", o.stderr);
+        let what = crate::error_text::catalog_text("warn.file.damagedTrace").unwrap();
+        let hinted = o.stderr.contains(&format!("hint: {what}"));
+        assert_eq!(hinted, code == 3, "{name}: {}", o.stderr);
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
