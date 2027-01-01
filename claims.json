@@ -132,6 +132,31 @@
     ],
     "seen": 1798813858
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/back-to-main-150",
+    "created": 1798815002,
+    "expires": 1798818602,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/biotools.json",
+      "docs/release/CHECKLIST-v1.5.0.md",
+      "docs/release/LEFT-OUT-1.5.md",
+      "docs/release/NOTES-v1.5.0.md",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml",
+      "tools/banco_wasm/Cargo.lock"
+    ],
+    "seen": 1798815002
+  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
