@@ -207,22 +207,6 @@
     ],
     "seen": 1798807203
   },
-  "WIFF-SHA1-10666": {
-    "branch": "claude/project-thread-a51bvq",
-    "checkout": "a51be5853bdf4455bc65157095fa13ef",
-    "created": 1798810313,
-    "expires": 1798824713,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wiff-range-copy.md",
-      "mzlab/web/rust-nativo.js",
-      "tests/mzml_scarica_node.js",
-      "tests/test_wiff_scarica_mzml.py",
-      "tests_e2e/e2e_wiff.py"
-    ],
-    "seen": 1798810313
-  },
   "ZEROED-BLOCK-IN-SCAN-DATA-SILENT": {
     "branch": "claude/zeroed-block-2",
     "created": 1798808845,
