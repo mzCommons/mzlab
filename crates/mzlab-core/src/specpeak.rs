@@ -335,12 +335,10 @@ impl<R: ReadAt> Routes<R> {
         };
         let mut floor = floor::floor_of(min_net, cells, &sides, n);
         let (mut mz, mut yy) = (Vec::new(), Vec::new());
-        for (m, v) in wm.iter().zip(&wy) {
+        let bg = background(&wm, &wy, &sides, scale, cells);
+        for ((m, v), b) in wm.iter().zip(&wy).zip(bg) {
             // rounded as it is shown: a mass whose net is a rounding error of the flat background is not a line
-            let net = round(
-                v - (at(&sides[0], *m, cells) + at(&sides[1], *m, cells)) * scale,
-                1,
-            );
+            let net = round(v - b * scale, 1);
             if net > 0.0 {
                 if floor.as_ref().is_some_and(|f| net <= f.counts) {
                     if let Some(f) = floor.as_mut() {
@@ -387,21 +385,33 @@ fn per_nominal(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
 /// What the side lines `(m/z, intensity)` (sorted by m/z: `cell_sum` emits its cells in order) hold for a window line at `m`: the line of its own cell, or at high resolution the strongest
 /// line within `tol_ppm`.
 fn at(side: &[(f64, f64)], m: f64, cells: Cells) -> f64 {
-    if let Cells::Hr(ppm) = cells {
-        let w = m * ppm * 1e-6;
-        let (lo, hi) = (
-            side.partition_point(|p| p.0 < m - w),
-            side.partition_point(|p| p.0 <= m + w),
-        );
-        return side[lo.min(hi)..hi]
-            .iter()
-            .fold(0.0, |a, p| f64::max(a, p.1));
-    }
     let k = cells.key(m);
     let i = side.partition_point(|p| cells.key(p.0) < k);
     side.get(i)
         .filter(|p| cells.key(p.0) == k)
         .map_or(0.0, |p| p.1)
+}
+
+/// The side lines under each line of the window, both sides added; high-resolution lines by the tolerance (`specdiff::taken_off`).
+fn background(
+    mz: &[f64],
+    y: &[f64],
+    sides: &[Vec<(f64, f64)>],
+    scale: f64,
+    cells: Cells,
+) -> Vec<f64> {
+    let Cells::Hr(ppm) = cells else {
+        let both = |m: &f64| sides.iter().map(|s| at(s, *m, cells)).sum();
+        return mz.iter().map(both).collect();
+    };
+    let mut bg = vec![0.0; mz.len()];
+    for side in sides {
+        let (sm, sv): (Vec<f64>, Vec<f64>) = side.iter().copied().unzip();
+        let room: Vec<f64> = y.iter().zip(&bg).map(|(v, b)| v / scale - b).collect();
+        let (lost, _) = crate::specdiff::taken_off(&sm, &sv, mz, &room, ppm);
+        bg.iter_mut().zip(lost).for_each(|(b, l)| *b += l);
+    }
+    bg
 }
 
 /// The rule that refuses a candidate apex under `min_sn` or `min_points`, `None` when it meets both.

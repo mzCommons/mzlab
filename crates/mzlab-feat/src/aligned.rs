@@ -69,6 +69,8 @@ pub struct Aligned {
     pub rt: Vec<f64>,
     /// MRM only: the Q3 of the transition of each row (`mz` is its Q1); empty for a table of ions.
     pub q3: Vec<f64>,
+    /// MRM polarity by row (+1, -1, or 0 for unknown). Empty for ions and older tables.
+    pub transition_polarity: Vec<i8>,
     pub area: Vec<f64>,
     pub height: Vec<f32>,
     pub apex_rt: Vec<f32>,
@@ -117,6 +119,14 @@ impl IsoBlock {
 }
 
 impl Aligned {
+    pub(crate) fn valid_transition_polarity(&self) -> bool {
+        let signs = &self.transition_polarity;
+        signs.is_empty()
+            || (signs.len() == self.len()
+                && self.q3.len() == self.len()
+                && signs.iter().all(|p| (-1..=1).contains(p)))
+    }
+
     /// An empty table with room for `rows` rows of `n_files` cells (no reallocation while rows are pushed).
     pub fn with_capacity(n_files: usize, rows: usize) -> Aligned {
         let cells = rows * n_files;
@@ -239,6 +249,7 @@ impl Aligned {
                 * 4
             + self.state.capacity()
             + self.q3.capacity() * 8
+            + self.transition_polarity.capacity()
             + self.member_start.capacity() * 4
             + self.member_mz.capacity() * 8
             + self.member_rt.capacity() * 4

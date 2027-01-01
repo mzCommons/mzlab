@@ -8,6 +8,23 @@ window.DESKDEF = (() => {
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
 
+  // Until the index exists, upload can only identify duplicates by name and size.
+  // Reserve names before the first await so back-to-back events also see each other.
+  const pending = new Map();
+  async function give(/** @type {File[]} */ files) {
+    const names = files.map(f => f.name);
+    const before = names.map(n => pending.get(n)).filter(Boolean);
+    const work = (async () => {
+      if (before.length) await Promise.allSettled(before);
+      if (files.some(f => INFLIGHT.has(fkey(f)))) await idle();  // also a drop or a file picked in the window
+      await CartCarica.give(files, "data");
+    })();
+    for (const n of names) pending.set(n, work);
+    try { await work; } finally {
+      for (const n of names) if (pending.get(n) === work) pending.delete(n);
+    }
+  }
+
   /** Empties the native queue into the Data view; the dialog follows when the native counter says it is due. True when files arrived. */
   async function take() {
     if (!live() || window.QQ_RESETTING) return false;                       // a cold start reloads the page: the files wait in the queue
@@ -17,7 +34,7 @@ window.DESKDEF = (() => {
     if (drawings.length) await loadScript("predefinito-disegno.js").then(() => window.DESKDEFKET.open(drawings[drawings.length - 1]), () => {});   // lazy: rare
     if (files.length && typeof window.MZLAB_TOFILE === "function") {
       for (let i = 0; i < 300 && typeof window.upload !== "function"; i++) await new Promise(ok => setTimeout(ok, 100));
-      if (typeof window.upload === "function") CartCarica.give(files.map(window.MZLAB_TOFILE), "data");
+      if (typeof window.upload === "function") give(files.map(window.MZLAB_TOFILE));
     }
     if ((r && r.refused || []).length) alert(I18N.t("predef.scan.needs.wiff"));     // once per batch, nothing was opened for them
     if (r.ask && (files.length || drawings.length)) ask();

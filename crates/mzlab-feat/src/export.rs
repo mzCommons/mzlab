@@ -29,6 +29,30 @@ pub struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
+    fn transition_head(&self, head: &mut Vec<String>) {
+        if !self.table.q3.is_empty() {
+            head.splice(2..2, ["q3", "polarity"].map(String::from));
+        }
+    }
+
+    pub(crate) fn transition_polarity(&self, r: usize) -> Option<&'static str> {
+        match self.table.transition_polarity.get(r).copied() {
+            Some(1) => Some("positive"),
+            Some(-1) => Some("negative"),
+            _ => None,
+        }
+    }
+
+    fn write_csv_masses(&self, out: &mut String, r: usize) {
+        write_fix(out, self.table.mz[r], 5);
+        if let Some(&q3) = self.table.q3.get(r) {
+            out.push(',');
+            write_fix(out, q3, 5);
+            out.push(',');
+            out.push_str(self.transition_polarity(r).unwrap_or(""));
+        }
+    }
+
     /// Rows to write, ascending.
     pub fn rows(&self) -> Vec<usize> {
         self.row_iter().collect()
@@ -160,6 +184,7 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool, review: bool) -> Vec<String
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
+    c.transition_head(&mut head);
     for f in columns(c.samples) {
         for col in ["area", "height", "feature_state"] {
             head.push(format!("datafile:{f}:{col}"));
@@ -252,7 +277,7 @@ fn csv_rows(
     for r in c.row_iter() {
         let (lo, hi, charge) = edges(c, r);
         let _ = write!(out, "{},", t.id(r));
-        write_fix(&mut out, t.mz[r], 5);
+        c.write_csv_masses(&mut out, r);
         out.push(',');
         write_fix(&mut out, t.rt[r], 4);
         for e in [lo, hi] {
@@ -328,6 +353,7 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     ]
     .map(String::from)
     .to_vec();
+    c.transition_head(&mut head);
     head.extend(
         c.samples
             .iter()
@@ -346,7 +372,7 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
             ""
         };
         let _ = write!(out, "{},", t.id(r));
-        write_fix(&mut out, t.mz[r], 5);
+        c.write_csv_masses(&mut out, r);
         out.push(',');
         write_fix(&mut out, t.rt[r], 4);
         out.push_str(",-1,-1,");

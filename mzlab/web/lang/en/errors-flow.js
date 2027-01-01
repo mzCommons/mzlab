@@ -170,6 +170,7 @@ I18N.add("en", {
   "warn.flow.curve.highest": "A highest standard answers much less than the line of the others says: the detector may be saturated. Leave that standard out, or choose a quadratic line.",
   "warn.flow.curve.blank": "A blank answers more than 20% of the lowest standard: carry-over, contamination or another compound adds to the signal.",
   "warn.flow.curve.ionRatio": "Some amounts have an ion ratio more than 40% away from that of the standards: another compound or a saturated detector may change the signal. The amounts are kept.",
+  "warn.flow.curve.limits": "Some ICH LOD and LOQ values are not reliable: the log of the calibration says why. Measure standards near the LOQ to confirm them.",
   "warn.flow.curve.unlisted": "Some samples are not in the standards file: they were treated as unknown samples.",
   "warn.flow.formula.ion": "The ion written here has a different polarity from the data.",
   "warn.flow.formula.subformulas": "This ion has more sub-formulas than max_subformulas, so none of its fragments was tried: raise max_subformulas or give fewer elements.",

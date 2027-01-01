@@ -31,6 +31,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
 
   --names FILE|-  one file name per line (default for vars: the NAMEs given, else the standard input; roles needs one of the two)
   --pos N         also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default \"_-. \")
+  --sep CHARS     with --pos: the characters the names are cut at
   --has a,b       also the manual variable of terms: a file goes to the first term equal to one of its tokens
   --substring     with --has: the term may be inside a token (O2 then catches H2O2)
   --read          with vars: each NAME is a file; its instrument (from its header) and its folder are the variables `instrument` and `folder`
@@ -445,6 +446,14 @@ pub fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     let first = it.next();
     let sub = first.as_deref();
+    let rest: Vec<String> = it.collect();
+    if let Some(verb @ ("vars" | "group" | "roles" | "preview" | "removal")) = sub
+        && crate::cmd::wants_help(&rest)
+    {
+        let text = crate::cmd::verb_help::of(HELP, &format!("sample {verb}"));
+        return Outcome::ok(format!("{text}\n").into_bytes());
+    }
+    let it = rest.into_iter();
     let (op, body) = match sub {
         Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
@@ -468,9 +477,6 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
         Some("removal") => {
             let paths: Vec<_> = it.filter(|a| a != "--json").collect();
-            if paths.iter().any(|a| matches!(a.as_str(), "--help" | "-h")) {
-                return Outcome::ok(format!("{HELP}\n").into_bytes());
-            }
             if let Err(e) = crate::argv::no_options(&paths) {
                 return Outcome::fail_error(&e);
             }

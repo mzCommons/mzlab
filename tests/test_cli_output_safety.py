@@ -83,6 +83,9 @@ CASES = {
     "raw ms2": "list msn.mzML",
     "llm tools": "--json",
     "msn lib build": "",
+    "msn complete": "RUN/../graph.json",
+    "msn compare": "RUN/../graph.json RUN/../graph.json",
+    "msn figure": "RUN/../graph.json",
     "msn tree": "msn.mzML",
     "file convert": "",
     "table compare": "tablediff/a.mzfeat --ref s1",
@@ -163,6 +166,7 @@ def flow_run(binary, tmp_path_factory):
     shutil.copy(next((group / "run").glob("*.mzfeatf")), group / "signals.mzfeatf")
     cli("flow", "save", str(group / "run"), "--out", str(group / "saved.mzflow"))
     cli("file", "pack", "msn.mzML", "--name", "p", "--out", str(group / "pack"))
+    (group / "graph.json").write_bytes(cli("msn", "graph", "msn.mzML"))
     (group / "record.json").write_bytes(cli("flow", "record", str(group / "run"), "--roles", str(group / "samples.json")))
     return group / "run"
 
@@ -215,6 +219,9 @@ def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
         target = folder / "converted"
     convert = command == "file convert"
     argv = [binary, *args, "--out", str(target)]
+    if command == "msn figure":   # --out is the stem of STEM.svg and STEM.html
+        target = folder / "previous.svg"
+        argv[-1] = str(folder / "previous")
     # Avoid limiting the index/cache writes that precede --out. For these
     # commands inject ENOSPC at the destination only, through a device.
     device = mode == "short" and command not in {"file convert", "msn lib build", "llm tools", "flow save", "flow archive"}

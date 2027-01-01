@@ -109,6 +109,11 @@ def edit_my_lab(pg):
     ed.get_by_role("button", name="m/z 300.2 RT 5").click()
     ed.get_by_role("button", name="Leave out this record").click()
     summary(pg, "1 left out")
+    with pg.expect_download() as d:
+        ed.get_by_role("button", name="Save MSP", exact=True).click()      # «My lab» lives in the browser: this takes it out
+    assert d.value.suggested_filename == "My lab copy.msp"
+    copy = open(d.value.path(), encoding="utf-8").read()
+    assert "Name: Invented acid\n" in copy and "Formula: C10H12N2O\n" in copy and copy.count("Name: ") == 1, copy
     ed.get_by_role("button", name="Save My lab").click()
     summary(pg, "Saved: 1 records.")
     list_ = pg.evaluate("JSON.parse(localStorage.getItem('mzlab.mylab.spectra'))")

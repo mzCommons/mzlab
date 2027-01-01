@@ -72,6 +72,16 @@ fn the_nearest_row_wins_and_a_transition_needs_both_masses() {
     };
     let t = [Some(vec![mrm(80.0)]), Some(vec![mrm(120.0)])];
     assert_eq!(compare(&t, true, Near::default()).shared(false).total, 2);
+    let signed = [1, -1].map(|polarity| {
+        Some(vec![Point {
+            polarity,
+            ..mrm(t[0].as_ref().unwrap()[0].q3.unwrap())
+        }])
+    });
+    assert_eq!(
+        compare(&signed, true, Near::default()).shared(false).total,
+        2
+    );
 }
 
 #[test]

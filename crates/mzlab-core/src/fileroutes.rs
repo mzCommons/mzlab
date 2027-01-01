@@ -4,7 +4,7 @@
 use crate::error::Result;
 use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out};
-use crate::mzmlhead::{chromid, Chrom, Metadata, Mzml};
+use crate::mzmlhead::{Chrom, Metadata, Mzml};
 use crate::routes::Routes;
 
 /// The SRM transitions of one file: `[{id, q1, q3, ce, name, dwell, polarity?, intensity_unit?, rt, y}]` (rt rounded to 4 decimals, intensity to 1).
@@ -27,7 +27,7 @@ pub fn mrm_transitions<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<S
             .str(&c.name)
             .raw(",\"dwell\":")
             .opt(c.dwell);
-        if let Some(p) = chromid::id_polarity(&c.id) {
+        if let Some(p) = c.polarity() {
             o.raw(",\"polarity\":")
                 .str(if p < 0 { "negative" } else { "positive" });
         }

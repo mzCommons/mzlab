@@ -34,7 +34,7 @@ usage: mzlab-cli table mobility TABLE.mzfeat FILE... [--ppm P] [--set z=N,gas=G,
 
 Each row is read in the file where its area is largest, over its peak there: the mobility is the apex of the mobilogram of the ion (`trace mobility --mz`), the width
 is at half its height. In row-mobility/1 `rows` has {mob,width,ccs,z,file} by row id, and `why` where the CCS is null: charge (nothing says it), or unit (a drift time in ms and no
-calibration in the run). `calibrations` has the one of each file that carries it (mob_cal.csv of a Waters .raw): its CCS does not use gas and temp. `missing` names the files that gave nothing and why; `empty` counts the rows without a value. The document is also the `mobility` key of a view spec.
+calibration in the run). `calibrations` has the one of each file that carries it (Waters mob_cal.csv, Agilent OverrideImsCal.xml): its CCS does not use gas and temp. `missing` names the files that gave nothing and why; `empty` counts the rows without a value. The document is also the `mobility` key of a view spec.
 Exit codes: 0 ok; 1 no file has ion mobility; 2 usage (no file, a file the table does not name); 4 a table, samples or file missing or unreadable; 6 --out cannot be written.";
 
 /// The catalog entry (in `features::TABLE`, after `table tag`).

@@ -29,7 +29,7 @@ mzLab can write an mzML again: a new index and checksum, correct counts, no repe
 
 The MS/MS spectra of a whole run can be saved as one MGF file: "MGF (MS/MS)" in the download menu of a converted file, "Save as MGF (MS/MS)" in the menu of an mzML file, or `mzlab-cli file mgf run.mzML --out folder`. A run without MS/MS spectra gives no file.
 
-The menu of a data-dependent mzML does not have the three "Save as" commands and "Validate mzML" yet. Use `mzlab-cli file mzml`, `file mgf`, `file mzpeak` and `file validate`.
+Right-click either the MS1 or MS2 row in Data to validate or export the original data-dependent mzML. MGF includes only MS/MS spectra.
 
 ## Save as mzPeak
 

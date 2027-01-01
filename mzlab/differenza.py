@@ -103,18 +103,30 @@ def subtract_spectrum(mz, y, rmz, ry, factor: float = 1.0, unit: bool = True, to
             out_y.append(a - b)
         out_mz, out_y = np.array(out_mz), np.array(out_y)
     else:
-        # high resolution: each sample line minus the strongest reference line within +-tol ppm, then the reference lines no sample line covers
+        # high resolution: each sample line minus the strongest reference line within +-tol ppm, then the reference lines no sample line covers. A
+        # reference line that is the only one within the tolerance of several sample lines is taken off once: they share it, nearest first, each up to
+        # its height, what is left on the nearest
         o = np.argsort(rmz)
         rmz, ry = rmz[o], ry[o]
         w = mz * tol * 1e-6
         lo, hi = np.searchsorted(rmz, mz - w, side="left"), np.searchsorted(rmz, mz + w, side="right")
-        ref_at = np.array([ry[l:h].max() if h > l else 0.0 for l, h in zip(lo, hi)])
+        lost = np.array([ry[l:h].max() if h > l else 0.0 for l, h in zip(lo, hi)])
         covered = np.zeros(len(rmz), dtype=bool)
-        for l, h in zip(lo, hi):
+        sole = {}
+        for i, (l, h) in enumerate(zip(lo, hi)):
             covered[l:h] = True
+            if h - l == 1:
+                sole.setdefault(l, []).append((abs(rmz[l] - mz[i]), i))
+        for j, lines in sole.items():
+            if len(lines) > 1:
+                rest = ry[j]
+                for _, i in sorted(lines):
+                    lost[i] = max(min(y[i], rest), 0.0)
+                    rest -= lost[i]
+                lost[min(lines)[1]] += rest
         only = ~covered
         out_mz = np.concatenate([mz, rmz[only]])
-        out_y = np.concatenate([y - ref_at, -ry[only]])
+        out_y = np.concatenate([y - lost, -ry[only]])
     keep = out_y != 0
     if clip:
         keep &= out_y > 0

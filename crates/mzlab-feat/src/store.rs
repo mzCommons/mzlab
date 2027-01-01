@@ -394,6 +394,15 @@ fn push_f32<'a>(cols: &mut Vec<(&'static str, Col<'a>)>, name: &'static str, col
     }
 }
 
+fn transition_cols<'a>(t: &'a Aligned, cols: &mut Vec<(&'static str, Col<'a>)>) {
+    if !t.q3.is_empty() {
+        cols.push(("q3", Col::F64(&t.q3)));
+    }
+    if !t.transition_polarity.is_empty() {
+        cols.push(("transition_polarity", Col::I8(&t.transition_polarity)));
+    }
+}
+
 fn write_table_recipe<W: WriteAt>(
     sink: &mut W,
     t: &Aligned,
@@ -429,9 +438,7 @@ fn write_table_recipe<W: WriteAt>(
         ("ms2_file", Col::U32(&m.ms2_file)),
         ("ms2_purity", Col::F32(&m.ms2_purity)),
     ];
-    if !t.q3.is_empty() {
-        cols.push(("q3", Col::F64(&t.q3)));
-    }
+    transition_cols(t, &mut cols);
     push_f32(&mut cols, "left", &t.left);
     push_f32(&mut cols, "snr", &t.snr);
     if !t.band.is_empty() {

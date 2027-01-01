@@ -58,7 +58,7 @@ const CALCQUIHTML = (() => {
     if (ctx.flat && !gs.length) return "";
     if (!gs.length) return `<p class="muted cq-none">${T("cq.none", { tol: o.tol + " " + (o.unit === "ppm" ? "ppm" : "Da") })}</p>`;
     return gs.map(g => {
-      if (g.id === "diff" && /** @type {Bag} */ (g).catalogue) return AH.diffsHtml(g.tab, { diffs: view.open.has("catdiff"), delta: "" });
+      if (g.id === "diff" && /** @type {Bag} */ (g).catalogue) return AH.diffsHtml(g.tab, { diffs: view.open.has("catdiff"), delta: o.delta || "" });
       const open = view.open.has(g.id) || (!view.open.has("-" + g.id) && (g.near <= 1 || (g.id === "adducts" && (ctx.formula || /** @type {Bag} */ (g).catalogue))));
       const all = view.all.has(g.id);
       const body = g.id === "adducts" ? addHtml(g, o, view) : rowsOf(g.id, g.id === "lists" ? listsRows(g, o) : g.id === "losses" ? lossRows(g, o) : diffRows(g), all);

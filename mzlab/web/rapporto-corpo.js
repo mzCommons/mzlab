@@ -26,7 +26,12 @@ const RAPPORTO_CORPO = (() => {
   // The JSON: from the workflow file (current session, or the one the caller passes) plus the measures
   const qaFeat = () => !!(window.FEATURES && FEATURES.qaqc);      // QA/QC hidden: no measures, no section 4
   async function build(wf) {
-    wf = wf || WORKFLOW.buildWorkflow();
+    if (!wf) {
+      wf = WORKFLOW.buildWorkflow();
+      // Split entries keep their part names, but the byte count belongs to the physical file.
+      const sizes = new Map((typeof ST !== "undefined" && ST.files || []).map(f => [f.name, f.size]));
+      for (const f of wf.files) if (!f.size && f.name.includes("#")) f.size = sizes.get(fileBase(f.name)) || 0;
+    }
     if (window.QAQC && qaFeat()) { if (!wf.parameters.qaqc) wf.parameters.qaqc = QAQC.exportState(); }
     const files = (typeof E !== "undefined" ? E.files : []).filter(f => !f.gone);
     const roleOf = n => { const f = files.find(x => x.file === n); return f && window.QAQC ? QAQC.roleOf(f) : "sample"; };

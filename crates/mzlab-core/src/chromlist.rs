@@ -1,6 +1,6 @@
 //! The chromatogram list of an mzML as the `.mzidx` keeps it (`run.chromatograms`, `docs/agenti/mzidx.md`): one row per `Chrom`,
-//! `[id, start, end, kind, q1, q3, ce, name, dwell, n]`, in file order (the position is `Chrom::index`). `Index::open` hands it to the
-//! `Layout`, so opening the file does not scan the tail for it.
+//! `[id, start, end, kind, q1, q3, ce, name, dwell, n]` (and `pol` where only the header says it), in file order (the position is `Chrom::index`).
+//! `Index::open` hands it to the `Layout`, so opening the file does not scan the tail for it.
 use crate::json::{Out, Value};
 use crate::mzmlhead::Chrom;
 
@@ -35,6 +35,9 @@ pub fn run_part(chroms: Option<&[Chrom]>) -> String {
             Some(n) => o.int(n),
             None => o.raw("null"),
         };
+        if c.pol != 0 {
+            o.raw(",").int(i64::from(c.pol));
+        }
         o.raw("]");
     }
     o.raw("]");
@@ -63,6 +66,7 @@ pub fn of_run(run: &Value) -> Option<Vec<Chrom>> {
             name: r.at(7)?.str()?.to_string(),
             dwell: num(8),
             n: num(9).map(|v| v as i64),
+            pol: num(10).map_or(0, |v| v as i8),
         });
     }
     Some(out)

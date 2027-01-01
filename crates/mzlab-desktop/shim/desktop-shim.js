@@ -155,8 +155,9 @@
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
     const lone = f => /\.(dam|exp|lcm)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
-    await deliver(files.filter(f => !lone(f)), "data", !d || !d.offsetParent);      // past the loading screen: open them in the Data view
-    await deliver(files.filter(lone), "dam");
+    // A second upload clears the first report. Like the picker, keep mixed drops together.
+    const methodsOnly = files.every(lone);
+    await deliver(files, methodsOnly ? "dam" : "data", !methodsOnly && (!d || !d.offsetParent));
   });
 
   // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.

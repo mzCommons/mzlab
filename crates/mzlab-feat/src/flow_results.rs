@@ -124,6 +124,7 @@ struct Row {
     row: usize,
     mz: f64,
     q3: Option<f64>,
+    polarity: i8,
     rt: f64,
     name: String,
     role: String,
@@ -171,6 +172,7 @@ impl Results {
         let point = |r: &Row| crate::flow_sweep::Point {
             mz: r.mz,
             q3: r.q3,
+            polarity: r.polarity,
             rt: r.rt,
             name: r.name.clone(),
             role: r.role.clone(),

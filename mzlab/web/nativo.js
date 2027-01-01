@@ -30,13 +30,20 @@ const NATIVO = {
     }
     return out;
   },
-  // mzML files with MS-Numpress arrays (`isNumpress(f)`: the family `aperti` of the readers modules): each is one sample read as it is through the module, no mzML is written; the other files go on as they are
+  // mzML files with MS-Numpress arrays (`isNumpress(f)`: the family `aperti` of the readers modules): each is one sample read as it is through the module, no mzML is written; the other files go on as they are.
+  // One with UV spectra goes on too: its session has no optical matrix, so the site converts it
   async numpress(files, isNumpress) {
     const out = [];
     for (const f of files) {
-      out.push(/\.mzml$/i.test(f.name) && !f.mzlabNat && !f.mzlabModulo && await isNumpress(f) ? NATIVO.sample(f.name, NATIVO.key(f.name), [{ name: f.name, blob: f }], 0, 1, false) : f);
+      out.push(/\.mzml$/i.test(f.name) && !f.mzlabNat && !f.mzlabModulo && await isNumpress(f) && !await NATIVO.uvSpectra(f) ? NATIVO.sample(f.name, NATIVO.key(f.name), [{ name: f.name, blob: f }], 0, 1, false) : f);
     }
     return out;
+  },
+  // whether an mzML holds UV or PDA spectra: their terms may sit anywhere in it, so it is read piece by piece, up to the first one
+  async uvSpectra(/** @type {Blob} */ f) {
+    const step = 4 << 20, over = 32;
+    for (let at = 0; at < f.size; at += step) if (/accession="MS:100080[456]"/.test(await f.slice(at, at + step + over).text())) return true;
+    return false;
   },
   // the desktop app: its Files are stubs without bytes (desktop-shim.js) that no module of the page can read, and its native side reads every family. A file with an extension only a module
   // reads (`exts`) or an mzML the native readers take (`maybe(f)`, then MS-Numpress: a plain one is refused) becomes the samples the native side lists (`samplesOf`), named as the module names its mzML (`nameOf`); one the list already holds (`known`) is left out

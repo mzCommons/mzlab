@@ -1,14 +1,12 @@
 //! `mzlab-cli dad subtract|spectrum|trace|ms-at|delay|peaks|purity`: the DAD / PDA matrix of a file for agents, the same engine routes as the site and the app (`itemroutes`,
 //! `wiff::dad_ops`). Every answer is JSON on stdout with stable keys; progress and errors go to stderr; with `--json` an error is also an `error/1` on stdout.
-//! Exit codes: 0 done, 1 data error (no DAD, nothing overlaps, no scan or peak found), 2 usage, 4 a file that is missing, 5 a `--sample` the file does not have.
+//! Exit codes: 0 done, 1 data error (no DAD, nothing overlaps, no scan or peak found), 2 usage, 4 a file that is missing, 5 a `--sample` the file does not have, 6 `--out` that cannot be written.
 
-use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::itemroutes::{pda_sub_args, pda_subtract_data, PdaView};
-use mzlab_core::mzmlhead::{in_counts, Mzml};
+use mzlab_core::mzmlhead::in_counts;
 use mzlab_core::pdapeaks::MsOpts;
 use mzlab_core::routes::Query;
 use mzlab_core::wiff::dad::DadData;
@@ -18,15 +16,18 @@ use crate::dad_ms::with_ms;
 use crate::dad_msat::{delay_evidence, has_peaks, nearest};
 use crate::Outcome;
 
+mod read;
+pub(crate) use read::{dad_of, dad_scaled};
+
 pub const HELP: &str = "mzlab-cli dad: the optical (DAD / PDA) matrix of a file as JSON, for agents.
 
-usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale none|max|tic|fit|FACTOR] [--shift MIN|auto] [--rt T0[,T1]] [--nm N0[,N1]]
-       mzlab-cli dad spectrum FILE --rt T0[,T1] [--minus B [--scale S] [--shift MIN|auto]]
-       mzlab-cli dad trace FILE --nm N0[,N1] [--minus B [--scale S] [--shift MIN|auto]] [--format json|csv]
-       mzlab-cli dad ms-at FILE --rt T [--offset MIN] [--level N]
-       mzlab-cli dad delay FILE
-       mzlab-cli dad peaks FILE [--nm N0[,N1]] [--top N] [--offset MIN|auto] [--level N] [--format json|csv]
-       mzlab-cli dad purity FILE --rt START,END [--nm N0,N1] [--set min_rel=F,threshold_deg=D,noise_factor=K]
+usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale none|max|tic|fit|FACTOR] [--shift MIN|auto] [--rt T0[,T1]] [--nm N0[,N1]] [--sample ID] [--minus-sample ID] [--out PATH]
+       mzlab-cli dad spectrum FILE --rt T0[,T1] [--minus B [--minus-sample ID] [--scale S] [--shift MIN|auto]] [--sample ID] [--out PATH]
+       mzlab-cli dad trace FILE --nm N0[,N1] [--minus B [--minus-sample ID] [--scale S] [--shift MIN|auto]] [--format json|csv] [--sample ID] [--out PATH]
+       mzlab-cli dad ms-at FILE --rt T [--offset MIN] [--level N] [--sample ID] [--out PATH]
+       mzlab-cli dad delay FILE [--sample ID] [--out PATH]
+       mzlab-cli dad peaks FILE [--nm N0[,N1]] [--top N] [--offset MIN|auto] [--level N] [--format json|csv] [--sample ID] [--out PATH]
+       mzlab-cli dad purity FILE --rt START,END [--nm N0,N1] [--set min_rel=F,threshold_deg=D,noise_factor=K] [--sample ID] [--out PATH]
 
   --shift auto  estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its
               correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later)
@@ -48,7 +49,7 @@ usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale no
   --format F  trace: json (default) or csv with the header rt_min,intensity, the input of every `peak` command (a difference: its rows too); peaks: a row per ion
   --json      accepted; every answer is JSON, and an error is also an error/1 document on stdout
   --out PATH  write there instead of the standard output
-exit codes: 0 done, 1 data error (no DAD, nothing overlaps, no scan or peak found), 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have";
+exit codes: 0 done, 1 data error (no DAD, nothing overlaps, no scan or peak found), 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have, 6 --out cannot be written";
 
 struct Req {
     verb: String,
@@ -253,32 +254,6 @@ fn exists(file: &Path) -> Result<()> {
         return Ok(());
     }
     Err(Error::new("err.session.fileNotFound").with("name", file.display()))
-}
-
-/// The DAD matrix of `file`: an mzML through the engine's own read, any other file through its reader, the same matrix the site and the app serve.
-pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
-    Ok(dad_scaled(file, sample)?.0)
-}
-
-/// [`dad_of`], and whether its intensities are counts of a scale the file does not give, which is also said on stderr.
-fn dad_scaled(file: &Path, sample: Option<u32>) -> Result<(Arc<DadData>, bool)> {
-    if file.to_string_lossy().to_lowercase().ends_with(".mzml") {
-        let f = File::open(file).map_err(idx_err)?;
-        let size = f.metadata().map_err(idx_err)?.len();
-        let mut m = Mzml::new(f, size);
-        let d = m.dad()?.ok_or_else(|| Error::new("err.pda.none"))?;
-        crate::said::uv_counts(m.uv_unknown);
-        return Ok((Arc::new(d), m.uv_unknown));
-    }
-    let mut l = crate::lock_mass_opt::open(
-        crate::flow_set::file_set(file)?,
-        &mzlab_core::readers::Limits::desktop(),
-    )?;
-    let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
-    let k = sample_at(&ids, sample)?;
-    l.dad_data(k)?
-        .map(|d| (Arc::new(d), false))
-        .ok_or_else(|| Error::new("err.pda.none"))
 }
 
 /// `dad peaks`: the optical matrix of the file, then the engine route with the MS side of the same file.

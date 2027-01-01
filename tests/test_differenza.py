@@ -61,6 +61,8 @@ def test_spectrum_high_resolution_ppm():
     assert dict(zip(np.round(mz, 3), y)) == {200.0: 6.0, 300.0: 20.0, 400.0: -7.0}
     mz, y = subtract_spectrum([200.0000], [10.0], [200.01], [4.0], 1.0, unit=False, tol=5.0)                                  # 50 ppm: another line
     assert sorted(y) == [-4.0, 10.0]
+    mz, y = subtract_spectrum([200.0, 200.0012], [100.0, 80.0], [200.0004], [90.0], 1.0, unit=False, tol=5.0)                # one line, two claimants
+    assert list(y) == [10.0, 80.0]
 
 
 # ---------------------------------------------------------------------------------------------------------------- the routes

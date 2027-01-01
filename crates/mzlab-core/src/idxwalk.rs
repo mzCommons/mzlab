@@ -40,6 +40,18 @@ impl<R: ReadAt> Index<R> {
         self.seen::<true, false>(si, a, b, |p, mz, _| f(p, mz))
     }
 
+    /// How many peaks each scan of the section has, from the positions alone: for a reader that sizes its arrays first.
+    pub fn peak_counts(&mut self, si: usize) -> Result<Vec<usize>> {
+        let mut out = vec![0; self.sections[si].n_scans];
+        let n = self.sections[si].n_peaks;
+        self.seen::<false, false>(si, 0, n, |p, _, _| {
+            if let Some(c) = out.get_mut(p) {
+                *c += 1;
+            }
+        })?;
+        Ok(out)
+    }
+
     /// Like `each_peak` over the whole section, but only for scans with `lut[pos] != u32::MAX`, passing `(lut[pos], mz, inten)` to `f`.
     /// Reads `pos` first for each block and skips reading `mz` and `inten` on blocks where no peak belongs to the selected scans.
     pub fn each_peak_for(

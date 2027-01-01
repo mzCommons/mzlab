@@ -116,8 +116,8 @@ fn select(sel: &str, names: &[String], cols: &[Col], has_meta: bool) -> R<Vec<us
     Ok(found)
 }
 
-/// The roles of the samples document that are never a treated sample: a blank, a control in the dark, an infusion, a standard, a quality control.
-const NOT_TREATED: [&str; 7] = [
+/// The roles of the samples document that are never a treated sample: a blank, a control in the dark, an infusion, a standard, a quality control, a re-injection.
+const NOT_TREATED: [&str; 8] = [
     "blank",
     "dark",
     "infusion",
@@ -125,6 +125,7 @@ const NOT_TREATED: [&str; 7] = [
     "calibration",
     "qc",
     "pool",
+    "reinjection",
 ];
 
 fn is_control(c: &Col) -> bool {
@@ -132,7 +133,7 @@ fn is_control(c: &Col) -> bool {
 }
 
 /// The reference when `--ref` is not given: the columns with the role `t0`, else those at time 0 (the samples document, else the time parsed from the name).
-/// A column of `blank`, a blank by role, a standard or a quality control is never one, even at time 0 (a blank can have its own course); a dark control at time 0 is.
+/// A column of `blank`, a blank by role, a standard, a quality control or a re-injection is never one, even at time 0 (a blank can have its own course); a dark control at time 0 is.
 fn default_reference(names: &[String], cols: &[Col], blank: &[usize]) -> R<Vec<usize>> {
     let pick = |f: &dyn Fn(usize) -> bool| {
         (0..names.len())
@@ -338,7 +339,7 @@ pub(crate) fn plan_of(inp: &CmpIn, o: &CmpOpts) -> R<Plan> {
         );
     }
     if !controls.is_empty() {
-        let why = "the samples file says that these columns are a blank, a dark control, an infusion, a standard or a quality control: they are not treated samples";
+        let why = "the samples file says that these columns are a blank, a dark control, an infusion, a standard, a quality control or a re-injection: they are not treated samples";
         choices.push(choice("not_treated", names_of(inp, &controls), why));
     }
     for (i, c) in cols.iter().enumerate() {

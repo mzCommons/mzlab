@@ -7,6 +7,7 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::{parse, round, Value};
 use crate::jsonb::{floats, int, num, text, write, Obj};
+use crate::routes::time_order::in_time;
 use crate::routes::{Query, Routes};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -118,14 +119,16 @@ impl Plan {
             None => r.chrom_raw(&self.chrom)?,
         };
         let Some((rt, y)) = got else { return Ok(None) };
+        let (rt, y) = in_time(rt, y);
         let area = match self.o.norm {
             Norm::None => 0.0,
             Norm::Tic => {
                 let q = Query(vec![("kind".into(), "tic".into()), ("level".into(), self.level.to_string())]);
-                r.chrom_raw(&q)?.map_or(0.0, |(t, v)| area(&t, &v))
+                r.chrom_raw(&q)?.map(|(t, v)| in_time(t, v)).map_or(0.0, |(t, v)| area(&t, &v))
             }
             Norm::Istd => {
                 let (t, v) = r.xic_raw(self.o.istd, self.tol, self.level)?;
+                let (t, v) = in_time(t, v);
                 area(&t, &v)
             }
         };

@@ -29,7 +29,9 @@ fn a_calibration_saved_by_a_spreadsheet_is_the_plain_one() {
     let peaks = "sample,name,area\nCafé1,A,150.5\nCafé2,A,300.5\nCafé3,A,600.5\nu,A,400.5\n";
     let stds = "sample,concentration,unit,role\nCafé1,1.5,µg/L,standard\nCafé2,3,µg/L,standard\nCafé3,6,µg/L,standard\nu,,,sample\n";
     let want = curve_text(&[], peaks.as_bytes(), stds.as_bytes()).unwrap();
-    assert!(want.1.contains(",µg/L,") && want.2.is_empty(), "{want:?}");
+    // three standards on an exact line: the only warning is the one on the limits
+    assert!(want.1.contains(",µg/L,"), "{want:?}");
+    assert_eq!(want.2, ["warn.flow.curve.limits"]);
     for (k, (p, s)) in forms(peaks).iter().zip(forms(stds)).enumerate() {
         assert_eq!(curve_text(&[], p, &s).unwrap(), want, "form {k}");
     }
@@ -41,10 +43,8 @@ fn a_sample_name_with_a_comma_is_no_number() {
     let peaks = "sample,name,area\n\"0,5\",A,1\n\"1,5\",A,3\n\"2,5\",A,5\n";
     let stds = "sep=;\nsample;concentration;role\n0,5;0,5;standard\n1,5;1,5;standard\n2,5;2,5;standard\n;;\n";
     let (json, _, warn) = curve_text(&[], peaks.as_bytes(), stds.as_bytes()).unwrap();
-    assert!(
-        json.contains("\"n\":3") && warn.is_empty(),
-        "{json} {warn:?}"
-    );
+    assert!(json.contains("\"n\":3"), "{json}");
+    assert_eq!(warn, ["warn.flow.curve.limits"]);
 }
 
 #[test]

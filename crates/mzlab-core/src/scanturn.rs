@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::routes::time_order::{placed, time_order};
 use crate::routes::Routes;
 use crate::routes_sweep::Sweep;
 
@@ -156,6 +157,36 @@ impl<R: ReadAt> Routes<R> {
         let whole = smooth.filter(|_| turns.is_none());
         let m = self.sweep_matrix(centres, tols, level, whole)?;
         Ok(ByType { turns, m, smooth })
+    }
+
+    /// `sweep_by_type` as the trace routes write it: a level whose scans are out of time is put in time order, then smoothed.
+    pub(crate) fn sweep_in_time(
+        &mut self,
+        centres: &[f64],
+        tols: &[f64],
+        level: u8,
+        smooth: Option<usize>,
+    ) -> Result<ByType> {
+        let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        if m.turns.is_some() || time_order(&m.m.rt).is_none() {
+            return Ok(m);
+        }
+        let plain = self.sweep_by_type(centres, tols, level, None)?;
+        let at = time_order(&plain.m.rt);
+        let at = at.as_deref();
+        let column = |c: &Vec<f64>| {
+            let y = placed(at, c).into_owned();
+            smooth.map_or_else(|| y.clone(), |s| crate::peak1d::smooth(&y, s))
+        };
+        let m = Arc::new(Sweep {
+            rt: placed(at, &plain.m.rt).into_owned(),
+            y: plain.m.y.iter().map(column).collect(),
+        });
+        Ok(ByType {
+            turns: None,
+            m,
+            smooth,
+        })
     }
 
     /// The type of scan the XIC of `mz` holds in a run that takes turns, for the evidence of an answer: `full` or `sim`; `None` in any other run.

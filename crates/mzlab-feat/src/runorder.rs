@@ -108,6 +108,7 @@ fn sample_of(c: &samples::Sample) -> Sample {
         condition: String::new(),
         reinjection: c.reinjection,
         sample_id: c.sample_id.clone(),
+        series: c.series.clone(),
         blank_kind: None,
     }
 }

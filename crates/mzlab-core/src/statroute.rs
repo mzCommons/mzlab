@@ -4,6 +4,7 @@
 use crate::json::{parse, Value};
 use crate::jsonb::{text, write, Obj};
 use crate::pca::{pca_analysis, PcaOpts};
+use crate::samples::{injections, vial, Injection};
 use crate::statistics::{bad, user, blank_filter, blank_value, clean_matrix, time_profile, StatErr, R};
 use crate::statref::{identity_links, reference_difference, RefIn, RefOpts, FLOOR};
 
@@ -55,6 +56,36 @@ fn roles(b: &Value) -> R<Vec<String>> {
     b.get("roles").map_or(&[][..], Value::arr).iter().map(|v| v.str().map(String::from).map_or_else(|| bad("a role must be a text"), Ok)).collect()
 }
 
+/// The roles of the page with each re-injection of a sample that is there marked `reinjection`, and those columns. `injections` holds one `{reinjection,
+/// sample, series}` per file; without it the roles are as sent. The rule is the one of `table.stats` (`samples::injections`).
+fn counted(b: &Value) -> R<(Vec<String>, Vec<usize>)> {
+    let mut roles = roles(b)?;
+    let list = b.get("injections").map_or(&[][..], Value::arr);
+    if list.is_empty() {
+        return Ok((roles, Vec::new()));
+    }
+    if list.len() != roles.len() {
+        return bad("one entry of 'injections' per file");
+    }
+    let said = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
+    let keys: Vec<_> = list.iter().zip(&roles).map(|(v, role)| {
+        let again = v.get("reinjection").and_then(|x| x.bool()) == Some(true) && matches!(role.as_str(), "sample" | "dark" | "standard");
+        let id = vial(&said(v, "sample"), again).to_string();
+        (again, (!id.is_empty()).then(|| (role.clone(), said(v, "series"), id)))
+    }).collect();
+    let out: Vec<usize> = injections(&keys).iter().enumerate().filter(|(_, i)| **i != Injection::Own).map(|(f, _)| f).collect();
+    out.iter().for_each(|&f| roles[f] = "reinjection".into());
+    Ok((roles, out))
+}
+
+/// Names the re-injections left out in an answer, when there are any.
+fn with_reinjections(mut out: Value, files: &[usize]) -> Value {
+    if let (Value::Obj(o), false) = (&mut out, files.is_empty()) {
+        o.push(("reinjections".to_string(), Value::Arr(files.iter().map(|&f| crate::jsonb::int(f as i64)).collect())));
+    }
+    out
+}
+
 /// A group label as `str(g)` makes it (null stays None; an integer has no decimals).
 fn label(v: &Value) -> Option<String> {
     match v {
@@ -88,12 +119,13 @@ fn profile(b: &Value) -> R<Value> {
 
 fn blank(b: &Value) -> R<Value> {
     let (factor, stat, min_detect) = blank_opts(b)?;
-    let out = blank_filter(&matrix(b)?, &roles(b)?, factor, &stat, min_detect)?;
-    Ok(blank_value(&out, &stat, factor, min_detect))
+    let (roles, again) = counted(b)?;
+    let out = blank_filter(&matrix(b)?, &roles, factor, &stat, min_detect)?;
+    Ok(with_reinjections(blank_value(&out, &stat, factor, min_detect), &again))
 }
 
 fn reference(b: &Value) -> R<Value> {
-    let (m, r, t, g) = (matrix(b)?, roles(b)?, times(b)?, groups(b));
+    let (m, (r, again), t, g) = (matrix(b)?, counted(b)?, times(b)?, groups(b));
     let chosen: Option<Vec<i64>> = match b.get("reference").filter(|v| !v.is_null()) {
         Some(v) => Some(v.arr().iter().map(|x| x.f64().and_then(|n| whole(n, i64::MIN + 1)).map_or_else(|| bad("a column index was expected"), Ok)).collect::<R<Vec<_>>>()?),
         None => None,
@@ -112,7 +144,7 @@ fn reference(b: &Value) -> R<Value> {
             o.push(("identity".to_string(), identity_links(&mz, &rt)?));
         }
     }
-    Ok(out)
+    Ok(with_reinjections(out, &again))
 }
 
 fn pca(b: &Value) -> R<Value> {
@@ -131,8 +163,8 @@ fn pca(b: &Value) -> R<Value> {
         factor, stat, min_detect, min_intensity, min_samples, transform: string(b, "transform", "log")?, scaling: string(b, "scaling", "pareto")?,
         ncomp: ncomp as usize,
     };
-    let g = groups(b);
-    pca_analysis(&matrix(b)?, &roles(b)?, g.as_deref(), &o)
+    let (g, (roles, again)) = (groups(b), counted(b)?);
+    Ok(with_reinjections(pca_analysis(&matrix(b)?, &roles, g.as_deref(), &o)?, &again))
 }
 
 /// The JSON of `api._fail` for an error.

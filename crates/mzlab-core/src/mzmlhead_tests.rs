@@ -150,3 +150,36 @@ fn an_ft_icr_cell_reads_as_ftms_also_behind_a_quadrupole() {
         "SQMS"
     );
 }
+
+#[test]
+fn a_transition_takes_the_polarity_its_header_says_when_the_id_does_not() {
+    // as msconvert writes them: a sign before a negative id, only the term for a positive one
+    let trace = |id: &str, term: &str| {
+        chrom_of(
+            &format!("<chromatogram id=\"{id}\"><cvParam accession=\"MS:1001473\"/><cvParam accession=\"{term}\"/>"),
+            0,
+            0,
+            0,
+            &Default::default(),
+        )
+    };
+    let pos = trace("SRM SIC Q1=300.5 Q3=120.25", "MS:1000130");
+    let neg = trace("- SRM SIC Q1=300.5 Q3=120.25", "MS:1000129");
+    let own = trace("SRM SIC Q1=300.5 Q3=120.25 polarity=negative", "MS:1000129");
+    assert_eq!(
+        (pos.polarity(), neg.polarity(), own.polarity()),
+        (Some(1), Some(-1), Some(-1))
+    );
+    assert_eq!((pos.pol, neg.pol, own.pol), (1, 0, 0));
+    // the index keeps what the id does not say, and rows written before keep reading
+    let list = [pos, neg];
+    let run = format!(
+        "{{{}}}",
+        crate::chromlist::run_part(Some(&list[..])).trim_start_matches(',')
+    );
+    let back = crate::chromlist::of_run(&crate::json::parse(run.as_bytes()).unwrap()).unwrap();
+    assert_eq!(
+        back.iter().map(|c| c.polarity()).collect::<Vec<_>>(),
+        [Some(1), Some(-1)]
+    );
+}
