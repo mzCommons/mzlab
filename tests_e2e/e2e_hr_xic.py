@@ -1,5 +1,5 @@
 """B4: XIC with the tolerance of the profile (5 ppm for the Orbitrap), the unit window for the QqQ, and the switch «off»."""
-# covers: mzlab/web/visualizza.js, mzlab/web/hr.js, mzlab/reader/profile.py
+# covers: mzlab/web/visualizza.js, mzlab/web/hr.js, mzlab/web/explore.js, mzlab/reader/profile.py
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -73,6 +73,22 @@ try:
             tr = pg.evaluate("E.panels.filter(p=>p.type==='xic')[0].traces[0]"); print(tr)
             assert tr["ion"] and abs(tr["mz"] - 305.0702) < 1e-6, tr
         step("an ion trace comes back after a reload", reload)
+        def windows():
+            last = "E.panels.filter(p=>p.type==='xic'&&p.traces[0].ion).pop()"
+            def kept():
+                return pg.evaluate(f"(()=>{{const p={last},t=p.traces[0];return [t.label,HR.xicArgs(E.files[{K}],t,p)[1]]}})()")
+            def again():
+                saved(pg); pg.reload(); pg.wait_for_function("typeof E!=='undefined'&&E.panels.some(p=>p.type==='xic'&&p.traces&&p.traces.length)", timeout=90000); ready(pg)
+            pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mdf:[0.05,0.15],mzr:[200,800],mz:0.05,ion:false,label:'MDF'}]})"); ready(pg)
+            for unit, value, end in (("ppm", "9", "\u00b1 9 ppm"), ("da", "0.0123", "\u00b1 0.0123 Da")):
+                pg.evaluate(f"(()=>{{const p={last};DISP.items.chrom.find(x=>x.id==='xunit').set(p,'{unit}');DISP.items.chrom.find(x=>x.id==='xtol').set(p,'{value}')}})()"); ready(pg)
+                want = kept(); assert want[0].endswith(end), want
+                again(); got = kept(); assert got == want, ("saved", got, want)
+                # a work saved by an older version has no window in the record: the title names it
+                pg.evaluate(f"(()=>{{const t={last}.traces[0];delete t.ppm;delete t.wda}})()")
+                again(); got = kept(); assert got == want, ("from the title", got, want)
+            assert pg.evaluate("E.panels.some(p=>(p.traces||[]).some(t=>t.mdf&&t.mdf[1]===0.15&&t.mzr[1]===800))"), "the mass-defect trace lost its filter"
+        step("a window chosen by hand (ppm or Da) and a mass-defect filter survive a reload, also from a work saved without them", windows)
         def lr_session():
             pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500)
             load(pg, [D / "B_FullMass-t0.mzML"], 4000, 1)

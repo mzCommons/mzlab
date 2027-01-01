@@ -61,6 +61,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - **A spectrum over a time window never mixes polarities** in the CLI and for AI agents: with positive and negative scans in turn, `spectrum get`, `export`, `match` and `compare` averaged both. They now ask for `--polarity +` or `-`, as the site, which shows each polarity on its own. AI agents can also give `-`, which every command refused before. The same for the profile and centroid events of a Shimadzu run.
+- A XIC keeps the window chosen by hand (ppm or Da), and a mass defect filter, when the work is opened again. Works saved up to 1.4.3 take the window named in the title of the trace (#10643).
 - **Exported XIC tables name the window really read** (`±0.5 Da`, `±5 ppm`): the first line of the CSV and the `Provenance` sheet of the Excel file said `1 Da` for every XIC. The data points were right (#10454).
 - A timsTOF run with broadband or in-source CID was listed as PRM, with the placeholder mass of the file as precursor. It is now all-ion fragmentation: the window is the scan range and no ion is selected (#10469).
 - **Desktop app, "Reopen last session"**: the mzML files of the folder shown on the start page are listed again. Before, mzLab left them out and said they were not there (#10441).
