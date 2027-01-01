@@ -24,6 +24,18 @@
     ],
     "seen": 1798772276
   },
+  "CHROM-EMPTY-ENTER": {
+    "branch": "codex/empty-chart-enter",
+    "created": 1798779557,
+    "expires": 1798793957,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_empty_chart_enter.py"
+    ],
+    "seen": 1798779557
+  },
   "HELP-ABOUT-RETRY": {
     "branch": "codex/help-about-retry",
     "checkout": "e0b6f7207c374cecb9b7a22c9afd3ab7",
