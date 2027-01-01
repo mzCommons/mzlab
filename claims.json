@@ -66,6 +66,7 @@
   },
   "MEM-FEAT-PROFILE": {
     "branch": "claude/features-swath-memory",
+    "checkout": "b1cd419b0f394b2f9ad56590fe65f750",
     "created": 1798802540,
     "expires": 1798809740,
     "lease": 7200,
