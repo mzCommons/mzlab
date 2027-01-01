@@ -80,19 +80,6 @@
     ],
     "seen": 1798804258
   },
-  "FEAT-STRONG-ROW-VIEW": {
-    "branch": "claude/project-thread-1qloze",
-    "checkout": "00865570aaae49e7ab2db278a6af2d47",
-    "created": 1798804519,
-    "expires": 1798818919,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "TP_Mine/js/33_pipeline_view.js",
-      "tests/test_pipeline_view.py"
-    ],
-    "seen": 1798804519
-  },
   "LR-META-ROLES": {
     "branch": "claude/project-thread-0samwa",
     "checkout": "875ad507020a45bc853919401d59d56f",
