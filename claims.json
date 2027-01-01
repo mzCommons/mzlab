@@ -85,6 +85,7 @@
   },
   "QCAL-SPIKE-TYPING": {
     "branch": "claude/calibration-dialog-typing",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798822726,
     "expires": 1798833526,
     "lease": 10800,
