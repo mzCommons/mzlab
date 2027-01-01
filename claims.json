@@ -128,6 +128,18 @@
     ],
     "seen": 1798815507
   },
+  "LIB-FOCUS-UNDER-BAR": {
+    "branch": "claude/project-thread-5lxjqu",
+    "created": 1798815768,
+    "expires": 1798830168,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_a11y_focus_kept.py"
+    ],
+    "seen": 1798815768
+  },
   "MZML-CODED-LOCK": {
     "branch": "claude/mzml-coded-lock",
     "checkout": "df4df795583e4296b9de227f59f4237a",
