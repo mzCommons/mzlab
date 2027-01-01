@@ -200,7 +200,7 @@ fn read_rows(
     let text = crate::csv_safe::past_sep(&text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
-    let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
+    let mut fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
     let (hash, sub, blank) = (at("sha256"), at("sub_sample"), at("blank_kind"));
@@ -212,7 +212,7 @@ fn read_rows(
         clocks,
         studied,
         rest,
-    } = header::read(table, &recs, &fields, add, plain, log, mappings)?;
+    } = header::read(table, &recs, &mut fields, add, plain, log, mappings)?;
     let rows: Result<Vec<Row>> = recs[1..]
         .iter()
         .enumerate()

@@ -150,7 +150,7 @@ fn new_column(name: &str, recs: &[Cells], i: usize) -> Column {
 pub(super) fn read(
     table: &mut Table,
     recs: &[Cells],
-    fields: &[Option<&'static str>],
+    fields: &mut [Option<&'static str>],
     add: bool,
     plain: bool,
     log: &mut Vec<String>,
@@ -170,7 +170,7 @@ pub(super) fn read(
         .filter_map(|(h, _)| h.trim().strip_prefix(FREE))
         .collect();
     // where the labels of a table the site saved go (`import_web.rs`), found before the file adds columns
-    let mut web = web::targets(head, table, plain);
+    let mut web = web::targets(head, table, plain, fields);
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
             && fields[..i].contains(&fields[i])
