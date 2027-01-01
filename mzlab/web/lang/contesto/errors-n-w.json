@@ -175,6 +175,7 @@
   "error.rowNotFound": "Engine error message; {id} = identifier.",
   "error.stats.condition": "Engine error message; {name} = name.",
   "err.msnlib.badIon": "CLI error of msn lib build; {ion} = the neutral formula and adduct of a manifest row that the graph cannot use.",
+  "err.msnlib.noActivation": "Refusal to add an entry to the MSn library; {id} = the name of the entry (the row id of a manifest).",
   "err.name.several": "Error of mol draw for a short name that stands for more than one compound; {name} = the text typed, {compounds} = the full names, separated by commas.",
   "err.noise.noBackground": "Data error of peak noise (mzlab-cli) and noise_floor (engine): no finite background point is left, because every finite point of the trace stretch is inside the peak window, the stretch from/to is empty or reversed (from > to), or every intensity in it is not a number.",
   "err.normative.usage": "CLI error of normative; {message} = what is wrong with the command line.",

@@ -5,6 +5,8 @@ use crate::{features_full, features_plan_of, Outcome};
 use std::path::PathBuf;
 
 // declared here, not in lib.rs, which is at its line limit
+#[path = "../features_params_check.rs"]
+mod params_check;
 #[path = "../table_card_cmd.rs"]
 mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
@@ -122,6 +124,7 @@ fn parse(mut a: impl Iterator<Item = String>) -> std::result::Result<Option<Args
                 let p = value("a JSON file")?;
                 r.params = std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?;
                 crate::error_text::refuse_blank(&p, &r.params)?;
+                params_check::check(&p, &r.params)?;
                 set = true;
             }
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),

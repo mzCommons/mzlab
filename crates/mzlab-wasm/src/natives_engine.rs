@@ -149,7 +149,7 @@ pub fn native_early_tic(
 ) -> Result<js_sys::Float64Array, JsValue> {
     let mut l = Members::new(names, sizes, read)?.open(false)?;
     let (mut rt, tic) =
-        mzlab_core::readers::tic_ms1(l.index(c as usize).map_err(|e| error_json(&e))?);
+        mzlab_core::readers::tic_ms1(l.index_rows(c as usize).map_err(|e| error_json(&e))?);
     rt.extend(tic);
     Ok(js_sys::Float64Array::from(&rt[..]))
 }

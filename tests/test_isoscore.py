@@ -2,6 +2,8 @@
 import json
 import random
 
+import pytest
+
 from mzlab.api import dispatch
 from mzlab.chem.composition import compose, ion_mass, parse_elements
 from mzlab.chem.elements import parse_formula
@@ -81,11 +83,12 @@ def test_compose_sorts_by_the_combined_score_and_lists_the_terms():
     r = compose(mz, elements=els, tol=10, obs=_obs(c, noise=0.05), frags=frags, max_results=20)
     assert r["results"][0]["formula"] == TRUE
     top = r["results"][0]
-    assert {"mass", "iso", "frag", "total"} == set(top["score"]) and top["frag"]["n_explained"] >= 1
+    assert {"mass", "iso", "frag", "plausibility", "total"} == set(top["score"]) and top["frag"]["n_explained"] >= 1
     tot = [x["score"]["total"] for x in r["results"]]
     assert tot == sorted(tot, reverse=True)
     w0 = compose(mz, elements=els, tol=10, obs=_obs(c), weights=(1.0, 0.0, 0.0), max_results=5)         # weights are the user's
-    assert w0["results"][0]["score"]["total"] == w0["results"][0]["score"]["mass"]
+    only_mass = w0["results"][0]["score"]
+    assert only_mass["total"] == pytest.approx(only_mass["mass"] * only_mass["plausibility"], abs=1e-4)
     plain = compose(mz, elements=els, tol=10, max_results=5)                                           # without evidence: no score, order of the error
     assert "score" not in plain["results"][0]
 

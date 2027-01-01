@@ -15,7 +15,9 @@ const CHECK_HELP: &str = "mzlab-cli flow check: is a plan valid? Checks it as `f
 usage: mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]
 
   --set INSTANCE.NAME=V    as in `flow run`; the setting is checked with the rest of the plan
-  --json                   one flowcheck/1 document on stdout: {\"valid\", \"problems\": [{instance, port, error_key, path, params}]}
+  --json                   one JSON document on stdout. A plan that was read is answered with flowcheck/1: {\"valid\", \"problems\": [{instance, port,
+                           error_key, path, params}]} (exit 0 or 3). When the check stops before that it is error/1: {\"error_key\", \"code\",
+                           \"params\", \"message\", \"hint\"} (exit 4: the plan cannot be read; 3: it is not JSON or not a plan; 2: a wrong --set or option)
   --help                   this text
 
 exit codes: 0 valid, 2 usage, 3 the plan is not valid (also a step that has no native executor: err.flow.step.native), 4 the plan cannot be read";

@@ -85,7 +85,7 @@ pub fn aggiungi(library: &str, id: &str, g: &Graph, graph: &str) -> Result<(Stri
         .iter()
         .any(|a| a.key == super::merge::NO_ACTIVATION)
     {
-        return Err(crate::Error::new("err.msnlib.noActivation"));
+        return Err(crate::Error::new("err.msnlib.noActivation").with("id", id));
     }
     let mut v = rows(library)?;
     let (row, k) = entry(id, g, graph)?;
