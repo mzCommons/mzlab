@@ -16,7 +16,7 @@ from lib_ring import check_rings  # noqa: E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-map", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-lists", "flow-suspects", "flow-map", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -266,13 +266,6 @@ def check_molecule(pg, modal):
     expect(card).not_to_contain_text("Twin")
 
 
-def check_identify_target(modal):
-    tab(modal, "Identify").click()
-    pick = modal.locator(".flow-pick input:visible").first
-    expect(pick).to_be_visible()
-    assert pick.evaluate("el => Math.min(el.offsetWidth, el.offsetHeight)") >= 24
-
-
 def check_steps(pg, modal, width):
     """The row of steps: one panel at a time, arrow keys, and an edit of a form that reaches the engine as a --set line."""
     check_step_keys(pg, modal, width)
@@ -311,6 +304,10 @@ def check_steps(pg, modal, width):
     modal.get_by_text("Reset", exact=True).click()
     expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
     tab(modal, "Files").click()
+    tab(modal, "Identify").click()
+    pick = modal.locator(".flow-pick input:visible").first
+    expect(pick).to_be_visible()
+    assert pick.evaluate("el => Math.min(el.offsetWidth, el.offsetHeight)") >= 24
 
 
 def check_kept(pg, modal):
@@ -488,7 +485,6 @@ def check(browser, desktop, flag, width, height):
     boxes, files = check_files(pg, modal, none)
     check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
-    check_identify_target(modal)
     check_molecule(pg, modal)
     check_rings(modal, 8)
     tab(modal, "Files").click()
