@@ -50,6 +50,7 @@
   },
   "B10797": {
     "branch": "codex/b-10797-kinetics-na",
+    "checkout": "86bcf09b8d3341899bf5bf0329db5352",
     "created": 1798817845,
     "expires": 1798832245,
     "lease": 14400,
