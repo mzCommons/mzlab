@@ -172,19 +172,6 @@
     ],
     "seen": 1798790475
   },
-  "LIBRARY-DIALOG-NAME": {
-    "branch": "codex/library-dialog-name",
-    "checkout": "67febd9c47524ae09a67e296b4655590",
-    "created": 1798791928,
-    "expires": 1798806328,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_dialog_name.py"
-    ],
-    "seen": 1798791928
-  },
   "MEM-FEAT-PROFILE": {
     "branch": "claude/features-swath-memory",
     "checkout": "b1cd419b0f394b2f9ad56590fe65f750",
