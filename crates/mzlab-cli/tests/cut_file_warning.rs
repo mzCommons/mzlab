@@ -43,7 +43,7 @@ fn cut_mzxml() -> String {
     s
 }
 
-/// A folder with `a.mzXML` and `b.mzXML` (the cut file twice) and `c.mzML`, a synthetic mzML cut the same way.
+/// A folder with `a.mzXML` and `b.mzXML` (the cut file twice), `c.mzML`, a synthetic mzML cut the same way, and `p.mzML`, a cut one with profile scans.
 fn fixture(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mzlab-cli-{}-cut-{tag}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -53,8 +53,9 @@ fn fixture(tag: &str) -> PathBuf {
     }
     let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
     let script = "import sys, numpy as np; sys.path.insert(0, sys.argv[1]); from pathlib import Path; \
-                  import dati_sintetici as d; p = Path(sys.argv[2]); d.full_scan(p, 60, np.random.default_rng(1)); \
-                  b = p.read_bytes(); p.write_bytes(b[:len(b) * 6 // 10])";
+                  import dati_sintetici as d; p = Path(sys.argv[2]); q = p.with_name('p.mzML'); \
+                  d.full_scan(p, 60, np.random.default_rng(1)); d.full_scan_profile(q, 15, np.random.default_rng(1)); \
+                  [f.write_bytes(f.read_bytes()[:f.stat().st_size * 6 // 10]) for f in (p, q)]";
     let made = Command::new("python3")
         .args(["-c", script])
         .arg(&tools)
@@ -117,5 +118,33 @@ fn a_cut_mzml_is_said_again_when_its_index_is_reused() {
     says_twice(&dir, &["features", "c.mzML"], &["c.mzML"], 0);
     says_twice(&dir, &["estimate", "c.mzML"], &["c.mzML"], 0);
     says_twice(&dir, &["file", "info", "c.mzML"], &["c.mzML"], 3);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The centroiding step writes a whole file from a cut one, so the loss is its to say: on stderr and in the record of the run, also when the run
+/// is done again in the same folder and every step is reused.
+#[test]
+fn a_flow_that_centroids_a_cut_mzml_says_it_and_records_it() {
+    let dir = fixture("flow");
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"p.mzML"}],"steps":[
+        {"id":"cen","step":"spectra.centroid@1","in":{"source":"file:p.mzML"}},
+        {"id":"idx","step":"index.mzidx@1","in":{"source":"cen.mzml"}}]}"#;
+    std::fs::write(dir.join("plan.json"), plan).unwrap();
+    for (run, reused) in [false, true].into_iter().enumerate() {
+        let o = cli(&["flow", "run", "plan.json", "--out", "r", "--json"], &dir);
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(0), "run {run}: {err}");
+        assert_eq!(err.contains("reused"), reused, "run {run}: {err}");
+        assert_eq!(
+            err.matches("warn.file.truncated: p.mzML:").count(),
+            1,
+            "run {run}: {err}"
+        );
+        let report = std::fs::read_to_string(dir.join("r/report.json")).unwrap();
+        for text in [&String::from_utf8_lossy(&o.stdout).into_owned(), &report] {
+            assert!(text.contains("warn.file.truncated"), "run {run}: {text}");
+        }
+        assert!(report.contains("\"lost\""), "run {run}: {report}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -49,7 +49,7 @@ mod tests_step;
 pub use bins::bin_of;
 pub use bins_index::joined;
 pub(crate) use bins_index::Joined;
-pub use convert::{mzml_to_centroids, mzml_to_centroids_with, Over};
+pub use convert::{mzml_to_centroids, mzml_to_centroids_read, mzml_to_centroids_with, Over};
 pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
 pub use note::Note;
 pub(crate) use params::estimate_run;

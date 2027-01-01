@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Note, Over};
+use mzlab_core::centroids::{mzml_to_centroids_read, Estimate, Note, Over};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
@@ -108,7 +108,7 @@ pub(crate) fn job_with(
         .map_err(|e| crate::emit::output_error(&target, e))
         .and_then(|f| {
             let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
-            let used = mzml_to_centroids_with(
+            let used = mzml_to_centroids_read(
                 || {
                     let f = File::open(&src).map_err(io)?;
                     Ok(BufReader::new(Stopping::new(f, stop.clone())))
@@ -124,16 +124,16 @@ pub(crate) fn job_with(
         });
     // a file of centroids that is the input itself, not one made here from it
     let same = read.lost.is_none() && r.hands_on(job);
-    let written = written.and_then(|used| {
+    let written = written.and_then(|(used, cut)| {
         if used.is_none() && !same {
             std::fs::copy(&src, &out).map_err(io)?;
         }
-        Ok(used)
+        Ok((used, cut))
     });
     if read.lost.is_some() {
         let _ = std::fs::remove_file(&src);
     }
-    let used = match written {
+    let (used, cut) = match written {
         Ok(u) => u,
         Err(e) => {
             let _ = std::fs::remove_file(&out);
@@ -146,7 +146,12 @@ pub(crate) fn job_with(
         return recorded(r, job, a, name, used, None);
     }
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    let mut made = made(r, job, target, name, used, read.lost)?;
+    // the centroids of a cut mzML are a whole file: the step after it finds nothing to say, so the loss is said and recorded here
+    if let Some(t) = cut.partial().then(|| cut.report(Path::new(&name))).flatten() {
+        crate::said::say(&t);
+    }
+    let lost = read.lost.or(Some(cut));
+    let mut made = made(r, job, target, name, used, lost)?;
     if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
         let n = |x: usize| Value::Num(x as f64);
         let counts = vec![("spectra".into(), n(from)), ("joined_to".into(), n(to))];
