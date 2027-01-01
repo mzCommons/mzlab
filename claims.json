@@ -149,6 +149,26 @@
     ],
     "seen": 1798803640
   },
+  "STD-NAME-2": {
+    "branch": "claude/std-name-decimal",
+    "created": 1798804459,
+    "expires": 1798811659,
+    "lease": 7200,
+    "owner": "claude-curve",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-cli/src/samples_table.rs",
+      "crates/mzlab-core/src/project.rs",
+      "docs/manual/start/load.md",
+      "mzlab/project.py",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "tests/test_pipeline.py",
+      "tests_e2e/e2e_samples_sync.py",
+      "tools/project_reference.py"
+    ],
+    "seen": 1798804459
+  },
   "WIFF-SHA1-10666": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "b5bd6ed22c4c45d8a2d80098410d26c8",
