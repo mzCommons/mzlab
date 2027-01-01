@@ -28,6 +28,7 @@
   },
   "E2E-REAL-DATA-REDS": {
     "branch": "claude/project-thread-a51bvq",
+    "checkout": "a51be5853bdf4455bc65157095fa13ef",
     "created": 1798796124,
     "expires": 1798810524,
     "lease": 14400,
