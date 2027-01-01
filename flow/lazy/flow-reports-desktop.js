@@ -23,28 +23,38 @@ function input(data, extra) {
 /** A stand-in for the worker of the reports, with the native engine. The page keeps its `postMessage`, `onmessage`, `onerror` and `terminate`. */
 export function createReportWorker() {
   const w = /** @type {any} */ ({ onmessage: null, onerror: null });
-  let ran = false;                     // it asked for a run: a check has none to cancel
+  let active = false;
+  const batch = async (/** @type {any} */ request) => {
+    active = true;
+    try { return await ask(JSON.stringify(request)); }
+    finally { active = false; }
+  };
   let dropped = false;                 // the dialog closed or the page cancelled: the answer of a request already sent is dropped
   w.terminate = () => {
+    if (dropped) return;
     dropped = true;
-    if (!ran) return;
+    if (!active) return;
     ask("{}", "op=progress")                                   // the run number of the batch that runs, then its cancel
-      .then(s => { const o = JSON.parse(s); return o.running ? ask("{}", "op=cancel&run=" + o.run) : null; })
+      .then(s => { const o = JSON.parse(s); return active && o.running ? ask("{}", "op=cancel&run=" + o.run) : null; })
       .catch(() => { /* nothing runs any more */ });
   };
   w.postMessage = (/** @type {any} */ data) => {
-    ran ||= !data.check;
+    if (dropped) return;
     (async () => {
       const extra = data.supplement ? JSON.parse(await data.supplement.text()) : {};
+      if (dropped) return;
       const { request, reports, asked } = input(data, extra);
       if (data.check) return { ready: JSON.parse(await ask(JSON.stringify(request), "op=ready")) };      // only what each report misses
-      let result = await ask(JSON.stringify(request)), map = null;
+      let result = await batch(request), map = null;
+      if (dropped) return;
       // The emerging-signals report reads explicit tracks. Given the campaigns in time order, propose them and run the report again on them.
       if (asked) {
         map = JSON.parse(await ask(JSON.stringify({ attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked }), "op=map"));
+        if (dropped) return;
         const sha = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(map.mappings))));
+        if (dropped) return;
         const history = "proposed:" + Array.from(sha, b => b.toString(16).padStart(2, "0")).join("");
-        result = await ask(JSON.stringify({ ...request, reports: { ...reports, emerging: { campaigns: asked.campaigns, mappings: map.mappings, sources: { history } } } }));
+        result = await batch({ ...request, reports: { ...reports, emerging: { campaigns: asked.campaigns, mappings: map.mappings, sources: { history } } } });
       }
       // m/z and RT of the rows of the other tables: the page opens their injections too
       const places = Object.values(extra.tables ?? {}).flatMap((/** @type {any} */ v) => v.attrib.rows);

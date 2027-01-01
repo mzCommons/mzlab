@@ -151,6 +151,8 @@
     "error.featWorker": "A worker of the pipeline stopped working. Try again; if it happens again, close other tabs to free memory.",
     "error.featNoHypotheses": "The hypotheses of the parent must be searched before the proofs are built.",
     "error.memoryBudget": "This file is too big for the memory the browser gives the calculation engine.",
+    "error.badSamples": "The sample table is invalid. Check the file names and sample assignments before running again.",
+    "error.badSamples.file": "The sample table is invalid for “{file}”. Check whether another input has the same name or contents before running again.",
     "error.badRecipe": "The parameters of the pipeline are not valid.",
     "error.badMzfeat": "This is not a valid .mzfeat file.",
     "error.newerFormat": "This file was written by a newer version of the program, so it is not used.",
@@ -167,6 +169,7 @@
   /** English text of a key of the engine or of the pipeline; an unknown key shows the message of the engine, or the key itself @param {string} key @param {Record<string, any>} [params] */
   const TE = (key, params) => {
     const p = params || {};
+    if (key === "error.badSamples" && p.file) key = "error.badSamples.file";
     if (!E[key]) return String(p.message || p.detail || key);
     return E[key].replace(/\{(\w+)\}/g, (m, k) => (k in p ? String(p[k]) : m));
   };
