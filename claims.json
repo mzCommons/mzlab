@@ -44,6 +44,7 @@
   },
   "LAB-EDIT-STORAGE": {
     "branch": "claude/project-thread-7ulidy",
+    "checkout": "f465617f66d64293be02d141cc5cae8e",
     "created": 1798835209,
     "expires": 1798842409,
     "lease": 7200,
