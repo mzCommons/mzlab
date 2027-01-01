@@ -1,6 +1,7 @@
 {
   "FRAGSCAN-UNION": {
     "branch": "claude/project-thread-54zzpr",
+    "checkout": "108d4e05babb4c36b52aacddcf63b784",
     "created": 1798761912,
     "expires": 1798772712,
     "lease": 10800,
