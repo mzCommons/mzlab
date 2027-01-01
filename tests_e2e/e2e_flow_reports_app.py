@@ -23,11 +23,14 @@ ENGINE = """() => {
 }"""
 
 
-def run(browser):
+def run(browser, cold_cancel=False):
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors, requests, unexpected = [], [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, requests, unexpected, "complete")
+    held = []
+    if cold_cancel:
+        page.route("**/flow-reports-desktop.js*", lambda route: held.append(route))
     page.goto("https://example.test/?flow=1")
     stub_page(page)
     page.evaluate(ENGINE)
@@ -40,6 +43,17 @@ def run(browser):
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
+    if cold_cancel:
+        cancel = dialog.get_by_role("button", name="Cancel", exact=True)
+        expect(cancel).to_be_visible()
+        cancel.click()
+        assert held and not page.evaluate("window.sent")
+        for route in held:
+            route.fallback()
+        page.wait_for_function("window.sent.some(([route]) => route.endsWith('?op=ready'))")
+        assert page.evaluate("window.sent.map(([route]) => route)") == ["flow/reports?op=ready"]
+        expect(dialog).to_contain_text("Report run cancelled")
+        dialog.get_by_role("button", name="Run selected reports", exact=True).click()
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
     expect(dialog).to_contain_text("Batch quality: Report unavailable")
     dialog.get_by_text("Results and methods").click()
@@ -106,4 +120,5 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         run(browser)
+        run(browser, cold_cancel=True)
         print("OK", json.dumps({"reports": "native"}))
