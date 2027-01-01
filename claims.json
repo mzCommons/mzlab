@@ -126,6 +126,30 @@
     ],
     "seen": 1798794610
   },
+  "PFAS-CL-P-FORMULA": {
+    "branch": "claude/project-thread-9zx1y0",
+    "created": 1798795049,
+    "expires": 1798805849,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_pfas_cmd.rs",
+      "crates/mzlab-core/src/bp4nta/pfas_level.rs",
+      "crates/mzlab-feat/src/flow_pfas.rs",
+      "crates/mzlab-feat/src/flow_pfas_chlorine.rs",
+      "crates/mzlab-feat/src/flow_pfas_scans.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/pfas.rs",
+      "crates/mzlab-feat/src/pfas/chlorine.rs",
+      "crates/mzlab-feat/src/pfas_tests.rs",
+      "crates/mzlab-feat/tests/pfas.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/agenti/mzrun.md",
+      "docs/manual/hr/series.md",
+      "docs/schemi/pfas-1.json"
+    ],
+    "seen": 1798795049
+  },
   "THERMO-ZOOM-CHARGE": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
