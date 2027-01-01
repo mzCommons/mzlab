@@ -12,36 +12,6 @@
     ],
     "seen": 1798792656
   },
-  "CURVE-LOD-WEIGHTED": {
-    "branch": "claude/curve-lod-weighted",
-    "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
-    "created": 1798792748,
-    "expires": 1798803548,
-    "lease": 10800,
-    "owner": "claude-curve",
-    "paths": [
-      "crates/mzlab-cli/tests/data/calibration/golden.json",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_checks_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_guard_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_limits.rs",
-      "crates/mzlab-ops/src/run/table/curve_limits_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_recovery_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_signs_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_write.rs",
-      "docs/agenti/calibration.md",
-      "docs/manual/data/integration.md",
-      "flow/lazy/flow-views-curve.js",
-      "mzlab/web/lang/en/errors-flow.js",
-      "mzlab/web/lang/en/flow-cal.js",
-      "tests/data/quan_curve/answer.json",
-      "tests/test_calibrazione_golden.py",
-      "tests_e2e/e2e_flow_curve_view.py",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1798792748
-  },
   "E2E-REAL-DATA-REDS": {
     "branch": "claude/project-thread-a51bvq",
     "created": 1798793145,
