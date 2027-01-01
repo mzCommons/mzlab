@@ -12,6 +12,18 @@
     ],
     "seen": 1798781539
   },
+  "B10510": {
+    "branch": "codex/b-10510-confirmed-time",
+    "created": 1798781735,
+    "expires": 1798796135,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs"
+    ],
+    "seen": 1798781735
+  },
   "THERMO-FILTER-LOCK": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
