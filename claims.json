@@ -128,23 +128,6 @@
     ],
     "seen": 1798816967
   },
-  "MZML-CODED-LOCK": {
-    "branch": "claude/mzml-coded-lock",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798815242,
-    "expires": 1798829642,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_xic_direct.rs",
-      "crates/mzlab-core/src/mzidx_par/threads.rs",
-      "crates/mzlab-core/src/mzidx_reader.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "crates/mzlab-desktop/src/nat_xic.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs"
-    ],
-    "seen": 1798815242
-  },
   "SPECTRUM-SCAN-LOCK-BEFORE-MS2": {
     "branch": "claude/waters-scan-lock-ms2",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
