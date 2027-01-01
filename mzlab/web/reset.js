@@ -17,7 +17,7 @@ const RESET = (function () {
   // choices, sidebar layout...); what the user set on purpose stays: language, theme and settings, reading aids, the update notice, library settings, seen hints,
   // and what the user wrote: own contaminant rows and lists, the levels and tags given to features (each under its own series), names. The rest of a run that held files goes to LAST_KEY, for «Reopen last session» (session-last.js)
   const LAST_KEY = "mzlab.last.choices";
-  const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.|contaminants|lists\.active|tabui\.decisions|tags\.|attributio\.reviewer|fair|last\.choices)|(mzlab|qqq)-(theme|labels))/;
+  const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|llm(?:\.consensus)?$|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.|contaminants|lists\.active|tabui\.decisions|tags\.|attributio\.reviewer|fair|last\.choices)|(mzlab|qqq)-(theme|labels))/;
   // sessionStorage: present while this run of the app lives (a reload keeps it, a new start does not)
   const RUN_KEY = NOMI.KEY("run");
   const MODES = { 1: "all", all: "all", files: "files", restart: "restart", cold: "cold", engine: "engine" };

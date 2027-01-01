@@ -62,6 +62,20 @@ try:
             pg.wait_for_selector("#last-session button", timeout=30000)
             pg.evaluate("window.__before = 1"); pg.click("#last-session button")
             pg.wait_for_function(f"{RUNNING} && {OPEN}", timeout=120000)
+        assistant = """async action => {
+          const prefs = await import('./static/llm/llm-impostazioni.js'), consent = await import('./static/llm/llm-consenso.js');
+          const id = 'synthetic';
+          if (action === 'grant') {
+            prefs.writeSettings({ ...prefs.readSettings(), provider: id, cap: 3 }); consent.grant(id, consent.CLASSES);
+          } else if (action === 'revoke') {
+            // A snapshot from before device preferences were excluded from saved work.
+            const key = 'mzlab.last.choices', last = JSON.parse(localStorage.getItem(key));
+            for (const k of ['mzlab.llm', 'mzlab.llm.consensus']) last[k] = localStorage.getItem(k);
+            localStorage.setItem(key, JSON.stringify(last));
+            prefs.writeSettings({ ...prefs.readSettings(), cap: 1 }); consent.revoke(id);
+          }
+          return [consent.hasConsent(id), prefs.readSettings().cap];
+        }"""
         work = {}
         def first():
             pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); pg.wait_for_function(RUNNING, timeout=120000)
@@ -70,10 +84,14 @@ try:
             pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'); c.note = 'kept note'; E.files[1].label = 'renamed';
               c.ints = [0, 1].map(k => ({ id: 900 + k, k, key: `c|${k}|tic`, a: 1, b: 2, ion: 'tic', file: E.files[k].label })); localStorage.setItem('mzlab.map', '{"pal":"cividis"}');
               localStorage.setItem('mzlab.contaminants', '[{"mz":123.4,"name":"mine"}]'); uiSave(true); }""")
+            assert pg.evaluate(assistant, "grant") == [True, 3]
             pg.evaluate(LIST, True); pg.wait_for_function("nbLast === JSON.stringify(NB)", timeout=30000); work["a"] = pg.evaluate(WORK)
         step("a run with two files, integrations, a note and choices", first)
         def empty():
             new_run()
+            assert pg.evaluate(assistant, "read") == [True, 3], "device choices survive a cold start"
+            assert pg.evaluate("""() => { const last = JSON.parse(localStorage.getItem('mzlab.last.choices'));
+              return !('mzlab.llm' in last) && !('mzlab.llm.consensus' in last); }"""), "no assistant choices in saved work"
             assert pg.evaluate("[E.files.length, localStorage.getItem('mzlab.map')]") == [0, None], "the app starts empty"
             assert pg.evaluate(LIST, False) and "mine" in (pg.evaluate("localStorage.getItem('mzlab.contaminants')") or ""), "the lists of the user stay"
             pg.wait_for_selector("#last-session button", timeout=30000)
@@ -82,9 +100,12 @@ try:
         step("the next run starts empty, keeps the user lists and shows the reopen button", empty)
         def back():
             new_run()                                        # a run with no file in between does not lose it
+            assert pg.evaluate(assistant, "grant") == [True, 3]
+            assert pg.evaluate(assistant, "revoke") == [False, 1]
             reopen(); assert pg.evaluate(WORK) == work["a"], (pg.evaluate(WORK), work["a"])
             pg.evaluate("window.__before = 1"); pg.reload(); pg.wait_for_function(f"{RUNNING} && {OPEN}", timeout=120000)
             assert pg.evaluate(WORK) == work["a"], "the same after a reload"
+            assert pg.evaluate(assistant, "read") == [False, 1], "reopen must not restore consent or the old cap"
         step("one click gives back files, names, integrations, note and choices", back)
         def drawing():
             pg.evaluate("ket => { NB.ket = ket.replace('N', 'C'); return nbSave(true); }", KET); new_run()
@@ -97,6 +118,7 @@ try:
             ctx.add_init_script("(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = (c, a) => { if (c === 'recent_clear' || c === 'forget_settings') window.name += c + ';'; return inv(c, a); }; })()")
             pg.evaluate("window.__before = 1"); pg.reload(); pg.wait_for_function(RUNNING, timeout=120000)
             pg.evaluate("window.__before = 1; QQRESET.run('all')"); pg.wait_for_function(RUNNING, timeout=120000)
+            assert pg.evaluate("['mzlab.llm', 'mzlab.llm.consensus'].every(k => localStorage.getItem(k) === null)")
             assert sent and not any(b'"keep":true' in b for b in sent), sent
             assert sorted(filter(None, pg.evaluate("window.name").split(";"))) == ["forget_settings", "recent_clear"], "the recent files and the chosen folders are forgotten"
         def lone():                                          # a run that only draws, then stops: the next start offers the drawing
