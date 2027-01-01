@@ -80,6 +80,7 @@
   },
   "C-UI-10512": {
     "branch": "codex/consent-replay-10512",
+    "checkout": "7a93911efb734fe38ab248fb9e1d8fa9",
     "created": 1798781821,
     "expires": 1798796221,
     "lease": 14400,
