@@ -196,22 +196,5 @@
       "tests_e2e/e2e_settings_exponent.py"
     ],
     "seen": 1798791637
-  },
-  "TABLET-PHONE-PREPR2": {
-    "branch": "claude/project-thread-vzntsv",
-    "checkout": "b0515a9df56e437292467b32fc0b0c2c",
-    "created": 1798792210,
-    "expires": 1798806610,
-    "lease": 14400,
-    "owner": "claude-tablet",
-    "paths": [
-      "mzlab/web/app-cards.css",
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-helpers.js",
-      "tests_e2e/e2e_cut_notice_small.py",
-      "tests_e2e/e2e_draw_short_frame.py"
-    ],
-    "seen": 1798792210
   }
 }
