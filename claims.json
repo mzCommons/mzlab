@@ -75,6 +75,7 @@
   },
   "E2E-ORDINE-REDRAW": {
     "branch": "claude/project-thread-cqfpvx",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798817967,
     "expires": 1798828767,
     "lease": 10800,
