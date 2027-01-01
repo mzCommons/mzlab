@@ -48,6 +48,7 @@
   },
   "HELP-ABOUT-RETRY": {
     "branch": "codex/help-about-retry",
+    "checkout": "e0b6f7207c374cecb9b7a22c9afd3ab7",
     "created": 1798779193,
     "expires": 1798793593,
     "lease": 14400,
