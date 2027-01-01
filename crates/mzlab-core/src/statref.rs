@@ -10,7 +10,7 @@ use crate::statistics::{blank_filter, bad, mean, ncols, user, BlankOut, R};
 
 pub const FLOOR: f64 = 1000.0;
 const NOISE_FACTOR: f64 = 3.0;
-const NOT_TREATED: [&str; 4] = ["blank", "dark", "qc", "standard"];
+const NOT_TREATED: [&str; 5] = ["blank", "dark", "qc", "standard", "reinjection"];
 
 pub struct RefOpts {
     pub factor: f64,
@@ -133,7 +133,7 @@ fn reference_columns(inp: &RefIn) -> R<Vec<usize>> {
             }
             r.iter().map(|&i| i as usize).collect()
         }
-        None => (0..n as usize).filter(|&i| inp.roles[i] == "blank" || inp.roles[i] == "dark" || inp.times[i].is_some_and(|t| t <= 0.0)).collect(),
+        None => (0..n as usize).filter(|&i| inp.roles[i] != "reinjection" && (inp.roles[i] == "blank" || inp.roles[i] == "dark" || inp.times[i].is_some_and(|t| t <= 0.0))).collect(),
     };
     crate::sortc::slice_ord(&mut ref_cols);
     ref_cols.dedup();

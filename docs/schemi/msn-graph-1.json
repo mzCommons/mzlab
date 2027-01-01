@@ -274,7 +274,8 @@
        "warn.msngrafo.fixedNotFound",
        "warn.msngrafo.userConflict",
        "warn.msngrafo.isolatedUnexplained",
-       "warn.msngrafo.mostUnexplained"
+       "warn.msngrafo.mostUnexplained",
+       "warn.msngrafo.noActivation"
       ]
      },
      "tree": {

@@ -171,3 +171,52 @@ fn the_cad_of_msconvert_is_picoampere_again() {
         assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], "picoampere"));
     }
 }
+
+#[test]
+fn the_writer_is_read_from_the_software_and_source_file_lists_alone() {
+    let counts = |head: &str| {
+        let w = Writer::of(head);
+        (w.pwiz, w.thermo)
+    };
+    // a comment, or a term of another element, says nothing
+    let commented = format!("<!-- <software><cvParam accession=\"{PWIZ}\"/></software> -->");
+    assert_eq!(counts(&commented), (false, false));
+    let elsewhere = format!(
+        "<dataProcessing><cvParam accession=\"{PWIZ}\"/></dataProcessing><cvParam accession=\"{THERMO}\"/>"
+    );
+    assert_eq!(counts(&elsewhere), (false, false));
+    // single quotes are XML too
+    let single = format!(
+        "<sourceFile id='f'><cvParam accession='{THERMO}'/></sourceFile><software id='s'><cvParam accession='{PWIZ}'/></software>"
+    );
+    assert_eq!(counts(&single), (true, true));
+    // terms given through a param group
+    let grouped = format!(
+        "<referenceableParamGroup id=\"g\"><cvParam accession=\"{PWIZ}\"/></referenceableParamGroup><software id=\"s\"><referenceableParamGroupRef ref=\"g\"/></software>"
+    );
+    assert_eq!(counts(&grouped), (true, false));
+    // mzML 1.0 names the software with `softwareParam`
+    let old = format!("<software id=\"s\"><softwareParam accession=\"{PWIZ}\"/></software>");
+    assert_eq!(counts(&old), (true, false));
+    // the list of the groups comes after `fileDescription`, so the reference is read before the group
+    let later = format!(
+        "<sourceFile id=\"f\"><referenceableParamGroupRef ref=\"g\"/></sourceFile><referenceableParamGroup id=\"g\"><cvParam accession=\"{THERMO}\"/></referenceableParamGroup>"
+    );
+    assert_eq!(counts(&later), (false, true));
+}
+
+#[test]
+fn a_unit_without_a_name_is_read_from_its_accession() {
+    let chroms = [trace("UV 2", "MS:1000813", (ABSORBANCE, ""))];
+    let mut m = mz(file(PWIZ, THERMO, COUNTS, "", &chroms));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram(&c).unwrap().1, vec![3.0, 4.0]);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "mAU");
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3.0, 4.0], "mAU"));
+    // of another program the numbers and the empty name stay
+    let mut m = mz(file("MS:1000799", THERMO, COUNTS, "", &chroms));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], ""));
+}

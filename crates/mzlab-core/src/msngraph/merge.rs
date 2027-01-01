@@ -101,11 +101,22 @@ fn peaks(
     out
 }
 
+/// The warning of a graph whose chosen activation no spectrum of the tree has.
+pub(super) const NO_ACTIVATION: &str = "warn.msngrafo.noActivation";
+
 /// The spectra of this activation are in the graph (all with no choice).
 fn active(o: &Options, att: &str) -> bool {
     o.activation
         .as_deref()
         .is_none_or(|a| att.eq_ignore_ascii_case(a))
+}
+
+/// An activation is chosen and no spectrum has it (a typing error, or a method the file does not use): the graph has no fragments.
+fn no_activation(ing: &Input, o: &Options) -> bool {
+    o.activation.is_some()
+        && !ing.tree.nodes.iter().enumerate().any(|(t, n)| {
+            ing.spettri.get(t).is_some() && n.key.last().is_some_and(|k| active(o, &k.1))
+        })
 }
 
 /// All the observations of the tree, with the notes on the precursors.
@@ -373,6 +384,13 @@ fn edges(
 pub(super) fn merge(ing: &Input, o: &Options) -> Graph {
     let (mut discarded, mut warnings) = (Counts::default(), vec![]);
     let obs = observe(ing, o, &mut discarded, &mut warnings);
+    if no_activation(ing, o) {
+        warnings.push(Warning {
+            key: NO_ACTIVATION,
+            tree: String::new(),
+            node: None,
+        });
+    }
     let gr = groups(&obs, o);
     let mut nodes: Vec<(GNode, usize)> = gr
         .iter()

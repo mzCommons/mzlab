@@ -202,13 +202,18 @@ fn shown(files: &[PathBuf], labels: &[String], k: usize) -> String {
 
 fn index_one(files: &[PathBuf], labels: &[String], idxs: &[PathBuf], k: usize) -> Result<()> {
     eprintln!("index {}", shown(files, labels, k));
+    // a later file of the same name has the column name as its label (`features`): a warning about it says that name
+    let column = Some(labels[k].as_str())
+        .filter(|l| !l.is_empty() && crate::flow_set::split_sample(l).1.is_none());
     mzlab_feat::prof::time("index", || {
-        crate::build_index_of(
-            &files[k],
-            &labels[k],
-            &idxs[k],
-            mzlab_core::budget_auto::native_index_budget(),
-        )
+        crate::partial_read::as_column(column, || {
+            crate::build_index_of(
+                &files[k],
+                &labels[k],
+                &idxs[k],
+                mzlab_core::budget_auto::native_index_budget(),
+            )
+        })
     })
     // the files of a series are read side by side: the last progress line is not the one that failed
     .map_err(|e| crate::error_text::of_file(e, shown(files, labels, k)))

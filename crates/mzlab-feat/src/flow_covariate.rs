@@ -101,6 +101,7 @@ fn build(params: &[(String, Value)], name: &str, table: &[u8], samples: &[u8]) -
 fn why(e: Excluded) -> &'static str {
     match e {
         Excluded::Control => "control",
+        Excluded::Reinjection => "reinjection",
         Excluded::UnconfirmedPhase => "unconfirmed_phase",
         Excluded::NoUnit => "no_unit",
         Excluded::NoVariable => "no_variable",

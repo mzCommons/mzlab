@@ -284,6 +284,9 @@ fn warnings(d: &AgilentD) -> Vec<V> {
                 "MSScan.xsd:",
                 "MSScan.bin: each record holds",
                 "IMSFrameMeth.xml:",
+                // another drift gas than the one of the CCS equation: the file is whole
+                "OverrideImsCal.xml: no CCS, the drift gas is not nitrogen",
+                "OverrideImsCal.xml: no CCS, the run has another drift gas",
             ]
             .iter()
             .any(|f| o.starts_with(f))

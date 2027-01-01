@@ -25,13 +25,18 @@
     return out;
   }
 
-  /** the rows of the table, by m/z: the position of the row of a member (m/z and RT given by evid/1), -1 when not found */
+  /** the position of the row that holds an ion (m/z and RT given by evid/1), -1 when not found: the row may be named by another ion of its group */
   function locator(f) {
-    const ix = Array.from({ length: f.rows }, (_, i) => i).sort((a, b) => f.mz[a] - f.mz[b] || a - b);
+    const ions = [], start = f.member_mz && f.member_start;
+    for (let r = 0; r < f.rows; r++) {
+      ions.push({ mz: f.mz[r], rt: f.rt[r], r });
+      for (let k = start ? start[r] : 0; start && k < start[r + 1]; k++) ions.push({ mz: f.member_mz[k], rt: f.member_rt[k], r });
+    }
+    ions.sort((a, b) => a.mz - b.mz || a.r - b.r);
     return (mz, rt) => {
-      let lo = 0, hi = ix.length;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (f.mz[ix[m]] < mz * (1 - 2e-6)) lo = m + 1; else hi = m; }
-      for (let k = lo; k < ix.length && f.mz[ix[k]] <= mz * (1 + 2e-6); k++) if (Math.abs(f.rt[ix[k]] - rt) < 2e-3) return ix[k];
+      let lo = 0, hi = ions.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (ions[m].mz < mz * (1 - 2e-6)) lo = m + 1; else hi = m; }
+      for (let k = lo; k < ions.length && ions[k].mz <= mz * (1 + 2e-6); k++) if (Math.abs(ions[k].rt - rt) < 2e-3) return ions[k].r;
       return -1;
     };
   }

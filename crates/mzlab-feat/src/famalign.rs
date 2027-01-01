@@ -99,6 +99,8 @@ struct Votes {
     base: Vec<u16>,
     role: Vec<[u16; 7]>,
     proved: Vec<(u32, u32)>,
+    /// The links of an in-source fragment proved in the MS2 of its root.
+    fragments: Vec<(u32, u32)>,
 }
 
 impl Votes {
@@ -131,6 +133,7 @@ impl Collector {
                 base: filled(groups, 0)?,
                 role: filled(groups, [0; 7])?,
                 proved: Vec::new(),
+                fragments: Vec::new(),
             },
             links: Vec::new(),
             last: filled(groups, u32::MAX)?,
@@ -166,6 +169,9 @@ impl Collector {
                 if matches!(f.role[i], ROLE_ADDUCT | ROLE_DIMER | ROLE_ISF) {
                     self.votes.proved.push((g, gr));
                 }
+                if f.role[i] == ROLE_ISF {
+                    self.votes.fragments.push((g, gr));
+                }
             }
         }
     }
@@ -174,6 +180,7 @@ impl Collector {
     fn done(mut self) -> (Votes, Vec<(u32, u32)>) {
         sortc::ord(&mut self.links);
         sortc::ord(&mut self.votes.proved);
+        sortc::ord(&mut self.votes.fragments);
         (self.votes, self.links)
     }
 }
@@ -257,7 +264,9 @@ fn contradicts(ions: &Aligned, floor: &[f32], a: u32, b: u32) -> bool {
 
 /// Reference ion of a set of groups: the ones that are mostly a base come first; then most votes as the root of a family, the largest total area
 /// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
-/// many files: where the molecular ion is weak its fragment is alone and votes for itself.
+/// many files: where the molecular ion is weak its fragment is alone and votes for itself. Last, a stronger ion of the set takes the place, unless it
+/// is an isotopologue or a fragment proved in the MS2: a strong peak read from its mass step as the dimer or adduct of a weak one would otherwise
+/// leave the table.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
@@ -283,10 +292,23 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
             .any(|&x| x != g && votes.derives(g, x) && 2 * seen(x) >= seen(g))
     };
     let free: Vec<u32> = set.iter().copied().filter(|&g| !yields(g)).collect();
-    let set = if free.is_empty() { set } else { &free };
-    let mut best = set[0];
-    for &g in &set[1..] {
+    let among = if free.is_empty() { set } else { &free };
+    let mut best = among[0];
+    for &g in &among[1..] {
         if key(g) > key(best) || (key(g) == key(best) && area(g) > area(best)) {
+            best = g;
+        }
+    }
+    let fragment = |g: u32| {
+        set.iter().any(|&x| {
+            x != g && votes.fragments.binary_search(&(g, x)).is_ok() && 2 * seen(x) >= seen(g)
+        })
+    };
+    for &g in set {
+        if main_role(&votes.role[g as usize]) != ROLE_ISOTOPE
+            && !fragment(g)
+            && area(g) > area(best)
+        {
             best = g;
         }
     }

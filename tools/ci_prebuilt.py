@@ -48,16 +48,16 @@ LANES = {
             # programs the tests of the shards ran with cargo every time: they are not on the longest lane, so the job does not get longer
             "build -p mzlab-ops --features table --example flow_package",
             "build -p mzlab-mol --example layout_bench",
-        ],
-        # mzidx and the library examples share one mzlab-core
-        [
-            "build -p mzlab-lettori --features tutte --example synthetic",
-            "build -p mzlab-lettori --features thermo --example thermo_synthetic",
-            "build -p mzlab-core --example mzidx",
+            # the library examples share the mzlab-core of flow_package
             "build -p mzlab-lib --example fdr_parity",
             "build -p mzlab-lib --example validate",
             "build -p mzlab-lib --example build",
             "build -p mzlab-lib --example complete",
+        ],
+        [
+            "build -p mzlab-lettori --features tutte --example synthetic",
+            "build -p mzlab-lettori --features thermo --example thermo_synthetic",
+            "build -p mzlab-core --example mzidx",
         ],
     ],
     # the engine and the large modules, in two jobs (`wasm-a`, `wasm-c`): each new variant of mzlab-core costs about 4 minutes of its lane, so one job of four
@@ -80,9 +80,9 @@ LANES = {
         # the MSn graph, and the complete mzFinder module (the variants of the default one)
         _wasm("mzlab-msngrafo-wasm", *_finder("detect,proofs,finder_edge,flow_ms2")),
     ],
-    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane,
-    # and a fourth lane with the peptide modules: in wasm-a they had made its longest lane reach the 30 minute limit of the job on a cold cache
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))]
+    # the reader families, each its own variant of mzlab-core, so the three lanes are balanced by time alone; a fourth lane with the peptide modules: in wasm-a
+    # they had made its longest lane reach the 30 minute limit of the job on a cold cache
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo", "bruker"))]
     + [_wasm("mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-proteins-wasm", "mzlab-pepdia-wasm", "mzlab-pack-wasm")],
 }
 # The native programs the browser tests of sito-rust.yml start (job `sito-native`, pull requests): `sito-e2e` gets the files, tools/ci_cargo/cargo runs them
