@@ -220,6 +220,7 @@
   },
   "UPLOAD-ROWS-BATCH": {
     "branch": "codex/upload-rows-batch",
+    "checkout": "82f5769a4bd242b493e8ea1d698c6682",
     "created": 1798780639,
     "expires": 1798795039,
     "lease": 14400,
