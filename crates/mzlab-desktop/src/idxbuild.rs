@@ -243,7 +243,9 @@ impl IdxBuilder {
     }
 
     pub fn path(&self, name: &str) -> Result<PathBuf, Error> {
-        Ok(self.dir.join(format!("{}.mzidx", names::stem(&self.dir, clean(name)?))))
+        Ok(self
+            .dir
+            .join(format!("{}.mzidx", names::stem(&self.dir, clean(name)?))))
     }
 
     /// The name of the mzML whose index file is `<stem>.mzidx` (`names.rs`).
