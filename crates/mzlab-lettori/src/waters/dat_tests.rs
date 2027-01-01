@@ -57,6 +57,21 @@ fn a_record_is_sound_exactly_when_it_is_read() {
 }
 
 #[test]
+fn a_weak_intensity_has_no_leading_bit_at_exponent_0() {
+    // m/z 200.5 = 0.783203125 * 2^8
+    let mz = (8u32 << 27) | (0.783_203_125 * f64::from(1u32 << 27)) as u32;
+    let rec = |word: u32| [word.to_le_bytes(), mz.to_le_bytes()].concat();
+    // 2^19 * 2^-21 = 0.25
+    let weak = rec(1 << 19);
+    assert_eq!(point(Encoding::D, &weak).unwrap(), Some((200.5, 0.25)));
+    assert!(sound(Encoding::D, &weak));
+    // with an exponent the leading bit must be there
+    let bad = rec((3 << 22) | (1 << 19));
+    assert!(point(Encoding::D, &bad).is_err());
+    assert!(!sound(Encoding::D, &bad));
+}
+
+#[test]
 fn a_count_of_a_six_byte_record_has_a_power_of_four() {
     // m/z 200.5 = 0.783203125 * 2^8
     let rec = |n: u16, power: u8| {

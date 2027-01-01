@@ -3,16 +3,25 @@
 use std::fmt::Write;
 
 use mzlab_core::error::Result;
+use mzlab_core::mzmlwrite::xml_id;
 use mzlab_core::readers::Limits;
 
 use super::mz5::{esc, Tables};
 use super::value::Val;
 use super::File;
 
-/// ` name="id"` for the row of `rows` that `r` (a `refID` record) points to; nothing when it points nowhere.
+/// ` name="id"` for the row of `rows` that `r` (a `refID` record) points to; nothing when it points nowhere. A reference to a header element is an
+/// `xs:IDREF`, written as its id is (`xml_id`); a `spectrumRef` names a spectrum id, which is any text.
 fn attr(rows: &[Val], name: &str, r: Option<&Val>) -> String {
     r.and_then(|r| Tables::id_of(rows, r))
-        .map_or(String::new(), |id| format!(" {name}=\"{}\"", esc(&id)))
+        .map_or(String::new(), |id| {
+            let id = if name == "spectrumRef" {
+                esc(&id)
+            } else {
+                xml_id(&id)
+            };
+            format!(" {name}=\"{id}\"")
+        })
 }
 
 impl Tables {
@@ -40,7 +49,7 @@ impl Tables {
         self.list(o, "software", &soft, |s| {
             format!(
                 "<software id=\"{}\" version=\"{}\">{}</software>",
-                esc(s.text("id")),
+                xml_id(s.text("id")),
                 esc(s.text("version")),
                 self.p(s.get("params"))
             )
@@ -48,7 +57,7 @@ impl Tables {
         let settings = Self::rows(file, "ScanSetting")?;
         let files = Self::rows(file, "SourceFiles")?;
         self.list(o, "scanSettings", &settings, |s| {
-            let mut x = format!("<scanSettings id=\"{}\">", esc(s.text("id")));
+            let mut x = format!("<scanSettings id=\"{}\">", xml_id(s.text("id")));
             let refs: Vec<String> = s.get("refSourceFiles").map_or(Vec::new(), |l| {
                 l.list()
                     .iter()
@@ -58,7 +67,7 @@ impl Tables {
             if !refs.is_empty() {
                 let _ = write!(x, "<sourceFileRefList count=\"{}\">", refs.len());
                 refs.iter().for_each(|r| {
-                    let _ = write!(x, "<sourceFileRef ref=\"{}\"/>", esc(r));
+                    let _ = write!(x, "<sourceFileRef ref=\"{}\"/>", xml_id(r));
                 });
                 x.push_str("</sourceFileRefList>");
             }
@@ -72,7 +81,7 @@ impl Tables {
         });
         let dps = Self::rows(file, "DataProcessing")?;
         self.list(o, "dataProcessing", &dps, |d| {
-            let mut x = format!("<dataProcessing id=\"{}\">", esc(d.text("id")));
+            let mut x = format!("<dataProcessing id=\"{}\">", xml_id(d.text("id")));
             for m in d.get("method").map_or(&[][..], |m| m.list()) {
                 let _ = write!(
                     x,
@@ -90,7 +99,7 @@ impl Tables {
 
     /// One `instrumentConfiguration`: parameters, components (sources, analyzers, detectors) and the software.
     fn instrument(&self, c: &Val, settings: &[Val], soft: &[Val]) -> String {
-        let mut x = format!("<instrumentConfiguration id=\"{}\"", esc(c.text("id")));
+        let mut x = format!("<instrumentConfiguration id=\"{}\"", xml_id(c.text("id")));
         x.push_str(&attr(settings, "scanSettingsRef", c.get("refScanSetting")));
         x.push('>');
         x.push_str(&self.p(c.get("params")));

@@ -38,6 +38,16 @@ def mount(page, prefix, files):
     return page.locator("#flow-review")
 
 
+def check_narrow_axis(page, area):
+    """Retention times within 0.02 min: the three labels of the axis stay three numbers, each at its place."""
+    page.evaluate("""() => { const s = answer.nodes.find(n => n.id === "quality").payload.series[0];
+        s.points.forEach((p, i) => { p.rt = 14.29 + 0.01 * (i % 3); }); window.mount(); }""")
+    area.get_by_label("Show", exact=True).select_option("rt")
+    chart = area.get_by_role("img", name=re.compile("^Run chart: RT"))
+    labels = [float(v) for v in chart.locator("text[text-anchor='end']").all_text_contents()]
+    assert len(set(labels)) == 3 and all(14.28 < v < 14.32 for v in labels), labels
+
+
 def check_blank(area):
     areas = box(area, "Sample and blank areas")
     areas.locator("summary").click()
@@ -185,6 +195,7 @@ def run(browser, width, height, theme, contrast):
     check_quality(area)
     check_blank(area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_narrow_axis(page, area)
     area = mount(page, "studies_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
     expect(area.get_by_role("heading", name="Method agreement: Partial evidence")).to_be_visible()
     check_samples(area)

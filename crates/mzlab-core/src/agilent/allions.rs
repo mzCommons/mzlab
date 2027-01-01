@@ -1,6 +1,6 @@
-//! All Ions runs of a Q-TOF: full scans at a collision energy of 0 alternate with full scans at one or more higher energies. The record calls all of them
-//! level 1; the fragmented ones are MS2 of every ion of the range, as the library of the manufacturer has them. Left at level 1 the fragments would enter
-//! the MS1 chromatogram and the feature table.
+//! All Ions runs: the fragmented full scans are MS2 of every ion of the range, as the library of the manufacturer has them. Left at level 1 the fragments
+//! would enter the MS1 chromatogram and the feature table. An ion-mobility run marks those frames itself (`ims.rs`). A Q-TOF run calls all its scans
+//! level 1: full scans at a collision energy of 0 alternate with full scans at one or more higher energies, and those are found here.
 
 use super::scan::ScanRec;
 use super::{AgilentD, SCAN_FULL};
@@ -39,8 +39,16 @@ impl AgilentD {
 
     /// The range of the fragmented ions when the scan is one of an All Ions run.
     pub(super) fn all_ions_of(&self, r: &ScanRec) -> Option<(f64, f64)> {
-        self.all_ions
-            .filter(|_| r.level == 2 && r.scan_type == SCAN_FULL)
+        self.all_ions.filter(|_| {
+            // an ion-mobility run keeps its targeted frames among the others: they name their ion
+            let targeted = r.mz_of_interest > 0.0 && self.is_frame(r);
+            r.level == 2 && r.scan_type == SCAN_FULL && !targeted
+        })
+    }
+
+    /// Whether the record is a frame of an ion-mobility run, which states its level itself.
+    pub(super) fn is_frame(&self, r: &ScanRec) -> bool {
+        self.extra_of_record(r, "FragClass").is_some()
     }
 
     /// The m/z a fragmentation spectrum names: its precursor, or the centre of the range when no ion was chosen.

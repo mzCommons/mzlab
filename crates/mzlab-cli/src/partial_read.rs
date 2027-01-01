@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::path::Path;
 
+use mzlab_core::json::Value;
 use mzlab_core::readers::Losses;
 
 /// The commands that read a sample and exit 3 when it was read only in part (the answer stays whole on stdout).
@@ -115,20 +116,16 @@ pub(crate) fn fields(p: &Partial) -> String {
     )
 }
 
-/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again. The
-/// `raw` commands say it too and keep exit 0: their answer carries the loss as a warning.
-/// The records of the thread are always cleared.
+/// Says what no reader has printed yet, for every command: numbers from a file read in part never come without the line (`features` and `estimate` too,
+/// and on a cached index). A successful answer of a command of `PARTIAL` also exits 3; the others keep their exit code. The records of the thread are
+/// always cleared.
 pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
     let seen = since(0);
     SEEN.with(|s| s.borrow_mut().clear());
-    let exits = o.code == 0 && PARTIAL.contains(&command);
-    if !exits && !command.starts_with("raw ") {
-        return;
-    }
     for p in seen.iter().filter(|p| !p.printed) {
         o.stderr += &format!("warning: {}\n", p.message);
     }
-    if exits && !seen.is_empty() {
+    if o.code == 0 && PARTIAL.contains(&command) && !seen.is_empty() {
         o.code = 3;
     }
 }
@@ -235,15 +232,37 @@ pub(crate) fn heads_said(cause: &str, heads: u32) -> String {
     }
 }
 
+/// The partial read an index (`source.lost`) or a run record states as `{declared, read, cause, ...}` (`Losses::note`); `None` for any other note.
+pub(crate) fn from_note(note: &Value) -> Option<Partial> {
+    let n = |k: &str| note.get(k).and_then(Value::f64).unwrap_or(0.0);
+    let cause = note.get("cause").and_then(Value::str)?;
+    // the text of the record beside a cache entry, which reads back as the same loss
+    let record = format!(
+        "{}\n{}\n{cause}\n{} {} {} {}\n",
+        n("declared"),
+        n("read"),
+        n("traces"),
+        n("headers"),
+        n("detectors"),
+        n("members")
+    );
+    from_text(&record)?.partial
+}
+
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the
 /// readers (`cause_key`): a cause missing here would read back from a cached index as another cause than the first read named.
 pub(crate) fn static_cause(c: &str) -> &'static str {
     mzlab_core::readers::cause_key(c).unwrap_or(mzlab_core::readers::TRUNCATED)
 }
 
-/// Makes `p` the partial read of this command (an index served from the cache).
-pub(crate) fn restore(mut p: Partial, name: &str) {
+/// Makes `p` the partial read of this command (an index served from the cache). `at_build`: the build of this index says its line itself (an mzML), for
+/// every command, so it is said here too; any other line waits for `finish`, as after a build.
+pub(crate) fn restore(mut p: Partial, name: &str, at_build: bool) {
     // the line of the first read: the same words for the same file
     p.message = p.losses.report(Path::new(name)).unwrap_or_default();
+    if at_build {
+        crate::said::say(&p.message);
+        p.printed = true;
+    }
     add(p);
 }

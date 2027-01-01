@@ -251,7 +251,9 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
         }
     }
     let default = "<?xml version=\"1.0\"?><DefaultMassCal><DefaultCalibration DefaultCalibrationID=\"1\"><Step StepNumber=\"1\"><CalibrationFormula>Traditional</CalibrationFormula><Value Number=\"1\">0.0009</Value><Value Number=\"2\">0</Value></Step></DefaultCalibration></DefaultMassCal>";
-    let method = format!("<?xml version=\"1.0\"?><FrameMethods><FrameMethod FrameMethId=\"1\"><DefMassCalId>1</DefMassCalId><FragEnergy>0</FragEnergy><FragEnergyMode>1</FragEnergyMode><FrameDtPeriod>{PERIOD}</FrameDtPeriod><ImsGateMode>{gate}</ImsGateMode><ImsMuxProcessing>1</ImsMuxProcessing><IonPolarity>1</IonPolarity></FrameMethod></FrameMethods>");
+    // the method records the flight times of a frame in periods of the clock
+    let (first, last) = (X0 / DX, X0 / DX + POINTS as f64);
+    let method = format!("<?xml version=\"1.0\"?><FrameMethods><FrameMethod FrameMethId=\"1\"><DefMassCalId>1</DefMassCalId><FragEnergy>0</FragEnergy><FragEnergyMode>1</FragEnergyMode><FragOpMode>8</FragOpMode><FrameMsXPeriod>{DX}</FrameMsXPeriod><MinMsBin>{first}</MinMsBin><MaxMsBin>{last}</MaxMsBin><FrameDtPeriod>{PERIOD}</FrameDtPeriod><ImsGateMode>{gate}</ImsGateMode><ImsMuxProcessing>1</ImsMuxProcessing><IonPolarity>1</IonPolarity></FrameMethod></FrameMethods>");
     let m = |n: &str, b: Vec<u8>| (format!("x.d/AcqData/{n}"), b);
     vec![
         m("MSScan.bin", scan),

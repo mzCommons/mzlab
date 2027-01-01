@@ -239,6 +239,7 @@ fn cause_key_knows_every_cause_of_a_reader() {
         MEMBER_MISSING,
         RECORD_WIDTH,
         WATERS_DAMAGED,
+        Losses::WATERS_NO_CALIBRATION,
         AGILENT_DAMAGED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,

@@ -135,6 +135,34 @@ const OPENNOW = /** @type {any} */ ((() => {
     const series = ST.files.filter((/** @type {any} */ f) => f.use && (f.ser || f.mtx || f.nrep) && op.has(f.name)).map((/** @type {any} */ f) => ({ file: f.name, series: f.ser, sed: f.sed, matrix: f.mtx, nrep: f.nrep }));
     if (fs.length || series.length) SAMPLES.apply([...fs.map(entry), ...series], true);
   }
+  // Edits made around the table (an import, later its undo) reach the open files only: the rows take the new values, also while the focus is on one of the
+  // table's buttons. A row that changed counts as set by the student, so no late proposal from the name writes over it.
+  let imported = false;
+  const cells = (/** @type {any} */ f) => JSON.stringify([RUOLI.roleOf(f), f.time ?? null, f.conc ?? null, f.ser ?? null]);
+  /** the rows take the values of the open files; true when one of them changed from what `was` saw */
+  function take(/** @type {string[]} */ was) {
+    pullOpen();
+    let changed = false;
+    ST.files.forEach((/** @type {any} */ f, /** @type {number} */ i) => {
+      const [g] = openOf(f.name);
+      if (isCal(f) && g && g.conc == null) { f.conc = f.alt = null; f.gC = false; }      // pullOpen takes a value, not its removal
+      if (cells(f) !== was[i]) { changed = true; f.ed = 1; f.gR = f.gT = false; f.tc = 1; }
+    });
+    return changed;
+  }
+  /** runs `write`, an import into the open files, then the rows follow; returns what `write` returns */
+  function follow(/** @type {() => unknown} */ write) {
+    const was = ST.files.map(cells);
+    imported = true;
+    const out = write();
+    take(was);
+    renderFiles();
+    return out;
+  }
+  // its undo is a plain edit of the files: after the step has run, and only while no field of the page is being typed in
+  document.addEventListener("samples", () => queueMicrotask(() => {
+    if (imported && !document.activeElement?.matches("input,select,textarea") && take(ST.files.map(cells))) renderFiles();
+  }));
   // the rare paths (the switch of world, the question of a large folder) load on first use: open-now-raro.js
   const rare = async () => { await loadScript("m:open-now-raro.js"); return /** @type {any} */ (window).OPENRARO; };
   /** «Switch to …»: closes the files of the open world and opens the other one (one «Removed · Undo» entry); «LR only», «HR only» of an empty list: their files open */
@@ -158,7 +186,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   return { add, hold, given, regive, held: (/** @type {string} */ n) => held.has(n), opening: (/** @type {string} */ n) => opening.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
     incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...landed, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
-    idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
+    idle, tick, edit, unit, sync, follow, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
     /** what the queue waits on (the message of a test that timed out) */
     state: () => ({ busy, q: q.slice(), cur, ms: cur ? Date.now() - t0 : 0, ahead: q.filter(ahead) }) };
 })());

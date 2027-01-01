@@ -70,7 +70,11 @@ impl<R: ReadAt> Mzml<R> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let mut unit = String::new();
-        let (t, y) = trace_of(&chunk, c, &groups, true, Some(&mut unit))?;
+        let (t, mut y) = trace_of(&chunk, c, &groups, true, Some(&mut unit))?;
+        if let Some((k, shown)) = self.rescale(c, &unit)? {
+            y.iter_mut().for_each(|v| *v *= k);
+            unit = shown.into();
+        }
         Ok((t, y, unit))
     }
 

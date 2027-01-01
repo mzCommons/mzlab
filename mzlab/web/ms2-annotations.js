@@ -112,14 +112,14 @@ export function prepare(p) {
     a.ms2Reason = T(d.mz.length > 5000 ? "ctx.ms2.limit" : "ctx.ms2.single");
     return;
   }
-  const key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, prec, d.prec, d.scan?.prec, a.hrp]);
+  const key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, prec, d.prec, d.scan?.prec, a.data[0].ion, a.hrp]);
   const list = recent.get(p) || [];
   let s = list.find(r => r.file === f && r.key === key);
   const charges = d.scan?.extra?.find((/** @type {Bag} */ x) => x.cv === "MS:1000516")?.values;
   if (s && (!same(s.peaks, d.mz, y) || s.charges?.length !== charges?.length ||
       charges?.some((/** @type {number} */ z, /** @type {number} */ i) => z !== s?.charges[i]))) s = undefined;
   if (!s) {
-    const precursor = d.scan?.prec ?? d.prec ?? prec;
+    const precursor = d.scan?.prec ?? d.prec ?? a.data[0].ion ?? prec;
     s = { key, file: f, precursor, res: a.hrp ? "hr" : "lr",
       peaks: Array.from(d.mz, (/** @type {number} */ m, i) => [m, y[i]]),
       charges: charges?.slice() };

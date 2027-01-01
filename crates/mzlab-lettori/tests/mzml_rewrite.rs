@@ -257,3 +257,74 @@ fn damage_at_any_place_takes_only_what_it_hits() {
         }
     }
 }
+
+/// The second spectrum of the sound file with `from` changed into `to` once.
+fn second_changed(from: &str, to: &str) -> String {
+    let xml = sound();
+    let at = xml.find("id=\"scan=2\"").unwrap();
+    format!("{}{}", &xml[..at], xml[at..].replacen(from, to, 1))
+}
+
+#[test]
+fn a_spectrum_whose_arrays_cannot_be_read_is_left_out() {
+    // base64 that is not, m/z or intensity of another length than its partner, a zlib stream that is none
+    let bad = [
+        second_changed("AADIQgAASEM=", "AADI!?AASEM="),
+        second_changed("AADIQgAASEM=", "AADIQg=="),
+        second_changed("AAAgQQAApEE=", "AAAgQQAApEEAAAAA"),
+        second_changed(
+            "accession=\"MS:1000576\" name=\"no compression\"",
+            "accession=\"MS:1000574\" name=\"zlib compression\"",
+        ),
+    ];
+    for (i, xml) in bad.iter().enumerate() {
+        let (out, s) = rewrite(xml.as_bytes()).unwrap();
+        assert_eq!((s.spectra, s.chromatograms, s.lost), (2, 2, 1), "case {i}");
+        assert!(
+            !out.contains("scan=2") && out.contains("scan=3"),
+            "case {i}"
+        );
+        assert!(
+            check(&out).is_valid(),
+            "case {i}: {:?}",
+            check(&out).problems
+        );
+    }
+}
+
+#[test]
+fn what_cannot_be_checked_and_what_only_looks_odd_stays() {
+    // a compression this build does not know, a line end written as a reference, a CDATA section, a comment in the data
+    let kept = [
+        second_changed(
+            "accession=\"MS:1000576\" name=\"no compression\"",
+            "accession=\"MS:1009999\" name=\"a compression of tomorrow\"",
+        ),
+        second_changed("AADIQgAASEM=", "AADIQgAA&#10;SEM="),
+        second_changed("AADIQgAASEM=", "<![CDATA[AADIQgAASEM=]]>"),
+        second_changed("AADIQgAASEM=", "AADIQgAA<!-- half -->SEM="),
+        // both arrays hold two values where the spectrum says three: a slip of the writer
+        second_changed("defaultArrayLength=\"2\"", "defaultArrayLength=\"3\""),
+    ];
+    for (i, xml) in kept.iter().enumerate() {
+        let (_, s) = rewrite(xml.as_bytes()).unwrap();
+        assert_eq!((s.spectra, s.lost), (3, 0), "case {i}");
+    }
+}
+
+#[test]
+fn the_compression_of_a_group_is_known_and_an_emptied_chromatogram_list_goes() {
+    let group = r#"<referenceableParamGroupList count="1"><referenceableParamGroup id="z"><cvParam cvRef="MS" accession="MS:1000574" name="zlib compression" value=""/></referenceableParamGroup></referenceableParamGroupList>
+  <softwareList "#;
+    // every chromatogram says zlib through the group, and holds plain numbers
+    let xml = sound().replace("<softwareList ", group);
+    let at = xml.find("<chromatogramList").unwrap();
+    let traces = xml[at..].replace(
+        r#"<cvParam cvRef="MS" accession="MS:1000576" name="no compression" value=""/>"#,
+        r#"<referenceableParamGroupRef ref="z"/>"#,
+    );
+    let (out, s) = rewrite(format!("{}{traces}", &xml[..at]).as_bytes()).unwrap();
+    assert_eq!((s.spectra, s.chromatograms, s.lost), (3, 0, 2));
+    assert!(!out.contains("chromatogramList") && out.contains("</spectrumList>"));
+    assert!(check(&out).is_valid(), "{:?}", check(&out).problems);
+}

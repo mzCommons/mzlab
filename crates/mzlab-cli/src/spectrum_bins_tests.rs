@@ -159,6 +159,59 @@ fn tenths_cut_around_multiples_of_a_tenth() {
     let _ = std::fs::remove_dir_all(d);
 }
 
+/// Centroids of a quadrupole with two peaks inside one 0.1 Da cell of the mean, on two sides of a bin edge.
+#[test]
+fn centroids_of_one_summing_cell_keep_their_own_bins() {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+    let d = dir("bins_centroid");
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(2).unwrap();
+    for k in 0..2 {
+        let s = mzlab_core::mzml::Spectrum {
+            index: k,
+            id: format!("scan={}", k + 1),
+            level: 1,
+            rt: k as f64,
+            polarity: 1,
+            filter: "ITMS + c ESI Full ms [100.00-200.00]".into(),
+            // 150.52 and 150.58 share the cell [150.5, 150.6); the edge of a tenth is 150.55, the one of a nominal bin with offset 0.24 is 150.74
+            mz: vec![150.52, 150.58, 150.72, 150.76],
+            intensity: vec![100.0, 300.0, 50.0, 70.0],
+            ..Default::default()
+        };
+        w.spectrum(&s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = d.join("centroid.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    let f = f.to_string_lossy().into_owned();
+    let cut = |v: &Value| {
+        column(v, "bin")
+            .into_iter()
+            .map(|b| (b * 10.0).round() / 10.0)
+            .zip(column(v, "counts"))
+            .collect::<Vec<_>>()
+    };
+    let tenth = doc(&["spectrum", "get", &f, "--rt", "0,1", "--bin", "0.1"]);
+    assert_eq!(
+        cut(&tenth),
+        [(150.5, 100.0), (150.6, 300.0), (150.7, 50.0), (150.8, 70.0)]
+    );
+    let nominal = doc(&[
+        "spectrum",
+        "get",
+        &f,
+        "--rt",
+        "0,1",
+        "--bin",
+        "nominal",
+        "--mz-offset",
+        "0.24",
+    ]);
+    assert_eq!(cut(&nominal), [(150.0, 450.0), (151.0, 70.0)]);
+    let _ = std::fs::remove_dir_all(d);
+}
+
 #[test]
 fn an_estimate_that_finds_no_ion_is_logged_and_the_offset_is_zero() {
     let (d, f) = split_fragment("bins_auto");

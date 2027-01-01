@@ -86,7 +86,7 @@ function convertedCause(/** @type {string} */ name) {
   } catch (_) { return ""; }
 }
 /** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode, one that ends early. */
-const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd"]);
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd", "warn.waters.noCalibration"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
@@ -108,6 +108,7 @@ const NOTE_KEYS = {
   "warn.agilent.noPeaks": "conv.row.noPeaks",
   "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.agilent.massCal": "conv.row.massCal",
+  "warn.waters.noCalibration": "conv.row.watersCalibration",
   "warn.file.settingsCut": "conv.row.settingsCut",
   "warn.raw.trailerLost": "conv.row.trailerLost",
   "warn.raw.noIndex": "conv.row.noIndex",
