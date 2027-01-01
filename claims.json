@@ -92,20 +92,6 @@
     ],
     "seen": 1798781821
   },
-  "MCP-NEG-POL": {
-    "branch": "claude/project-thread-t8pkdo",
-    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
-    "created": 1798781570,
-    "expires": 1798795970,
-    "lease": 14400,
-    "owner": "claude-t8pkdo",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs"
-    ],
-    "seen": 1798781570
-  },
   "MS2-ANNOT-FRAGMENT-CHARGE": {
     "branch": "claude/project-thread-3gqcyh",
     "checkout": "b379bdbc2a8f410787bca7cda6c82818",
