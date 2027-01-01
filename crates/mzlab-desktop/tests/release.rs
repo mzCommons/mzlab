@@ -80,3 +80,33 @@ fn check_reports_newer_and_stays_silent_on_errors() {
         r#"{"status":"none"}"#
     );
 }
+
+fn check_responses(responses: &[&'static str]) -> serde_json::Value {
+    let urls: Vec<_> = responses.iter().map(|r| serve_once(r)).collect();
+    let urls: Vec<_> = urls.iter().map(String::as_str).collect();
+    serde_json::from_str(&mzlab_desktop::release::check_any(&urls, "1.0.0")).unwrap()
+}
+
+#[test]
+fn desktop_reports_unavailable_when_no_endpoint_answers_with_a_release() {
+    let down = "HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\n\r\n";
+    let bad = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nnot json";
+    assert_eq!(check_responses(&[down, down])["status"], "error");
+    assert_eq!(check_responses(&[down, bad])["status"], "error");
+    assert_eq!(
+        mzlab_desktop::release::check_any(&["http://127.0.0.1:1/"], "1.0.0"),
+        r#"{"status":"error"}"#
+    );
+}
+
+#[test]
+fn desktop_uses_the_first_valid_stable_release() {
+    let bad = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nnot json";
+    let invalid = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{\"tag_name\":\"unknown\"}";
+    let current = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{\"tag_name\":\"v1.0.0\"}";
+    let newer = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{\"tag_name\":\"v1.1.0\"}";
+    let result = check_responses(&[bad, invalid, newer]);
+    assert_eq!(result["status"], "newer");
+    assert_eq!(result["version"], "1.1.0");
+    assert_eq!(check_responses(&[bad, current])["status"], "none");
+}
