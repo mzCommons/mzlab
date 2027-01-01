@@ -118,19 +118,6 @@
     ],
     "seen": 1798783996
   },
-  "PEAK-TABLE-FOOTER": {
-    "branch": "codex/peak-table-10535",
-    "checkout": "f3fc5a6b4c244fc5ba4f6be0fd5a28f6",
-    "created": 1798783570,
-    "expires": 1798797970,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "tests_e2e/e2e_tabella_picchi.py"
-    ],
-    "seen": 1798783570
-  },
   "QCAL-ISTD-PCT": {
     "branch": "claude/project-thread-hjw5x3",
     "created": 1798784876,
