@@ -1,8 +1,10 @@
 """Disegno, chemistry of the selection: the SMILES of selected atoms keeps isotopes ([13CH4], [2H]), radicals and stereo (@/@@ of L-alanine, as the canvas SMILES),
 because the piece molfile carries M  ISO, M  RAD, wedge/hash bonds and atom parity. The labels under the structures and above the arrows come from the engine
 (`label/1`): isotopes, every element (Pt), «nominal mass»/«exact mass», «isotopologue» across an arrow, the copied formula of a dianion in brackets.
+A molecule with more than 8 labelled or charged atoms keeps all of them when it enters the editor as a V2000 molfile (Quick draw, a dropped or a pasted file): V2000 goes on to a second `M  ISO`/`M  CHG`
+line after 8 entries and Ketcher reads only the first, so 13C16 palmitic acid drew as 13C8; `open/1` joins the lines.
 Run from the repo root after tools/build_site.py and tools/build_feat_wasm.sh site/static."""
-# covers: mzlab/web/disegno-molfile.js, mzlab/web/disegno-etichette.js, mzlab/web/draw.js
+# covers: mzlab/web/disegno-molfile.js, mzlab/web/disegno-etichette.js, mzlab/web/draw.js, mzlab/web/disegno-file.js, mzlab/web/disegno-cerca.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -64,6 +66,35 @@ try:
             t = pg.inner_text("#ctx"); pg.keyboard.press("Escape")
             assert "([C3H2O4]2-)" in t, t
         step("malonate: the copied formula is [C3H2O4]2-", dianion)
+        PALMITIC = "[13CH3]" + "[13CH2]" * 14 + "[13C](=O)O"       # all sixteen carbons labelled
+        SALT = "O=C([O-])CN(CCN(CC(=O)[O-])CC(=O)[O-])CCN(CC(=O)[O-])CC(=O)[O-].[Ca+2].[Na+].[Na+].[Na+]"     # nine charged atoms
+        TEN = "\n  t\n\n 10  9  0  0  0  0  0  0  0  0999 V2000\n" + "".join(f"{i:10.4f}{0:10.4f}{0:10.4f} C   0  0  0  0  0  0  0  0  0  0  0  0\n" for i in range(10)) \
+            + "".join(f"{i:3d}{i + 1:3d}  1  0\n" for i in range(1, 10)) + "M  ISO  8" + "".join(f" {i:3d}  13" for i in range(1, 9)) + "\nM  ISO  2   9  13  10  13\nM  END\n"
+        clear = lambda: (pg.evaluate(f"async () => {{ await {KJ}.setMolecule(''); }}"), pg.wait_for_timeout(300))
+        count = lambda pred: pg.evaluate(f"() => [...{KJ}.editor.struct().atoms.values()].filter(a => {pred}).length")
+        def quick_isotopes():
+            clear(); pg.fill("#ex-smi", PALMITIC); pg.press("#ex-smi", "Enter")
+            wait_for_js(pg, "document.getElementById('ds-formula').textContent === '13C16H32O2'", timeout=60000)
+            assert pg.inner_text("#ds-mass").startswith("272"), pg.inner_text("#ds-mass")   # the page shows the nominal mass here: 264 before the fix
+            assert count("a.isotope === 13") == 16
+        step("Quick draw of 13C16 palmitic acid: 13C16H32O2, 272 Da (a second M  ISO line is read)", quick_isotopes)
+        def quick_charges():
+            clear(); pg.fill("#ex-smi", SALT); pg.press("#ex-smi", "Enter")
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 31", timeout=60000)
+            assert count("!!a.charge") == 9 and count("a.charge === 2") == 1 and count("a.charge === 1") == 3
+        step("Quick draw of a salt with nine charged atoms keeps all nine (a second M  CHG line)", quick_charges)
+        def dropped():
+            clear(); pg.evaluate("async t => { await TPDraw.files([new File([t], 'labelled.mol')]); }", TEN)
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 10", timeout=60000)
+            assert count("a.isotope === 13") == 10
+        step("a dropped molfile with two M  ISO lines keeps all ten labels", dropped)
+        def pasted():
+            clear()
+            pg.evaluate("""t => { const d = document.querySelector('#kframe').contentDocument, dt = new DataTransfer(); dt.setData('text/plain', t);
+                d.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""", TEN)
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 10", timeout=60000)
+            assert count("a.isotope === 13") == 10
+        step("a pasted molfile with two M  ISO lines keeps all ten labels", pasted)
 finally:
     r.close()
 r.report()
