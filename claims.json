@@ -131,6 +131,7 @@
   },
   "UI-INTEGRATION-MENU": {
     "branch": "codex/integration-menu-10380",
+    "checkout": "b8110f0b234f462789ad47c35e093690",
     "created": 1798771340,
     "expires": 1798785740,
     "lease": 14400,
