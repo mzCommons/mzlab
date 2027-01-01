@@ -1,20 +1,4 @@
 {
-  "C-UI-10621": {
-    "branch": "codex/xwc-read-10621",
-    "created": 1798792605,
-    "expires": 1798807005,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/canali.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/titoli.js",
-      "mzlab/web/xwc.js",
-      "tests_e2e/e2e_xwc_read.py"
-    ],
-    "seen": 1798792605
-  },
   "CLI-IGNORED-10540": {
     "branch": "claude/cli-ignored-options-10540",
     "checkout": "a8d29adb9770401e82e62713b585dbc1",
