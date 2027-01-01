@@ -17,20 +17,6 @@
     ],
     "seen": 1798820189
   },
-  "C-UI-10820": {
-    "branch": "codex/app-10820",
-    "checkout": "314fb46ec2df42e88cf7edfbcff8b9d6",
-    "created": 1798821346,
-    "expires": 1798835746,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/public_cmd.rs",
-      "mzlab/web/public-link.js",
-      "tests_e2e/e2e_public_link.py"
-    ],
-    "seen": 1798821346
-  },
   "C-UI-10821": {
     "branch": "codex/app-10821",
     "checkout": "22110bda9fc147cdaae29d2910b9e8f1",
