@@ -72,7 +72,7 @@ function dialog() {
   $("#pl-in").title = T("publink.tip"); $("#pl-no").textContent = T("common.cancel"); $("#pl-find").placeholder = T("publink.find"); $("#pl-find").setAttribute("aria-label", T("publink.find"));
   $("#pl-list").setAttribute("aria-label", T("publink.files"));
   $("#pl-bar").setAttribute("aria-label", T("publink.progress"));
-  $("form").onsubmit = (/** @type {Event} */ e) => { e.preventDefault(); if (!busy) (doc ? open : list)(d).catch(x => tell(d, x)); };
+  $("form").onsubmit = (/** @type {Event} */ e) => { e.preventDefault(); if (!busy) watch(d, (doc ? open : list)(d)); };
   $("#pl-in").oninput = () => { halt(d); clear(d); };
   $("#pl-find").oninput = () => { const q = $("#pl-find").value.trim().toLowerCase(); for (const li of d.querySelectorAll("li")) /** @type {HTMLElement} */ (li).hidden = !(li.textContent || "").toLowerCase().includes(q); };
   $("#pl-list").onchange = (/** @type {Event} */ e) => {
@@ -81,7 +81,7 @@ function dialog() {
     if (box.checked) for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (d.querySelectorAll("li input:checked"))) if (i !== box && (rows[+i.value].zip === row.name || row.zip === rows[+i.value].name)) i.checked = false;
     button(d);
   };
-  $("#pl-list").onclick = (/** @type {Event} */ e) => { const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (b && !busy) look(d, b).catch(x => tell(d, x)); };
+  $("#pl-list").onclick = (/** @type {Event} */ e) => { const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (b && !busy) watch(d, look(d, b)); };
   $("#pl-no").onclick = () => d.close();
   d.addEventListener("close", () => {
     halt(d);
@@ -118,6 +118,13 @@ function work(d, on) {
 function clear(d) { doc = null; part(d, "rec").hidden = true; part(d, "msg").textContent = ""; part(d, "msg").classList.remove("bad"); part(d, "in").removeAttribute("aria-invalid"); button(d); }
 /** @param {HTMLElement} d */
 function halt(d) { turn++; if (busy) { from.stop(); work(d, false); clear(d); } }
+/** Capture the turn assigned synchronously before the first await. A late failure belongs to that dialog only.
+ * @param {HTMLDialogElement} d @param {Promise<void>} task */
+function watch(d, task) {
+  const mine = turn;
+  task.catch(e => { if (mine === turn && d.open) tell(d, e); });
+}
+
 /** an error of the link, the archive or the download; nothing when it was stopped @param {HTMLElement} d @param {any} e */
 function tell(d, e) {
   if (!e) return;
@@ -210,6 +217,7 @@ async function open(d) {
   if (sum && !W.MZLAB_PUBLIC) {
     // the download and the copy the engine reads both lie in the browser storage for a while
     const e = await navigator.storage.estimate().catch(() => null), free = e?.quota ? e.quota - (e.usage || 0) : Infinity;
+    if (mine !== turn) return;
     if (2 * sum > free) { tell(d, { error_key: "error.quota", params: { serve_mb: Math.ceil(2 * sum / 1e6), libero_mb: Math.floor(free / 1e6) } }); return; }
   }
   work(d, true); msg.textContent = T("publink.loading", { done: size(0) });
