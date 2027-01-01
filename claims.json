@@ -65,6 +65,7 @@
   },
   "FLOW-CUT-CENTROID-SILENT": {
     "branch": "claude/cut-file-cached-warning",
+    "checkout": "1c594ecee7f34916b1f4026defb4690c",
     "created": 1798777114,
     "expires": 1798787914,
     "lease": 10800,
