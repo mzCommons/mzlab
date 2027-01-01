@@ -1,6 +1,7 @@
 {
   "APP-OPEN-RUN-FOLDER": {
     "branch": "codex/pick-folder-10787",
+    "checkout": "1af516045cf94361b5324a15058f637a",
     "created": 1798835629,
     "expires": 1798850029,
     "lease": 14400,
