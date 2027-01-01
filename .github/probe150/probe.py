@@ -232,6 +232,9 @@ def main() -> int:
     say("programs chosen for the files, before the update:\n" + before)
     if MAC:
         check("another program opens .mzML before the update", "mzML TextEdit.app" in before, before.splitlines()[:1])
+    time.sleep(45)  # the file is read and the session is on disk before the user closes
+    held = [p.name for p in (data / "sessione").glob("*.json") if sample.name in text(p)]
+    check("old app holds the file", bool(held), held)
     check("old app still open with the file (no restart by itself)", app.running() and app.version() == OLD)
     app.quit()
     check("old app closed", until(lambda: not app.running(), 90))
@@ -239,7 +242,7 @@ def main() -> int:
     time.sleep(20)
     check("stays closed after the close", not app.running())
     app.start()
-    check("new app starts and is kept", until(lambda: "kept" in text(log), 300), "\n" + text(log))
+    check("new app starts and is kept", until(lambda: ": kept" in text(log), 300), "\n" + text(log))
     time.sleep(20)
     check("new app runs", app.running())
     after = app.handlers()
