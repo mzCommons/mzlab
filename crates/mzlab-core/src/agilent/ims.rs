@@ -53,6 +53,8 @@ struct Method {
     polarity: Option<i32>,
     calibration: f64,
     energy: Option<f64>,
+    /// Flight times of the first and last point a frame can hold, in nanoseconds, when the method fragments with no ion selected (All Ions).
+    span: Option<(f64, f64)>,
     /// The gate opened many times in a frame and nothing took the packets apart: a bin is not a drift time.
     multiplexed: bool,
 }
@@ -73,6 +75,12 @@ fn methods(xml: &str) -> HashMap<i64, Method> {
             // a ramp of energies over the drift time has no single value
             multiplexed: num("ImsGateMode") == Some(2.0) && num("ImsMuxProcessing") == Some(1.0),
             energy: num("FragEnergy").filter(|_| num("FragEnergyMode") != Some(2.0)),
+            // FragOpMode: 4 non-selective, 8 high and low in turn; a selective one (2) isolates an ion
+            span: num("FrameMsXPeriod")
+                .filter(|_| matches!(num("FragOpMode"), Some(m) if m == 4.0 || m == 8.0))
+                .zip(num("MinMsBin").zip(num("MaxMsBin")))
+                .map(|(w, (a, b))| (a * w, b * w))
+                .filter(|&(a, b)| a > 0.0 && b > a && b.is_finite()),
         };
         Some((id, m))
     };
@@ -113,6 +121,8 @@ struct Kept {
     period: Option<f64>,
     /// Half of the isolation window of a frame with a precursor.
     half: Option<f64>,
+    /// `Method::span` of a frame of fragments with no isolated ion.
+    open: Option<(f64, f64)>,
 }
 
 /// The files of the frames, read whole.
@@ -258,6 +268,22 @@ impl Ims {
         }))
     }
 
+    /// The m/z range of the All Ions frames: the one their method records, through the calibration of the run.
+    pub(super) fn all_ions(&self, d: &AgilentD) -> Option<(f64, f64)> {
+        let (mut seen, mut range) = (BTreeSet::new(), None::<(f64, f64)>);
+        for (k, p) in self.places.iter().enumerate() {
+            let r = &d.records[k];
+            let Some((a, b)) = p.open.filter(|_| seen.insert(r.method_id)) else {
+                continue;
+            };
+            // a run without calibration is an error of its own, told when a frame is read
+            let mz = d.to_mz(r, &[a, b]).ok()?;
+            let (lo, hi) = range.unwrap_or((mz[0], mz[1]));
+            range = Some((lo.min(mz[0]), hi.max(mz[1])));
+        }
+        range.filter(|&(lo, hi)| lo > 0.0 && hi > lo && hi.is_finite())
+    }
+
     /// Half of the isolation window of frame `k`.
     pub(super) fn half(&self, k: usize) -> Option<f64> {
         self.places[k].half
@@ -374,8 +400,12 @@ fn join(
         if !place.exact {
             rec.tic = place.tic;
         }
+        let open = (rec.level == 2 && rec.mz_of_interest <= 0.0)
+            .then_some(m.span)
+            .flatten();
         records.push(rec);
         places.push(Kept {
+            open,
             place,
             period: (!m.multiplexed).then_some(m.period),
             half: of
@@ -433,7 +463,9 @@ fn record(
         polarity: m.polarity.unwrap_or(-1),
         fragmentor: 0.0,
         collision_energy: own("FragEnergy").filter(|v| *v > 0.0).or(m.energy),
-        mz_of_interest: own("IsolationMz").filter(|_| fragments).unwrap_or(0.0),
+        mz_of_interest: own("IsolationMz")
+            .filter(|&v| fragments && v > 0.0)
+            .unwrap_or(0.0),
         format: 1,
         offset,
         bytes,
