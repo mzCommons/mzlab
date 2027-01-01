@@ -120,8 +120,7 @@ export function createEsterno(native_external, table = false) {
       samples: () => w.samples(h),
       // one Uint8Array: the columns of the index (crates/mzlab-core/src/transport.rs)
       index: (/** @type {number} */ c) => w.index(h, c),
-      // the same less the TIC of the product scans (the `bruker` module): what the engine asks before the scans are decoded
-      ...(w.index_rows ? { index_rows: (/** @type {number} */ c) => w.index_rows(h, c) } : {}),
+      ...(w.index_rows ? { index_rows: (/** @type {number} */ c) => w.index_rows(h, c) } : {}),   // `bruker`: no TIC of a product scan
       scan: (/** @type {number} */ c, /** @type {number} */ k) => w.scan(h, c, k),
       // the scan as its head and views of the module's columns, copied by the engine in one piece each (a module of an older build has only `scan`)
       ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => runs?.parts(c, k) || w.scan_parts(h, c, k) } : {}),

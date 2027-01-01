@@ -104,7 +104,7 @@ Older runs (`analysis.baf`, `analysis.yep`) have the same data in two files of a
 - Each frame is decoded once (`tdf_rows.rs`). The app and the command line decode on the threads of `mzidx_par` (4 cores or more, same bytes).
 - A run of over 500,000 spectra stays on one thread (Synchro-PASEF: each decoder would list every spectrum again; 18.9 s and 2.9 GB against 16.5 s and 1.6 GB).
 - Measured on 4 vCPU, before and after: diaPASEF 1.1 GB 52 s to 30 s, TSF imaging 2.5 s to 1.4 s, 83,000 spectra 3.4 s to 2.8 s.
-- The site reads the `.d` through the module and does not use threads.
+- The site reads the `.d` through the module and does not use threads. The engine asks it for `index_rows` (no frame decoded for a sum) until the scans are read, so no frame is decoded twice there either (`external.rs`).
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).

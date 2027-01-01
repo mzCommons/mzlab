@@ -3,7 +3,7 @@
 //! the contract is in `Replies` and does not touch JS, so it is tried natively with a fake `Module`; `JsModule` is the one that calls the functions. The index and the scans cross as
 //! one byte array each (`mzlab_core::transport`), the rest as JSON.
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{hash_map::Entry, HashMap, HashSet};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
@@ -355,8 +355,7 @@ pub struct ExternalReader<M: Module> {
     samples: Vec<Sample>,
     not_carried: &'static [(&'static str, &'static str)],
     indexes: HashMap<usize, Vec<ScanEntry>>,
-    // the rows asked before the scans were decoded, without the TIC of the product scans; `indexes` is then asked again
-    rows: HashMap<usize, Vec<ScanEntry>>,
+    rows: HashMap<usize, Vec<ScanEntry>>, // asked before the scans are decoded, without the TIC of the product scans
 }
 
 impl<M: Module> ExternalReader<M> {
@@ -411,15 +410,12 @@ impl<M: Module> Reader for ExternalReader<M> {
         if !sums || self.indexes.contains_key(&c) {
             return self.index(c);
         }
-        if !self.rows.contains_key(&c) {
-            let r = Replies::index(&self.m.index_rows(c)?)?;
-            self.rows.insert(c, r);
+        if let Entry::Vacant(v) = self.rows.entry(c) {
+            v.insert(Replies::index(&self.m.index_rows(c)?)?);
         }
         Ok(self.rows.get(&c).map_or(&[][..], Vec::as_slice))
     }
-    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
-        self.index_rows(c)
-    }
+    #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index_rows(c) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = self.m.scan_spectrum(c, k)?;
         self.named(c, k, s)
