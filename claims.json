@@ -50,6 +50,7 @@
   },
   "COMPARE-LONG-NAMES": {
     "branch": "codex/compare-names-10633",
+    "checkout": "9a41d3a3f98a456faead3ec2d87c406d",
     "created": 1798792656,
     "expires": 1798807056,
     "lease": 14400,
