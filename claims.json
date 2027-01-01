@@ -16,6 +16,30 @@
     ],
     "seen": 1798831243
   },
+  "APP-LINUX-THEME": {
+    "branch": "claude/project-thread-8zoprz",
+    "created": 1798832965,
+    "expires": 1798861765,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/crash_note.rs",
+      "crates/mzlab-desktop/src/idxbuild.rs",
+      "crates/mzlab-desktop/src/idxbuild_names.rs",
+      "crates/mzlab-desktop/src/idxbuild_tests.rs",
+      "crates/mzlab-desktop/src/panic_exit.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/e2e_quit.py",
+      "crates/mzlab-desktop/tests/panic_exit.rs",
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/data-bar.md",
+      "docs/release/changelog.d/claude-project-thread-8zoprz.md",
+      "docs/users/download.md",
+      "mzlab/web/tema-morbido.js",
+      "tests_e2e/e2e_tema_morbido.py"
+    ],
+    "seen": 1798832965
+  },
   "DRAW-SMI-NAMES": {
     "branch": "claude/draw-smi-names-1798824518",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
