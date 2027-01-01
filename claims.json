@@ -195,24 +195,5 @@
       "crates/mzlab-feat/tests/famalign.rs"
     ],
     "seen": 1798799147
-  },
-  "THERMO-10546-2": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798796684,
-    "expires": 1798811084,
-    "lease": 14400,
-    "owner": "claude-thermo",
-    "paths": [
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/zoom.rs",
-      "crates/vendor/opentfraw/src/mzml.rs",
-      "crates/vendor/opentfraw/src/reaction.rs",
-      "crates/vendor/opentfraw/src/reader.rs",
-      "crates/vendor/opentfraw/src/scan_event.rs",
-      "crates/vendor/opentfraw/src/scan_filter.rs"
-    ],
-    "seen": 1798796684
   }
 }
