@@ -96,6 +96,14 @@ try:
             m.wait_for_function("!!window.__MENU_STATE && window.__MENU_STATE['cmd.keys'] === true", timeout=60000)
             st = m.evaluate("window.__MENU_STATE")
             assert st["cmd.ptable"] and not any(st[k] for k in ("cmd.xic", "cmd.compare", "file.closeall", "file.export", "view.sidebar")), st
+            # Once startup completes, Data accepts the sidebar command even with no files.
+            m.evaluate("window.qqReady = true")
+            m.wait_for_function("window.__MENU_STATE['view.sidebar'] === true", timeout=5000)
+            toggle = m.locator("#sb-toggle")
+            before = toggle.get_attribute("aria-pressed")
+            m.evaluate("window.__LISTEN['menu-action']({ payload: 'view.sidebar' })")
+            m.wait_for_function("v => document.querySelector('#sb-toggle').getAttribute('aria-pressed') !== v", arg=before, timeout=5000)
+            m.evaluate("window.__LISTEN['menu-action']({ payload: 'view.sidebar' })")
             m.evaluate("E.files.push({ k: 0, name: 'a', vis: true }); BARRA.syncMode()")      # a file of the list, no engine: only the entry that asks the list
             m.wait_for_function("window.__MENU_STATE['file.closeall'] === true", timeout=10000)
             m.evaluate("E.files.length = 0; document.documentElement.dispatchEvent(new MouseEvent('mouseleave'))")
