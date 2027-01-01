@@ -119,7 +119,12 @@ const UPROWS = /** @type {any} */ ((() => {
   }
   // CONVROWS updates the cells of the loading table in place and repaints it on a new row: the side rows follow the same calls
   const f0 = CONVROWS.fill.bind(CONVROWS), p0 = CONVROWS.paint.bind(CONVROWS);
-  CONVROWS.fill = (/** @type {ConvRow} */ r) => { f0(r); fill(r); };
-  CONVROWS.paint = () => { p0(); paint(); };
+  CONVROWS.fill = (/** @type {ConvRow} */ r) => { f0(r); if (!CONVROWS.pq) fill(r); };
+  // Share the table's pending repaint. Rebuilding the side list on every add blocks Cancel on large batches.
+  CONVROWS.paint = () => {
+    if (CONVROWS.pq) return;
+    p0();
+    queueMicrotask(paint);
+  };
   return { html, paint, wire, any: () => rows().length > 0 };
 })());
