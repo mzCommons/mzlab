@@ -1,6 +1,7 @@
 {
   "LAB-EDIT-STORAGE": {
     "branch": "codex/lab-storage-10860",
+    "checkout": "646eb3acb8564f02b67793f2211a57f3",
     "created": 1798823966,
     "expires": 1798838366,
     "lease": 14400,
