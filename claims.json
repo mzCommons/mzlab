@@ -187,5 +187,19 @@
       "tools/wiff_grande.py"
     ],
     "seen": 1798775766
+  },
+  "WIFF-OLD-RANGE": {
+    "branch": "claude/project-thread-ntds8r",
+    "created": 1798776333,
+    "expires": 1798797933,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodinfo/older.rs",
+      "crates/mzlab-core/src/methodinfo/older_tests.rs",
+      "mzlab/reader/methodinfo.py",
+      "tests/test_wiff_older_window.py"
+    ],
+    "seen": 1798776333
   }
 }
