@@ -196,6 +196,21 @@
     ],
     "seen": 1798790378
   },
+  "THERMO-E-WIDTH-2": {
+    "branch": "claude/project-thread-d7zva2",
+    "created": 1798791753,
+    "expires": 1798813353,
+    "lease": 21600,
+    "owner": "claude-thermo",
+    "paths": [
+      "crates/vendor/opentfraw/src/mzml.rs",
+      "crates/vendor/opentfraw/src/reaction.rs",
+      "crates/vendor/opentfraw/src/reader.rs",
+      "crates/vendor/opentfraw/src/scan_event.rs",
+      "crates/vendor/opentfraw/src/scan_filter.rs"
+    ],
+    "seen": 1798791753
+  },
   "XIC-DEFAULT-WINDOW": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
