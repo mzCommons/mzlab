@@ -113,8 +113,7 @@ impl Reader for WatersReader {
         let scale = self.scale(self.map[k].0, r, rt);
         let b = self.c.read_from(dat, off, len)?;
         let drift = self.funs[self.map[k].0].drift.as_ref();
-        // the mobility frames match the points that have counts
-        let (mut mz, mut intensity) = decode(cod, &b, &tar, profile && drift.is_none())?;
+        let (mut mz, mut intensity) = decode(cod, &b, &tar, profile)?;
         if let Some(x) = scale {
             mz.iter_mut().for_each(|m| *m *= x);
         }

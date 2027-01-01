@@ -93,26 +93,36 @@ impl Sets {
     }
 }
 
-/// What the files say about each group: in how many files it is the root of a family (or a lone ion), the count of each role and the links
-/// (ion, root) that a proof decides in some file, sorted.
+/// What the files say about each group: in how many files it is the root of a family (or a lone ion), the count of each role, in how many files it is
+/// multiply charged and the links (ion, root) that a proof decides in some file (`dimers`: the ones proved as a dimer), sorted.
 struct Votes {
     base: Vec<u16>,
     role: Vec<[u16; 7]>,
+    multi: Vec<u16>,
     proved: Vec<(u32, u32)>,
+    dimers: Vec<(u32, u32)>,
 }
 
 impl Votes {
     /// Whether the files prove that `g` derives from `root` more often than the opposite.
     fn derives(&self, g: u32, root: u32) -> bool {
-        let count = |link: (u32, u32)| {
-            let from = self.proved.partition_point(|&x| x < link);
-            self.proved[from..]
-                .iter()
-                .take_while(|&&x| x == link)
-                .count()
-        };
-        count((g, root)) > count((root, g))
+        count(&self.proved, (g, root)) > count(&self.proved, (root, g))
     }
+
+    /// Whether the only proof of the link is a dimer reading that the series refutes: as many files show `root` multiply charged as show `g` as its
+    /// dimer. There `g` is the singly charged form of the same ion, and dropping it would lose the stronger row in all those files.
+    fn no_dimer(&self, g: u32, root: u32) -> bool {
+        let dimers = count(&self.dimers, (g, root));
+        dimers > 0
+            && dimers == count(&self.proved, (g, root))
+            && usize::from(self.multi[root as usize]) >= dimers
+    }
+}
+
+/// How many times `link` is in the sorted `links`.
+fn count(links: &[(u32, u32)], link: (u32, u32)) -> usize {
+    let from = links.partition_point(|&x| x < link);
+    links[from..].iter().take_while(|&&x| x == link).count()
 }
 
 /// Counts how often each group is a root of a family or a lone ion and which role it has, and collects the links (group, group of the root of its
@@ -120,8 +130,9 @@ impl Votes {
 pub(crate) struct Collector {
     votes: Votes,
     links: Vec<(u32, u32)>,
-    /// The last file that voted for each group as a base: a split ion votes once per file.
+    /// The last file that voted for each group as a base, and as multiply charged: a split ion votes once per file.
     last: Vec<u32>,
+    last_multi: Vec<u32>,
 }
 
 impl Collector {
@@ -130,10 +141,13 @@ impl Collector {
             votes: Votes {
                 base: filled(groups, 0)?,
                 role: filled(groups, [0; 7])?,
+                multi: filled(groups, 0)?,
                 proved: Vec::new(),
+                dimers: Vec::new(),
             },
             links: Vec::new(),
             last: filled(groups, u32::MAX)?,
+            last_multi: filled(groups, u32::MAX)?,
         })
     }
 
@@ -149,6 +163,10 @@ impl Collector {
             {
                 self.last[g as usize] = k as u32;
                 self.votes.base[g as usize] += 1;
+            }
+            if f.charge[i].unsigned_abs() > 1 && self.last_multi[g as usize] != k as u32 {
+                self.last_multi[g as usize] = k as u32;
+                self.votes.multi[g as usize] += 1;
             }
             if f.family_id[i] == 0 {
                 continue;
@@ -166,6 +184,9 @@ impl Collector {
                 if matches!(f.role[i], ROLE_ADDUCT | ROLE_DIMER | ROLE_ISF) {
                     self.votes.proved.push((g, gr));
                 }
+                if f.role[i] == ROLE_DIMER {
+                    self.votes.dimers.push((g, gr));
+                }
             }
         }
     }
@@ -174,6 +195,7 @@ impl Collector {
     fn done(mut self) -> (Votes, Vec<(u32, u32)>) {
         sortc::ord(&mut self.links);
         sortc::ord(&mut self.votes.proved);
+        sortc::ord(&mut self.votes.dimers);
         (self.votes, self.links)
     }
 }
@@ -209,6 +231,9 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
         if (fragment && alone)
             || (guess && (in_few(ions, g, best) || alone || contradicts(ions, &floor, best.1, g)))
         {
+            continue;
+        }
+        if votes.no_dimer(g, best.1) {
             continue;
         }
         sets.join(g, best.1, p.max_span);

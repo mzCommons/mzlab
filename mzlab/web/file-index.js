@@ -119,6 +119,13 @@ const FILEIDX = (() => {
   return { follow, load, markOld };
 })();
 
+/** An ion trace saved by an older version has no window: it takes back the one its title names (#10643). @param {any} t */
+function savedWindow(t) {
+  const m = t.ion && t.ppm == null && t.wda == null && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
+  if (m) t[m[2] === "Da" ? "wda" : "ppm"] = +m[1];
+  return t;
+}
+
 /** The saved work names its files by name. Before it opens, each name becomes the one its content has now (matchSavedSamples: SHA-256 first), and a name taken by another content becomes
  * "name?hash", which no file can have (lr.js safeName): that part waits as for a missing file (session-away.js), and finds its file by content when it is opened. */
 const SAVEDNAMES = (() => {
