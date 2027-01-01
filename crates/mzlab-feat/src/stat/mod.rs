@@ -54,7 +54,14 @@ impl Layout {
 pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
     let files: Vec<_> = samples
         .iter()
-        .map(|s| (s.kind.as_str(), s.group.as_str(), s.sample_id.as_str(), s.reinjection))
+        .map(|s| {
+            (
+                s.kind.as_str(),
+                s.group.as_str(),
+                s.sample_id.as_str(),
+                s.reinjection,
+            )
+        })
         .collect();
     vial_injections(&files)
 }
