@@ -50,6 +50,7 @@
   },
   "EI-AMDIS-UNREACHABLE": {
     "branch": "codex/amdis-xic-10449",
+    "checkout": "b31e1f79c24841849b84947efb2ddbc2",
     "created": 1798776439,
     "expires": 1798790839,
     "lease": 14400,
