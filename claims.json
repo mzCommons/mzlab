@@ -122,6 +122,17 @@
     ],
     "seen": 1798793937
   },
+  "SERIES-WINDOW-CUT": {
+    "branch": "claude/project-thread-9zc3wx",
+    "created": 1798794381,
+    "expires": 1798808781,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/kendrick.rs"
+    ],
+    "seen": 1798794381
+  },
   "STAT-FOCUS-VIEW": {
     "branch": "codex/stat-focus-10637",
     "checkout": "792a43304f2c4f1d905c7b194ed92620",
