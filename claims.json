@@ -78,23 +78,6 @@
     ],
     "seen": 1798837225
   },
-  "STARTUP-FIRST-FILE-6": {
-    "branch": "claude/project-thread-sy96kz",
-    "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
-    "created": 1798835461,
-    "expires": 1798842661,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-hidden.md",
-      "mzlab/web/liste.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_waits_for_files.py",
-      "tests_e2e/e2e_libreria_contaminanti.py"
-    ],
-    "seen": 1798835461
-  },
   "XIC-POLARITY-HINT": {
     "branch": "codex/xic-hint-10719",
     "checkout": "a8536e8816a646279b3255c855283223",
