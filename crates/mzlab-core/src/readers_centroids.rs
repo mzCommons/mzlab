@@ -1,5 +1,6 @@
 //! A reader whose profile scans are reduced to one point per peak (`centroidi`, MS:1000035), as the conversion of a SCIEX `.wiff` with `centroid`
-//! does (`wiff::Wiff::to_mzml_progress`): the parameters of each sample come from at most 64 equally spaced scans of its index (`centroids::estimate`).
+//! does (`wiff::Wiff::to_mzml_progress`): the parameters of each sample come from at most 64 equally spaced scans of its index (`centroids::estimate`),
+//! and from more of its survey scans when those give no width.
 //! Everything else is the reader's.
 
 use crate::centroids::{self, Buf, Estimate, Note, Over, Params};
@@ -190,6 +191,40 @@ fn probe_scan(l: &mut dyn Reader, c: usize, k: usize, st: &mut Probe) -> Result<
     }
 }
 
+impl Probe {
+    fn estimate(self, l: &mut dyn Reader, c: usize) -> Result<Estimate> {
+        let Probe { scans, sharp, .. } = self;
+        let refs: Vec<(&[f64], &[f64])> = scans
+            .iter()
+            .map(|(a, b)| (a.as_slice(), b.as_slice()))
+            .collect();
+        let high = || Ok(sharp.high(&crate::readers_mzml::table_header(l, c)?));
+        centroids::estimate_run(&refs, high)
+    }
+}
+
+/// `first`, or the estimate of the survey scans of `c` (`centroids::SURVEY_SAMPLE` equally spaced ones) when `first` has no width and they do.
+fn with_surveys(l: &mut dyn Reader, c: usize, first: Estimate) -> Result<Estimate> {
+    if first.peaks > 0 {
+        return Ok(first);
+    }
+    let rows = l.index_without_tic(c)?.iter().enumerate();
+    let surveys: Vec<usize> = rows
+        .filter(|(_, s)| s.livello <= 1)
+        .map(|(k, _)| k)
+        .collect();
+    let n = surveys.len().min(centroids::SURVEY_SAMPLE);
+    let mut st = Probe::default();
+    for i in 0..n {
+        let _ = probe_scan(l, c, surveys[i * surveys.len() / n], &mut st)?;
+    }
+    if st.scans.is_empty() {
+        return Ok(first);
+    }
+    let again = st.estimate(l, c)?;
+    Ok(if again.peaks > 0 { again } else { first })
+}
+
 /// Profile peak-picking estimate for `c`, falling back across all scans if the spaced probe finds none; `None` when all readable scans lack profile.
 pub(crate) fn stima_profile(l: &mut dyn Reader, c: usize) -> Result<Option<centroids::Estimate>> {
     let len = l.index_without_tic(c)?.len();
@@ -223,13 +258,8 @@ pub(crate) fn stima_profile(l: &mut dyn Reader, c: usize) -> Result<Option<centr
         }
         return Ok(None);
     }
-    let refs: Vec<(&[f64], &[f64])> = st
-        .scans
-        .iter()
-        .map(|(a, b)| (a.as_slice(), b.as_slice()))
-        .collect();
-    let high = || Ok(st.sharp.high(&crate::readers_mzml::table_header(l, c)?));
-    centroids::estimate_run(&refs, high).map(Some)
+    let first = st.estimate(l, c)?;
+    with_surveys(l, c, first).map(Some)
 }
 
 /// What a profile mzML of sample `c` holds: `None` when no scan has profile points; else whether a scan among 64 equally spaced ones has centroids only. The
@@ -258,7 +288,7 @@ pub(crate) fn profile_kinds(l: &mut dyn Reader, c: usize) -> Result<Option<bool>
     }
 }
 
-/// The estimate of the peak picking of sample `c` on at most 64 equally spaced profile scans of its index (`peaks` 0: the width is the fallback).
+/// The estimate of the peak picking of sample `c` on the profile scans of its index (`stima_profile`; `peaks` 0: the width is the fallback).
 pub(crate) fn stima(l: &mut dyn Reader, c: usize) -> Result<centroids::Estimate> {
     Ok(stima_profile(l, c)?.unwrap_or_else(|| centroids::estimate(&[], 0.7)))
 }

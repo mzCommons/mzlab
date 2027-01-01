@@ -1,5 +1,5 @@
 """Time sorts the sample view only. Original indices, groups and acquisition order survive."""
-# covers: mzlab/web/columns-samples.js, mzlab/web/shell.js, mzlab/web/groups-tab.js
+# covers: mzlab/web/app-dialogs.css, mzlab/web/columns-samples.js, mzlab/web/shell.js, mzlab/web/groups-tab.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,6 +16,23 @@ def order(page):
 def snapshot(page):
     return page.evaluate("""() => [ST.files.map(f => [f.name, f.time, f.ugrp]), ST.order,
         E.files.map(f => f.file), E.ugOrder]""")
+
+
+def check_time_pointer(page):
+    # A pointer press does not run the keyboard focus scroll. At the default app
+    # width the pinned buttons must leave the time values and the unit visible.
+    page.set_viewport_size({"width": 1120, "height": 720})
+    table = page.locator("#flist .ldwrap")
+    table.evaluate("box => box.scrollLeft = 0")
+    fields = table.locator('input[data-k="time"]')
+    fields.first.click(position={"x": 8, "y": 10})
+    expect(fields.first).to_be_focused()
+    for controls in (fields, table.locator("#tunit")):
+        assert controls.evaluate_all("""nodes => nodes.length && nodes.every(el => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.right - 2, r.top + r.height / 2));
+        })"""), controls
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def check_time_focus(page):
@@ -75,6 +92,7 @@ try:
         pg.wait_for_function("RUOLI.busy() === 0 && ST.files.every(f => f.prop) && window.GROUPSTAB && window.COLS")
         show_table(pg)
         saved = snapshot(pg)
+        check_time_pointer(pg)
         check_time_focus(pg)
         pg.set_viewport_size({"width": 820, "height": 1180})
         pg.locator("#backwork").click()

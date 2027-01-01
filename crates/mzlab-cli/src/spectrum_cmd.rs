@@ -135,12 +135,19 @@ fn scalar_members(text: &str) -> Result<String> {
 
 /// The `scan` member of the evidence: the scan the request resolved to, at the time `rt` (NaN: the file states none).
 fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan, rt: f64) -> String {
-    format!(
-        "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}}}",
+    let mut o = Out(format!(
+        "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}",
         sc.number(i),
         extract::jnum(rt),
         sc.level
-    )
+    ));
+    // what the file names: not "?", and not the guess made from the data
+    let guess = [mzlab_core::scantable::FROM_DATA, "?"];
+    if let Some(a) = sc.an.as_deref().filter(|a| !guess.contains(a)) {
+        o.raw(",\"analyzer\":").str(a);
+    }
+    o.raw("}");
+    o.0
 }
 
 /// What a request resolved to before the route is asked: the level, the scan (`scan` member of the evidence), the route query and the window.

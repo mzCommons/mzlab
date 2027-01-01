@@ -393,6 +393,105 @@
         }
       }
     },
+    "gc": {
+      "type": "object",
+      "description": "Gas chromatograph, as the method report writes it.",
+      "properties": {
+        "oven": {
+          "type": "object",
+          "properties": {
+            "initial_C": {
+              "type": "number"
+            },
+            "initial_hold_min": {
+              "type": "number"
+            },
+            "ramps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rate_C_min": {
+                    "type": "number"
+                  },
+                  "to_C": {
+                    "type": "number"
+                  },
+                  "hold_min": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "rate_C_min",
+                  "to_C",
+                  "hold_min"
+                ]
+              }
+            },
+            "equilibration_min": {
+              "type": "number"
+            }
+          }
+        },
+        "run_time_min": {
+          "type": "number"
+        },
+        "inlet": {
+          "type": "object",
+          "description": "The inlet the sample is injected into.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "mode": {
+              "type": "string"
+            },
+            "heater_C": {
+              "type": "number"
+            },
+            "pressure_psi": {
+              "type": "number"
+            },
+            "total_flow_mL_min": {
+              "type": "number"
+            }
+          }
+        },
+        "column": {
+          "type": "object",
+          "description": "The column that starts at that inlet.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "length_m": {
+              "type": "number"
+            },
+            "inner_diameter_um": {
+              "type": "number"
+            },
+            "film_um": {
+              "type": "number"
+            },
+            "flow_mL_min": {
+              "type": "number"
+            },
+            "control_mode": {
+              "type": "string"
+            }
+          }
+        },
+        "transfer_line_C": {
+          "type": "number"
+        },
+        "injection_uL": {
+          "type": "number"
+        }
+      }
+    },
     "lc": {
       "type": "object",
       "properties": {

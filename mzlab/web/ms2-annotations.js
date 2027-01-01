@@ -212,6 +212,8 @@ async function edit(p, s, fromPrecursor = false) {
   dlg.id = "ms2-setup";
   dlg.setAttribute("aria-labelledby", "ms2-title");
   const opts = s.settings || {}, hr = s.res === "hr";
+  // a TOF starts at the tolerance the engine gives its product ions; an unknown analyzer keeps 5 ppm
+  const p2 = s.file.prof2, preset = !hr ? 300 : p2?.an === "TOFMS" || p2?.an === "ASTMS" ? p2.tol : 5;
   // A manually applied formula does not record its adduct. Require confirmation.
   const match = s.precursor != null && p.fm?.find((/** @type {Bag} */ v) => v.m === s.precursor);
   dlg.innerHTML = h`<form style="display:grid;gap:12px;max-width:min(390px,78vw)">
@@ -221,7 +223,7 @@ async function edit(p, s, fromPrecursor = false) {
       <label>${T("lib.col.adduct")} <input name="adduct" size="10" maxlength="64" required autocomplete="off" spellcheck="false" value="${adduct || defAdduct([s.file])}"></label>
     </div>
     <div class="row" style="flex-wrap:wrap">
-      <label>${T("ctx.ms2.tol")} <input name="tol" type="number" step="any" min="0.000001" required style="width:7em" value="${opts.tol ?? (hr ? 5 : 300)}"></label>
+      <label>${T("ctx.ms2.tol")} <input name="tol" type="number" step="any" min="0.000001" required style="width:7em" value="${opts.tol ?? preset}"></label>
       <select name="unit" aria-label="${T("ctx.ms2.unit")}"><option value="ppm">ppm</option><option value="mda">mDa</option></select>
     </div>
     <label>${T("ctx.ms2.minrel")} <input name="minrel" type="number" step="any" min="0" max="100" required style="width:6em" value="${opts.minrel ?? 0}"></label>

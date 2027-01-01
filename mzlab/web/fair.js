@@ -69,7 +69,7 @@ const FAIR = (() => {
     const mem0 = mem.get(); let info = {};
     try { if (spec.k != null) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
     // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
-    const opt = await WORKFLOW.engineExportOptions(info.analyzers);
+    const source = E.files[spec.k]?.source, opt = await WORKFLOW.engineExportOptions(source ? { analyzers: info.analyzers || [], source } : info.analyzers);
     const mb = kind === "massbank";
     let d = /** @type {HTMLDialogElement | null} */ (document.getElementById("fairdlg")); if (!d) { d = document.createElement("dialog"); d.id = "fairdlg"; d.dataset.track = ""; document.body.appendChild(d); }      // data-track: typed fields ask before Esc, X or a click outside lose them (dialog-comune.js)
     const f = (id, label, val, extra = "") => `<label class="fr"><span>${T(label)}</span><input id="fa-${id}" value="${EHt(val == null ? "" : val)}" ${extra}></label>`;

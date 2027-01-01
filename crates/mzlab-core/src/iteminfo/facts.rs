@@ -33,6 +33,8 @@ pub struct Facts {
     pub ims: Option<&'static str>,
     /// The header names an electron ionisation source (`ei.rs`).
     pub ei: bool,
+    /// The ion source the header names (`ei::source_of`).
+    pub source: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -157,6 +159,7 @@ pub(crate) fn facts_with<M: ReadAt>(
     let head = m.metadata()?;
     let mut f = Facts {
         ei: crate::ei::in_components(&head.components),
+        source: crate::ei::source_of(&head.components),
         instrument: head.instrument,
         n_chromatograms,
         srm: chroms.iter().filter(|c| c.kind == "srm").count(),

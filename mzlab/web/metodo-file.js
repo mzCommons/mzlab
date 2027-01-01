@@ -161,18 +161,34 @@ function dadSection(/** @type {any} */ dad) {
   return `<section class="msec" data-mdad="dad"><h4>${EH(t("method.dad.title"))}</h4><table>${tr}</table>${sourceList(rows.map(r => [label(r.id), r.source || null]))}</section>`;
 }
 
+/** the gas chromatograph of a GC method: the oven program as a table, the rest as labelled rows */
+function gcSection(/** @type {any} */ gc) {
+  if (!gc) return "";
+  const prog = /** @type {any[]} */ (gc.program || []), rows = /** @type {any[]} */ (gc.rows || []).filter(r => !r.in_sample);
+  const LABEL = /** @type {Record<string, () => string>} */ ({ run_time: () => t("method.runTime"), equilibration: () => t("method.gc.equilibration"), inlet: () => t("method.gc.inlet"), inlet_mode: () => t("method.gc.inlet_mode"),
+    inlet_temperature: () => t("method.gc.inlet_temperature"), inlet_pressure: () => t("method.gc.inlet_pressure"), total_flow: () => t("method.gc.total_flow"), column: () => t("method.gc.column"), column_size: () => t("method.gc.column_size"),
+    column_flow: () => t("method.gc.column_flow"), flow_control: () => t("method.gc.flow_control"), transfer_line: () => t("method.gc.transfer_line"), injection: () => t("method.gc.injection") });
+  const head = ["method.gc.rate", "method.gc.temperature", "method.gc.hold"].map(k => `<th scope="col" class="num">${EH(t(k))}</th>`).join("");
+  const steps = prog.map(p => `<tr>${num(EH(p.rate_C_min == null ? t("method.gc.initial") : p.shown.rate))}${num(EH(p.shown.to))}${num(EH(p.shown.hold))}</tr>`).join("");
+  const oven = steps ? `<table data-mgc="oven"><caption class="sm muted" style="text-align:left">${EH(t("method.gc.oven"))}</caption><tr>${head}</tr>${steps}</table>` : "";
+  const tr = rows.map(r => `<tr><th scope="row" class="muted" style="font-weight:normal;text-align:left">${EH(LABEL[r.id] ? LABEL[r.id]() : r.id)}</th><td>${EH(r.unit ? t("method.val.unit", { v: r.shown, unit: r.unit }) : r.shown)}</td></tr>`).join("");
+  // two columns side by side when the dialog is wide, one under the other when it is not
+  const col = (/** @type {string} */ body) => (body ? `<div style="flex:1 1 300px;max-width:520px">${body}</div>` : "");
+  return `<section class="msec" data-mgc="gc"><h4>${EH(t("method.gc.title"))}</h4><div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap">${col(oven)}${col(tr ? `<table data-mgc="rows">${tr}</table>` : "")}</div>${sourceList([[t("method.gc.title"), gc.source]])}</section>`;
+}
+
 /** the document of the open item `f` (null when the route is not served) */
 async function load(/** @type {{ k: number }} */ f) {
   try { const d = await J("api/filemethod?k=" + f.k); return d && d.schema === "file_method/1" ? d : null; } catch (_) { return null; }
 }
 
-/** the parts of the Method window drawn from the document: the tandem-MS table (`seg`), the LC program (`lc`) and the diode array (`dad`); `lcView` is the view of a `.dam` program, when the method comes from there */
+/** the parts of the Method window drawn from the document: the tandem-MS table (`seg`), the LC program (`lc`), the diode array (`dad`) and the gas chromatograph (`gc`); `lcView` is the view of a `.dam` program, when the method comes from there */
 function parts(/** @type {any} */ d, /** @type {any} */ lcView = null) {
-  if (!d) return { seg: `<div class="muted sm" data-mfile="none">${EH(t("method.file.fail"))}</div>`, lc: lcView ? lcSection(lcView.lc) : "", dad: lcView ? dadSection(lcView.dad) : "" };
+  if (!d) return { seg: `<div class="muted sm" data-mfile="none">${EH(t("method.file.fail"))}</div>`, lc: lcView ? lcSection(lcView.lc) : "", dad: lcView ? dadSection(lcView.dad) : "", gc: "" };
   const body = notes(d) + segments(d) + acquired(d);
   // the program of a loaded .dam wins when it has a gradient; else the file's own method (the section the gradient tests look for)
   const own = !!(lcView && lcView.lc && (lcView.lc.gradient || []).length > 1);
-  return { seg: body ? `<h5 style="margin:8px 0 2px">${EH(t("method.file.title"))}</h5>${body}` : "", lc: own ? lcSection(lcView.lc) : lcSection(d.lc || (lcView && lcView.lc), "grad-sec"), dad: dadSection(d.dad || (lcView && lcView.dad)) };
+  return { seg: body ? `<h5 style="margin:8px 0 2px">${EH(t("method.file.title"))}</h5>${body}` : "", lc: own ? lcSection(lcView.lc) : lcSection(d.lc || (lcView && lcView.lc), "grad-sec"), dad: dadSection(d.dad || (lcView && lcView.dad)), gc: gcSection(d.gc) };
 }
 
 /** the section for the open item `f` (an empty string if the file gives nothing to show) */

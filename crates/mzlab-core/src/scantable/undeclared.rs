@@ -15,20 +15,21 @@ const SCAN_BYTES: u64 = 1 << 18;
 
 /// Names the scans of the lock-mass function `LOCK`. A sparse MSe function has a high energy and follows the sample, so it stays MS2, and so does a
 /// function that does not prove both.
-pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) {
-    mark(t, &mut |r| tallest(src, (r.start, r.end)));
+/// The functions that only may be one are given back, for `name_functions`.
+pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) -> Vec<String> {
+    mark(t, &mut |r| tallest(src, (r.start, r.end)))
 }
 
 impl Table {
     /// The two looks at the peaks that `scantable::read` takes, for a table built from a reader of an mzML (`mzidx_reader::closed`); `top` is the m/z
     /// of the tallest peak of the scan with that native id.
     pub(crate) fn look_at_peaks(&mut self, top: &mut dyn FnMut(&str) -> Option<f64>) {
-        mark(self, &mut |r| top(&r.native));
-        name_functions(&mut self.rows);
+        let doubt = mark(self, &mut |r| top(&r.native));
+        name_functions(&mut self.rows, &doubt);
     }
 }
 
-fn mark(t: &mut Table, top: &mut dyn FnMut(&Row) -> Option<f64>) {
+fn mark(t: &mut Table, top: &mut dyn FnMut(&Row) -> Option<f64>) -> Vec<String> {
     let rows = &t.rows;
     let head = |k: usize| Head {
         function: function(&rows[k].native),
@@ -43,21 +44,23 @@ fn mark(t: &mut Table, top: &mut dyn FnMut(&Row) -> Option<f64>) {
         head: &head,
         window: t.window,
     };
-    let found: Vec<String> = scans
-        .lock_functions(&mut |k| top(&rows[k]))
-        .into_iter()
-        .map(String::from)
-        .collect();
+    let mut top = |k: usize| top(&rows[k]);
+    let found = scans.lock_functions(&mut top);
+    let doubt = scans.lock_suspects(&mut top, &found);
+    let doubt: Vec<String> = doubt.into_iter().map(String::from).collect();
+    let found: Vec<String> = found.into_iter().map(String::from).collect();
     for r in &mut t.rows {
         if function(&r.native).is_some_and(|f| found.iter().any(|x| x == f)) {
             r.kind = Some(LOCK);
         }
     }
+    doubt
 }
 
 /// Names the MS1 scans of a file with more than one MS1 function in one polarity over the same stretch of the run: the filter, which the header
 /// leaves empty, says `function N MS` as it does when mzLab reads the folder, so each function is a channel of its own. Functions that follow each other in time stay one survey.
-pub(super) fn name_functions(rows: &mut [Row]) {
+/// A function of `doubt` (it may be a lock mass) says so: `function N lock mass?`.
+pub(super) fn name_functions(rows: &mut [Row], doubt: &[String]) {
     let mut spans: Vec<(&str, i8, f64, f64)> = Vec::new();
     for r in rows.iter().filter(|r| r.level == 1) {
         let Some(f) = function(&r.native).filter(|_| r.filter.trim().is_empty()) else {
@@ -82,7 +85,14 @@ pub(super) fn name_functions(rows: &mut [Row]) {
     }
     let names: Vec<(String, Arc<str>)> = spans
         .iter()
-        .map(|&(f, _, _, _)| (f.to_string(), Arc::from(format!("function {f} MS"))))
+        .map(|&(f, _, _, _)| {
+            let what = if doubt.iter().any(|d| d == f) {
+                "lock mass?"
+            } else {
+                "MS"
+            };
+            (f.to_string(), Arc::from(format!("function {f} {what}")))
+        })
         .collect();
     for r in rows.iter_mut().filter(|r| r.level == 1) {
         if let Some(n) = function(&r.native).and_then(|f| names.iter().find(|n| n.0 == f)) {
