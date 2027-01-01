@@ -44,6 +44,7 @@
   },
   "CONV-PARTIAL-REOPEN": {
     "branch": "claude/conv-partial-reopen",
+    "checkout": "787c67b37f2b4ae8b184949f04781abe",
     "created": 1798819380,
     "expires": 1798826580,
     "lease": 7200,
