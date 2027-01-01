@@ -24,6 +24,7 @@ mod mobcal;
 mod mrm;
 mod scans;
 mod sides;
+mod temperature;
 mod uv;
 
 pub use doc::VERIFIED_HEADER;
