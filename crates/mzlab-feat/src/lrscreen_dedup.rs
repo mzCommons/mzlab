@@ -2,12 +2,14 @@
 //! tolerance and either (rule `correlation`) their areas move together across the files (Pearson r of at least 0.9 over at least 3 files where both
 //! are present) or (rule `overlap`) in at least 2 files where both were detected (1 for a one-file series) their peaks cover at least `dedup_overlap`
 //! (default 0.5) of the narrower one and at least half of that of the wider one: a shoulder or a broad top that the detector cut in two rows is two
-//! rows in the same file, which no correlation across files can show. The row with the higher maximum height stays; areas are never summed. Every
+//! rows in the same file, which no correlation across files can show. The row with the higher maximum height stays; areas are never summed; a row
+//! named by a stronger ion than its molecular ion takes no part. Every
 //! merge is logged with both rules' numbers; `dedup_overlap=0` turns the second rule off.
 
 use crate::aligned::{Aligned, CELL_DETECTED};
 use crate::lrscreen::{choose, Merge, Near, Switch};
 use crate::recipe::Recipe;
+use crate::table::{ROLE_M, ROLE_NONE};
 
 /// Largest m/z distance of two rows that are one ion.
 pub const MAX_DMZ_DA: f64 = 0.6;
@@ -121,6 +123,15 @@ fn tallest(t: &Aligned, row: usize) -> f64 {
         .fold(0.0, f64::max)
 }
 
+/// Whether the row is named by a stronger ion than the molecular ion of its group, which sits at another mass (`famalign::reference`). Such a row
+/// came into the window by its new name: it is neither merged away, which would take its molecular ion out of the table, nor given a row to absorb.
+fn holds_the_molecular_ion(t: &Aligned, row: usize) -> bool {
+    let mut members = t.members(row);
+    let base = |k: usize| matches!(t.member_role[k], ROLE_M | ROLE_NONE);
+    members.next().is_some_and(|name| !base(name))
+        && members.any(|k| base(k) && (t.member_mz[k] - t.mz[row]).abs() > MAX_DMZ_DA)
+}
+
 /// Which rows stay (`alive`), the merges that dropped the others, and the pairs of surviving rows that are still within the window: the rows in m/z
 /// order, each against the ones within `MAX_DMZ_DA` above it. `min_overlap` 0 leaves the `overlap` rule off.
 fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>, Vec<Near>) {
@@ -143,6 +154,11 @@ fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>,
             }
             let r = correlation(t, a, b);
             let ov = overlap(t, a, b);
+            let (keep, drop) = if tallest(t, b) > tallest(t, a) {
+                (b, a)
+            } else {
+                (a, b)
+            };
             let by_r = r.is_some_and(|c| c >= MIN_R);
             let by_overlap = min_overlap > 0.0
                 && (r.is_none_or(|c| c > APART_R) || shared_out(t, a, b))
@@ -151,7 +167,8 @@ fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>,
                         && c.narrow >= min_overlap
                         && c.wide >= min_overlap * WIDE_FRACTION
                 });
-            if !by_r && !by_overlap {
+            let renamed = holds_the_molecular_ion(t, a) || holds_the_molecular_ion(t, b);
+            if renamed || (!by_r && !by_overlap) {
                 near.push(Near {
                     a: (t.mz[a], t.rt[a]),
                     b: (t.mz[b], t.rt[b]),
@@ -164,11 +181,6 @@ fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>,
                 });
                 continue;
             }
-            let (keep, drop) = if tallest(t, b) > tallest(t, a) {
-                (b, a)
-            } else {
-                (a, b)
-            };
             alive[drop] = false;
             log.push(Merge {
                 kept: (t.mz[keep], t.rt[keep]),
