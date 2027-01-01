@@ -507,3 +507,16 @@ fn a_small_peak_whose_line_did_not_move_stays_beside_the_swing() {
     let apexes: Vec<usize> = out.peaks.iter().map(|k| k.apex).collect();
     assert_eq!(apexes, [60, 120, 241], "{:?}", out.peaks);
 }
+
+/// A raw point standing out beside the top: the median of 3 takes it out of the detection copy, and it is still the time `peak table` gives.
+#[test]
+fn the_time_of_a_peak_is_that_of_its_highest_point_above_the_line() {
+    let rt: Vec<f64> = (0..200).map(|i| i as f64 * 0.01).collect();
+    let g = |i: f64| (1000.0 * (-0.5 * ((i - 100.0) / 10.0).powi(2)).exp()).round() + 5.0;
+    let mut y: Vec<f64> = (0..200).map(|i| g(i as f64)).collect();
+    y[106] += 400.0;
+    let out = run(&rt, &y);
+    assert!(out.peaks.len() == 1 && out.peaks[0].apex != 106);
+    let json = lr_auto_json(&rt, &out);
+    assert!(json.contains(&format!("\"rt\":{},", rt[106])), "{json}");
+}
