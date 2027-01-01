@@ -158,6 +158,7 @@
   },
   "YEP-LONE-FILE": {
     "branch": "claude/project-thread-6mxgsu",
+    "checkout": "edfaa838973d48a3a127b7709d394f6a",
     "created": 1798825699,
     "expires": 1798840099,
     "lease": 14400,
