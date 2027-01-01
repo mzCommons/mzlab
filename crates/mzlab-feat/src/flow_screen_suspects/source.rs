@@ -51,25 +51,28 @@ pub struct Source {
     pub imported: bool,
 }
 
-/// A single organic cation, optionally accompanied by a counterion.
+/// One organic cation, in one or more copies, alone or with its counterions and water.
 /// Do not mistake the metal in a sodium salt for the analyte.
 fn positive_component(smiles: &str) -> Option<&str> {
-    use crate::parent_formula::smiles_charge;
-    let mut parts = smiles.split('.');
-    let first = parts.next()?;
-    match parts.next() {
-        None => (smiles_charge(first) == 1).then_some(first),
-        Some(second) if parts.next().is_none() => {
-            let ion = match (smiles_charge(first), smiles_charge(second)) {
-                (1, -1) => first,
-                (-1, 1) => second,
-                _ => return None,
-            };
-            let f = crate::parent_formula::smiles_formula(ion).ok()?;
-            f.iter().any(|(el, _)| el == "C").then_some(ion)
+    use crate::parent_formula::{smiles_charge, smiles_formula};
+    let (mut cation, mut total, mut anion) = (None, 0, false);
+    for part in smiles.split('.') {
+        let charge = smiles_charge(part);
+        total += charge;
+        match charge {
+            1 if cation.is_none_or(|c| c == part) => cation = Some(part),
+            ..=-1 => anion = true,
+            0 if smiles_formula(part).is_ok_and(|f| elements::fmt(&f) == "H2O") => {}
+            _ => return None,
         }
-        _ => None,
     }
+    let ion = cation?;
+    // Anions balance every copy; without one there is a single cation.
+    if total != i64::from(!anion) {
+        return None;
+    }
+    let organic = || smiles_formula(ion).is_ok_and(|f| f.iter().any(|(el, _)| el == "C"));
+    (ion == smiles || organic()).then_some(ion)
 }
 
 pub(crate) fn unsupported_charge(smiles: &str) -> bool {

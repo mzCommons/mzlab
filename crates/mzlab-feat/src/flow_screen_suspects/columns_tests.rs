@@ -62,7 +62,12 @@ fn singly_charged_structures_match_only_the_bare_ion() {
     let formula = elements::parse_formula("C4H12N").unwrap();
     let mass = elements::mass(&formula);
     let mzs = [mass - elements::ELECTRON, mass + crate::adducts::PROTON];
-    for ion in ["C[N+](C)(C)C", "[Cl-].C[N+](C)(C)C"] {
+    for ion in [
+        "C[N+](C)(C)C",
+        "[Cl-].C[N+](C)(C)C",
+        "C[N+](C)(C)C.C[N+](C)(C)C.[O-]S([O-])(=O)=O",
+        "C[N+](C)(C)C.[Cl-].O",
+    ] {
         let csv = format!("name,smiles\nsynthetic,{ion}\n");
         let sources = [Source::open("test.csv", csv.as_bytes(), ("", "")).unwrap()];
         let adducts = adducts_for(&p.adducts, 1, &sources).unwrap();
@@ -80,6 +85,9 @@ fn amine_salts_keep_neutral_adducts_and_dications_are_skipped() {
     assert_eq!((entries.len(), skipped), (1, 1));
     assert_eq!(entries[0].formula, "C3H9N");
     assert!(!entries[0].bare_cation);
+    let (entries, _) =
+        rows("name,smiles,formula\namine,C[NH+](C)C.C[NH+](C)C.[O-]S([O-])(=O)=O,C6H20N2O4S\n");
+    assert_eq!(entries[0].formula, "C3H9N");
 }
 
 #[test]
