@@ -111,5 +111,24 @@
       "tests_e2e/e2e_view_layout.py"
     ],
     "seen": 1798821132
+  },
+  "YEP-LONE-FILE": {
+    "branch": "claude/project-thread-6mxgsu",
+    "created": 1798821266,
+    "expires": 1798835666,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/conv_ensure.rs",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/conv_queue_tests.rs",
+      "crates/mzlab-desktop/src/opening.rs",
+      "crates/mzlab-desktop/src/session_last.rs",
+      "crates/mzlab-desktop/tests/opening.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/renamed.rs",
+      "docs/agenti/bruker-yep.md"
+    ],
+    "seen": 1798821266
   }
 }
