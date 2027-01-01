@@ -38,5 +38,18 @@
       "docs/agenti/mzfeat.md"
     ],
     "seen": 1798799462
+  },
+  "WARN-TEXT": {
+    "branch": "claude/project-thread-vi82g6",
+    "created": 1798799754,
+    "expires": 1798803354,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-core/src/ole/mini_tests.rs"
+    ],
+    "seen": 1798799754
   }
 }
