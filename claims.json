@@ -108,20 +108,6 @@
     ],
     "seen": 1798804331
   },
-  "MYLAB-EXPORT": {
-    "branch": "claude/mylab-export",
-    "checkout": "df4df795583e4296b9de227f59f4237a",
-    "created": 1798804833,
-    "expires": 1798819233,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-editor.js",
-      "tests_e2e/e2e_msp_editor.py"
-    ],
-    "seen": 1798804833
-  },
   "OLDEST-FREE-1JAN": {
     "branch": "claude/project-thread-com6k2",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
