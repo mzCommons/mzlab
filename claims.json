@@ -15,6 +15,19 @@
     ],
     "seen": 1798836544
   },
+  "AXIS-TITLE-CLIP": {
+    "branch": "claude/project-thread-qszp0l",
+    "created": 1798837351,
+    "expires": 1798844551,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/release/changelog.d/claude-project-thread-qszp0l.md",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_assi.py"
+    ],
+    "seen": 1798837351
+  },
   "DRAW-SILENT-LOSS": {
     "branch": "claude/draw-silent-loss-1798835804",
     "checkout": "079558f594b449ad810f5c3a4fff201d",
