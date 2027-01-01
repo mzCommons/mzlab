@@ -1,4 +1,19 @@
 {
+  "AGILENT-GC-REPORT-10897": {
+    "branch": "claude/agilent-gc-report-10897",
+    "created": 1798836042,
+    "expires": 1798850442,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "crates/mzlab-core/src/agilent/gclayouts.rs",
+      "crates/mzlab-core/src/agilent/gcmethod.rs",
+      "crates/mzlab-core/src/agilent/gcmethod_tests.rs",
+      "crates/mzlab-core/src/agilent/method.rs",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1798836042
+  },
   "APP-OPEN-RUN-FOLDER": {
     "branch": "codex/pick-folder-10787",
     "checkout": "1af516045cf94361b5324a15058f637a",
