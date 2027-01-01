@@ -15,6 +15,38 @@
     ],
     "seen": 1798792605
   },
+  "CLI-IGNORED-10540": {
+    "branch": "claude/cli-ignored-options-10540",
+    "created": 1798792635,
+    "expires": 1798807035,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/features_params_check.rs",
+      "crates/mzlab-cli/src/features_params_check_tests.rs",
+      "crates/mzlab-cli/src/flow_check.rs",
+      "crates/mzlab-cli/src/flow_limit.rs",
+      "crates/mzlab-cli/src/flow_queue.rs",
+      "crates/mzlab-cli/src/flow_queue_tests.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/flow_run_tests.rs",
+      "crates/mzlab-cli/src/flow_sweep.rs",
+      "crates/mzlab-cli/src/flow_sweep_tests.rs",
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/lock_mass_opt.rs",
+      "crates/mzlab-cli/src/lock_mass_opt_tests.rs",
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/src/manual_table_cmd_tests.rs",
+      "crates/mzlab-cli/src/manual_table_params.rs",
+      "crates/mzlab-cli/src/out_guard_flags.rs",
+      "crates/mzlab-cli/src/out_guard_flags_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt"
+    ],
+    "seen": 1798792635
+  },
   "CURVE-LOD-WEIGHTED": {
     "branch": "claude/curve-lod-weighted",
     "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
