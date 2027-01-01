@@ -1,18 +1,4 @@
 {
-  "B10565": {
-    "branch": "codex/b-10565-adducts",
-    "checkout": "5641edd90f034ed497ff425a80c3cbb4",
-    "created": 1798793999,
-    "expires": 1798808399,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/ionnet/net.rs",
-      "crates/mzlab-feat/tests/ionnet.rs",
-      "crates/mzlab-feat/tests/ionnet_evidence.rs"
-    ],
-    "seen": 1798793999
-  },
   "WATERS-SONAR-QUAD": {
     "branch": "claude/waters-sonar-window",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
