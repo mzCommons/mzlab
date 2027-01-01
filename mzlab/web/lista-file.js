@@ -465,13 +465,23 @@ function partsText(/** @type {string} */ file) {
   } catch (_) { return ""; }
 }
 
-// a file the engine indexed itself (an mzML, a .raw) with something missing or damaged: the same words as its row of the loading. No link: a cut copy is to be copied again, not donated
-function lossChip(/** @type {string} */ file) {
+// what a file read in part lacks, in the words of its row of the loading: "" for a whole one (also said in the study report, rapporto-corpo.js)
+function partText(/** @type {string} */ file) {
   const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
   if (!n && !lr?.broken?.(file)) return "";
-  const row = lr.files.get(file) || {}, note = lr.noteKey(file), read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
+  const row = lr.files.get(file) || {}, note = lr.noteKey(file), cause = lr.causes.get(file) || "", read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
+  const p = { read: fix(read), declared: fix(read + n), n: fix(n) };
+  // a cause without a row text of its own says what its warning says: only a cut file "ends before the rest"
+  return note ? I18N.t(note, p) : cause && cause !== "warn.file.truncated" ? I18N.t("conv.row.part", p) + "\n" + I18N.t(cause) : I18N.t("conv.row.missing", p) + "\n" + I18N.t("warn.file.truncated");
+}
+
+// a file the engine indexed itself (an mzML, a .raw) with something missing or damaged: the same words as its row of the loading. No link: a cut copy is to be copied again, not donated
+function lossChip(/** @type {string} */ file) {
+  const text = partText(file);
+  if (!text) return "";
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr.missing.get(file) || 0, row = lr.files.get(file) || {}, note = lr.noteKey(file), read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0);
   const txt = note === "conv.row.checksum" || note === "conv.row.storedCopy" ? I18N.t("files.row.damaged") : note === "conv.row.textCopy" ? I18N.t("files.row.repaired") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
-  const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
+  const tip = EH(text);
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }
 

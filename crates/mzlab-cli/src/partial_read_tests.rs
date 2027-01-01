@@ -70,6 +70,33 @@ fn file_info_on_a_cut_file_exits_3_with_its_counts() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Each cut file has its line; what the cause means and what to do is said once, in the words of the page.
+#[test]
+fn two_cut_files_have_a_line_each_and_one_hint() {
+    let (dir, cut, _) = files("hint");
+    let second = dir.join("cut2.mzXML");
+    std::fs::copy(&cut, &second).unwrap();
+    let o = run(&["file", "info", &cut, p(&second)]);
+    assert_eq!(o.code, 3, "{}", o.stderr);
+    let what = crate::error_text::catalog_text("warn.file.truncated").unwrap();
+    let lines = |start: &str| o.stderr.lines().filter(|l| l.starts_with(start)).count();
+    assert_eq!(lines("warning: warn.file.truncated: "), 2, "{}", o.stderr);
+    assert_eq!(lines(&format!("hint: {what}")), 1, "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// An empty file no reader takes by its name is said to be empty, not of a type not accepted.
+#[test]
+fn an_empty_file_of_an_unclaimed_name_is_said_empty() {
+    let dir = folder("empty");
+    let file = dir.join("run.xml");
+    std::fs::write(&file, b"").unwrap();
+    let o = run(&["file", "info", p(&file)]);
+    assert_eq!(o.code, 4, "{}", o.stderr);
+    assert!(o.stderr.contains("(err.file.empty)"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// The other reading commands exit 3 too, and an index served from the cache says the same as the one built.
 #[test]
 fn spectrum_and_trace_commands_exit_3_on_a_cut_file_with_and_without_the_cache() {

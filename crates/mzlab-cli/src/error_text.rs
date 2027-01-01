@@ -55,6 +55,25 @@ pub(crate) fn catalog_text(key: &str) -> Option<&'static str> {
     text_of(key)
 }
 
+/// `partial_read::finish`, then one `hint:` line on stderr for each cause that has a sentence in the catalogue.
+pub(crate) fn partial_finish(command: &str, o: &mut crate::Outcome) {
+    let seen = crate::partial_read::since(0);
+    crate::partial_read::finish(command, o);
+    let mut told: Vec<&str> = Vec::new();
+    for p in &seen {
+        if let Some(text) = p
+            .cause
+            .starts_with("warn.")
+            .then(|| catalog_text(&p.cause))
+            .flatten()
+            .filter(|t| !t.contains('{') && !told.contains(t))
+        {
+            o.stderr += &format!("hint: {text}\n");
+            told.push(text);
+        }
+    }
+}
+
 fn text_of(key: &str) -> Option<&'static str> {
     text_in(&PLAIN, key)
 }

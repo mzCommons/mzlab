@@ -1,7 +1,7 @@
 """An mzML copied only in part (a demo file cut in half) says so in the chart view: its row of the file list shows the percent read, the tooltip the counts and to copy the file
 again, with no «Donate this file» link; the notice is still there after a reload, and a whole file beside it has none. A file with one broken spectrum shows «Read in part».
 A file with MS1 and MS2 opened while it was being copied (final size, zeros at the end) is read again when it is given again whole."""
-# covers: mzlab/web/lista-file, mzlab/web/lr.js, mzlab/web/upload-helpers.js
+# covers: mzlab/web/lista-file, mzlab/web/lr.js, mzlab/web/upload-helpers.js, mzlab/web/rapporto-corpo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
@@ -32,6 +32,14 @@ try:
             assert c["n"] > 0 and "%" in c["text"], c
             assert "Check the copy" in c["tip"] and "onate" not in c["tip"] and c["tag"] == "ABBR" and c["focus"] == 0, c
         step("a file cut in half says how much was read, and to check the copy", says)
+        def reported():
+            page = pg.evaluate("async () => { await loadScript('rapporto-corpo.js'); return RAPPORTO.html(await RAPPORTO.build()); }")
+            assert "<strong>cut.mzML</strong>: partial read:" in page, page[:2000]
+        step("the study report says it too", reported)
+        def other_cause():
+            text = pg.evaluate("() => { const m = MZLAB_LR.causes, c = m.get('cut.mzML'); m.set('cut.mzML', 'warn.wiff.damaged'); const t = partText('cut.mzML'); m.set('cut.mzML', c || ''); return t; }")
+            assert "ends before" not in text and "scan blocks" in text, text
+        step("another cause is said in its own words, not as a cut file", other_cause)
         def reload():
             pg.reload(); wait_for_js(pg, "typeof E !== 'undefined' && E.files.length === 1 && !(E.pending || []).length"); ready(pg)
             assert chip(pg) == seen["cut"], chip(pg)
