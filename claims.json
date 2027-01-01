@@ -138,20 +138,6 @@
     ],
     "seen": 1798788762
   },
-  "SPECTRUM-HR-LINE-SPLIT": {
-    "branch": "claude/line-split",
-    "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
-    "created": 1798790378,
-    "expires": 1798804778,
-    "lease": 14400,
-    "owner": "line-split",
-    "paths": [
-      "crates/mzlab-core/src/linejoin.rs",
-      "crates/mzlab-core/src/linejoin_tests.rs",
-      "mzlab/peaks.py"
-    ],
-    "seen": 1798790378
-  },
   "TABLET-PHONE-PREPR2": {
     "branch": "claude/project-thread-vzntsv",
     "checkout": "b0515a9df56e437292467b32fc0b0c2c",
