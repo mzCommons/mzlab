@@ -106,21 +106,6 @@
     ],
     "seen": 1798833853
   },
-  "WATERS-SCAN-HELPERS": {
-    "branch": "claude/project-thread-idtd4q",
-    "checkout": "1a9b115243d14e868b7940e4896fe16a",
-    "created": 1798833231,
-    "expires": 1798847631,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/index-helpers.md",
-      "mzlab/web/idx-scansioni.js",
-      "mzlab/web/rust-nativo.js",
-      "tests_e2e/e2e_raw_index_helpers.py"
-    ],
-    "seen": 1798833231
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "56a8ee2183b24dba81a05ad7af7a7667",
