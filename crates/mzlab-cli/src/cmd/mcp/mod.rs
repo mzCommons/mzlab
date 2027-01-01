@@ -1,6 +1,7 @@
 //! `mzlab-cli mcp`: a stdio MCP server over the CLI. Every tool runs a command in-process (`crate::execute`), so the JSON and the exit code are
 //! those of the shell; the tools come from the command table. `--share` is set only here, on the command line, never by a call.
 
+mod answer;
 pub mod apps;
 mod config;
 mod log;
