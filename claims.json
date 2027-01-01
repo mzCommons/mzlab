@@ -41,6 +41,17 @@
     ],
     "seen": 1798781882
   },
+  "MS2-ANNOT-FRAGMENT-CHARGE-MERGE": {
+    "branch": "claude/project-thread-3gqcyh",
+    "created": 1798783752,
+    "expires": 1798798152,
+    "lease": 14400,
+    "owner": "claude-ms2verify",
+    "paths": [
+      "CHANGELOG.md"
+    ],
+    "seen": 1798783752
+  },
   "MZML-SRM-POSITIVE-POLARITY": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "fbcd396db17c477781a20ad8713731f8",
