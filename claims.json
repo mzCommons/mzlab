@@ -13,24 +13,6 @@
     ],
     "seen": 1798821661
   },
-  "AGILENT-GC-METHOD": {
-    "branch": "claude/agilent-gc-method-10815",
-    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
-    "created": 1798820189,
-    "expires": 1798834589,
-    "lease": 14400,
-    "owner": "claude-agilent",
-    "paths": [
-      "crates/mzlab-core/src/agilent/doc.rs",
-      "crates/mzlab-core/src/agilent/gcmethod.rs",
-      "crates/mzlab-core/src/agilent/gcmethod_tests.rs",
-      "crates/mzlab-core/src/agilent/method.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "docs/agenti/method.md",
-      "mzlab/web/schemi/method-1.json"
-    ],
-    "seen": 1798820189
-  },
   "C-UI-10820": {
     "branch": "codex/app-10820",
     "checkout": "314fb46ec2df42e88cf7edfbcff8b9d6",
