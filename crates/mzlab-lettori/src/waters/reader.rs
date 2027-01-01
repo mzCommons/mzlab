@@ -152,15 +152,8 @@ impl Reader for WatersReader {
         if let Some((a, b)) = f.f.interval() {
             out.push(field("scan range", format!("{a}-{b}"), Some("m/z")));
         }
-        if let [Some(a), Some(b), w] = f.ext.quad
-            && f.ext.sonar
-        {
-            let w = w.map_or(String::new(), |w| format!(", peak width {w}"));
-            out.push(field(
-                "quadrupole range",
-                format!("{a}-{b}{w}"),
-                Some("m/z"),
-            ));
+        if let Some(v) = super::sonar::range(f.sonar, &f.ext) {
+            out.push(field("quadrupole range", v, Some("m/z")));
         }
         if let Some(ce) = energy(f, r) {
             out.push(field("collision energy", ce.to_string(), Some("eV")));
@@ -233,6 +226,7 @@ impl Reader for WatersReader {
         if f.drift.is_some() && frame.is_none() {
             params.push(("drift times".into(), SUMMED.into()));
         }
+        params.extend(f.sonar.iter().flat_map(super::sonar::params));
         SpectrumExtra {
             window: f.f.interval(),
             ce: energy(f, r).filter(|_| fragmented),
