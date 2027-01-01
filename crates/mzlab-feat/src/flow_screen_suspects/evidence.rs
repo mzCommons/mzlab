@@ -78,11 +78,27 @@ pub fn fragments_of(
 
 /// The listed fragments found in `peaks` within `ppm` (the listed value is returned, in the order of the list).
 pub fn matched(listed: &[f64], peaks: &[f64], ppm: f64) -> Vec<f64> {
-    listed
-        .iter()
-        .copied()
-        .filter(|f| peaks.iter().any(|p| (p - f).abs() <= f * ppm * 1e-6))
-        .collect()
+    // Visit windows by increasing upper bound and take the lowest available peak.
+    // This leaves higher peaks for later windows even when the list is unsorted.
+    let mut order: Vec<_> = (0..listed.len()).collect();
+    order.sortc_by(|&a, &b| listed[a].total_cmp(&listed[b]));
+    let mut last = f64::NEG_INFINITY;
+    let mut found = Vec::new();
+    for i in order {
+        let f = listed[i];
+        let tol = f * ppm * 1e-6;
+        if let Some(p) = peaks
+            .iter()
+            .copied()
+            .filter(|&p| p > last && (p - f).abs() <= tol)
+            .min_by(f64::total_cmp)
+        {
+            last = p;
+            found.push(i);
+        }
+    }
+    found.sortc();
+    found.into_iter().map(|i| listed[i]).collect()
 }
 
 /// The candidate formulas of a `formulas/1` file as `(feature id, Hill formula)`.
@@ -126,4 +142,15 @@ pub fn formula_set(files: &[&[u8]]) -> Result<Vec<(String, String)>> {
 pub fn supports(set: &[(String, String)], id: &str, formula: &str) -> bool {
     set.binary_search_by(|(i, f)| (i.as_str(), f.as_str()).cmp(&(id, formula)))
         .is_ok()
+}
+
+#[test]
+fn overlapping_windows_need_distinct_peaks() {
+    let mid = std::f64::consts::PI;
+    let step = mid * 1e-6;
+    let listed = [mid + step, mid - step];
+    assert_eq!(matched(&listed, &[mid], 5.0).len(), 1);
+    assert_eq!(matched(&listed, &[mid, mid], 5.0).len(), 1);
+    // Only the lower target can use the second peak.
+    assert_eq!(matched(&listed, &[mid, mid - 5.0 * step], 5.0), listed);
 }
