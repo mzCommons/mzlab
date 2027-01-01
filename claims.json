@@ -1,4 +1,20 @@
 {
+  "APP-UPDATE-FULL-DISK-MSG": {
+    "branch": "claude/update-full-disk-message",
+    "created": 1798816270,
+    "expires": 1798830670,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/selfupdate.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/selfupdate_tests.rs",
+      "mzlab/web/aggiorna-app.js",
+      "mzlab/web/lang/en/update-chip.js",
+      "tests_e2e/e2e_aggiorna.py"
+    ],
+    "seen": 1798816270
+  },
   "B10524S": {
     "branch": "codex/b-10524-salts",
     "checkout": "234fae4d3be847e0810d217e38369446",
