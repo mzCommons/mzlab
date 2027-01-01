@@ -71,6 +71,7 @@
   },
   "C-UI-10471": {
     "branch": "codex/empty-arrow-10471",
+    "checkout": "07f8f211d1ce4b538d2bd2a524aa89fe",
     "created": 1798778321,
     "expires": 1798792721,
     "lease": 14400,
