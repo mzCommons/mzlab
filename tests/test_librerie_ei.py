@@ -57,6 +57,29 @@ def test_a_record_without_ri_is_kept_when_an_ionization_field_says_ei(tmp_path):
     assert run(tmp_path, "mona", text)[0]["mona-ei"]["records"] == 1
 
 
+def test_ei_stated_in_the_comments_counts_and_drops_the_precursor_of_a_full_scan(tmp_path):
+    said = '"ionization=Electron Impact (EI)"'
+    scan = "Spectrum_type: MS1\nPrecursorMZ: 250.1\n"
+    text = (mona("no-field", lic=f'{said} "license=CC0"', ri="")
+            + mona("full-scan", lic=f'{said} "license=CC0"', ri=scan)
+            + mona("ms2", lic=f'{said} "license=CC0"', ri="Spectrum_type: MS2\nPrecursorMZ: 250.1\n")
+            + mona("esi", lic='"ionization=ESI" "license=CC0"', ri=scan)
+            + mona("capture", lic='"ionization=electron capture" "license=CC0"', ri="")
+            + mona("unlicensed", lic=said, ri=scan))
+    prov, cache = run(tmp_path, "mona", text)
+    p = prov["mona-ei"]
+    assert p["records"] == 2 and p["left_out"] == {"has a precursor": 2, "not EI": 1, "licence none": 1}
+    kept = (cache / "mona-ei.msp").read_text(encoding="utf-8")
+    assert "Name: no-field" in kept and "Name: full-scan" in kept
+
+
+def test_a_precursor_stated_only_in_the_comments_counts_as_the_precursor(tmp_path):
+    said = mona("lc", lic='"pepmass=250.1" "license=CC0"', ri="", mode="Ion_mode: N\n")
+    assert ei.lc_verdict(said)[0] == "keep"
+    assert ei.lc_verdict(mona("none", lic='"license=CC0"', ri=""))[0] == "no precursor"
+    assert ei.verdict(mona("indexed", lic='"pepmass=250.1" "license=CC0"'))[0] == "has a precursor"
+
+
 def test_a_mona_zip_is_read_and_a_record_with_no_peaks_is_left_out(tmp_path):
     z = tmp_path / "mona.zip"
     with zipfile.ZipFile(z, "w") as f:

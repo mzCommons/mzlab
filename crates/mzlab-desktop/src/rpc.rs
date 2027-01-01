@@ -358,7 +358,7 @@ impl State {
                 }
                 text(pl.finish(&rows))
             }
-            "manint" | "manionchoices" | "manrtref" => { let (f, w, sums, ions) = (s("files"), s("windows"), p["sums"].as_bool() == Some(true) || s("sums") == "true", s("ions")); text(match (op, ions) { ("manionchoices", i) => mzlab_core::manint::choices_text(f, i), ("manrtref", _) => mzlab_core::manint_rtref::evidence_text(f, s("rtref")), (_, i) => mzlab_core::manint_rtref::table_any(f, w, sums, i, s("rtref")) }.unwrap_or_else(|e| format!("E{}", e.to_json()))) }
+            "manint" | "manionchoices" | "manrtref" => { let (f, w, sums, ions) = (s("files"), s("windows"), p["sums"].as_bool() == Some(true) || s("sums") == "true", s("ions")); text(match (op, ions) { ("manionchoices", i) => mzlab_core::manint::choices_text(f, i), ("manrtref", _) => mzlab_core::manint_rtref::evidence_text(f, s("rtref")), (_, i) => mzlab_core::manint_rtref::table_any(f, w, sums, i, s("rtref"), s("alkanes")) }.unwrap_or_else(|e| format!("E{}", e.to_json()))) }
             "follow" => text(mzlab_core::manint::follow_text(s("files"), s("window")).unwrap_or_else(|e| format!("E{}", e.to_json()))), "mansummary" => text(mzlab_core::manint::auto_summary(s("csv"))),
             "auto" => text(mzlab_core::manint::auto_text(s("files"), s("params")).unwrap_or_else(|e| format!("E{}", e.to_json()))),
             "valleys" => text(mzlab_core::manint::valleys_text(s("files"), s("window"), p["depth"].as_f64().unwrap_or(f64::NAN)).unwrap_or_else(|e| format!("E{}", e.to_json()))),

@@ -296,7 +296,7 @@ pub fn index_reader_with(
     let mut t = t;
     let p = table_without_rows(&t);
     phase(3);
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     // the members are asked for last, where the source is written (`build_after`): their hash may still be running
     let mut sha256 = String::new();
     // the losses are asked once the scans are decoded (a damaged block of a `.wiff.scan` is seen there), where the source is written

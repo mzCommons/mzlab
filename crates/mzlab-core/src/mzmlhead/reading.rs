@@ -71,7 +71,8 @@ impl<R: ReadAt> Mzml<R> {
         let groups = self.groups_of(&chunk)?;
         let mut unit = String::new();
         let (t, mut y) = trace_of(&chunk, c, &groups, true, Some(&mut unit))?;
-        if let Some((k, shown)) = self.rescale(c, &unit)? {
+        let written = super::uvunit::unit_or_accession(&chunk, &groups, unit.clone());
+        if let Some((k, shown)) = self.rescale(c, &written)? {
             y.iter_mut().for_each(|v| *v *= k);
             unit = shown.into();
         }

@@ -413,7 +413,12 @@ pub fn execute(a: &Args, tmp: &Path) -> Result<String> {
     let (g, j) = a.tree(tmp)?;
     let j = with_keys(a, &g, j)?;
     if let Some((f, pulito, node)) = &a.export {
-        return Ok(esporta(&g, *f, *pulito, node.as_deref()));
+        let text = esporta(&g, *f, *pulito, node.as_deref());
+        // a CSV with nothing in it is its header alone
+        if text.lines().count() <= usize::from(*f == Format::Csv) {
+            crate::said::say("warning: no spectrum to export: check --activation and --node");
+        }
+        return Ok(text);
     }
     if let Some((node, ppm)) = &a.structures {
         return Ok(structures_text(&g, &j, &a.o, (node, *ppm))? + "\n");
@@ -430,12 +435,12 @@ pub fn execute(a: &Args, tmp: &Path) -> Result<String> {
 }
 
 /// With `--figure`: writes the figures of the graph text `graph` next to the file of `--out`; the `msn-figures/1` document for the standard output (the files made).
-pub fn figure_files(a: &Args, graph: &str) -> std::result::Result<String, String> {
+pub fn figure_files(a: &Args, graph: &str) -> Result<String> {
     let Some(out) = a.out.as_ref().filter(|_| !a.figure.is_empty()) else {
         return Ok(String::new());
     };
-    let made = crate::msn_outputs::write_outputs(graph, &a.figure, a.view, &out.with_extension(""))
-        .map_err(|e| e.to_string())?;
+    let made =
+        crate::msn_outputs::write_outputs(graph, &a.figure, a.view, &out.with_extension(""))?;
     Ok(crate::msn_outputs::files_json(&made))
 }
 
@@ -455,8 +460,11 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
         };
     }
     if args.next_if(|a| a == "figure").is_some() {
-        return crate::msn_outputs::figure_cmd(args)
-            .map_or_else(|e| Outcome::fail(&e), |t| Outcome::ok(t.into_bytes()));
+        return match crate::msn_outputs::figure_cmd(args) {
+            Ok(Ok(t)) => Outcome::ok(t.into_bytes()),
+            Ok(Err(e)) => Outcome::fail_error(&e),
+            Err(e) => Outcome::fail(&e),
+        };
     }
     let a = match parse_args(args) {
         Ok(Some(a)) => a,
@@ -484,7 +492,7 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
         }
     };
     match figure_files(&a, &t) {
-        Err(e) => Outcome::fail(&e),
+        Err(e) => Outcome::fail_error(&e),
         Ok(files) => {
             let mut o = crate::emit(t, &a.out);
             o.stdout.extend(files.into_bytes());

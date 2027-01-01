@@ -30,7 +30,7 @@ const RIFERIMENTO_CORPO = (() => {
     const chosen = Array.isArray(st.ref) ? st.ref.map(n => names.indexOf(n)).filter(i => i >= 0) : null;
     const body = { matrix: TABELLA.matrix(), roles: TABELLA.roles(), times: fo.map(f => (f.time == null ? null : +f.time)), groups: fo.map(f => SAMPLES.repOf(f)),
       reference: chosen && chosen.length ? chosen : null, factor: st.factor, stat: st.stat, min_detect: st.min, pseudo, floor: +st.floor || 1000,
-      mz: tb.features.map(f => f.mz), rt: tb.features.map(f => f.rt) };
+      mz: tb.features.map(f => f.mz), rt: tb.features.map(f => f.rt), injections: SAMPLES_DOC.injections(fo) };
     const j = await fetch("api/stat/reference", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
     if (j.error) throw I18N.err(j);
     // the lists the user loaded (never the built-in ones): name and Δppm of the entries that match; null when there is none
@@ -96,7 +96,7 @@ const RIFERIMENTO_CORPO = (() => {
     if (!el) return;
     if (!res) { el.innerHTML = ""; return; }
     const r = res.r;
-    el.innerHTML = `${refLine()}<div class="sm" role="status">${t("ref.sum", { k: r.kept.length, d: r.discarded.length, thr: r.params.factor, min: r.params.min_detect })}</div>
+    el.innerHTML = `${refLine()}<div class="sm" role="status">${t("ref.sum", { k: r.kept.length, d: r.discarded.length, thr: r.params.factor, min: r.params.min_detect })}</div>${BIANCO.againHtml(r, res.names)}
 <div class="qq-form"><label>${t("ref.show")} <select id="ref-show"><option value="kept"${st.show === "kept" ? " selected" : ""}>${t("ref.show.kept")}</option><option value="discarded"${st.show === "discarded" ? " selected" : ""}>${t("ref.show.discarded")}</option><option value="all"${st.show === "all" ? " selected" : ""}>${t("ref.show.all")}</option></select></label>
 <label>${t("ref.shapef")} <select id="ref-shape"><option value="all">${t("ref.shape.all")}</option><option value="new"${st.shape === "new" ? " selected" : ""}>${t("ref.shape.new")}</option>${SHAPES.map(s => `<option value="${s}"${st.shape === s ? " selected" : ""}>${t(`ref.shape.${s}`)}</option>`).join("")}</select></label></div>
 <div id="ref-tbl">${tableHtml()}</div>

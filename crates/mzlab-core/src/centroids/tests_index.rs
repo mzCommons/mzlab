@@ -1,5 +1,6 @@
 //! The centroids of an index in memory against the route of the Flow (`spectra.centroid`, then the index of the centroid mzML): the same peaks.
 
+use super::index::centroid_index_by;
 use super::tests::profile_file;
 use super::{centroid_index, mzml_to_centroids, Over};
 use crate::idxread::{Index, ReadAt};
@@ -93,6 +94,24 @@ fn the_note_tells_a_measured_width_from_a_given_one() {
     );
     assert!(measured.json().contains("\"fwhm_basis\":\"measured\""));
     assert!(given.json().contains("\"fwhm_basis\":\"given\""));
+}
+
+/// A file read in many batches gives the bytes of one read, with a batch of one scan and with one of a few scans.
+#[test]
+fn the_centroids_do_not_depend_on_the_batch() {
+    let src = profile_file(40, true);
+    let mut ix = index_of(&src);
+    let one = centroid_index(&mut ix, Over::default()).unwrap().unwrap();
+    let want = peaks(&mut { one.index });
+    let points = ix.peak_counts(ix.section_of(1, Some(1)).unwrap()).unwrap();
+    assert!(points.iter().all(|&n| n > 1), "{points:?}");
+    for batch in [1, points[0] * 3 + 1] {
+        let made = centroid_index_by(&mut ix, Over::default(), batch)
+            .unwrap()
+            .unwrap();
+        assert_eq!(made.flagged, one.flagged, "batch {batch}");
+        assert_eq!(peaks(&mut { made.index }), want, "batch {batch}");
+    }
 }
 
 #[test]

@@ -110,6 +110,7 @@ mzlab-cli db ref-list FILE.csv [--name N] [--match X]
 | `--match` | string | list compatible |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
+| `--builtin` | bool | list the contaminant lists that ship with mzLab (reflist-builtin/1: id, name, source, license, version, date, ions, compounds, calibration); tables that cannot be reproduced come under "links"; with --list ID the ions of that list; no CSV file is needed |
 
 Output: JSON, schema `reflist/1`.
 

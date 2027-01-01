@@ -25,6 +25,10 @@ fn thermo_filters_keep_the_scan_type_and_its_stage() {
         from_filter("FTMS + c ESI d Full ms2 317.1642@hcd38.33 [50.0000-340.0000]").as_deref(),
         Some("Full ms2")
     );
+    // an ion trap `.yep`: the `d` of a picked ion names no other experiment
+    for f in ["ITMS MS2 250.5000", "ITMS d MS2 250.5000"] {
+        assert_eq!(from_filter(f).as_deref(), Some("ITMS MS2"));
+    }
     assert_eq!(
         from_filter("+ c ESI SRM ms2 250.100 [120.000-120.200]").as_deref(),
         Some("SRM ms2")
@@ -41,6 +45,19 @@ fn thermo_filters_keep_the_scan_type_and_its_stage() {
         from_filter("FTMS + p ESI Full msx ms2 200.10@hcd30.00 [50-300]").as_deref(),
         Some("Full msx ms2")
     );
+}
+
+#[test]
+fn lock_mass_on_some_scans_does_not_make_another_experiment() {
+    let on = scan("FTMS + p EI Full lock ms [50.0000-600.0000]", None);
+    let off = scan("FTMS + p EI Full ms [50.0000-600.0000]", None);
+    assert_eq!(on.key(), off.key());
+    assert_eq!(on.key(), "FTMS + p EI Full ms");
+    assert_eq!(
+        from_filter("FTMS + p EI d Full lock ms2 200.10@hcd30.00 [50-300]").as_deref(),
+        Some("Full ms2")
+    );
+    assert_eq!(names([&on, &off]), ["Full ms"]);
 }
 
 #[test]

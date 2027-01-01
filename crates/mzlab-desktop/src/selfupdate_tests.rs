@@ -427,3 +427,33 @@ fn a_version_is_tried_alone_only_once() {
     abandon(&dir);
     assert!(tried(&dir, "1.1.0"), "a failed install leaves the mark");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_copy_that_fails_is_taken_away() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join(DIR);
+    let unit = tmp.path().join("mzLab.app");
+    fs::create_dir_all(&unit).unwrap();
+    fs::write(unit.join("program"), b"old binary").unwrap();
+    // a socket cannot be copied: the copy stops half way, as on a full disk
+    let _socket = std::os::unix::net::UnixListener::bind(unit.join("socket")).unwrap();
+    assert!(backup(&dir, &unit).is_err());
+    assert!(!dir.join(PREV).exists());
+}
+
+#[test]
+fn a_trial_that_cannot_be_written_leaves_no_copy_and_no_staged_program() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, mut t) = setup(tmp.path());
+    let staged = tmp.path().join("apps").join("mzlab.AppImage.new");
+    fs::write(&staged, b"new binary").unwrap();
+    t.staged = Some(staged.clone());
+    // a folder with something in it where the record goes
+    fs::remove_file(dir.join(TRIAL)).unwrap();
+    fs::create_dir_all(dir.join(TRIAL).join("x")).unwrap();
+    assert!(begin(&dir, &t).is_err());
+    assert!(!dir.join(PREV).exists());
+    assert!(!staged.exists());
+    assert!(!dir.join("trial.part").exists());
+}

@@ -56,7 +56,7 @@ pub fn page_missing(app: AppHandle, what: String) {
     close(&app, "mzLab could not load its own window, so it closes. Your data files are safe. Open mzLab again. If it happens again, install mzLab again.");
 }
 
-fn close(app: &AppHandle, why: &str) {
+pub(crate) fn close(app: &AppHandle, why: &str) {
     let end = app.clone();
     app.dialog()
         .message(why)

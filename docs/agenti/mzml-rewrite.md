@@ -13,6 +13,7 @@ Two passes in constant memory over the text as `Mend` gives it (UTF-8, every bro
 - The index and the checksum are always new. The declaration says UTF-8 (a UTF-16 or Latin-1 file is converted). A namespace prefix goes.
 - `count` of a list is the number of its elements. A repeated or missing id gets the one the mzML writer would give; `index` runs from 0.
 - A term gets the name `term_today` has for its accession when the name in the file is a former one (`is_former_name`). A name that never belonged to the term stays: the accession may be the wrong one of the two, and `file validate` tells it. The `version` of the PSI-MS `cv` is the one of the table.
+- Every character outside ASCII in a tag is written as its character reference, as `MzmlWriter` does for every mzML (`mzmlwrite::ascii_refs`): MZmine 3 takes character offsets for byte offsets. Comments and CDATA stay as they are (a reference means nothing there); `reindex` copies `<mzML>` byte for byte.
 - One `processingMethod` of mzLab in every `dataProcessing` (`mzlab-rewrite`). A file that this version wrote comes out the same, byte for byte.
 
 ## A damaged file

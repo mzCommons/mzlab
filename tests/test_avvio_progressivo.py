@@ -366,6 +366,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     const GORD = {{ full: 0 }};
     const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}}, given: () => {{}} }};
     function fail() {{}}
+    function cutNotice() {{}}      // upload-helpers.js: the notice of a partial read; these files are read whole
     const filesFreed = async () => {{}};      // lista-file.js: no removed file is being freed here
     const openFormats = async files => files;      // upload-helpers.js: no file here has the name of another format
     const IDLE = [];

@@ -133,7 +133,10 @@
       F.batch.cancel();
     });
     try {
-      one.result = await F.batch.start(one.request, { onEvent: wait.event, onStage: wait.stage, ...(one.run ? { run: one.run, label: one.label } : {}) });
+      // A tab can close after the new batch is saved but before start resolves.
+      const beforeReplace = async () => { await U.clearCompared(F); Q.cleared = true; };
+      const target = one.run ? { run: one.run, label: one.label } : { beforeReplace };
+      one.result = await F.batch.start(one.request, { onEvent: wait.event, onStage: wait.stage, ...target });
       one.state = one.skip ? "cancelled" : stateOf(one.result.doc);
     } catch (error) {
       if (jobs.length === 1 && !Q.adding) throw error;
@@ -153,7 +156,8 @@
       const one = jobs[k];
       if (Q.stopped && one.state === "waiting") one.state = "cancelled";
       if (one.state === "waiting") await start(Q, one, k);
-      if (!k && (one.result || jobs.length > 1 || Q.adding)) await U.clearCompared(F);      // the last results are these now
+      // The desktop adapter and a failed first plan may not call beforeReplace.
+      if (!k && !Q.cleared && (one.result || jobs.length > 1 || Q.adding)) await U.clearCompared(F);
       if (k === jobs.length - 1) {
         add.disabled = add.disabled || Q.stopped;
         await Q.adding;      // a study being written joins before the end

@@ -68,6 +68,30 @@ pub(crate) fn lobes_line(file: Option<&mzlab_core::json::Value>) -> String {
 /// The line of an alignment with RT correction (`rt_warp` of its `file`, `run_meta::rt_warp_note`): the anchors found, in all and per file, and when the
 /// correction is off for lack of them (`warn.feat.rtwarp.noAnchors`) what to do about it, or that they are all at one RT (`warn.feat.rtwarp.oneRt`).
 pub(crate) fn rt_warp_line(file: Option<&mzlab_core::json::Value>) -> String {
+    rt_far_line(file) + &rt_correction_line(file)
+}
+
+/// The files that stay too far apart in RT (`rt_far`, `run_meta::far_note`).
+fn rt_far_line(file: Option<&mzlab_core::json::Value>) -> String {
+    let Some(f) = file.and_then(|f| f.get("rt_far")) else {
+        return String::new();
+    };
+    let n = |k: &str| {
+        f.get(k)
+            .and_then(mzlab_core::json::Value::f64)
+            .unwrap_or(0.0)
+    };
+    format!(
+        "\n  file {}: {} of the {} strong ions it shares with file {} come out more than {:.2} min apart: another gradient or column? One compound can be in two rows (warn.feat.rtfar)",
+        n("file"),
+        n("far"),
+        n("shared"),
+        n("reference"),
+        n("limit_min")
+    )
+}
+
+fn rt_correction_line(file: Option<&mzlab_core::json::Value>) -> String {
     if let Some(span) = file
         .and_then(|f| f.get("rt_drift"))
         .and_then(|d| d.get("span_min"))

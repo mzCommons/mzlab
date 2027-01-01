@@ -86,7 +86,8 @@ fn ms_inner<T>(
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
-    let mzml = name.to_lowercase().ends_with(".mzml");
+    // an mzML with coded arrays gives its scans through its reader, like a vendor file
+    let mzml = crate::flow_pace::reads_as_mzml(file);
     let idx = tmp.join("0.mzidx");
     crate::flow_pace::build_index_of(
         file,

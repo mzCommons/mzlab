@@ -2,6 +2,7 @@
 //! `seen=P:T,P:T` hands that list to `op=parent` of another, so the page asks the same question as the command. The numbers are written in full, never rounded.
 
 use crate::error::Result;
+use crate::idxread::Scan;
 use crate::json::Out;
 use crate::rawms2::{bad, Ask};
 use crate::rawscan::ScanOut;
@@ -28,6 +29,17 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             rows,
         })
     }
+}
+
+/// The collision energy of a product-ion scan: the last stage of its filter, else the file's value.
+pub(crate) fn ce_of(s: &Scan) -> Option<f64> {
+    s.path
+        .as_ref()
+        .and_then(|p| p.last())
+        .map(|l| l.2)
+        .filter(|c| c.is_finite())
+        .or(s.collision_energy)
+        .filter(|c| c.is_finite() && *c > 0.0)
 }
 
 /// `P:T,P:T`: the scans of a reference run, as `op=seen` gives them.

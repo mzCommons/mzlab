@@ -80,6 +80,30 @@ try:
             pg.evaluate("([n, t]) => { CONV.valid = async () => true; CONV.files.set(n, new Blob([t])); return MZPEAK.save([n]); }", ["bad.mzML", text[:at] + "!!!!" + text[at + 4:]])
             pg.locator(".toast-msg", has_text="bad.mzpeak").wait_for(state="visible", timeout=10000)
         step("a damaged mzML gives an error with the name of the file and no archive", damaged)
+        def dda_menu():
+            src = EXAMPLE.parent / "HRMS-0min.mzML"
+            scans = src.read_bytes().count(b"<spectrum ")
+            q = r.page(p)
+            stage(q, [src]); q.click("text=Load data"); ready(q)
+            assert q.evaluate("E.files.some(f => f.file.endsWith('#MS1')) && E.files.some(f => f.file.endsWith('#MS2'))")
+            if not q.is_visible("#flst"): q.click("#stbar [data-cmd=file]")
+            def action(label):
+                q.locator("#flst .fl .nm").first.click(button="right")
+                return q.locator("#ctx [role^=menuitem]", has_text=label)
+            for fmt, label in [("mgf", "Save as MGF"), ("mzml", "Save as mzML"), ("mzpeak", "Save as mzPeak")]:
+                item = action(label)
+                with q.expect_download(timeout=60000) as download:
+                    item.click(timeout=5000)
+                suffix = "-reindexed.mzML" if fmt == "mzml" else f".{fmt}"
+                assert download.value.suggested_filename == src.stem + suffix, download.value.suggested_filename
+                data = download.value.path().read_bytes()
+                if fmt == "mgf": assert b"END IONS" in data
+                if fmt == "mzml": assert data.count(b"<spectrum ") == scans
+                if fmt == "mzpeak": assert "mzpeak_index.json" in zipfile.ZipFile(io.BytesIO(data)).namelist()
+            action("Validate mzML").click(timeout=5000)
+            q.locator("#bigdlg[open] #bigbody").get_by_text(f"Spectra {scans}", exact=False).first.wait_for(timeout=10000)
+            q.close()
+        step("a split DDA row saves and validates the whole mzML file", dda_menu)
         def back():
             q = r.page(p); path = Path(folder.name) / "back.mzpeak"; path.write_bytes(saved["menu"])
             stage(q, [path]); q.click("text=Load data"); ready(q)

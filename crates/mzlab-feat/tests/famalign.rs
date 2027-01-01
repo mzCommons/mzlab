@@ -243,41 +243,87 @@ fn an_ion_that_stands_alone_in_as_many_files_is_no_isotope() {
     }
 }
 
-/// Two ions, a lighter one and one at twice its mass: `charge` is what the file reads on the lighter one, `dimer` whether it reads the heavier as its
-/// dimer.
-fn doubled(charge: i8, dimer: bool) -> FileFeatures {
+/// A file with an ion and a second one that it reads as `role` of the first; each is (m/z, area).
+fn pair(ions: [(f64, f64); 2], role: u8) -> FileFeatures {
     let mut f = FileFeatures::default();
-    let second = if dimer { (ROLE_DIMER, 1) } else { (ROLE_M, 2) };
-    for (mz, z, (role, family)) in [(151.0, charge, (ROLE_M, 1)), (300.992724, 0, second)] {
+    for ((mz, area), role) in ions.into_iter().zip([ROLE_M, role]) {
         f.mz.push(mz);
         f.rt.push(5.0);
         f.left.push(4.95);
         f.right.push(5.05);
-        f.area.push(1e7);
-        f.height.push(1e6);
+        f.area.push(area);
+        f.height.push((area / 10.0) as f32);
         f.flags.push(FLAG_GOOD);
         f.role.push(role);
-        f.charge.push(z);
-        f.family_id.push(family);
+        f.charge.push(0);
+        f.family_id.push(1);
     }
     f
 }
 
 #[test]
-fn one_dimer_reading_does_not_hide_the_ion_that_other_files_show_as_the_single_charge() {
+fn a_strong_peak_keeps_its_row_unless_it_is_an_isotopologue_or_a_proved_fragment() {
+    let row = |f: FileFeatures| {
+        let al = align_families(&[&f], &FamAlignParams::default()).unwrap();
+        assert_eq!(al.len(), 1);
+        al.mz[0]
+    };
+    // a strong peak read from its mass step as a dimer or an adduct of a weak ion keeps its place in the table
+    for (role, mz) in [(ROLE_DIMER, 300.992_724), (ROLE_ADDUCT, 193.027)] {
+        assert_eq!(row(pair([(151.0, 1e5), (mz, 1e7)], role)), mz);
+        assert_eq!(row(pair([(151.0, 1e7), (mz, 1e5)], role)), 151.0);
+    }
+    // a fragment that the MS2 proves may be stronger than its molecular ion, which names the row
+    assert_eq!(row(pair([(151.0, 1e5), (132.99, 1e7)], ROLE_ISF)), 151.0);
+    // in a large molecule an isotopologue is taller than the monoisotopic ion, which still names the row
+    assert_eq!(
+        row(pair([(2000.0, 1e6), (2001.003355, 1.5e6)], ROLE_ISOTOPE)),
+        2000.0
+    );
+}
+
+/// Five files of two ions: in the first they elute together and the second reads as an adduct of the first, in the others they are 0.1 min apart.
+#[test]
+fn two_compounds_that_cross_in_one_file_stay_two_rows() {
+    let file = |apart: f32| {
+        let mut f = FileFeatures::default();
+        let second = if apart == 0.0 {
+            (ROLE_ADDUCT, 1)
+        } else {
+            (ROLE_M, 2)
+        };
+        for (mz, rt, (role, family)) in [(300.1, 5.0, (ROLE_M, 1)), (322.08, 5.0 + apart, second)] {
+            f.mz.push(mz);
+            f.rt.push(rt);
+            f.left.push(rt - 0.05);
+            f.right.push(rt + 0.05);
+            f.area.push(1e7);
+            f.height.push(1e6);
+            f.flags.push(FLAG_GOOD);
+            f.role.push(role);
+            f.charge.push(1);
+            f.family_id.push(family);
+        }
+        f
+    };
     let rows = |files: &[FileFeatures]| {
         let refs: Vec<&FileFeatures> = files.iter().collect();
         align_families(&refs, &FamAlignParams::default())
             .unwrap()
             .len()
     };
-    let mut series: Vec<FileFeatures> = (0..3).map(|_| doubled(2, false)).collect();
-    series.push(doubled(0, true));
-    assert_eq!(rows(&series), 2);
-    series.reverse();
-    assert_eq!(rows(&series), 2, "the order of the files does not count");
-    // a singly charged ion keeps its dimer
-    let mut series: Vec<FileFeatures> = (0..3).map(|_| doubled(1, false)).collect();
-    series.push(doubled(1, true));
-    assert_eq!(rows(&series), 1);
+    let mut files = vec![file(0.0)];
+    files.extend((0..4).map(|_| file(0.1)));
+    assert_eq!(rows(&files), 2);
+    assert_eq!(rows(&[file(0.0), file(0.0), file(0.0)]), 1);
+}
+
+#[test]
+fn a_low_wide_trace_does_not_take_the_row_from_a_tall_sharp_peak() {
+    // same group: the second ion has 20 % more area on a hump 16 times lower
+    let mut f = pair([(151.0, 1e7), (300.992_724, 1.2e7)], ROLE_ADDUCT);
+    f.height = vec![1e6, 6e4];
+    let al = align_families(&[&f], &FamAlignParams::default()).unwrap();
+    assert_eq!(al.len(), 1);
+    assert_eq!(al.mz[0], 151.0);
 }

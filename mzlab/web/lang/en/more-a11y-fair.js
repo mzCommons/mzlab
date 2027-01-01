@@ -452,7 +452,7 @@ I18N.add("en", {
   "cx.set": "Element set",
   "cx.load.tip": "Replace the elements below with this set",
   "cx.save.tip": "Save the elements below as a named set",
-  "cx.score.tip": "Score 0–1: mean of mass, isotopes and explained MS2",
+  "cx.score.tip": "Score 0–1: fit of mass, isotopes and MS2, lowered for unusual element counts",
   "cx.delta.ppm": "Δ ppm",
   "cx.delta.mda": "Δ mDa",
   "cx.sort.err": "Sorted by the absolute error.",

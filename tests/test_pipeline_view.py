@@ -59,6 +59,18 @@ def test_read_and_cells(tmp_path):
     assert [c["state"] for c in r["cells"]] == [0, 2, 3] and r["cells"][0]["area"] == 10 and r["chips"] == ["mass2", "MS23"]
 
 
+def test_a_row_named_by_another_ion_keeps_its_identity(tmp_path):
+    # the row is named by a stronger ion of the group (200.1); the molecular ion of the identity (178.1) is a member
+    ids = [{"id": 1, "membri": [{"mz": 178.1, "rt": 1.0, "ruolo": "M"}, {"mz": 200.1, "rt": 1.0, "ruolo": "adduct"}], "contributi": []}]
+    arrays = [("mz", "f64", [200.1]), ("rt", "f64", [1.0]), ("area", "f64", [10.0]), ("state", "u8", [0]), ("member_start", "u32", [0, 2]), ("member_mz", "f64", [200.1, 178.1]), ("member_rt", "f32", [1.0, 1.0])]
+    p = tmp_path / "m.mzfeat"
+    p.write_bytes(feat_bytes(arrays, 1, 1, json.dumps({"formato": "evid/1", "identita": ids}).encode()))
+    js = f"const V = require({json.dumps(str(JS / '33_pipeline_view.js'))}); const x = V.identities(V.readFeat(require('fs').readFileSync({json.dumps(str(p))})))[0]; console.log(JSON.stringify([x.row, x.cells.length]));"
+    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [0, 1]
+
+
 def test_discarded_filter_with_reason(tmp_path):
     r = run_node(tmp_path, """const ids = V.identities(f), keep = V.filter(ids, {}), gone = V.filter(ids, {discarded: true}), q = V.filter(ids, {text: 'c9'});
 console.log(JSON.stringify({keep: keep.map(x => x.id), gone: gone.map(x => [x.id, x.reasons]), q: q.map(x => x.id)}));""")

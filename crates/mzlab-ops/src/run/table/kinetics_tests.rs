@@ -370,3 +370,113 @@ fn shares_that_do_not_match_the_points_are_an_error() {
     assert!(kinetics_fits::fit_packed(&[], &cut, &mut |_, _| {}).is_err());
     assert!(kinetics_fits::joined(&["{}".to_string()]).is_err());
 }
+
+#[test]
+fn a_file_that_does_not_cover_the_window_is_not_a_zero() {
+    let times = [0.0_f64, 10.0, 20.0, 30.0, 40.0];
+    let files: Vec<(String, String, String)> = times
+        .iter()
+        .map(|t| (format!("A_t{t}.mzML"), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    let mut areas = "file,id,area,state\n".to_string();
+    for t in times {
+        areas += &if t == 40.0 {
+            format!("A_t{t}.mzML,x,,na\n")
+        } else {
+            format!("A_t{t}.mzML,x,{},detected\n", 1000.0 * (-0.05 * t).exp())
+        };
+    }
+    let (t, w) = kinetics_text(
+        &params(r#"{"missing":"zero"}"#),
+        areas.as_bytes(),
+        samples.as_bytes(),
+        b"",
+    )
+    .unwrap();
+    let doc = parse(t.as_bytes()).unwrap();
+    let fit = &doc.get("fits").unwrap().arr()[0];
+    assert_eq!(fit.get("n").unwrap().f64(), Some(4.0));
+    assert!((fit.get("k").unwrap().f64().unwrap() - 0.05).abs() < 1e-6);
+    let last = doc.get("points").unwrap().arr().last().unwrap();
+    assert_eq!(last.get("reason").unwrap().str(), Some("not_measured"));
+    assert!(w.iter().any(|k| k == "warn.flow.kinetics.missing"), "{w:?}");
+}
+
+#[test]
+fn a_name_with_a_comma_is_one_id_and_an_id_that_is_not_there_is_logged() {
+    let times = [0.0_f64, 10.0, 20.0, 30.0, 40.0];
+    let files: Vec<(String, String, String)> = times
+        .iter()
+        .map(|t| (format!("A_t{t}.mzML"), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    let mut areas = "file,id,area\n".to_string();
+    for t in times {
+        let y = 1000.0 * (-0.05 * t).exp();
+        for id in ["\"2,4-D\"", "a", "b"] {
+            areas += &format!("A_t{t}.mzML,{id},{y}\n");
+        }
+    }
+    let fitted = |p: &str| -> (Vec<String>, Vec<String>) {
+        let (t, _) = kinetics_text(&params(p), areas.as_bytes(), samples.as_bytes(), b"").unwrap();
+        let doc = parse(t.as_bytes()).unwrap();
+        let text = |v: &Value, k: &str| v.get(k).unwrap().str().unwrap().to_string();
+        let ids = doc.get("fits").unwrap().arr();
+        let choices = doc.get("choices").unwrap().arr();
+        (
+            ids.iter()
+                .filter(|f| f.get("error").is_none())
+                .map(|f| text(f, "id"))
+                .collect(),
+            choices
+                .iter()
+                .filter(|c| text(c, "key") == "id_not_in_areas")
+                .map(|c| text(c, "value"))
+                .collect(),
+        )
+    };
+    assert_eq!(fitted(r#"{"ids":"2,4-D"}"#).0, ["2,4-D"]);
+    assert_eq!(fitted(r#"{"ids":"2,4-D; b"}"#).0, ["2,4-D", "b"]);
+    assert_eq!(fitted(r#"{"ids":"a,b"}"#).0, ["a", "b"]);
+    assert_eq!(fitted(r#"{"ids":"a, 2,4-D,b"}"#).0, ["2,4-D", "a", "b"]);
+    assert_eq!(fitted(r#"{"ids":"a;typo"}"#).1, ["typo"]);
+    let (_, w) = kinetics_text(
+        &params(r#"{"ids":"typo"}"#),
+        areas.as_bytes(),
+        samples.as_bytes(),
+        b"",
+    )
+    .unwrap();
+    assert!(
+        w.iter().any(|k| k == "warn.flow.kinetics.notFitted"),
+        "{w:?}"
+    );
+    let (t, _) = kinetics_text(
+        &params(r#"{"products":"2,4-D","parent":"a"}"#),
+        areas.as_bytes(),
+        samples.as_bytes(),
+        b"",
+    )
+    .unwrap();
+    assert!(t.contains("\"model\":\"formation_decay\""), "{t}");
+}
+
+#[test]
+fn unmeasured_numeric_placeholders_have_the_same_fit_as_empty_cells() {
+    let files: Vec<_> = (0..5)
+        .map(|i| (format!("A_t{}.mzML", 10 * i), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    for mode in ["skip", "zero"] {
+        let settings = params(&format!(r#"{{"missing":"{mode}"}}"#));
+        let run = |value: &str| {
+            let rows = format!("file,id,area,state\nA_t0.mzML,x,100,detected\nA_t10.mzML,x,50,detected\nA_t20.mzML,x,{value},na\nA_t30.mzML,x,13,detected\nA_t40.mzML,x,6,detected\n");
+            kinetics_text(&settings, rows.as_bytes(), samples.as_bytes(), b"").unwrap()
+        };
+        let empty = run("");
+        for value in ["0", "1000000"] {
+            assert_eq!(run(value), empty, "{mode}: {value}");
+        }
+    }
+}

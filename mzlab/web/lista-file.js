@@ -195,6 +195,15 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
 }
 /** Removes every file of the list (or of `fs`, a user group named `what`) with ONE «Removed · Undo» entry that takes them all back (same mechanism as removeFile). The whole list also takes the rows read but not open (rowRemoval). */
 function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string | null} */ what = null) {
+  // A reply can race cancellation. Discard it like a pending row closed with ×, outside the Undo snapshot.
+  if (!fs && CONVROWS.onCancel) {
+    CONVROWS.onCancel();
+    for (const { name } of CONVROWS.running()) CONVROWS.skip.add(name);
+    // Clear the entire batch with one repaint.
+    CONVROWS.rows.length = 0;
+    CONVROWS.ready();
+    CONVROWS.paint();
+  }
   const rows = fs ? [] : unopenedRows().map(rowRemoval);
   const files = (fs || E.files.filter(f => !f.gone)).map(fileRemoval);
   const rs = rows.concat(files); if (!rs.length) return;      // the rows first: the last step repaints
@@ -457,21 +466,13 @@ function bindFileReorder() {
   });
 }
 
-// the parts of the read report that were not read whole, one per line (the engine's own short text): "" without a report
-function partsText(/** @type {string} */ file) {
-  try {
-    const r = JSON.parse(window.LETTORI_MOD.report.get(file) || "null");
-    return r ? (r.parts || []).filter((/** @type {any} */ p) => p.state !== "read").map((/** @type {any} */ p) => "\n· " + p.detail).join("") : "";
-  } catch (_) { return ""; }
-}
-
 // a file the engine indexed itself (an mzML, a .raw) with something missing or damaged: the same words as its row of the loading. No link: a cut copy is to be copied again, not donated
 function lossChip(/** @type {string} */ file) {
-  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
-  if (!n && !lr?.broken?.(file)) return "";
-  const row = lr.files.get(file) || {}, note = lr.noteKey(file), read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
+  const text = partText(file);
+  if (!text) return "";
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr.missing.get(file) || 0, row = lr.files.get(file) || {}, note = lr.noteKey(file), read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0);
   const txt = note === "conv.row.checksum" || note === "conv.row.storedCopy" ? I18N.t("files.row.damaged") : note === "conv.row.textCopy" ? I18N.t("files.row.repaired") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
-  const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
+  const tip = EH(text);
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }
 

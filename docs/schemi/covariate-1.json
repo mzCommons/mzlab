@@ -17,7 +17,7 @@
     "samples": {"type": "integer", "minimum": 0, "description": "Columns of the table with a row in the samples file."},
     "excluded": {"type": "array", "items": {
       "type": "object", "required": ["file", "reason"], "additionalProperties": false,
-      "properties": {"file": {"type": "string"}, "reason": {"enum": ["control", "unconfirmed_phase", "no_unit", "no_variable", "variable_changes_within_unit"]}}
+      "properties": {"file": {"type": "string"}, "reason": {"enum": ["control", "reinjection", "unconfirmed_phase", "no_unit", "no_variable", "variable_changes_within_unit"]}}
     }},
     "unmatched": {"type": "array", "items": {"type": "string"}, "description": "Columns of the table the samples file does not name."},
     "choices": {"type": "array", "items": {

@@ -47,7 +47,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -155,6 +155,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set N=V...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set N=V...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
+       mzlab-cli peak alkanes FILE [--first N] [--method linear|log] [--t0 MIN] [--sample ID] [--out PATH]   n-alkane series
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
@@ -162,9 +163,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
-       mzlab-cli msn complete GRAPH.json ...   add nodes
-       mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
-       mzlab-cli msn figure GRAPH.json ...   graph figure
+       mzlab-cli msn complete GRAPH.json [--out PATH]   add nodes
+       mzlab-cli msn compare GRAPH.json GRAPH.json [--out PATH]   compare graphs
+       mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]   graph figure
        mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build
        mzlab-cli msn lib export LIB.json   spectra
@@ -289,7 +290,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -397,6 +398,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set N=V...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set N=V...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
+       mzlab-cli peak alkanes FILE [--first N] [--method linear|log] [--t0 MIN] [--sample ID] [--out PATH]   n-alkane series
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
@@ -404,9 +406,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
-       mzlab-cli msn complete GRAPH.json ...   add nodes
-       mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
-       mzlab-cli msn figure GRAPH.json ...   graph figure
+       mzlab-cli msn complete GRAPH.json [--out PATH]   add nodes
+       mzlab-cli msn compare GRAPH.json GRAPH.json [--out PATH]   compare graphs
+       mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]   graph figure
        mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build
        mzlab-cli msn lib export LIB.json   spectra
@@ -531,7 +533,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -639,6 +641,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set N=V...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set N=V...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
+       mzlab-cli peak alkanes FILE [--first N] [--method linear|log] [--t0 MIN] [--sample ID] [--out PATH]   n-alkane series
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
@@ -646,9 +649,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
-       mzlab-cli msn complete GRAPH.json ...   add nodes
-       mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
-       mzlab-cli msn figure GRAPH.json ...   graph figure
+       mzlab-cli msn complete GRAPH.json [--out PATH]   add nodes
+       mzlab-cli msn compare GRAPH.json GRAPH.json [--out PATH]   compare graphs
+       mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]   graph figure
        mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build
        mzlab-cli msn lib export LIB.json   spectra
@@ -754,7 +757,7 @@ example: mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out r
 === mzlab-cli flow
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+usage: mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -784,7 +787,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow --help
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+usage: mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -845,6 +848,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {"polarity", "mode", "floor", "min_height", "min_points", "ppm", "rt_tol", "fill", "dedup_overlap", "preset"}
+                     the other settings of one step: {"layers": [{"step": "features.align", "params": {"rt_gap": 0.5}}]}; an unknown key or a value it cannot use is an error
   --help             this text
 
 one peak split in two rows (a shoulder, a broad top)? unit resolution merges them when their peaks overlap by 0.5 of the narrower one; each merge is in the --report
@@ -853,6 +857,7 @@ in a Flow plan --set gapfill1.dedup_overlap=0.3
 
 low-mass products lost or one ion in two rows at nominal resolution (triple quadrupole, QTRAP)? {"preset": "nominal"} in --params lowers the floor and the minimum height and widens the
 merge of the two grids; the --report names the profile it ran with and its numbers (choices: profile). In a Flow plan --set detect.preset=nominal; `flow defaults features.detect` lists every value
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 5 selector not found, 6 output write or external source failure
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -944,6 +949,7 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merg
   complete             adds the key `view` (levels, best path, tree and radial layout) to an msn-graph/1 that has not got it, with the bytes the engine writes
   compare              validates a tree measured twice: two msn-graph/1 files in, a JSON (msn-compare/1) out with the numbers of the five criteria
                        (isolated nodes, arcs of rel >= 10 %, formulas, MS2 entropy >= 0.8 per energy, m/z shift <= 3 ppm) and `validated`
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 5 selector not found, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli file channels --help
@@ -958,6 +964,7 @@ usage: mzlab-cli file channels FILE [--sample LIST] [--out PATH]
               of the file, only those samples are read); default the first, the others are named on the standard error; an id the file does not have: exit 5
   --out PATH  write there instead of the standard output
 the trace of a channel is `mzlab-cli trace chrom FILE --id ID`
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable, 5 selector not found, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli spectrum match --help
@@ -965,7 +972,7 @@ exit 0
 --- stdout
 mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--polarity +|-] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--polarity +|-] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--alkanes PATH] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
@@ -985,6 +992,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum: it multiplies the score by 1 for
                 an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
                 about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+  --alkanes PATH  GC-EI: the retention index of the scan from an n-alkane series (a ri-ladder/1 file of peak alkanes, or the alkane run itself),
+                with ei=true; --set ri=N wins. Outside the series the search runs without an index, and stderr says so
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
   isotopes      a high-resolution scan whose isolation window holds an isotope peak of its precursor (M+1): the isotope peaks of its fragments are joined before the comparison;
                 `isotopes` says so and `measured` of each spectrum has the scores without it. A spectrum document needs acquisition, window_lo, window_hi (and charge)
@@ -1017,6 +1026,7 @@ usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--
   --set hr=0  read the file as low resolution (precursors grouped within 0.5 Da), as the page with high resolution off; default hr=1
   --set parents=N  survey scans read at most for the precursor intensities a reader lacks (default 400; 0 = all; past them "pintCut")
   --out PATH  write there instead of the standard output
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli ion pattern --help
@@ -1034,6 +1044,7 @@ usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
 
 The answer is {"n": element counts of the ion, "z": charge, "peaks": [{"off": nominal offset, "mz", "abundance_pct": % of the highest}]};
 with --mass also "mass" and "rest" (the atoms filled in, counted in "n" too).
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli ion mz --help
@@ -1051,6 +1062,7 @@ usage: mzlab-cli ion mz TEXT [--adduct ADDUCT] [--out PATH]
 The answer is {"formula", "neutral", "adducts", "adduct", "mz", "mz5", "mz1", "nominal", "mz0", "offset" (only with a shift)};
 "nominal_neutral" and "nominal" are nominal masses (sum of the mass numbers of the main isotopes, plus the adduct shift for an ion), "neutral0" and "mz0" the exact values rounded to integers.
 The m/z is a candidate to extract, never an identification.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli ion match --help
@@ -1076,6 +1088,7 @@ usage: mzlab-cli ion match X [--tables FILE.json] [--set NAME=VALUE...] [--spect
   --out PATH      write there instead of the standard output
 
 The answer is {"x", "hr", "hits": [{kind, id, ...}], "more", "tol", "contam": {unit, tol}}; uses the same tables as the Adducts & losses panel.
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli trace background --help
@@ -1110,6 +1123,7 @@ usage: mzlab-cli mol label REQUEST.json|- [--out PATH]
 
 The answer is {"schema": "label/1", "structures": [{formula, text, charge, mass, nominal, mz, delta?} or {error, label}],
 "arrows": [{gain, loss, isotopologue, dm, dnominal} or null]}.
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol anal --help
@@ -1125,6 +1139,7 @@ usage: mzlab-cli mol anal REQUEST.json|- [--out PATH]
 The answer is {"schema": "analysis/1", "structure": {the label/1 fields}, "average", "composition": [{el, count, pct}],
 "pattern": [{off, mz, rel, abund}]}: sticks grouped by nominal mass, m/z of the ion (mass of a neutral), % of the tallest and of the total.
 Theory for the drawn formula: nothing is compared with a spectrum.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol check --help
@@ -1140,6 +1155,7 @@ usage: mzlab-cli mol check REQUEST.json|- [--out PATH]
 The answer is {"schema": "check/1", "atoms", "pieces", "warnings": [{code, level, atoms, bonds, ...}]}: codes valence,
 valenceCharge, charge, isotope, kekule, wedgeMultiple, wedgeNoCentre, wedgeUndecided (level warn) and aromaticH, query, queryBond, pieces (level note);
 atoms are 0-based in the order of the molfile. The check speaks of the drawing only, never of data.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol cip --help
@@ -1155,6 +1171,7 @@ usage: mzlab-cli mol cip REQUEST.json|- [--out PATH]
 The answer is {"schema": "cip/1", "atoms": [{atom, label}], "bonds": [{a, b, label}]} with atoms 0-based in the order of the
 molfile; only stereo the drawing defines gets a label, and a unit whose ligands the rules cannot tell apart gets none. "skip" (query, kekule,
 tooBig) says why no label was given. Mass spectrometry cannot tell stereoisomers apart: the labels describe the drawing, not a sample.
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol hilite --help
@@ -1171,6 +1188,7 @@ A layer is {kind: "moiety", query} (a SMILES or molfile found in the drawing), {
 bonds: [[a, b]]} (numbered from 0 on that SMILES, carried onto the drawing through a match of it), each with an optional label. The answer is
 {"schema": "highlight/1", "layers": [{kind, label, atoms, bonds}]} with atoms 0-based in the order of the molfile; "skip" (noMatch, lr,
 tooBig) says why a layer is empty. In the LR world only the selected atoms are kept. A colored atom is where the evidence points, not a proof.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol sel --help
@@ -1186,6 +1204,7 @@ usage: mzlab-cli mol sel REQUEST.json|- [--out PATH]
 
 The answer is {"schema": "selection/1", "part", "label": {formula, text, charge, mass, nominal, mz, ...} (as label/1), "average",
 "heavy", "atoms", "pieces", "rings", "aromaticAtoms", "aromaticRings"}.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol link --help
@@ -1201,6 +1220,7 @@ usage: mzlab-cli mol link REQUEST.json|- [--out PATH]
 
 The answer is {"schema": "link/1", "part", "preferred": the PubChem row to put first, "links": [{"id", "url", "copy"}]};
 copy is the text to put on the clipboard before opening url (null when the URL carries the structure). Nothing is fetched.
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol export --help
@@ -1222,6 +1242,7 @@ Every SDF record has the data items MZLAB_FORMULA, MZLAB_EXACT_MASS, MZLAB_ION a
 "drawn" for a charged one; none without an ion) and MZLAB_HASH (the mol2: id of the structure). A structure with a
 delta has the numbers of structure plus delta, and MZLAB_DELTA in place of the hash. V2000, or V3000 above 999 atoms or
 bonds or with enhanced-stereo groups. The m/z is a candidate to look for, not an identification.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol cut --help
@@ -1242,6 +1263,7 @@ usage: mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,C-D...] [--set NAME=VALUE...
 The answer is {"schema": "cut/1", "mode", "atoms": [{i, charge, radical, h, pin}], "pieces": [{atoms, shift, label}]}:
 every piece with formula, charge, exact mass, m/z (charged pieces only), unpaired electrons, electron count and kind. The pieces are
 candidates to judge; no cut is ranked.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol mech --help
@@ -1259,6 +1281,7 @@ usage: mzlab-cli mol mech REQUEST.json|- [--out PATH]
 
 The answer is {"schema": "mechanism/1", "arrows": [{kind, from, to, electrons, ok, problem?}], "lone": [{atom, pairs, max?, ok}],
 "ok"}; problem is noLonePair, noRadical, pairFromRadical, noBond or same.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli mol search --help
@@ -1282,6 +1305,7 @@ The answer is {"schema": "substructure/1", "atoms", "stereo", "hits": [{i, n, ma
 contains the query, its distinct matches as the target atoms (from 0) of each query atom; explicit query hydrogens ask for at least that
 many hydrogens and have no column. With --db the answer is {"schema": "substructure_db/1", "atoms", "stereo", "source", "total", "skipped",
 "hits": [{i, name, id, structure, n, maps}], "errors": [{i, name, error}]}. A hit is a suspect to check, never an identification.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli sample --help
@@ -1322,6 +1346,7 @@ usage: mzlab-cli peak edges TRACE.csv|- --at MIN [--ref MIN] [--mrm] [--noise ma
   --set click=1  the page click: the apex nearest --at, evidence and guard {ok,edges,apex,points,area,height,noise,sn,refused,forced,params}; exit 1 when refused;
                  guard min_points=5 min_sn=3 reach=0.25 (min); force=1 keeps a refused window (reasons stay in refused)
   output       {"edges":[t0,t1]}, or {"edges":null} when the S/N is under sn_min
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli peak edges --help
@@ -1340,6 +1365,7 @@ usage: mzlab-cli peak edges TRACE.csv|- --at MIN [--ref MIN] [--mrm] [--noise ma
   --set click=1  the page click: the apex nearest --at, evidence and guard {ok,edges,apex,points,area,height,noise,sn,refused,forced,params}; exit 1 when refused;
                  guard min_points=5 min_sn=3 reach=0.25 (min); force=1 keeps a refused window (reasons stay in refused)
   output       {"edges":[t0,t1]}, or {"edges":null} when the S/N is under sn_min
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli peak table --help
@@ -1347,7 +1373,7 @@ exit 0
 --- stdout
 mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--roles PATH] [--columns sn,fig,quality,state,engine,auto,ionratio] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--roles PATH] [--columns sn,fig,quality,state,engine,auto,ionratio] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--alkanes PATH] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -1388,6 +1414,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   traces you supply (a chromatogram, an XIC, a DAD trace), or the trace-set/1 or trace/1 that trace xic and trace chrom write, one sample per file:
                   --traces a.json --traces b.json (one channel per trace, an XIC by its m/z); "corr" on a window is a note kept in its row. With a panel on a trace the
                   table has more columns after origin: panel,conc,conc_unit,correction,below,area_unit
+  --alkanes PATH  a last column ri, the retention index at each apex from an n-alkane series: PATH is a ri-ladder/1 file (.json, of peak alkanes)
+              or the alkane run itself; empty outside the series; one stderr line names the series used
   --columns LIST  more columns after the others, any of: state (state,flag: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn (sn_zone: the height over the noise of the stretch a window names with "noise": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   noise (noise_scans = usable scans of the noise region, noise_sd = SD about its fitted line, noise_flag = few_scans, constant, nonfinite, spike, gaps; empty without a region; no area reads it), fig (w_half_min,plates,tailing, on the window's own baseline), quality (gaussian,asymmetry,noise_score), auto (auto_area, auto_start_min, auto_end_min, auto_diff_pct, auto_state: what peak auto-lr finds in the window, numbers from "auto_params" of the windows file, the keys of --params; --json adds auto_summary); the bytes of the page's table
   --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | arpls[:lam=L,ratio=R] | mean:A-B | median:A-B | line:A-B,C-D
@@ -1409,6 +1437,7 @@ channel = m/z of a SIM ion, q1>q3 of a transition, ion N without Q1; time_min = 
 (t0, 3h, 1 h 30, 90 s; none for a blank or when ambiguous), empty when unknown; label = the name of the window; area in counts x s; snr = peak1d around
 the window. Rows grouped by channel, then by sample. Areas and heights in scientific notation with a decimal point (7.84077E+04), read as numbers by a
 spreadsheet in any locale.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable, 6 output write or external source failure, 8 input still being written
 --- stderr
 
 === mzlab-cli peak split --help
@@ -1431,6 +1460,7 @@ usage: mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--file I] [--baselin
 Without --split: {"splits":[MIN,...]}, the times of the valleys. With --split: the CSV of peak table for this window (columns: channel,sample,time_min,label,apex_rt_min,area,start_min,end_min,height,snr,baseline,overlap,pv,origin,sample_id,file,shift_min), a row per part between drop
 lines on the window's baseline (overlap = drop, pv = Hp/Hv: the height of the part over the higher valley next to it; Ph. Eur. 2.2.46 takes the
 value of the smaller peak). The areas of the parts add up to the area of the whole window.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli peak auto --help
@@ -1456,6 +1486,7 @@ usage: mzlab-cli peak auto TRACE.csv|- [--from MIN] [--to MIN] [--baseline zero|
 
 Many traces or files: `features FILE...` (or the Flow step features.detect) finds every high-resolution peak of many files in one call;
 `peak table --auto` is the low-resolution engine (peak auto-lr), not this one; never one call per trace.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli peak auto-lr --help
@@ -1482,6 +1513,7 @@ usage: mzlab-cli peak auto-lr TRACE.csv|- [--from MIN] [--to MIN] [--split drop|
 Many targets (an m/z + RT window per row) or many files: `quant targets FILE... --targets T.csv` (every window in every full-scan file, one call, same engine);
 many traces: `peak table FILE... --auto` (every channel of every file, one call), `peak table --traces A.json --traces B.json --auto`
 (the trace xic answers of many files) or the Flow step chrom.transitions (a target list of SIM ions / SRM transitions with S/N); never one call per trace.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli peak area --help
@@ -1505,6 +1537,7 @@ usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edge
 
 Many traces or files: `peak table FILE... --windows PATH` integrates the same fixed windows in every trace of every file in one call
 (`--traces A.json --traces B.json` for trace xic answers); never one call per peak.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli peak window --help
@@ -1519,6 +1552,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
   --at         where the pointer is (the nearest point of the trace); --step N: N points from --end (negative = earlier), the keyboard
   --min/--max  the borders of the neighboring integrations: the end may touch them, never cross them
   output       {"t":MIN,"i":INDEX}: a point of the trace, at least one point before (or after) --other
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli msn lib --help
@@ -1540,8 +1574,8 @@ mzlab-cli msn rules: the fragmentation rules judged on library spectra with a kn
 usage: mzlab-cli msn rules RECORD... [--list FILE] [--smiles S] [--activation A] [--rules] [--groups] [--decoy SEED] [--out PATH]
        mzlab-cli msn rules sum DOC... [--out PATH]
 
-  RECORD...         MassBank records (one spectrum each) or MSP files; --list: a file with one path per line
-  --smiles S        the structure, when the record has none (one record)
+  RECORD...         MassBank records or MSP files, every spectrum of each judged (`NAME#N` without an accession); --list: one path per line
+  --smiles S        the structure of the record, instead of the one it holds; one record only
   --activation A    cid (trap type) or hcd (beam type), for a file that does not say (MSP)
   --rules           also the peaks explained with the rules of the formula and of the structure, and the peaks per rule id
   --groups          per loss of the precursor that a cited rule names: the rules with what the structure of the record says of each, and per group
@@ -1552,6 +1586,7 @@ usage: mzlab-cli msn rules RECORD... [--list FILE] [--smiles S] [--activation A]
                     peaks per rule, decoy rate per rule and the thresholds of the protocol (a rule with fewer than 20 applications is not measured)
 
 Peaks above 2 % of the base peak, 10 ppm (20 below m/z 150) for a fragment, 3 mDa for a loss. Output: one JSON document (msn-rules/1) with a record per input, numbers only; `sum` reads such documents and prints msn-rules-sum/1.
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli file convert --help
@@ -1644,7 +1679,7 @@ exit 0
 --- stdout
 mzlab-cli flow run: runs a whole mzflow/2 plan (the plan of the Flow page) on files.
 
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
+usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] (--out FOLDER | --dry-run [--out FOLDER]) [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--fresh]
                           [--max-runtime TIME]
                           [--json] [--progress text|jsonl] [--events]
 
@@ -1679,7 +1714,9 @@ mzlab-cli flow check: is a plan valid? Checks it as `flow run` does, without loo
 usage: mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]
 
   --set INSTANCE.NAME=V    as in `flow run`; the setting is checked with the rest of the plan
-  --json                   one flowcheck/1 document on stdout: {"valid", "problems": [{instance, port, error_key, path, params}]}
+  --json                   one JSON document on stdout. A plan that was read is answered with flowcheck/1: {"valid", "problems": [{instance, port,
+                           error_key, path, params}]} (exit 0 or 3). When the check stops before that it is error/1: {"error_key", "code",
+                           "params", "message", "hint"} (exit 4: the plan cannot be read; 3: it is not JSON or not a plan; 2: a wrong --set or option)
   --help                   this text
 
 exit codes: 0 valid, 2 usage, 3 the plan is not valid (also a step that has no native executor: err.flow.step.native), 4 the plan cannot be read
@@ -1722,7 +1759,15 @@ example: mzlab-cli flow report run --lib new.msp --out revision.json
 === mzlab-cli flow record --help
 exit 0
 --- stdout
-usage: mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
+mzlab-cli flow record: record.
+
+usage: mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]
+
+  --roles
+  --decisions       feature-decisions/1
+  --out             output
+output: JSON on stdout (schema mzrun/2)
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable, 6 output write or external source failure
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1730,7 +1775,12 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow verify --help
 exit 0
 --- stdout
-usage: mzlab-cli flow verify RECORD [OTHER]   check hashes
+mzlab-cli flow verify: check hashes.
+
+usage: mzlab-cli flow verify RECORD [OTHER]
+
+output: text on stdout (schema verify/1), JSON with --json
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1759,7 +1809,13 @@ example: mzlab-cli flow archive run --in data --out thesis-run.zip --json
 === mzlab-cli flow command --help
 exit 0
 --- stdout
-usage: mzlab-cli flow command PLAN.json [--json]   rerun script
+mzlab-cli flow command: rerun script.
+
+usage: mzlab-cli flow command PLAN.json [--json]
+
+  --json            JSON on stdout
+output: text on stdout (schema flowcommand/1), JSON with --json
+exit codes: 0 ok, 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1770,6 +1826,7 @@ exit 0
 mzlab-cli llm tools [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE);
   --compact: tools-compact/1, per tool the name, class and the names of its inputs, no prose
 the other commands of the group: mzlab-cli llm --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli llm replay --help
@@ -1778,12 +1835,20 @@ exit 0
 mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay/1: the normalized events of a recording (stdout);
   the turn defaults to the number of assistant messages of the conversation; --strict also compares the SHA-256 of the request
 the other commands of the group: mzlab-cli llm --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable
 --- stderr
 
 === mzlab-cli llm context --help
 exit 0
 --- stdout
-usage: mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
+mzlab-cli llm context: run context.
+
+usage: mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]
+
+  --budget
+  --hide-names      neutral names
+output: JSON on stdout (schema context/1)
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 5 selector not found
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1791,7 +1856,14 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli llm inspect --help
 exit 0
 --- stdout
-usage: mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML
+mzlab-cli llm inspect: inspect mzML.
+
+usage: mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]
+
+  --budget
+  --hide-names      neutral names
+output: JSON on stdout (schema inspection/1)
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1799,7 +1871,17 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli llm params --help
 exit 0
 --- stdout
-usage: mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   parameters by rules
+mzlab-cli llm params: parameters by rules.
+
+usage: mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]
+
+  --inspection      inspection/1
+  --answers
+  --budget
+  --hide-names      neutral names
+  --emit-set        plan instances
+output: JSON on stdout (schema param-proposal/1)
+exit codes: 0 ok, 2 usage, 4 input missing or unreadable
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1807,7 +1889,13 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli llm eval --help
 exit 0
 --- stdout
-usage: mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+mzlab-cli llm eval: score cases.
+
+usage: mzlab-cli llm eval CASES_DIR --replay DIR
+
+  --replay          recordings
+output: JSON on stdout (schema evalrun/1)
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1818,11 +1906,26 @@ exit 0
 mzlab-cli msn lib add: the library of MSn trees (msn-lib/1).
 
 usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [msn graph options] [--out PATH] [--dry-run] [--json]
+          [--activation A] [--smiles TEXT] [--molfile FILE] [--precursor-tol T] [--merge-energies] [--isotopes] [--pick MZ=ION]
+          [--ppm-formula N] [--interpret] [--rules] [--breaks] [--loss-groups]
 
   add     adds the entry of the infusion to LIB (created when absent); the same entry twice is left as it is. LIB is rewritten unless --out.
           The options are those of `msn graph` (--help of that command). stdout: msn-lib-op/1 (library, id, added), --json is accepted for symmetry; --dry-run only checks the
           arguments, the infusion file and the library, and writes nothing (would_write: where it would)
+  --activation A      only the spectra of this activation (cid, hcd, ...)
+  --smiles TEXT       structure of the molecule, kept with the entry
+  --molfile FILE      its 2D structure (a molfile), kept with the entry
+  --precursor-tol T   tolerance that groups the precursors: nom, Da or Nppm
+  --merge-energies    join the spectra of one path measured at different collision energies
+  --isotopes          keep the isotope peaks
+  --pick MZ=ION       fix the formula of one ion of the tree
+  --ppm-formula N     window of the sub-formulas, ppm (10)
+  --interpret         the entry also holds the neutral loss of each arc
+  --rules             the entry also holds the fragmentation rules the formulas decide
+  --breaks            the entry also holds the bonds of --smiles that give each node
+  --loss-groups       the entry also holds the functional groups that may give each loss
 the other commands of the group: mzlab-cli msn lib --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli msn lib build --help
@@ -1836,6 +1939,7 @@ usage: mzlab-cli msn lib build MANIFEST.tsv [--dir DIR] [--out LIB.json] [--dry-
           of the manifest); optional smiles, activation. The ion is "<neutral_formula> <expected_adduct>". Writes LIB.json next to the manifest unless --out.
           stdout: msn-lib-op/1 (library, ids, bytes); --dry-run checks the manifest (id, file, formula and adduct of every row) and that every file is there, and writes nothing (would_write: where it would)
 the other commands of the group: mzlab-cli msn lib --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli msn lib export --help
@@ -1850,6 +1954,7 @@ usage: mzlab-cli msn lib export LIB.json [--clean] [--all] [--annotate] [--forma
           --format massbank writes MassBank records (MS_TYPE MS2, MS3, ... and the path of precursors in the comment). The text goes to --out or
           stdout; with --json stdout is msn-lib-export/1 (format, text_bytes, out, and the text when there is no --out)
 the other commands of the group: mzlab-cli msn lib --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli msn lib search --help
@@ -1864,6 +1969,7 @@ usage: mzlab-cli msn lib search LIB.json GRAPH.json [--ppm N] [--tol N] [--min-e
           --min-evidence: peaks shared in the best MS2 pair (1); --top: candidates kept (10);
           --delta: also entries up to N Da away in precursor (0 = off), as analogues with the fragments shifted by the difference and the ones that are not
 the other commands of the group: mzlab-cli msn lib --help
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli db normative build --help
@@ -1894,7 +2000,12 @@ exit: 0 done; 1 a list kept its last good file (stale); 2 usage; 3 sources.json 
 === mzlab-cli db insilico pack --help
 exit 0
 --- stdout
-usage: mzlab-cli db insilico pack CSV OUT   in-silico list
+mzlab-cli db insilico pack: in-silico list.
+
+usage: mzlab-cli db insilico pack CSV OUT
+
+output: text on stdout (schema insilico/1), JSON with --json
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1902,7 +2013,15 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli msn figure --help
 exit 0
 --- stdout
-usage: mzlab-cli msn figure GRAPH.json ...   graph figure
+mzlab-cli msn figure: graph figure.
+
+usage: mzlab-cli msn figure GRAPH.json [--figure LIST] [--view tree|radial] [--out STEM]
+
+  --figure          SVG file
+  --view            what to show
+  --out             output
+output: JSON on stdout (schema msn-figures/1)
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 4 input missing or unreadable, 6 output write or external source failure
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -1919,6 +2038,7 @@ usage: mzlab-cli file info FILE... [--sample LIST] [--out PATH]
               its id, name and scans; only the ones read carry `items` (items/1), `channels` (channels/1) and `kind`; an id the file does not have: exit 5
   --out PATH  write there instead of the standard output
 exit 1: with several files, one or more failed (the rest are read and written, `failed` lists each with its reason); a single unreadable file keeps exit 4
+exit codes: 0 ok, 1 data error (partial output), 2 usage, 3 plan, schema or integrity, 4 input missing or unreadable, 5 selector not found, 6 output write or external source failure
 --- stderr
 
 === mzlab-cli file info

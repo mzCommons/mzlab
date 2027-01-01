@@ -71,6 +71,30 @@ fn a_labelled_parent_has_its_card() {
     assert!(text.contains("M = 17.034655 Da"), "{text}");
 }
 
+/// A molecule with no hydrogen cannot lose one, and boron or tin are elements like any other: the card lists what can form.
+#[test]
+fn a_parent_with_no_hydrogen_or_a_rarer_element_has_its_card() {
+    // hexachlorobenzene, butylboronic acid, tetraethyltin
+    for (smiles, formula, minus_h) in [
+        ("smiles:Clc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl", "C6Cl6", false),
+        ("smiles:CCCC[B](O)O", "C4H11BO2", true),
+        ("smiles:CC[Sn](CC)(CC)CC", "C8H20Sn", true),
+    ] {
+        let o = run(&["mol", "parent", smiles, "--json"]);
+        assert_eq!(o.code, 0, "{smiles}: {}", o.stderr);
+        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(v["formula"], formula);
+        let negative = v["adducts"]["negative"].as_array().unwrap();
+        let has = negative.iter().any(|a| a["adduct"] == "[M-H]-");
+        assert_eq!(has, minus_h, "{smiles}");
+        assert_eq!(v["isotopes"].as_array().unwrap().len(), 2, "{smiles}");
+    }
+    // asked by hand, an adduct that cannot form is refused
+    let hcb = "smiles:Clc1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl";
+    let o = run(&["mol", "parent", hcb, "--set", "adduct=[M-H]-"]);
+    assert_eq!(o.code, 1, "{}", o.stderr);
+}
+
 #[test]
 fn out_writes_the_file_and_leaves_standard_output_empty() {
     let p = std::env::temp_dir().join(format!("mol_parent_out_{}.json", std::process::id()));

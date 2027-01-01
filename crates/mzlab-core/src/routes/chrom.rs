@@ -7,13 +7,15 @@ pub(crate) type Pairs = (Vec<f64>, Vec<f64>, Vec<f64>);
 
 /// The trace JSON with `"mz"` after `"y"`: `null` where the point has no base peak m/z.
 pub(crate) fn trace_mz(rt: &[f64], y: &[f64], mz: &[f64]) -> String {
+    let at = super::time_order::time_order(rt);
+    let placed = |v| super::time_order::placed(at.as_deref(), v);
     let mut o = Out(String::with_capacity(rt.len() * 32 + 32));
     o.raw("{\"rt\":")
-        .rounded(rt, 4)
+        .rounded(&placed(rt), 4)
         .raw(",\"y\":")
-        .levels(y)
+        .levels(&placed(y))
         .raw(",\"mz\":[");
-    for (i, &m) in mz.iter().enumerate() {
+    for (i, &m) in placed(mz).iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
         o.opt((m > 0.0 && m.is_finite()).then(|| crate::json::round(m, 5)));
     }

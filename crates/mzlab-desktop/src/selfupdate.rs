@@ -63,6 +63,7 @@ pub fn program_in(unit: &Path, exe_name: &str) -> PathBuf {
 
 /// Copies the unit (file or folder, symbolic links kept as links) to `<dir>/prev/<name>`, replacing an older copy.
 /// On Windows the copy gets another name (`<stem>-prev.exe`): the installer stops every running `mzlab.exe` by name.
+/// A copy that fails (a full disk) is taken away.
 pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
     let prev = dir.join(PREV);
     if prev.exists() {
@@ -81,7 +82,9 @@ pub fn backup(dir: &Path, unit: &Path) -> io::Result<PathBuf> {
         let stem = unit.file_stem().unwrap_or(name).to_string_lossy();
         dest = prev.join(format!("{stem}-prev.exe"));
     }
-    copy_all(unit, &dest)?;
+    copy_all(unit, &dest).inspect_err(|_| {
+        let _ = fs::remove_dir_all(&prev);
+    })?;
     Ok(dest)
 }
 
@@ -105,7 +108,8 @@ pub(crate) fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
     fs::copy(from, to).map(|_| ())
 }
 
-/// Starts a watch: writes the trial and clears the marks of an earlier one.
+/// Starts a watch: writes the trial and clears the marks of an earlier one. When it cannot be written, the copy of this version and the staged
+/// program are taken away: nothing is installed, and they may be what fills the disk.
 pub fn begin(dir: &Path, t: &Trial) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let _ = fs::remove_file(dir.join(OK));
@@ -114,6 +118,12 @@ pub fn begin(dir: &Path, t: &Trial) -> io::Result<()> {
         &dir.join(TRIAL),
         &serde_json::to_vec(t).map_err(io::Error::other)?,
     )
+    .inspect_err(|_| {
+        if let Some(p) = &t.staged {
+            let _ = fs::remove_file(p);
+        }
+        abandon(dir);
+    })
 }
 
 /// The trial being watched, if any.
@@ -154,9 +164,10 @@ pub fn abandon(dir: &Path) {
     let _ = fs::remove_dir_all(dir.join(PREV));
 }
 
-/// Removes a copy that no trial needs any more. On Windows the watcher runs from the copy, so it cannot delete it when it ends, and after a return
+/// Removes a copy that no trial needs any more, and a download that did not end. On Windows the watcher runs from the copy, so it cannot delete it when it ends, and after a return
 /// to the previous version it stays on every system: the next start of the app does it, or the copy would keep the size of the app until the next update.
 pub fn sweep(dir: &Path) {
+    crate::selfupdate_pending::drop_partial(dir);
     if trial(dir).is_none() {
         let _ = fs::remove_dir_all(dir.join(PREV));
     }
@@ -212,8 +223,11 @@ pub fn mark_told(dir: &Path) {
 
 fn write_atomic(p: &Path, body: &[u8]) -> io::Result<()> {
     let tmp = p.with_extension("part");
-    fs::write(&tmp, body)?;
-    fs::rename(&tmp, p)
+    fs::write(&tmp, body)
+        .and_then(|()| fs::rename(&tmp, p))
+        .inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })
 }
 
 /// One decision of the watcher.
@@ -260,10 +274,7 @@ pub fn watch(
     let mut sink = Vec::new();
     let _ = wait_parent.read_to_end(&mut sink);
     let t = trial(dir).ok_or_else(|| io::Error::other("no trial to watch"))?;
-    log(
-        dir,
-        &format!("watch {} -> {} ({})", t.from, t.to, t.unit.display()),
-    );
+    log(dir, &format!("watch {} -> {}", t.from, t.to));
     if let Some(new) = &t.staged
         && let Err(e) = settle(new, &t.unit, limit.min(SETTLE), tick)
     {
@@ -397,10 +408,7 @@ pub fn guard(
     tick: Duration,
 ) -> io::Result<Verdict> {
     let t = trial(dir).ok_or_else(|| io::Error::other("no trial to guard"))?;
-    log(
-        dir,
-        &format!("guard {} -> {} ({})", t.from, t.to, t.unit.display()),
-    );
+    log(dir, &format!("guard {} -> {}", t.from, t.to));
     let start = Instant::now();
     loop {
         let exited = !alive();
@@ -415,19 +423,76 @@ pub fn guard(
     }
 }
 
-/// Appends one timestamped line (seconds since 1970) to `watch.log`; the log is the user's record of every automatic choice.
+/// Keep the recent decisions of the watcher. A log failure must never prevent a rollback.
 pub fn log(dir: &Path, line: &str) {
+    let _ = write_log(&dir.join(LOG), line);
+}
+
+// Installation errors can contain arbitrary paths, including spaces and newlines.
+// Keep the operation, not the error detail. Old records with paths are discarded below.
+fn log_message(line: &str) -> &str {
+    let private = |s: &str| s.len() > 512 || s.contains(['/', '\\', '\r', '\n']);
+    if !private(line) {
+        return line;
+    }
+    match line.split_once(':') {
+        Some((operation, _)) if !private(operation) => operation,
+        _ => "details omitted",
+    }
+}
+
+fn write_log(path: &Path, line: &str) -> io::Result<()> {
+    use std::io::{Seek, SeekFrom};
+
+    const LIMIT: usize = 64 * 1024;
+    if path.is_symlink() {
+        return Ok(());
+    }
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(path)?;
+    // The app and the watcher can both be writing. Do not wait for another process.
+    if file.try_lock().is_err() {
+        return Ok(());
+    }
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    if let Ok(mut f) = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join(LOG))
+    let entry = format!("{now} {}\n", log_message(line));
+    let len = file.metadata()?.len();
+    // When full, retain the newest half so the next append needs no rewrite.
+    let start = if len > (LIMIT - entry.len()) as u64 {
+        len - (LIMIT / 2) as u64
+    } else {
+        0
+    };
+    file.seek(SeekFrom::Start(start))?;
+    let mut tail = Vec::new();
+    (&mut file).take(LIMIT as u64).read_to_end(&mut tail)?;
+    // Drop a partial first line and any old entries with paths.
+    if start > 0
+        || tail.contains(&b'/')
+        || tail.contains(&b'\\')
+        || (!tail.is_empty() && !tail.ends_with(b"\n"))
     {
-        let _ = writeln!(f, "{now} {line}");
+        file.rewind()?;
+        for record in tail
+            .split_inclusive(|&b| b == b'\n')
+            .skip(usize::from(start > 0))
+        {
+            if !record.contains(&b'/') && !record.contains(&b'\\') && record.ends_with(b"\n") {
+                file.write_all(record)?;
+            }
+        }
+        let retained = file.stream_position()?;
+        file.set_len(retained)?;
     }
+    file.write_all(entry.as_bytes())?;
+    file.unlock()
 }
 
 #[path = "selfupdate_swap.rs"]
@@ -436,3 +501,7 @@ pub mod swap;
 #[cfg(test)]
 #[path = "selfupdate_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "selfupdate_log_tests.rs"]
+mod log_tests;

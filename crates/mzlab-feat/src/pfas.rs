@@ -2,6 +2,7 @@
 //! ions, neutral losses and CF2 ladders in one MS2 spectrum. Masses come from `mzlab_core::elements`; the fragment and loss lists are data below.
 //! Everything is EVIDENCE for a CANDIDATE (counts and ppm errors): nothing here says what an ion is. Used by `flow_pfas` (CLI, app and `.wasm`).
 
+pub mod chlorine;
 pub mod label;
 
 use mzlab_core::elements::{mass_of, ELECTRON};
@@ -30,17 +31,25 @@ const fn frag(id: &'static str, parts: &'static [(&'static str, u32)], pol: i8) 
     }
 }
 
-pub const FRAGMENTS: [Fragment; 10] = [
+pub const FRAGMENTS: [Fragment; 18] = [
     frag("CF3", &[("C", 1), ("F", 3)], -1),
     frag("C2F5", &[("C", 2), ("F", 5)], -1),
     frag("C3F7", &[("C", 3), ("F", 7)], -1),
     frag("C4F9", &[("C", 4), ("F", 9)], -1),
+    frag("C5F11", &[("C", 5), ("F", 11)], -1),
+    frag("C6F13", &[("C", 6), ("F", 13)], -1),
+    frag("C7F15", &[("C", 7), ("F", 15)], -1),
+    frag("C8F17", &[("C", 8), ("F", 17)], -1),
     frag("FSO3", &[("F", 1), ("S", 1), ("O", 3)], -1),
     frag("SO3", &[("S", 1), ("O", 3)], -1),
     frag("CF3", &[("C", 1), ("F", 3)], 1),
     frag("C2F5", &[("C", 2), ("F", 5)], 1),
     frag("C3F7", &[("C", 3), ("F", 7)], 1),
     frag("C4F9", &[("C", 4), ("F", 9)], 1),
+    frag("C5F11", &[("C", 5), ("F", 11)], 1),
+    frag("C6F13", &[("C", 6), ("F", 13)], 1),
+    frag("C7F15", &[("C", 7), ("F", 15)], 1),
+    frag("C8F17", &[("C", 8), ("F", 17)], 1),
 ];
 
 const fn loss(
@@ -180,9 +189,45 @@ impl Evidence {
     }
 }
 
-/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with polarity `pol`. `tol_ppm` is the tolerance on a
+/// The tolerance on a product ion: `ppm` of its m/z, or `da` when that is wider (a low m/z is off by about the same millidaltons as a high one, many ppm).
+#[derive(Clone, Copy)]
+pub struct Tol {
+    pub ppm: f64,
+    pub da: f64,
+}
+
+impl Tol {
+    fn at(self, mz: f64) -> f64 {
+        (self.ppm * 1e-6 * mz).max(self.da)
+    }
+}
+
+/// Pairs of peaks that differ by CF2 (a ladder of perfluoroalkyl fragments), the upper one not above `ceiling`.
+fn ladder(pk: &[(f64, f64)], tol: Tol, ceiling: f64) -> usize {
+    let step = cf2();
+    let mut n = 0;
+    for i in 0..pk.len() {
+        for j in i + 1..pk.len() {
+            let (lo, hi) = (pk[i].0, pk[j].0);
+            if hi <= ceiling + tol.at(ceiling) && (hi - lo - step).abs() <= tol.at(hi) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with charge `z` and polarity `pol`. `tol` is the tolerance on a
 /// product ion, `min_rel` the smallest peak in % of the base peak; the closest peak inside the tolerance counts (the first on a tie).
-pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: f64) -> Evidence {
+pub fn search(
+    mz: &[f64],
+    y: &[f64],
+    prec: f64,
+    z: u8,
+    pol: i8,
+    tol: Tol,
+    min_rel: f64,
+) -> Evidence {
     let top = y.iter().fold(0.0_f64, |a, v| a.max(*v));
     let pk: Vec<(f64, f64)> = mz
         .iter()
@@ -194,14 +239,15 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
         let mut best: Option<(f64, f64)> = None;
         for &p in &pk {
             let d = p.0 - target;
-            if d.abs() <= tol_ppm * 1e-6 * target
-                && best.is_none_or(|b| d.abs() < (b.0 - target).abs())
-            {
+            if d.abs() <= tol.at(target) && best.is_none_or(|b| d.abs() < (b.0 - target).abs()) {
                 best = Some(p);
             }
         }
         best
     };
+    // a product ion cannot be heavier than its ion: a wide isolation window (all-ions) also holds what breaks off heavier ions
+    let ceiling = prec * f64::from(z.max(1));
+    let fits = |m: f64| m <= ceiling + tol.at(ceiling);
     let mut ev = Evidence {
         frags: vec![],
         losses: vec![],
@@ -210,7 +256,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
     };
     for f in FRAGMENTS.iter().filter(|f| f.pol == pol) {
         let m = fragment_mz(f);
-        if let Some(p) = near(m) {
+        if let Some(p) = near(m).filter(|p| fits(p.0)) {
             ev.frags.push(Hit {
                 id: f.id,
                 label: f.label,
@@ -243,15 +289,7 @@ pub fn search(mz: &[f64], y: &[f64], prec: f64, pol: i8, tol_ppm: f64, min_rel: 
         .map(|x| x.0)
         .collect();
     ev.losses.retain(|h| !out.contains(&h.id));
-    // pairs of peaks that differ by CF2: a ladder of perfluoroalkyl fragments
-    let step = cf2();
-    for i in 0..pk.len() {
-        for j in i + 1..pk.len() {
-            if (pk[j].0 - pk[i].0 - step).abs() <= tol_ppm * 1e-6 * pk[j].0 {
-                ev.cf2 += 1;
-            }
-        }
-    }
+    ev.cf2 = ladder(&pk, tol, ceiling);
     ev
 }
 

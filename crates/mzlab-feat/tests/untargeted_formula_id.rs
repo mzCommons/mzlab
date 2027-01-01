@@ -203,7 +203,8 @@ fn the_options_come_from_json() {
     }
 }
 
-/// `score_terms` opens the score of every candidate as the weighted mean of its mass and isotope terms: the terms give the value back to 1e-12, the value
+/// `score_terms` opens the score of every candidate as the weighted mean of its mass and isotope terms, less a term for uncommon element counts: the terms give
+/// the value back to 1e-12, the value
 /// rounded to 4 decimals is the score shown, and with the option off the text is the one of before.
 #[test]
 fn score_terms_open_the_combined_score_and_leave_it_unchanged() {
@@ -230,7 +231,14 @@ fn score_terms_open_the_combined_score_and_leave_it_unchanged() {
             );
             let t = w.score_terms.as_ref().unwrap();
             assert!(t.residual().abs() < 1e-12, "{name}");
-            assert!((t.terms.iter().map(|x| x.weight).sum::<f64>() - 1.0).abs() < 1e-12);
+            let mean = t.terms.iter().filter(|x| x.weight > 0.0);
+            assert!((mean.map(|x| x.weight).sum::<f64>() - 1.0).abs() < 1e-12);
+            // the chlorine of atrazine costs its formula a part of the score, and the record says how much
+            if name == "atrazine" && w.formula.contains("Cl") && w.iso_term.is_some() {
+                let off = t.terms.iter().find(|x| x.weight < 0.0).unwrap();
+                assert_eq!(off.name, "uncommon composition");
+                assert!(off.value > 0.0, "{name}: {}", off.value);
+            }
             if w.iso_term.is_some() {
                 assert_eq!(
                     mzlab_core::jsonround::round(t.value, 4),

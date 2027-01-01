@@ -1,6 +1,6 @@
 """Block C: the m/z calculator sits on top of Adducts & losses in Data and is a drop-down under its button in Drawing (no dark backdrop, graphs stay usable);
 «Search» hands the value to the page; lower-case formulas; no '1 decimal' column or offset sentence."""
-# covers: mzlab/web/calcola.js, mzlab/web/calc-addotti.js, mzlab/web/calc-addotti-html.js, mzlab/web/barra.js, mzlab/web/eventi.js
+# covers: mzlab/web/calc-qui-ui.js, mzlab/web/calc-qui.js, mzlab/web/calc-qui-html.js, mzlab/web/calcola.js, mzlab/web/calc-addotti.js, mzlab/web/calc-addotti-html.js, mzlab/web/barra.js, mzlab/web/eventi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -125,6 +125,13 @@ try:
             assert pg.get_attribute("#cadd-diffs", "open") is None, "closed by default"
             pg.click("#cadd-diffs summary"); pg.fill("#cadd-delta", "21.9819"); pg.wait_for_function("document.querySelector('#cadd-dres').textContent.includes('Na')")
             assert "Na" in pg.inner_text("#cadd-dres")
+            delta = pg.locator("#cadd-delta")
+            value, result = delta.input_value(), pg.inner_text("#cadd-dres")
+            for negative in ("true", "false"):  # switch polarity and back
+                pg.click("#al-ctl button[data-p='-1']")
+                until(pg, f"{TXT}.some(row => row[0] === '[M-H]-') === {negative}")
+                assert delta.is_visible() and delta.input_value() == value
+                assert pg.inner_text("#cadd-dres") == result
             pg.fill("#cadd-delta", "5"); pg.wait_for_function("document.querySelector('#cadd-dres .muted')")
             pg.fill("#cadd-delta", ""); pg.click("#cadd-diffs summary")
         step("mass differences: closed by default, a delta between two peaks names the adduct pair", diffs)

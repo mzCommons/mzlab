@@ -180,14 +180,19 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     if (focusId) /** @type {HTMLElement | null} */ (box.querySelector(focusId))?.focus();
     if (namesOpen) { if (window.CNAMES) namesBody(dlg).innerHTML = CNAMES.html(); namesLoad(dlg); }      // drawn open: asked again, the names or the cells may have changed
   }
-  function open() {
+  function open(openerId = "colsplus") {
     document.getElementById("colsdlg")?.remove();
     const dlg = /** @type {HTMLDialogElement} */ (document.createElement("dialog"));
     dlg.id = "colsdlg"; dlg.className = "colsdlg"; dlg.setAttribute("aria-labelledby", "colshead"); dlg.dataset.track = "";      // a typed column not yet added asks before Esc, X or a click outside (dialog-comune.js)
     const shell = `<h2 id="colshead">${EH(t("load.cols.head"))}</h2><div class="colsbody"></div><div class="colsfoot">${window.SAMPLES?.files().length ? `<button type="button" class="sec" id="colsphases" aria-haspopup="dialog">${EH(t("load.phases.assign"))}</button>` : ""}<button type="button" id="colsclose">${EH(t("load.cols.close"))}</button></div>`;
     dlg.innerHTML = h`${raw(shell)}`;
     document.body.append(dlg); drawDialog(dlg);
-    dlg.addEventListener("close", () => { dlg.remove(); (document.getElementById("colsplus") || document.getElementById("colsbtn"))?.focus(); });
+    dlg.addEventListener("close", () => {
+      dlg.remove();
+      // Changing visible columns can replace both launchers while the dialog is open.
+      const fallback = openerId === "colsbtn" ? "colsplus" : "colsbtn";
+      (document.getElementById(openerId) || document.getElementById(fallback))?.focus();
+    });
     dlg.addEventListener("toggle", ev => { const d = /** @type {HTMLDetailsElement} */ (ev.target); if (d.id !== "colsnames") return; const was = namesOpen; namesOpen = d.open; if (d.open && !was) namesLoad(dlg); }, true);
     dlg.addEventListener("click", ev => {
       if (window.CNAMES && /** @type {HTMLElement} */ (ev.target).closest("#colsnames-body") && CNAMES.click(namesBody(dlg), /** @type {HTMLElement} */ (ev.target))) return;
@@ -330,13 +335,13 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
     el.querySelector(".ldwrap")?.addEventListener("focusin", revealControl);
-    document.getElementById("colsbtn")?.addEventListener("click", open);
+    document.getElementById("colsbtn")?.addEventListener("click", () => open("colsbtn"));
     wireImport();
     document.getElementById("sample-phases")?.addEventListener("click", async () => {
       await loadScript("m:samples-phase.js");
       /** @type {any} */ (window).reviewSamplePhases();
     });
-    document.getElementById("colsplus")?.addEventListener("click", open);
+    document.getElementById("colsplus")?.addEventListener("click", () => open("colsplus"));
     // the × of a column header takes the column out of the view only: its definition and every value stay, «+» (the Columns dialog) shows it again
     el.querySelectorAll("[data-colhide]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => {
       const id = b.dataset.colhide, s = st(), c = def(id);

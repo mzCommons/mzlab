@@ -81,6 +81,12 @@ fn rows(library: &str) -> Result<Vec<(String, String)>> {
 /// The library with the entry of `id` and the graph added, and `false`; the same text and `true` (a duplicate) when the library already has
 /// an entry for the same standard, ion, polarity and activations. `grafo` is the `msn-graph/1` text of `g`.
 pub fn aggiungi(library: &str, id: &str, g: &Graph, graph: &str) -> Result<(String, bool)> {
+    if g.avvisi
+        .iter()
+        .any(|a| a.key == super::merge::NO_ACTIVATION)
+    {
+        return Err(crate::Error::new("err.msnlib.noActivation").with("id", id));
+    }
     let mut v = rows(library)?;
     let (row, k) = entry(id, g, graph)?;
     if v.iter().any(|(_, c)| *c == k) {

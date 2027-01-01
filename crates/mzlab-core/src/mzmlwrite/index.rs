@@ -44,7 +44,11 @@ pub(super) fn tail(mut i: Index) -> String {
         n += 1;
         lists += &format!("<index name=\"{name}\">");
         for (id, off) in v {
-            lists += &format!("<offset idRef=\"{}\">{off}</offset>", super::esc(id));
+            let id = super::esc(id);
+            lists += &format!(
+                "<offset idRef=\"{}\">{off}</offset>",
+                super::ascii_refs(&id)
+            );
         }
         lists += "</index>";
     }
@@ -76,6 +80,7 @@ impl<W: Write> MzmlWriter<W> {
 
     /// Writes `b`, counting and hashing it when the file is indexed.
     pub(super) fn put(&mut self, b: &[u8]) -> Result<()> {
+        let b = &*super::text::ascii_bytes(b);
         if let Some(i) = &mut self.idx {
             i.feed(b);
         }

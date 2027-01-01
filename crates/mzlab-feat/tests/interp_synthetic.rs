@@ -384,6 +384,7 @@ fn products(t: &Aligned, sink: &[u8], rows: &[usize], ids: &[u32]) -> Value {
             condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            series: String::new(),
             blank_kind: None,
         };
         t.n_files

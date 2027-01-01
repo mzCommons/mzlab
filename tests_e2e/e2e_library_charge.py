@@ -26,7 +26,7 @@ def check(pg, folder):
     prec, peaks = pg.evaluate("()=>{const q=LIB.queryOf(panel2);return [q.prec,q.peaks]}")
     data = ""
     for name, adduct in [("Double", "[M+2H]2+"), ("Single", "[M+H]+")]:
-        data += f"Name: {name}\nPrecursorMZ: {prec}\nIon_mode: Positive\nPrecursor_type: {adduct}\nNum Peaks: {len(peaks)}\n"
+        data += f"Name: {name}\nPrecursorMZ: {prec}\nIon_mode: Positive\nPrecursor_type: {adduct}\nInChIKey: {name[0] * 14}-UHFFFAOYSA-N\nNum Peaks: {len(peaks)}\n"
         data += "".join(f"{m}\t{i}\n" for m, i in peaks) + "\n"
     pg.evaluate("LIB.open()")
     pg.set_input_files("#lib-file", {"name": "ions.msp", "mimeType": "text/plain", "buffer": data.encode()})

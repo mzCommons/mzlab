@@ -206,6 +206,7 @@ impl<R: ReadAt> Routes<R> {
     /// The shift of this file from the reference ion, read at `tol` Da and `level` with the m/z offset in force.
     pub fn rt_shift(&mut self, spec: Spec, tol: f64, level: u8) -> Result<Shift> {
         let (rt, y) = self.xic_raw(spec.mz, tol, level)?;
+        let (rt, y) = crate::routes::time_order::in_time(rt, y);
         Ok(measure(&rt, &y, spec))
     }
 

@@ -53,10 +53,17 @@ pub(super) fn sn_limit(points: &[(f64, f64)], k: f64) -> Option<f64> {
     (!at.is_empty()).then(|| at.iter().sum::<f64>() / at.len() as f64)
 }
 
-/// The two values of a limit, each with the name of its method (`ich_<k>_s_yx_over_slope`, `sn_<k>_lowest_standard`).
-pub(super) fn limits(o: &mut Out, key: &str, ich: Option<f64>, sn: Option<f64>, k: [&str; 2]) {
+/// The two values of a limit, each with the name of its method (`ich_<k>_<from>_over_slope`, `sn_<k>_lowest_standard`).
+pub(super) fn limits(
+    o: &mut Out,
+    key: &str,
+    from: &str,
+    ich: Option<f64>,
+    sn: Option<f64>,
+    k: [&str; 2],
+) {
     o.raw(",\"").raw(key).raw("\":[{\"method\":");
-    o.str(&format!("ich_{}_s_yx_over_slope", k[0]))
+    o.str(&format!("ich_{}_{from}_over_slope", k[0]))
         .raw(",\"value\":")
         .opt(ich);
     o.raw("},{\"method\":");

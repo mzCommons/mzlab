@@ -24,9 +24,12 @@ pub fn take(url: &str, reported: Option<PathBuf>) -> Option<PathBuf> {
     reported.or(kept)
 }
 
-/// A download counts as saved when the webview says so, or (WebKitGTK keeps one failure flag for every later download) when the file is there and not empty.
-pub fn saved_ok(success: bool, path: &Path) -> bool {
-    success || (cfg!(target_os = "linux") && std::fs::metadata(path).is_ok_and(|m| m.len() > 0))
+/// Wry reports success per download. A failed transfer can leave a partial file
+/// or find another item at the destination. Neither should get a reveal handle.
+pub fn finished(url: &str, reported: Option<PathBuf>, success: bool) -> Option<serde_json::Value> {
+    let path = take(url, reported)?;
+    let id = if success { remember(&path) } else { 0 };
+    Some(payload(&path, success, id))
 }
 
 /// Keeps `path` for «Show in folder» and gives its number.

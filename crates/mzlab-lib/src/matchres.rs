@@ -15,6 +15,7 @@ mod chains;
 mod specific;
 use analog::analog_match;
 pub use chains::ChainEvidence;
+use damaged::{in_lib, no_hits_of, without_damaged};
 use group::{analog_hits, group_by_compound, identity_hits};
 use mzlab_picchi::sortc::SortC;
 
@@ -370,6 +371,12 @@ fn lib_kind<S: Source>(set: &LibSet<S>, k: u16) -> Kind {
 /// Searches the libraries of `p.mask` (identity in the exact window, then analogues) and groups the spectra by compound: exact first, then analogues,
 /// then in silico, each by best score; keep all compounds tied at the requested rank.
 pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Result<MatchResult> {
+    without_damaged(set, p.mask, &|mask| {
+        query_once(set, q, &MatchParams { mask, ..p.clone() })
+    })
+}
+
+fn query_once<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Result<MatchResult> {
     let pol = if p.pol != 0 { p.pol } else { q.pol };
     let per = p.top_compounds.max(1) * 3;
     let io = IdentityOpts {
@@ -387,11 +394,8 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
                    analog: bool,
                    f: &dyn Fn(SpectrumMatch) -> SpectrumMatch|
      -> Result<()> {
-        let meta = set
-            .lib(lib as usize)
-            .map(|l| l.meta(index))
-            .transpose()?
-            .unwrap_or_default();
+        let read = set.lib(lib as usize).map(|l| l.meta(index));
+        let meta = in_lib(lib, read.transpose())?.unwrap_or_default();
         let kind = lib_kind(set, lib);
         let badge = if kind == Kind::InSilico {
             Badge::InSilico
@@ -423,6 +427,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
             })?;
         }
     }
+    no_hits_of(&damaged, found.iter().map(|f| f.1.lib))?;
     let mut compounds = group_by_compound(set, found);
     group::limit(&mut compounds, p.top_compounds.max(1));
     specific::fill(set, p, pol, &mut compounds)?;
@@ -473,6 +478,7 @@ mod analog;
 pub mod charge;
 pub(crate) mod compare;
 pub(crate) mod contam;
+mod damaged;
 pub(crate) mod delta;
 mod ei;
 pub(crate) mod flags;

@@ -71,3 +71,35 @@ fn only_a_whole_download_counts_as_waiting() {
     store(d.path(), "2.0.0", b"payload").unwrap();
     assert!(any(d.path()));
 }
+
+#[test]
+fn a_write_that_fails_leaves_nothing_of_the_download() {
+    let d = tempfile::tempdir().unwrap();
+    // a folder where the record goes: the program is written, the record is not
+    fs::create_dir_all(meta(d.path(), "2.0.0")).unwrap();
+    assert!(store(d.path(), "2.0.0", b"payload").is_err());
+    assert!(!root(d.path()).join("2.0.0.part").exists());
+    assert!(!any(d.path()));
+}
+
+#[test]
+fn downloads_that_did_not_end_are_dropped_and_whole_ones_stay() {
+    let d = tempfile::tempdir().unwrap();
+    store(d.path(), "2.0.0", b"payload").unwrap();
+    fs::write(root(d.path()).join("2.0.0.part"), b"pay").unwrap();
+    fs::write(root(d.path()).join("3.0.0.part"), b"p").unwrap();
+    drop_partial(d.path());
+    assert!(!root(d.path()).join("2.0.0.part").exists());
+    assert!(!root(d.path()).join("3.0.0.part").exists());
+    assert!(take(d.path(), "2.0.0", |_| true).is_some());
+}
+
+#[test]
+fn a_failure_for_lack_of_space_is_told_apart() {
+    let full = io::Error::from_raw_os_error(if cfg!(windows) { 112 } else { 28 });
+    assert!(disk_full(&format!("copy of this version: {full}")));
+    assert!(disk_full("dpkg: error: No space left on device"));
+    let other = io::Error::from_raw_os_error(if cfg!(windows) { 5 } else { 13 });
+    assert!(!disk_full(&format!("copy of this version: {other}")));
+    assert!(!disk_full("error decoding response body"));
+}

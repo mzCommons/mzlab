@@ -159,7 +159,7 @@ impl Levels {
                 "choices",
                 Value::Arr(vec![
                     text("only levels 4 and 5b are set by mzLab; 1a-3d and 5a need a standard, a library, homologues, a candidate structure or a suspect list: the chemist's"),
-                    text("5b: at least min_fragments fluorinated diagnostic fragments (CF3, C2F5, C3F7, C4F9, FSO3) in the best MS2 scan of pfas/1"),
+                    text("5b: at least min_fragments fluorinated diagnostic fragments (CnF2n+1 for n 1 to 8, FSO3) in the best MS2 scan of pfas/1"),
                     text("4: 5b and one formula left by the pfas/1 search (the Schymanski level 4 of the same row); else Schymanski 5"),
                 ]),
             )

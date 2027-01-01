@@ -1,6 +1,7 @@
 I18N.add("en", {
   "seq.col": "Order",
   "seq.col.fromFile": "Row in the sequence {file}",
+  "seq.col.imported": "Injection order from the sample table",
   "seq.col.fromTime": "Order of acquisition",
   "seq.kept": "Sequence kept. Load its runs: their order shows in the sample table.",
   "seq.cut": "Only {read} of the {declared} rows the file declares could be read. The file may be cut short.",

@@ -35,17 +35,56 @@ function legPlace(/** @type {any} */ p, /** @type {HTMLElement} */ el) {
   let best = cand[0];
   for (const c of cand) if (c[2] < best[2]) best = c;
   set(best[0], best[1]);
+  if (ESP.mrm(p)) scheduleLegendPlacement();
   if (best[2] <= LEGENDE_INK || p._legPad) return false;
   // no free corner: room above the data, once per view
   p._legPad = Math.min(0.4, (h + 12) / Math.max(60, H - M.t - M.b));
   return true;
 }
+// A manual integration keeps the panel header and toolbars pinned while the plot scrolls.
+function legClearBars(/** @type {any} */ p) {
+  const el = p.leg, cv = p.cv;
+  if (!el?.offsetHeight || !cv) return;
+  const rect = cv.getBoundingClientRect();
+  if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+  const top = el.offsetTop - cv.offsetTop;
+  const hd = p.el.querySelector(".hd"), bar = document.getElementById("pbar");
+  // The manual results card can make the header sticky just after the plot is painted.
+  const edge = Math.max(hd?.getBoundingClientRect().bottom || 0,
+    (bar?.getBoundingClientRect().bottom || 0) + (hd?.offsetHeight || 0));
+  const y = Math.ceil(edge - rect.top + 5), h = el.offsetHeight, w = el.offsetWidth;
+  const move = y > top && y + h <= cv.offsetHeight - M.b - 5 &&
+    legInk(p, el.offsetLeft - cv.offsetLeft, y, w, h) <= LEGENDE_INK;
+  el.style.translate = move ? "0 " + (y - top) + "px" : "";
+}
+function clearStickyBars() {
+  for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
+}
+let legScrollPending = false;
+function scheduleLegendPlacement() {
+  if (legScrollPending || !E.panels.some(ESP.mrm)) return;
+  legScrollPending = true;
+  FRAME.next(() => {
+    legScrollPending = false;
+    clearStickyBars();
+  });
+}
+// Scroll already runs before paint. Waiting another frame leaves controls behind the sticky header.
+document.addEventListener("scroll", clearStickyBars, { passive: true });
+// The results card schedules its own scroll on reveal. Queue after that callback,
+// even if a plot redraw already queued placement earlier in the same frame.
+const manualResults = document.getElementById("manint");
+if (manualResults) new MutationObserver(() => {
+  if (!manualResults.hidden) FRAME.next(clearStickyBars);
+}).observe(manualResults, { attributes: true, attributeFilter: ["hidden"] });
+
 /** The list `lst` of the chip of legend `L` opens on the side that has room inside the PLOT AREA of the canvas (never over the header, the axis labels or the readout), is as tall and as wide as that room and scrolls. */
 function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {HTMLElement} */ lst) {
   const C = p.cv.getBoundingClientRect(), B = L.getBoundingClientRect(), g = 4;
   const P = { left: C.left + M.l, right: C.right - M.r, top: C.top + M.t, bottom: C.bottom - M.b };
   lst.style.maxWidth = Math.max(100, Math.min(480, P.right - P.left - 2 * g)) + "px";
-  lst.style.maxHeight = "none";
+  // scrollHeight includes off-screen rows. Removing maxHeight here would reset
+  // scrollTop on pointer entry, moving a different trace under the pointer.
   const need = Math.min(260, lst.scrollHeight + 2 || 260), below = P.bottom - B.bottom - g, above = B.top - P.top - g, up = below < need && above > below;
   lst.style.top = lst.style.bottom = "";
   if (Math.max(above, below) < 40) {
@@ -59,6 +98,26 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   lst.classList.toggle("up", up); lst.style.maxHeight = Math.max(40, Math.min(260, up ? above : below)) + "px";
   const w = lst.offsetWidth, x = Math.min(Math.max(B.right - w, P.left + g), Math.max(P.left + g, P.right - g - w));
   lst.style.right = "auto"; lst.style.left = x - B.left - L.clientLeft + "px";
+}
+function traceToggleKey(/** @type {KeyboardEvent} */ e) {
+  if ((e.key !== "Enter" && e.key !== " ") || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  e.stopPropagation(); // Space also controls playback in the panel.
+  if (!e.repeat) /** @type {HTMLElement} */ (e.currentTarget).click();
+}
+
+/** @param {HTMLElement} legend @param {string | undefined} focusedKey */
+function legTraceKeys(legend, focusedKey) {
+  for (const toggle of legend.querySelectorAll(".tg[data-h]:not([data-lk])")) {
+    if (!(toggle instanceof HTMLElement)) continue;
+    toggle.setAttribute("role", "button");
+    toggle.tabIndex = 0;
+    toggle.setAttribute("aria-pressed", String(!toggle.classList.contains("off")));
+    toggle.onkeydown = traceToggleKey;
+    // The page-wide sticky toolbar margin can exceed a short list's height.
+    if (toggle.closest(".lgl")) toggle.style.scrollMarginTop = "3px";
+    if (toggle.dataset.h === focusedKey) toggle.focus();
+  }
 }
 // (called by legend in grafici.js) many traces, or a legend taller than the plot (a phone): a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
 function legCollapse(/** @type {any} */ p) {
@@ -76,4 +135,12 @@ const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC
 // an open list of traces closes on a click outside it or on Esc (wherever the focus is: hiding a file redraws the list under the pointer)
 const legShut = (/** @type {any} */ q) => { q._legOpen = false; const c = q.leg && q.leg.querySelector(".lgc"); if (c) { c.classList.remove("on"); c.setAttribute("aria-expanded", "false"); } };
 document.addEventListener("pointerdown", e => { for (const q of E.panels) if (q._legOpen && q.leg && !q.leg.contains(/** @type {Node} */ (e.target))) legShut(q); }, true);
-ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => { for (const q of E.panels) if (q._legOpen) legShut(q); } });
+ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => {
+  for (const q of E.panels) {
+    if (!q._legOpen) continue;
+    // The shared Escape handler runs before the list receives the key.
+    const inside = q.leg?.querySelector(".lgl")?.contains(document.activeElement);
+    legShut(q);
+    if (inside) q.leg.querySelector(".lgc")?.focus();
+  }
+} });

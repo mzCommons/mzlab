@@ -27,7 +27,7 @@
       action.new_questions.filter((/** @type {any} */ q) => q.row_uid === x.row_uid).map((/** @type {any} */ q) => q.question).join(", ")] }));
     const write = button(t("inclusion"), async () => {
       write.disabled = true;
-      try { save(`inclusion-${action.id.replace(/[^\w.-]+/g, "-")}.csv`, await list(payload, action.id)); status.textContent = t("saved"); }
+      try { save(`inclusion-${action.id.replace(/[^\w.-]+/g, "-")}.csv`, await list(payload, action.id)); status.textContent = t("downloadRequested"); }
       catch (_) { status.textContent = t("failed"); }
       ready();
     });

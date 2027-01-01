@@ -10,11 +10,13 @@ const EHt = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
 const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
 const MATCH = 0.6;   // Da: two precursors this close are the one the file lists (the window of the route and of ms2_exps)
 
-const CSS = `<style>#spcmp{width:min(980px,96vw);max-width:96vw}#spcmp .sides{display:flex;gap:12px;flex-wrap:wrap}#spcmp fieldset{flex:1 1 300px;border:1px solid var(--line);border-radius:8px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+const CSS = `<style>#spcmp{width:min(980px,96vw);max-width:96vw}#spcmp .sides{display:flex;gap:12px;flex-wrap:wrap}#spcmp fieldset{flex:1 1 300px;min-inline-size:0;border:1px solid var(--line);border-radius:8px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+  #spcmp select[data-f=file]{min-inline-size:0;max-inline-size:100%}#spcmp td:not(.num){overflow-wrap:anywhere}
   #spcmp label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#spcmp input[data-num]{width:84px}#spcmp input[data-f=off]{width:150px}#spcmp .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}
   #spcmp table{border-collapse:collapse;width:100%}#spcmp td,#spcmp th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#spcmp td.num,#spcmp th.num{text-align:right;font-variant-numeric:tabular-nums}
   #spcmp .tbl{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px}#spcmp .cos{font-size:calc(28px*var(--tz,1));font-weight:600;font-variant-numeric:tabular-nums}#spcmp .warn{color:var(--warn)}#spcmp .err{color:var(--bad)}
-  #spcmp .lists{display:flex;gap:12px;flex-wrap:wrap}#spcmp .lists>div{flex:1 1 280px}#spcmp canvas.mirror{display:block;width:100%;height:280px;border:1px solid var(--line);border-radius:6px;margin:8px 0 4px}</style>`;
+  #spcmp .lists{display:flex;gap:12px;flex-wrap:wrap}#spcmp .lists>div{flex:1 1 280px}#spcmp canvas.mirror{display:block;width:100%;height:280px;border:1px solid var(--line);border-radius:6px;margin:8px 0 4px}
+  #spcmp #spcmp-cv{height:300px}</style>`;
 
 /** The precursors a file lists for its MS² scans, ascending, those within 0.6 Da counted once. @param {any} f */
 const precursorsOf = f => {
@@ -80,7 +82,9 @@ function mirror(cv, doc) {
     rows: bars.map(b => [b.side.toUpperCase(), t(b.m ? "spcmp.mirror.matched" : "spcmp.mirror.only"), W_.TDATI.num(b.mz, 4), W_.TDATI.num(b.y, 4), W_.TDATI.num(b.rel * 100, 1)]) }));
   cv.dataset.bars = JSON.stringify(bars.map(b => [b.side, b.mz, +b.rel.toFixed(4), b.m ? 1 : 0]));
   if (!bars.length) return;
-  const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 44, mr = 14, mt = 22, mb = 30, mid = mt + (H - mt - mb) / 2, half = (H - mt - mb) / 2 - 14;
+  // The mirror canvas adds a 20px row below the lowest peak label, above the axis.
+  const keyRow = 20;
+  const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 44, mr = 14, mt = 22, mb = 30, mid = mt + (H - mt - mb - keyRow) / 2, half = (H - mt - mb - keyRow) / 2 - 14;
   const mz = bars.map(b => b.mz), lo = Math.floor(minOf(mz) / 10) * 10 - 5, hi = Math.ceil(maxOf(mz) / 10) * 10 + 5, X = (/** @type {number} */ m) => ml + (m - lo) / (hi - lo) * (W - ml - mr);
   const hit = css("--lv1"), miss = css("--lv3b"), ink = css("--ink"), mut = css("--muted"), line = css("--line");
   g.clearRect(0, 0, W, H); g.fillStyle = css("--panel"); g.fillRect(0, 0, W, H);

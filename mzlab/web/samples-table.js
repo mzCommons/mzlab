@@ -5,11 +5,11 @@
 // Every edit goes through SAMPLES.apply, the only writer of roles, subtypes, times and their confirmation.
 // the metadata of the files (type, time, concentration, replicate) are one undoable action (commands.js): the snapshot is the table of all the open files
 COMMANDS.handler("samples.meta", {
-  read: () => JSON.stringify([SAMPLES.files().map(f => [f.file, SAMPLES.kindOf(f), f.time ?? null, f.tconf !== false, f.conc ?? null, f.cunit ?? null, f.rep ?? null, f.cx ?? null]), NB.sampleCols ?? null, NB.sampleEx ?? null]),
+  read: () => JSON.stringify([SAMPLES.files().map(f => [f.file, SAMPLES.kindOf(f), f.time ?? null, f.tconf !== false, f.conc ?? null, f.cunit ?? null, f.rep ?? null, f.cx ?? null, f.kept ?? null]), NB.sampleCols ?? null, NB.sampleEx ?? null]),
   apply: (_p, snap) => {
     const [files, cols, ex] = JSON.parse(snap);
     NB.sampleCols = cols ?? undefined; NB.sampleEx = ex ?? undefined; if (typeof nbSave === "function") nbSave();
-    SAMPLES.apply(files.map(([file, role, time, tconf, conc, cunit, rep, cx]) => ({ file, role, time, tconf, conc, cunit, rep, cx: cx ?? undefined })));
+    SAMPLES.apply(files.map(([file, role, time, tconf, conc, cunit, rep, cx, kept]) => ({ file, role, time, tconf, conc, cunit, rep, kept, cx: cx ?? undefined })));
     if (typeof renderFiles === "function") renderFiles();
   },
 });

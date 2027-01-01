@@ -40,6 +40,7 @@ pub(super) fn file_uid(s: &Sample) -> String {
         file: s.file.clone(),
         sha256: s.sha256.clone(),
         sample_id: s.sample_id.clone(),
+        series: s.series.clone(),
         blank_kind: None,
         kind: s.kind.clone(),
         time_min: s.time_min,
@@ -90,9 +91,9 @@ fn join<'a>(a: &'a Value, s: &'a [Sample]) -> Result<Vec<File<'a>>> {
         f.reason = match s.role() {
             "blank" => "blank",
             "sample" if s.sample_id.trim().is_empty() => "missing_sample",
-            "sample" if seen.contains(&s.sample_id.as_str()) => "technical",
+            "sample" if seen.contains(&samples::vial(&s.sample_id, s.reinjection)) => "technical",
             "sample" => {
-                seen.push(s.sample_id.as_str());
+                seen.push(samples::vial(&s.sample_id, s.reinjection));
                 ""
             }
             _ => "control",

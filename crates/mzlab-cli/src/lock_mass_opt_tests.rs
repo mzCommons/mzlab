@@ -58,10 +58,19 @@ fn the_masses_are_the_measured_ones() {
     let (on, off) = (first_mz(&d, &[]), first_mz(&d, &OFF));
     let ppm = (off / on - 1.0) * 1e6;
     assert!((100.0..200.0).contains(&ppm), "{on} {off} {ppm}");
-    assert_eq!(
-        first_mz(&d, &["--lock-mass", "off", "--lock-mass", "on"]),
-        on
-    );
+    // twice is refused like any other flag that takes one value (#10540)
+    let run = at(&d, "run.uep");
+    let (code, _, err) = cli(&[
+        "file",
+        "items",
+        &run,
+        "--lock-mass",
+        "off",
+        "--lock-mass",
+        "on",
+    ]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("--lock-mass is given twice"), "{err}");
     std::fs::remove_dir_all(d).unwrap();
 }
 

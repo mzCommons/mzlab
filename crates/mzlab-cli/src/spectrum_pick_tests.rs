@@ -21,6 +21,12 @@ fn file(tag: &str, scans: &[(&str, u8, f64, f64)]) -> (std::path::PathBuf, Strin
             precursor: (level > 1).then_some(500.0),
             mz: vec![mz],
             intensity: vec![1000.0],
+            // a reference function says so in its filter, as the Waters reader and msconvert write it
+            filter: if id.starts_with("function=3 ") {
+                "function 3 lock mass".into()
+            } else {
+                String::new()
+            },
             ..Default::default()
         })
         .unwrap();
@@ -127,5 +133,41 @@ fn a_comparison_reads_the_product_ion_scan_it_found() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let text = String::from_utf8(o.stdout).unwrap();
     assert!(text.contains("300") && !text.contains("200"), "{text}");
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_number_shared_with_a_lock_mass_scan_gives_the_scan_of_the_sample() {
+    // the lock spray fires first, and function 3 has one number of its own
+    let (d, f) = file(
+        "pick_lock",
+        &[
+            ("function=3 process=0 scan=1", 1, 0.1, 556.0),
+            ("function=1 process=0 scan=1", 1, 0.2, 200.0),
+            ("function=3 process=0 scan=7", 1, 0.3, 557.0),
+        ],
+    );
+    let (mz, row, scans, note) = get(&f, &["--scan", "1"]);
+    assert_eq!((mz, row, scans), (vec![200.0], 1.0, 1.0), "{note}");
+    let (mz, row, scans, _) = get(&f, &["--scan", "7"]);
+    assert_eq!((mz, row, scans), (vec![557.0], 2.0, 1.0));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_number_asked_alone_gives_the_sample_scan_before_the_lock_mass_one_at_any_level() {
+    // a product ion run: the scans of the sample are MS2, the lock spray is MS1 and fires first
+    let (d, f) = file(
+        "pick_lock_ms2",
+        &[
+            ("function=3 process=0 scan=1", 1, 0.1, 556.0),
+            ("function=1 process=0 scan=1", 2, 0.2, 200.0),
+        ],
+    );
+    let (mz, row, scans, note) = get(&f, &["--scan", "1"]);
+    assert_eq!((mz, row, scans), (vec![200.0], 1.0, 1.0), "{note}");
+    // a level asked for still comes first
+    let (mz, row, _, _) = get(&f, &["--scan", "1", "--ms-level", "1"]);
+    assert_eq!((mz, row), (vec![556.0], 0.0));
     let _ = std::fs::remove_dir_all(d);
 }

@@ -56,7 +56,7 @@
     for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group, !!group?.bytes) + (f.name === csvs.at(-1) ? "" : "-" + stemOf(f.name))));
     if (!rest.length) return [list];
     const more = node("details");
-    more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));
+    more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + named(g.group, !!group?.bytes) + "-" + f.name, f.text))));
     return [list, more];
   }
   /** A table of the run: the main one by its kind, another one by the step that wrote it. @param {any} F @param {any} f @param {any[]} steps @param {string} as the name it is saved under */
@@ -64,7 +64,7 @@
     const stem = stemOf(f.name), end = f.name.slice(stem.length + 1), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end.toLowerCase() === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     const classes = /\.classes\.(samples|features)\.csv$/.exec(f.name)?.[1];
-    if (classes) {
+    if (!step && classes) {
       const per = classes === "samples", to = as.replace(/-[^-]*\.classes\.(samples|features)$/, "") + "-classes-" + (per ? "files" : "features") + ".csv";
       return line(button(I18N.t(per ? "flow.export.classes.files" : "flow.export.classes.features"), () => save(to, f.text)), I18N.t(per ? "flow.export.classes.files.why" : "flow.export.classes.features.why"));
     }

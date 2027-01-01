@@ -261,6 +261,11 @@ impl Batch {
         (w.state, key)
     }
 
+    /// The first file of group `k` that failed, with its step and key.
+    pub fn first_lost(&self, k: usize) -> Option<&Lost> {
+        self.walks[k].failed.first()
+    }
+
     /// The exit code of `flow batch`, also in the document: 0 every group complete (or planned), 1 a file or a group failed or nothing is planned, 3 a plan
     /// fails the check, 5 the molecule of the TP option is not usable (the groups ran without TP), 9 stopped.
     pub fn code(&self) -> u8 {

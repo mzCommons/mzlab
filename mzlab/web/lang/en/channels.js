@@ -98,6 +98,8 @@ I18N.add("en", {
   "canali.manint.h.start": "Start (min)",
   "canali.manint.h.end": "End (min)",
   "canali.manint.h.apex": "Apex RT (min)",
+  "canali.manint.h.ri": "RI",
+  "canali.manint.h.ri.tip": "Retention index at the apex, from the alkane run set in Libraries. Empty outside it",
   "canali.manint.h.shift": "Shift (min)",
   "canali.manint.h.cut": "Cut (%)",
   "canali.manint.h.cut.tip": "Part of the peak outside the window in this sample, from 10 %",

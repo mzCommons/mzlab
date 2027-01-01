@@ -108,14 +108,16 @@ function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
 async function ricGoScan(/** @type {any} */ a) {
   const p = ricChrom(), k = a.k != null ? a.k : (typeof E !== "undefined" ? E.cur : 0);
   if (!p || !p._a || !E.files[k]) return;
-  let lo = Infinity, hi = 0;
+  let lo = Infinity, hi = 0, ref = null;
   for (let lv = 1; lv <= 4; lv++) {
     const t = await fetch(`api/scanlist?k=${k}&level=${lv}`).then(r => r.json()).catch(() => null);
     if (!t || !t.no) continue;
-    const i = t.no.indexOf(a.n);
+    // the lock mass scans number from 1 too: a scan of the sample of that number comes first, whatever its level, as on the command line
+    const lock = new Set(t.lock || []), i = t.no.findIndex((/** @type {number} */ n, /** @type {number} */ j) => n === a.n && !lock.has(j));
+    if (i < 0 && ref == null && t.no.includes(a.n)) ref = t.rt[t.no.indexOf(a.n)];
     if (i >= 0) {
-      // an MS2 scan of a file with survey scans shows in the MS2 panel, with its parent scan beside it
-      const D = lv === 2 && window.DDA && DDA.trio(E.files[k]) ? await DDA.preload(k) : null, j = D?.idx.get(t.sid[i]);
+      // an MS2 scan of a file with survey scans shows in the MS2 panel, with its parent scan beside it (lock mass scans are no survey: a product ion run has no such view)
+      const D = lv === 2 && window.DDA && !ESP.unico(E.files[k]) && DDA.trio(E.files[k]) ? await DDA.preload(k) : null, j = D?.idx.get(t.sid[i]);
       if (j != null) {
         DDA.ensure(p); await DDA.showMs2(D, D.name[j], j, k);
         E.panels.find((/** @type {any} */ q) => q.dda && q.sid === t.sid[i])?.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
@@ -124,6 +126,7 @@ async function ricGoScan(/** @type {any} */ a) {
     }
     for (const n of t.no) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
   }
+  if (ref != null) return ricShowScan(p, ref, k);
   if (typeof window.toast === "function") window.toast(hi ? ricT("pal.scan.range", { a: String(lo), b: String(hi) }) : ricT("pal.scan.none"));
 }
 function ricShowScan(/** @type {any} */ p, /** @type {number} */ rt, /** @type {number} */ k) {

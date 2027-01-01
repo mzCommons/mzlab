@@ -2,7 +2,8 @@
 
 Both sources are MSP files. A record goes into the package only when all of this holds, and every other record is only counted:
 - its own licence is CC0, CC BY or CC BY-SA (`LICENSE:` or, for MoNA, a `license=` in the comments); NC, no licence and unknown texts stay out;
-- it has no precursor, a positive ion mode, peaks, and it says EI or gives a retention index (the engine reads exactly these as GC-EI, see `crates/mzlab-lib/src/parse/rec.rs`).
+- it has no precursor (a full EI scan may state one, the engine drops it), a positive ion mode, peaks, and it says EI or gives a retention index
+  (the engine reads exactly these as GC-EI, see `crates/mzlab-lib/src/parse/ei.rs`).
 The kept records are written unchanged except for one `LICENSE:` line when only the comments name the licence, so each spectrum keeps its own licence.
 """
 from __future__ import annotations
@@ -23,7 +24,7 @@ MONA_LC_URLS = (                                       # the two MoNA LC-MS/MS e
     ("mona-lcms-neg.zip", "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/b309b71a-e7e0-448e-b6e4-e295a3a62013"),
 )
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "6"                                            # raise when a rule below changes: the CI cache starts again
+RULES = "7"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_EQ = re.compile(r"^[ \t]*licen[cs]e[ \t]*=[ \t]*(.+?)[ \t]*$", re.M | re.I)                       # `LICENSE=CC0` (MGF); an MSP engine ignores it, so it is only checked
 LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
 LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
@@ -167,16 +168,48 @@ def first_present(h: dict[str, str], keys: tuple[str, ...]) -> str | None:
 
 
 def names_ei(ion: str) -> bool:
-    """The lower-case ionization text names electron ionization: the word EI by itself (`EI`, `EI-B`, `EI+`, `GC-EI`), as `parse/rec.rs` reads it."""
+    """The lower-case ionization text names electron ionization: the word EI by itself (`EI`, `EI-B`, `EI+`, `GC-EI`), as `parse/ei.rs` reads it."""
     return "electron" in ion or "ei" in re.split(r"[^a-z0-9]+", ion)
 
 
-def is_ei(h: dict[str, str]) -> bool:
-    """The engine reads a record without precursor as GC-EI only when its ionization field says EI or its retention index is plausible (0 < RI < 20000)."""
-    ion = (first_present(h, ION_KEYS) or "").strip().lower()
-    if names_ei(ion):
+def commented(h: dict[str, str], key: str) -> str:
+    """The value MoNA states as `"key=value"` inside `Comments`, as `rec::commented` reads it, else ""."""
+    _, found, rest = h.get("comments", "").partition(f'"{key}=')
+    return rest.split('"')[0] if found else ""
+
+
+def says_ei(h: dict[str, str]) -> bool:
+    """The record names electron ionization, as `parse/ei.rs`: its ionization or spectrum type, else, with no ionization field, `ionization=` in the comments."""
+    if names_ei((first_present(h, ION_KEYS) or "").strip().lower()):
         return True
-    return 0 < number(first_present(h, RI_KEYS)) < 20000
+    if any(k in h for k in ION_KEYS if k != "spectrumtype"):
+        return False
+    said = commented(h, "ionization").lower()                       # «electron capture» is another source
+    return "electron impact" in said or "electron ioni" in said or "ei" in re.split(r"[^a-z0-9]+", said)
+
+
+def is_ei(h: dict[str, str]) -> bool:
+    """The engine reads a record without precursor as GC-EI only when it says EI or its retention index is plausible (0 < RI < 20000)."""
+    return says_ei(h) or 0 < number(first_present(h, RI_KEYS)) < 20000
+
+
+def full_ei_scan(h: dict[str, str]) -> bool:
+    """An EI record whose stated precursor the engine drops: a full scan (`Spectrum_type: MS1`, `MSLEVEL: 1`), or no MS level and `[M]+` as precursor."""
+    if not says_ei(h):
+        return False
+    kind = h.get("spectrumtype", "").strip().lower()
+    if "ms" in kind:
+        return kind in ("ms", "ms1")
+    level = h.get("mslevel", "").strip().lower().removeprefix("ms")
+    if level not in ("", "n/a", "na", "null", "none", "unknown", "0"):
+        return level == "1"
+    adduct = first_present(h, ADDUCT_KEYS) or ""
+    return "+" in adduct and "".join(c for c in adduct if c.isascii() and c.isalnum()) == "M"
+
+
+def has_precursor(h: dict[str, str]) -> bool:
+    """A precursor stated in one of its fields or, as MoNA does, only as `pepmass=` in the comments."""
+    return any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS) or number(commented(h, "pepmass")) > 0
 
 
 def affirmative(text: str | None) -> bool:
@@ -225,7 +258,7 @@ def verdict(rec: str) -> tuple[str, str | None, str | None]:
     if why != "keep":
         return why, lic, text
     h = header(rec)
-    if any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS):
+    if has_precursor(h) and not full_ei_scan(h):
         return "has a precursor", lic, text
     pol = polarity(h)
     if pol != 1:
@@ -241,12 +274,11 @@ def lc_verdict(rec: str) -> tuple[str, str | None, str | None]:
     if why != "keep":
         return why, lic, text
     h = header(rec)
-    if not any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS):
+    if not has_precursor(h):
         return "no precursor", lic, text
     if polarity(h) == 0:
         return "no polarity", lic, text
-    ion = (first_present(h, ION_KEYS) or "").strip().lower()
-    if names_ei(ion):
+    if says_ei(h):
         return "EI", lic, text
     return ("keep" if has_peaks(rec) else "no peaks"), lic, text
 

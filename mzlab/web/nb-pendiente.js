@@ -40,6 +40,7 @@ const NBP = (() => {
   }
   return {
     slot,
+    cleanRows: cleanNotebookRows,
     adoptEpoch() { try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ } },
     // Two tabs opening the same legacy revision must independently choose the same slot.
     async legacySlots(/** @type {Record<string, any>} */ nb) {
@@ -111,4 +112,31 @@ function trimSpectrumPrefs(/** @type {string} */ prefix, /** @type {(name:string
   }
   const drop = new Set([...latest].sort((a,b) => b[1] - a[1]).slice(128).map(([id]) => id));
   for (const k of keys) if (drop.has(k.slice(prefix.length, prefix.length + 32))) localStorage.removeItem(k);
+}
+
+/** Recover readable notebook records without shifting a saved selection or a link onto another record. */
+function cleanNotebookRows(/** @type {Record<string, any>} */ ui) {
+  const files = Array.isArray(ui.files) ? ui.files : [];
+  const fileRow = (/** @type {any} */ f) => typeof f?.file === "string";
+  ui.files = files.filter(fileRow);
+  const damaged = files.length !== ui.files.length;
+  if (damaged) ui.cur = Math.max(0, ui.files.indexOf(files[ui.cur]));
+  const away = ui.away;
+  if (Array.isArray(away?.files)) away.files = away.files.filter(fileRow);
+  // Panel links count the open panels followed by those waiting for missing files.
+  const open = Array.isArray(ui.panels) ? ui.panels : [], waiting = Array.isArray(away?.panels) ? away.panels : [];
+  const panelRow = (/** @type {any} */ p) => typeof p?.type === "string";
+  ui.panels = open.filter(panelRow);
+  if (damaged) {
+    const names = files.map(f => fileRow(f) ? f.file : "");
+    for (const p of ui.panels) p.names ??= names;
+  }
+  const kept = waiting.filter(panelRow);
+  if (waiting.length) away.panels = kept;
+  if (open.length === ui.panels.length && waiting.length === kept.length) return;
+  const positions = new Map();
+  [...open, ...waiting].forEach((p, i) => { if (panelRow(p)) positions.set(i, positions.size); });
+  for (const p of [...ui.panels, ...kept]) {
+    for (const key of PANEL_REL) if (p[key] != null && p[key] >= 0) p[key] = positions.get(p[key]) ?? -1;
+  }
 }

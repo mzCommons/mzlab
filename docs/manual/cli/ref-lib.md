@@ -19,6 +19,7 @@ mzlab-cli lib default [FILE...] --catalog PATH|URL
 | Flag | Type | Meaning |
 |---|---|---|
 | `--catalog` | path | file or https |
+| `--dry-run` | bool | check only |
 | `--out` | path | output |
 
 Output: JSON, schema `lib-default/1`.

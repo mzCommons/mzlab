@@ -14,6 +14,7 @@ use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
+const MULTI_FILE_LEADS: [&str; 4] = [".run", ".dx", ".dat", ".ffc"];
 /// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.h5` a file of any science, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.jsp` mostly a Java web page, `.prm`, `.dat`, `.asc`, `.res`, `.result`, `.bin`, `.pos`, `.im`, `.op`, `.cf`, `.did` and `.scn` files of many programs, `.dxf` a drawing of AutoCAD, `.caf` a sound of Apple): the dialog offers it, the associations do not.
 const NOT_ASSOCIATED: [&str; 35] = [
     ".nc", ".ms", ".ibd", ".h5", ".arw", ".ch", ".uv", ".unt", ".dx", ".bin", ".pos", ".im", ".op",
@@ -173,7 +174,7 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
             if let Some(s) = scan {
                 add(&mut plan, s);
             }
-        } else if [".run", ".dx", ".dat"].iter().any(|e| low.ends_with(e)) && p.is_file() {
+        } else if MULTI_FILE_LEADS.iter().any(|e| low.ends_with(e)) && p.is_file() {
             let others = mzlab_lettori::pair::others_in_dir(&p);
             add(&mut plan, p);
             for o in others {
@@ -186,13 +187,13 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
     plan
 }
 
-/// `paths` with the other half of each `.imzML` or `.ibd`, and the other files of each `.run`, `.dx` or `.dat`, right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
+/// `paths` with the other half of each `.imzML` or `.ibd`, and the other files of each `.run`, `.dx`, `.dat` or `.FFC`, right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
 pub fn with_image_half(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     use mzlab_lettori::pair::{half_of, others_in_dir, Half};
     let shared = |p: &Path| {
         let name = p.file_name().unwrap_or_default().to_string_lossy();
         let image = matches!(half_of(&name), Some(Half::Imzml | Half::Ibd));
-        let more = [".run", ".dx", ".dat"]
+        let more = MULTI_FILE_LEADS
             .iter()
             .any(|e| name.to_lowercase().ends_with(e));
         (image || more) && p.is_file()

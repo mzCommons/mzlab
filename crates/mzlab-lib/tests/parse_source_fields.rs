@@ -138,3 +138,16 @@ END IONS
         ("[M+Na]+", Some(3.5))
     );
 }
+
+#[test]
+fn a_precursor_stated_only_in_the_comments_is_read() {
+    let record = "Name: Testacin\nPrecursor_type: [M-H]-\nIon_mode: N\nComments: \"x=1\" \"pepmass=301.125\" \"precursor ppm=0.4\"\nNum Peaks: 1\n110.07 12\n";
+    let (out, st) = parse_all(Format::Msp, record.as_bytes());
+    assert_eq!((st.read, st.no_prec), (1, 0));
+    assert_eq!((out[0].prec, out[0].ei), (301.125, false));
+    // a precursor field wins
+    let both = record.replace("Ion_mode: N", "Ion_mode: N\nPrecursorMZ: 299.5");
+    assert_eq!(parse_all(Format::Msp, both.as_bytes()).0[0].prec, 299.5);
+    let neither = record.replace("pepmass=301.125", "exact mass=302.1");
+    assert_eq!(parse_all(Format::Msp, neither.as_bytes()).1.no_prec, 1);
+}

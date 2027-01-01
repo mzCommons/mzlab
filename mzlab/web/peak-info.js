@@ -172,7 +172,10 @@
       else toggle(p, p._pk.m);
       return;
     }
-    if (e.key === "p" && !e.shiftKey && p.level > 1 && p.prec != null) { e.preventDefault(); measSet(p, p.prec); return; }          // P: the ruler starts from the precursor
+    if (e.key === "p" && !e.shiftKey && p.level > 1) {
+      const precursor = a.data[0].ion ?? p.prec;  // A DDA flag opens the scan without a menu precursor.
+      if (precursor != null) { e.preventDefault(); measSet(p, precursor); return; }
+    }
     const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
     if (!dir) return;
     // one press, one thing: after a click ← → stay with the scans (scroll.js), until ↑ or ↓ takes a peak; reached with Tab, or with the ruler on, they walk the peaks

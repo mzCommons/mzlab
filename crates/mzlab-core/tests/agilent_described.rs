@@ -53,8 +53,8 @@ fn member(n: &str, b: Vec<u8>) -> Member {
     }
 }
 
-/// The `<spectrum>` texts of the mzML of a run of `scans`, its folder with the `more` members.
-fn spectra(scans: &[Scan], xsd: Vec<u8>, more: Vec<Member>) -> Vec<String> {
+/// The mzML of a run of `scans`, its folder with the `more` members.
+fn document(scans: &[Scan], xsd: Vec<u8>, more: Vec<Member>) -> String {
     let (mut data, mut records) = (Vec::new(), Vec::new());
     for (k, s) in scans.iter().enumerate() {
         let mut r = lc::record(k as i32 + 1, s.kind, 3, data.len() as i64, 24, 2, 24);
@@ -81,7 +81,12 @@ fn spectra(scans: &[Scan], xsd: Vec<u8>, more: Vec<Member>) -> Vec<String> {
     let mut l = readers::open(FileSet { members }, &Limits::sito()).expect("the run opens");
     let mut out = Vec::new();
     mzlab_core::readers_mzml::write(&mut *l, 0, &mut out, &mut |_, _| {}).unwrap();
-    let text = String::from_utf8(out).unwrap();
+    String::from_utf8(out).unwrap()
+}
+
+/// The `<spectrum>` texts of that mzML.
+fn spectra(scans: &[Scan], xsd: Vec<u8>, more: Vec<Member>) -> Vec<String> {
+    let text = document(scans, xsd, more);
     let v: Vec<String> = text.split("<spectrum ").skip(1).map(String::from).collect();
     assert_eq!(v.len(), scans.len());
     v
@@ -243,4 +248,36 @@ fn a_qqq_scan_has_the_measured_range_of_its_record() {
     let v = spectra(&[Scan { ion: 650.0, ..MS1 }], named, vec![]);
     assert_eq!(value(&v[0], "MS:1000501"), Some("100"));
     assert_eq!(value(&v[0], "MS:1000500"), Some("650"));
+}
+
+#[test]
+fn a_triple_quadrupole_is_named_by_its_tune_file_when_devices_has_the_driver_model() {
+    let device = |model: &str| {
+        let x = format!("<Devices><Device><Name>TandemQuadrupole</Name><ModelNumber>{model}</ModelNumber></Device></Devices>");
+        member("Devices.xml", x.into_bytes())
+    };
+    let tune = |model: &str| {
+        let x = format!("\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?><QQQTuneFile><msModel>{model}</msModel></QQQTuneFile>");
+        member("atunes.TUNE.XML", x.into_bytes())
+    };
+    let named = |more: Vec<Member>| {
+        let text = document(&[MS1], lc::xsd("DataDependentScanParamType"), more);
+        let name = text
+            .split_once("name=\"instrument model\" value=\"")
+            .unwrap()
+            .1;
+        name.split('"').next().unwrap().to_string()
+    };
+    let g6410 = "Agilent G6410A TandemQuadrupole";
+    assert_eq!(
+        named(vec![device("G6410A"), tune("G6495B")]),
+        "Agilent G6495B TandemQuadrupole"
+    );
+    assert_eq!(named(vec![device("G6410A")]), g6410);
+    assert_eq!(named(vec![device("G6410A"), tune("")]), g6410);
+    // a model that Devices.xml names itself is not changed
+    assert_eq!(
+        named(vec![device("G6495D"), tune("G6470A")]),
+        "Agilent G6495D TandemQuadrupole"
+    );
 }

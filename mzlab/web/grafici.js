@@ -17,7 +17,7 @@ async function diffTrace(p, s, o0) {
   const o = { ...o0, clip: false };                               // the numbers are never clipped: «negativi a 0» is only a way of drawing
   if (p.type === "xic") {
     const tr = p.traces.find(t => t.id === s.tid) || {};
-    if (tr.mdf) return null;      // a mass-defect trace has no single m/z to subtract
+    if (tr.mdf || tr.lost) return null;      // a mass-defect trace has no single m/z to subtract
     const a = tr.ion && window.HR ? HR.xicArgs(f, tr, p) : [s.mz, tr.w ?? p.tol];
     const j = await memo(`dx${s.k}|${a[0]}|${a[1]}|${f.lv}${SUBREF.qs(o)}`, () => SUBREF.qs(o) ? J(`api/xic?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}${SUBREF.qs(o)}`) : xicBin(`api/xicbin?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}`));
     return j.traces[0];
@@ -89,15 +89,14 @@ async function rawSeries(p) {
     let fl = shownFor(p);
     if (p.kind !== "pda" && p.prec != null) fl = fl.filter(f => f.kind !== "ms2" || (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6));   // an MS2 experiment is a precursor: only the files that have it
     if (p.kind === "tic" || p.kind === "bpc") { const TB = (/** @type {any} */ (window).TICBG ||= await import("./tic-fondo-ui.js")); TB.mount(p); if (TB.on(p)) return TB.series(p, fl); }
-    const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
-    if (p.xw && p.mz0 != null) r.push(...await (await xwc()).series(p, fl));      // extra XWC bands
+    const r = p.kind === "pda" && p.mz0 != null ? await (await xwc()).series(p, fl) : await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
     if (p.kind === "pda") r.forEach(s => { s.x = shifted(p, s.x); });
     return r.filter(s => s.x.length);
   }
   const files = shownFor(p);
   if (p.type === "xic") {
-    const ts = p.traces, out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
-    sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
+    const ts = p.traces.filter(t => !t.lost), out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
+    sf.forEach((f, fi) => ts.forEach((t, ti) => xicMatches(f, t) && out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
       color: st.color, dash: st.dash, w: st.w,
       name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi, sf.length))))));
@@ -263,16 +262,16 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.opacity", scope:
   visible: c => !!window.PANELMENU?.editOpacity && !!c.p?._a?.sr?.length, name: () => I18N.t("ctx.panel.opacity"), run: c => PANELMENU.editOpacity(c) });
 function legend(p, all, note = "") {
   const sw = (c, w = 1) => `<i style="background:${c}${w === 1 ? "" : `;height:${Math.round(3 * w)}px`}"></i>`, off = h => (h ? " off" : "");
-  const dsw = (c, _d, w) => sw(c, w);
+  const focusedKey = p.leg.contains(document.activeElement) && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.h : undefined;
   if (p.type === "xic") {
     // one trace: the trace is in the title of the panel and the legend lists only the files; several traces: two levels, the traces in bold, then the files
-    const files = scanFiles(shownFor(p)), one = p.traces.length === 1;
+    const files = scanFiles(shownFor(p)).filter(f => p.traces.some(t => xicMatches(f, t))), one = p.traces.length === 1;
     const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}" aria-label="${EH(I18N.t("xic.remove.title") + ": " + t.label)}">&times;</button></span>`).join("") + `</span>`;
     const fl = files.map((f, fi) => one ? `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz])}${files.length > 1 && f.k === E.cur ? " act" : ""}" data-h="x|${f.k}|${p.traces[0].mz}" tabindex="0" role="button" data-lk="f${f.k}">${SIMUI.swatch(p, "f" + f.k, !p.hid["x|" + f.k + "|" + p.traces[0].mz])}${oneFile() ? "" : EH(f.label)}${legPol(f)}</span>`
       : `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz] && p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}" data-hf="${f.k}" tabindex="0" role="button" data-lk="f${f.k}" title="${I18N.t("leg.fileAll.title")}">${SIMUI.swatch(p, "f" + f.k, !p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}${oneFile() ? "" : EH(f.label)}</span>`).join("");
     p.leg.innerHTML = trs + (one ? fl : `<span class="lvl sm">${I18N.t("leg.files")}</span>${fl}`);
     p.leg.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => { const k = b.dataset.hf, on = p.traces.every(t => p.hid["x|" + k + "|" + t.mz]); COMMANDS.run("series.visibility", p, () => p.traces.forEach(t => { if (on) delete p.hid["x|" + k + "|" + t.mz]; else p.hid["x|" + k + "|" + t.mz] = true; })); draw(p); });
-  } else p.leg.innerHTML = all.map(s => h`<span class="tg${raw(off(isHid(p, s)))}" data-h="${s.key}">${raw(dsw(s.color, s.dash, s.w))}${oneFile() ? hovName(s, all.length) || s.name : s.name}${raw(legPol(E.files[s.k]))}</span>`).join("");
+  } else p.leg.innerHTML = all.map(s => h`<span class="tg${raw(off(isHid(p, s)))}" data-h="${s.key}">${raw(sw(s.color, s.w))}${oneFile() ? hovName(s, all.length) || s.name : s.name}${raw(legPol(E.files[s.k]))}</span>`).join("");
   if ((p.corrbar || !note) && (p.type === "xic" ? p.traces.length <= 1 && scanFiles(shownFor(p)).length <= 1 : all.length <= 1)) p.leg.innerHTML = "";      // one file / one trace: the name is already in the header and in the mouse box
   if (window.TWCKEY && p.overlay === "twc") p.leg.insertAdjacentHTML("beforeend", TWCKEY.html(p)); SIMUI.wireLit(p, p.leg, "[data-lk]"); if (window.CANALI && CANALI.on(p)) p.leg.insertAdjacentHTML("beforeend", CANALI.legend(p));      // the files that lack a channel ticked in the panel: «—»
   if (p.corrbar) p.corrbar.innerHTML = "";                   // corrections (note, background of a stretch, reference): under the x axis, not over the graph
@@ -280,7 +279,7 @@ function legend(p, all, note = "") {
   p.leg.querySelectorAll("[data-t]").forEach(b => b.ondblclick = async () => { const t = p.traces.find(x => x.id == b.dataset.t), v = await ask(I18N.t("leg.ion.prompt"), t.label); if (v) { COMMANDS.run("xic.traces", p, () => { t.label = v; }); draw(p); } });
   p.leg.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { COMMANDS.run("xic.traces", p, () => { p.traces = p.traces.filter(x => x.id != b.dataset.r); }); ctl(p); draw(p); });
   p.leg.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const k = b.dataset.h; COMMANDS.run("series.visibility", p, () => { if (p.hid[k]) delete p.hid[k]; else p.hid[k] = p._a?.sr?.find(s => s.key === k)?.ion || true; }); draw(p); });      // a hidden transition keeps its masses: its number can change (mrm-rebind.js)
-  legCollapse(p);
+  legCollapse(p); if (p.type !== "xic") legTraceKeys(p.leg, focusedKey);
   ibkChip(p);
   if (window.SUBREF) SUBREF.chip(p);
 }
@@ -311,7 +310,7 @@ const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type =
 async function drawLines(p) {
   let ticket = p._chromDraw = {}, all;  // invalidate the previous preview before the first await
   const DC = (/** @type {any} */ (window).DECIMA ||= await import("./decima.js"));       // loaded once; later drawings do not wait for the module system
-  for (;;) { all = await seriesOf(p); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s))); if (ticket === p._chromDraw) break; ticket = p._chromDraw; }      // drawn again meanwhile (another file, another ion): a late answer never paints the old one. The first drawing of a panel waits a moment for the peak labels (drawn once)
+  for (;;) { all = await seriesOf(p); if (p.kind === "pda") await (window.UVSPEC ||= await import("./uv-spettro.js")).loadUvUnits(all.map(s => s.k)); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s))); if (ticket === p._chromDraw) break; ticket = p._chromDraw; }      // drawn again meanwhile (another file, another ion): a late answer never paints the old one. The first drawing of a panel waits a moment for the peak labels (drawn once)
   if (p._a?.chromFigure) p._a.chromFigure = null;  // a superseded request can still reach the canvas
   const { g, W, H } = setup(p.cv), sr = all.filter(s => !isHid(p, s));
   if (!sr.length) {
@@ -348,7 +347,7 @@ async function drawLines(p) {
   const yfull = [ymin, ymaxAuto];
   if (yzf) { ymin = p.zoomY[0]; ymax = p.zoomY[1]; }
   const lo10 = Math.pow(10, Math.max(0, Math.floor(Math.log10(ymax)) - 4));
-  const reading = CANALI.valueLabel(sr), signalTitle = p.kind === "pda" && p.type === "chrom" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : CANALI.yTitleI(sr);
+  const reading = CANALI.valueLabel(sr), signalTitle = p.kind === "pda" && p.type === "chrom" ? window.UVSPEC.uvAxis(sr.map(s => s.k)) : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : CANALI.yTitleI(sr);
   const yt = nrm ? I18N.t("axis.relative") : stk ? (p.norm100 ? I18N.t("axis.rowsRel") : I18N.t("axis.rows")) : logy ? I18N.t("axis.logSuffix", { base: signalTitle }) : signalTitle;
   // waterfall: the traces are ordered by time (the first one in front), each moved up and a little to the right; the room is taken from the axes
   const pw0 = W - M.l - M.r, ph0 = H - M.t - M.b;
@@ -446,6 +445,7 @@ async function drawLines(p) {
   p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = sampleAt(s.x, x); return { s, i, v: i < 0 ? null : s.ym[i], raw: s.yraw && i >= 0 ? s.yraw[i] : null }; }).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
     return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? reading(rows[0].s, rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: new Set(sr.map(s => s.k)).size === sr.length ? hovTime(p, x, rows, nm) + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${EH(reading(r.s, r.v))}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: EH(reading(r.s, r.raw)) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
+  if (p.kind === "pda" && p.mz0 != null) (/** @type {any} */ (window)).XWC?.refresh(p);
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t(shown().some(f => window.TITOLI?.fixedScan(f) === "PREC" && (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6)) ? "leg.note.prod" : "leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm100 ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis

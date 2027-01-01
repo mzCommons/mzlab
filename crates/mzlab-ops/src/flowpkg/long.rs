@@ -13,6 +13,7 @@ struct Lines {
     out: String,
     sep: char,
     first: bool,
+    transitions: bool,
 }
 
 impl Lines {
@@ -44,9 +45,15 @@ impl Lines {
         self.out.push('\n');
         self.first = true;
     }
+    fn heading(&mut self, name: &str) {
+        self.raw(name);
+        if self.transitions && name == "q3" {
+            self.raw("polarity");
+        }
+    }
     fn head(&mut self, names: &[&str]) {
         for n in names {
-            self.raw(n);
+            self.heading(n);
         }
         self.end();
     }
@@ -104,13 +111,16 @@ fn row_head(l: &mut Lines, r: &Value) {
     l.num(r.get("id"))
         .raw(s(r, "row_uid"))
         .num(r.get("mz"))
-        .num(r.get("q3"))
-        .num(r.get("rt"));
+        .num(r.get("q3"));
+    if l.transitions {
+        l.text(s(r, "polarity"));
+    }
+    l.num(r.get("rt"));
 }
 
 fn areas(l: &mut Lines, doc: &Value) -> Result<()> {
     for n in ["row_id", "row_uid", "mz", "q3", "rt_min", "level", "name"] {
-        l.raw(n);
+        l.heading(n);
     }
     for c in columns(list(doc, "files")) {
         l.text(&format!("{c} area_counts_s"));
@@ -225,6 +235,9 @@ pub fn write(attrib: &[u8], kind: &str, tab: bool) -> Result<String> {
         out: String::new(),
         sep: if tab { '\t' } else { ',' },
         first: true,
+        transitions: list(&doc, "rows")
+            .iter()
+            .any(|r| r.get("q3").and_then(Value::f64).is_some() && !s(r, "polarity").is_empty()),
     };
     match kind {
         "areas" => areas(&mut l, &doc)?,

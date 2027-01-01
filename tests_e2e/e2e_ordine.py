@@ -10,11 +10,16 @@ for i, n in enumerate(["s_1d", "s_t30", "s_2h", "s_t5"]): write_full(D / f"{n}.m
 for i, n in enumerate(["campione10", "campione2"]): write_full(D / f"{n}.mzML", 0, seed=10 + i)
 r = Run(port=8921, wd="/tmp/wd_ordine"); r2 = None
 NAMES = "Array.from(document.querySelectorAll('#flist tr:not(.grp)')).slice(1).map(tr=>tr.children[1].textContent.trim().split(' ')[0])"
+def redraws(pg, act):
+    """A valid edit rebuilds the table one task later (wireFiles in shell.js): wait for the new table, else the next action can land on the old one."""
+    pg.evaluate("document.querySelectorAll('#flist table').forEach(t => t.dataset.stale = '1')")
+    act()
+    wait_for_js(pg, "!!document.querySelector('#flist table') && !document.querySelector('#flist table[data-stale]')")
 def thaw(pg):
     """The rows keep the order of arrival until the student commits a value; ticking a box and back is such a commit and changes nothing."""
     # the same file twice, by its index in the list: the first click commits and sorts the table, so «the first row» is another file for the second click
     BOX = "#flist input[data-k=use][data-i='0']"
-    pg.click(BOX); pg.click(BOX)
+    for _ in range(2): redraws(pg, lambda: pg.click(BOX))
 try:
     with sync_playwright() as p:
         pg = r.page(p)
@@ -38,6 +43,17 @@ try:
             pg.select_option("#tunit", "d"); v = pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=time]')).map(i=>i.value)")
             assert v[3] == "1", v
         step("choosing h or d converts the shown values and is saved", unit)
+        def overflow():
+            pg.select_option("#tunit", "h")
+            field = pg.locator("#flist input[data-k=time]").nth(2)
+            # One value overflows on input, the other only when hours become minutes.
+            for digits in (500, 308):
+                field.fill("9" * digits); field.press("Tab")
+                assert field.get_attribute("aria-invalid") == "true", digits
+                assert field.evaluate("x => ST.files[+x.dataset.i].time") == 120
+                redraws(pg, lambda: (field.fill("2"), field.press("Tab")))
+                wait_for_js(pg, "!document.querySelector('#flist input[aria-invalid=true]')")
+        step("out-of-range hours preserve the last valid sample time", overflow)
         def typed():
             pg.select_option("#tunit", "h")
             i = pg.locator("#flist input[data-k=time]").nth(0); i.fill("0,5"); i.press("Tab")

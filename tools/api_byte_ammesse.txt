@@ -9,6 +9,7 @@ mzlab-feat-wasm/evidence_js.rs::state
 mzlab-wasm/cache.rs::tiles_export
 # RV-05: the readers module hands the index and each scan to the engine as one binary block (`transport.rs`), by design
 mzlab-lettori-wasm/reading.rs::index
+mzlab-lettori-wasm/reading.rs::index_rows
 mzlab-lettori-wasm/reading.rs::scan
 # EXT-ROW-EXTRA: the few row fields of one scan (a smaller block than `scan_extra`, which predates this guard)
 mzlab-lettori-wasm/reading.rs::row_extra

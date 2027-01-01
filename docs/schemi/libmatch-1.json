@@ -8,6 +8,7 @@
  "required": ["schema", "hr", "mask", "top_compounds", "libraries", "skipped", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
+  "query_ri": {"type": ["number", "null"], "description": "Only in an EI search given an alkane series (`alkanes`) and no `ri`: the retention index the engine took from the scan time, null outside the series."},
   "coisolation": {
    "description": "Optional survey evidence under libmatch-coisolation/1. Clean means only the selected precursor was observed within the inclusive isolation bounds. Mixed lists additional precursor identities without assigning fragments. Unknown makes no absence claim. Scoring is independent of this report.",
    "type": "object", "additionalProperties": false,

@@ -329,3 +329,72 @@ fn groups_gives_the_rules_of_each_loss_with_what_the_structure_says() {
     let o = run(&["msn", "rules", &f]);
     assert!(rows(&o)[0].get("groups").is_none());
 }
+
+/// One `--smiles` would replace the structure of every record, and a mistyped activation would skip them all.
+#[test]
+fn a_structure_for_many_records_and_an_unknown_activation_are_refused() {
+    let t = registry("SYN-B", "LC-ESI-QFT", "HCD", "[M+H]+", "CC(=O)Nc1ccccc1");
+    let (f, g) = (write_outputs("b1.txt", &t), write_outputs("b2.txt", &t));
+    let two = run(&["msn", "rules", &f, &g, "--smiles", "CCCCCCCC"]);
+    assert_eq!(two.code, 2, "{}", two.stderr);
+    assert!(two.stderr.contains("one record"), "{}", two.stderr);
+    assert!(!String::from_utf8_lossy(&two.stdout).contains("msn-rules/1"));
+    let one = run(&["msn", "rules", &f, "--smiles", "CCCCCCCC"]);
+    assert_eq!(one.code, 0, "{}", one.stderr);
+    let typo = run(&["msn", "rules", &f, "--activation", "hdc"]);
+    assert_eq!(typo.code, 2, "{}", typo.stderr);
+    assert!(typo.stderr.contains("cid or hcd"), "{}", typo.stderr);
+}
+
+/// Every spectrum of a library file has its own line, each with its own text; one the command cannot judge is listed too.
+#[test]
+fn a_file_with_several_records_gives_a_line_for_each() {
+    let msp = |name: &str, smiles: &str| {
+        format!(
+            "Name: {name}\nFormula: C8H9NO\nPrecursor_type: [M+H]+\nPrecursorMZ: 136.0757\nIon_mode: P\nInstrument_type: LC-ESI-QFT\n\
+             {smiles}Num Peaks: 2\n94.0651 999\n136.0757 300\n"
+        )
+    };
+    let own = "SMILES: CC(=O)Nc1ccccc1\n";
+    // a blank line after the first record, only the next `Name:` after the second
+    let text = msp("a", own) + "\n" + &msp("b", "SMILES: CCCCCCCC\n") + &msp("c", "");
+    let f = write_outputs("three.msp", &text);
+    let o = run(&["msn", "rules", &f, "--activation", "hcd", "--rules"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let l = rows(&o);
+    let text_of = |i: usize, k: &str| l[i].get(k).and_then(|v| v.str()).map(String::from);
+    let explained = |i: usize| l[i].get("v").unwrap().get("c").unwrap().f64().unwrap();
+    assert_eq!(l.len(), 3);
+    assert_eq!(text_of(0, "id").as_deref(), Some("three.msp#1"));
+    assert_eq!(text_of(1, "id").as_deref(), Some("three.msp#2"));
+    assert_eq!((explained(0), explained(1)), (1.0, 0.0));
+    assert!(text_of(2, "id").unwrap().ends_with("three.msp#3"));
+    assert_eq!(text_of(2, "skipped").as_deref(), Some("smiles"));
+    // MassBank records one after the other: each keeps its own mode and accession
+    let two = registry("SYN-1", "LC-ESI-QFT", "HCD", "[M+H]+", "CC(=O)Nc1ccccc1")
+        + &registry("SYN-2", "LC-ESI-QFT", "ETD", "[M+H]+", "CC(=O)Nc1ccccc1");
+    let g = write_outputs("two.txt", &two);
+    let l = rows(&run(&["msn", "rules", &g]));
+    assert_eq!(l.len(), 2);
+    assert_eq!(l[0].get("id").and_then(|v| v.str()), Some("SYN-1"));
+    assert_eq!(
+        l[1].get("skipped").and_then(|v| v.str()),
+        Some("activation")
+    );
+    // one --smiles cannot stand for the structures of a file with several records
+    assert_eq!(run(&["msn", "rules", &g, "--smiles", "CCO"]).code, 2);
+}
+
+#[test]
+fn the_records_of_a_long_file_are_listed_in_file_order() {
+    let one = "Name: x\nFormula: C8H9NO\nPrecursor_type: [M+H]+\nPrecursorMZ: 136.0757\nIon_mode: P\nInstrument_type: LC-ESI-QFT\n\
+               SMILES: CC(=O)Nc1ccccc1\nNum Peaks: 1\n94.0651 999\n\n";
+    let f = write_outputs("long.msp", &one.repeat(11));
+    let l = rows(&run(&["msn", "rules", &f, "--activation", "hcd"]));
+    let ids: Vec<&str> = l
+        .iter()
+        .filter_map(|r| r.get("id").and_then(|v| v.str()))
+        .collect();
+    let want: Vec<String> = (1..=11).map(|k| format!("long.msp#{k}")).collect();
+    assert_eq!(ids, want);
+}

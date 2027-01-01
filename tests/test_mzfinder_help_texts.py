@@ -39,7 +39,16 @@ def test_keys_used_in_the_code_exist():
 def engine_messages():
     if not shutil.which("node"):
         return None
-    code = "global.window={};global.location={search:''};eval(require('fs').readFileSync(process.argv[1],'utf8'));console.log(JSON.stringify([window.TABUI_E,window.TE('error.io'),window.TE('error.unknownThing',{message:'raw'}),window.TE('tpmine.centroided',{name:'a.mzML'})]))"
+    code = """
+    global.window={};
+    global.location={search:''};
+    eval(require('fs').readFileSync(process.argv[1],'utf8'));
+    console.log(JSON.stringify([
+        window.TABUI_E, window.TE('error.io'), window.TE('error.unknownThing',{message:'raw'}),
+        window.TE('tpmine.centroided',{name:'a.mzML'}),
+        window.TE('error.badSamples',{file:'second run.mzML'}), window.TE('error.badSamples')
+    ]))
+    """
     return json.loads(subprocess.run(["node", "-e", code, str(JS / "40_tabui_testi.js")], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
 
 
@@ -47,7 +56,10 @@ def test_engine_messages_are_english_only_and_cover_the_keys():
     got = engine_messages()
     if got is None:
         return
-    table, known, unknown, filled = got
+    table, known, unknown, filled, named, generic = got
+    assert "second run.mzML" in named and "same name or contents" in named
+    assert generic == table["error.badSamples"] and "{file}" not in generic
+    assert "error.badSamples" not in named + generic
     assert known == table["error.io"] and unknown == "raw" and filled.startswith("a.mzML was in profile")
     for k, v in table.items():
         assert v.strip() and not re.search(r"[àèéìòù]\b|\b(il|della|per|non|file è)\b", v), (k, v)          # Tabui is English only

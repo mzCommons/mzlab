@@ -69,8 +69,16 @@ If macOS says that the app contains malware or will damage your computer, stop, 
 - **Windows**: open the verified `.exe`. If SmartScreen warns about an unrecognized app, choose **More info** to review the file. Select **Run anyway** only if you trust it and your organization permits it. Smart App Control, a different protection of Windows 11, blocks programs without a known signature and has no **Run anyway**. If it blocks mzLab, use the [browser version](https://mzcommons.github.io/mzlab/): you do not have to turn the protection off.
 - **Linux**: install the `.deb` with your package manager, or make the AppImage executable with `chmod +x "FILE"` and run `"./FILE"`. Substitute the actual filename in both commands.
 
-### Linux: an empty window
-Some graphics drivers, above all NVIDIA with Wayland, leave the window empty. From the release after 1.2.0 mzLab avoids the known case by itself. If the window stays empty, start mzLab from a terminal with `WEBKIT_DISABLE_DMABUF_RENDERER=1 mzlab` (for the AppImage write `"./FILE"` in place of `mzlab`). If this helps, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose) with the name of your graphics card.
+### Linux: an empty window or a crash when changing theme
+
+If you previously set `WEBKIT_DISABLE_DMABUF_RENDERER=1` for an empty window, this setting can make mzLab quit when you switch between light and dark themes. Close mzLab and try the default renderer for one launch:
+
+- **Debian package** — `env -u WEBKIT_DISABLE_DMABUF_RENDERER mzlab`
+- **AppImage** — `env -u WEBKIT_DISABLE_DMABUF_RENDERER "./FILE"` (replace `FILE` with the AppImage filename)
+
+If this works, remove the setting from your mzLab launcher. These commands leave other applications unchanged.
+
+Some graphics drivers, especially NVIDIA on Wayland, can leave the window empty. If the default renderer still shows an empty window, try the [browser version](https://mzcommons.github.io/mzlab/) and [report the problem](https://github.com/mzCommons/mzlab/issues/new/choose). Include your graphics card, driver version and whether you use Wayland or X11.
 
 ## Remove mzLab
 

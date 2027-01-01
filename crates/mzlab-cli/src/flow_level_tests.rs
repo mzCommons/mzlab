@@ -19,6 +19,7 @@ fn evidence(input: &Value) -> Evidence {
             .map(|c| Cand {
                 name: c.get("name").and_then(Value::str).unwrap_or("").into(),
                 ik: c.get("ik").and_then(Value::str).unwrap_or("").into(),
+                smiles: c.get("smiles").and_then(Value::str).unwrap_or("").into(),
                 ent: num(c, "ent"),
                 cos: num(c, "cos"),
                 shared: num(c, "shared"),
