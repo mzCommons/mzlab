@@ -476,13 +476,14 @@ fn a_sulfur_with_five_fluorines_passes_the_default_dbe_window() {
         assert_eq!(cand(&d, i).get("formula").unwrap().str(), Some(f));
         assert_eq!(cand(&d, i).get("dbe").unwrap().f64(), Some(-1.5));
     }
-    // no other formula comes in with them: fewer fluorines, or another element beside S, O and F
-    for f in ["F3S", "H3F5OS"] {
+    // no other formula comes in with them: fewer fluorines, more than one oxygen, or another element beside S, O and F
+    for f in ["F3S", "F5O2S", "F5O3S", "H3F5OS"] {
         let d = doc(&format!(
-            r#"{{"formula":"C7H5F5O2S","adduct":"[M-H]-","peaks":[[{},1000]],"dbe":[0,100]}}"#,
+            r#"{{"formula":"C7H5F5O4S","adduct":"[M-H]-","peaks":[[{},1000]],"dbe":[0,100]}}"#,
             anion(f)
         ));
-        assert_eq!(*cand(&d, 0), Value::Null, "{f}");
+        let got = cand(&d, 0).get("formula").and_then(Value::str);
+        assert_ne!(got, Some(f));
     }
 }
 

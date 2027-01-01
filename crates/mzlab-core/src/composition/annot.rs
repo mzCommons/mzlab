@@ -345,9 +345,11 @@ fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Can
 }
 
 /// Whether the DBE of `f` is inside the window of `o`. The ions of the SF5 group (SF5-, OSF5-) hold a hexavalent sulfur, which the valences here do
-/// not count: they may fall 2 under the lower end. Only S, O and five F, so that no other formula comes in with them.
+/// not count: they may fall 2 under the lower end. Only one S, five F and at most one O, so that no other formula comes in with them.
 fn dbe_fits(f: &Formula, twice: i64, o: &Opts) -> bool {
-    let sf5 = f.iter().all(|x| matches!(x.0.as_str(), "S" | "O" | "F"))
+    let sf5 = f
+        .iter()
+        .all(|x| matches!(x.0.as_str(), "S" | "F") || (x.0 == "O" && x.1 <= 1))
         && f.iter().any(|x| x.0 == "S" && x.1 == 1)
         && f.iter().any(|x| x.0 == "F" && x.1 == 5);
     let d = twice as f64 / 2.0;
