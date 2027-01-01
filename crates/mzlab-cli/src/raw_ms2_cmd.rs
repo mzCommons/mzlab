@@ -50,6 +50,8 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
+  --parent MZ   parent: its precursor m/z (1 to 100000)   --ions LIST  3 to 60 different fragment m/z, each below --parent
+  --alpha P     parent: 1e-12 to 1 (default 1e-6)   --min-rel P  parent: 0 to 100, the least % of the base peak (default 2)
   --tol, --ppm  precursor tolerance (for find: the fragment window); default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
   --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
                   a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
@@ -504,6 +506,9 @@ pub fn ms2_run(args: Vec<String>) -> Outcome {
     }
 }
 
+#[cfg(test)]
+#[path = "raw_ms2_parent_help_tests.rs"]
+mod parent_help_tests;
 #[cfg(test)]
 #[path = "raw_ms2_parent_cmd_tests.rs"]
 pub(crate) mod parent_tests;

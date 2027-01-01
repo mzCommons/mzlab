@@ -237,6 +237,8 @@ impl P<'_> {
 }
 
 pub fn parse(b: &[u8]) -> Result<Value> {
+    // a byte-order mark some Windows editors write is not part of the document
+    let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
     let mut p = P {
         b,
         i: 0,
