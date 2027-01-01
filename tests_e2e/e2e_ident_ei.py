@@ -1,9 +1,10 @@
 """Libraries tab on a GC-MS (electron ionisation) full scan (LIB-EI-SEARCH-UI, #6342): searched with no precursor against the EI entries of the loaded libraries, ranked by
 the Stein composite score, with an optional retention index; an LC full scan still asks for an MS2 spectrum. The library is made from a scan of the public GC-EI example."""
 # covers: mzlab/web/ident-ei.js
-import base64, json, math, struct, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, json, math, struct, subprocess, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
+sys.path.insert(0, str(ROOT / "tests")); from cargo_util import cli_argv
 step = steps = Steps()
 def check_errors(errs):
     bad = [e for e in errs if "sandbox" not in e[1]]; assert not bad, bad[:5]
@@ -81,21 +82,6 @@ try:
         def assign():
             pg.click("#idn-assign"); pg.wait_for_selector("#idn-asg-ok", timeout=10000)
         step("the candidate can be assigned, without a level", assign)
-        def alkanes():
-            # a standard of n-alkanes (invented spectra) gives the index of the scan searched and the column RI of the integrations
-            rt = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec')).rt")
-            run = alkane_mzml(D / "alkanes.mzML", rt)
-            load(pg, [run], 3000, 2); pg.evaluate("soloFile(E.files.find(f => /GC-EI/.test(f.file)))")
-            pg.evaluate(RENDER); pg.wait_for_selector("#idn-alk", timeout=20000)
-            k = pg.evaluate("String(E.files.find(f => /alkanes/.test(f.file)).k)")
-            assert pg.input_value("#idn-alk") == "" and pg.get_attribute("label[for=idn-alk]", "title")
-            pg.select_option("#idn-alk", k)
-            pg.wait_for_function("/7 n-alkanes, C8 to C14/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
-            pg.fill("#idn-ri", ""); pg.press("#idn-ri", "Tab"); pg.fill("#idn-riw", ""); pg.press("#idn-riw", "Tab")
-            pg.click("#idn-go"); pg.wait_for_function("/Index of this peak: 1100\\.0/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
-            pg.select_option("#idn-alk", "")
-            pg.wait_for_function("!document.querySelector('#idn-alk-msg')?.textContent", timeout=15000)
-        step("an alkane run is chosen: its series is named, the search takes the index of the scan from it, none without it", alkanes)
         def skipped():
             # the engine's half (a damaged .mzlib is dropped and named) is tested in crates/mzlab-lib: here its answer is given the field
             pg.evaluate("""() => { const c = LIB.call; window.__skip = {libraries: [1], entries: 3}; LIB.call = async (op, m) => { const r = await c.call(LIB, op, m); if (op === 'match' && r.text && window.__skip) { const d = JSON.parse(r.text); d.skipped = window.__skip; r.text = JSON.stringify(d); } return r; }; }""")
@@ -133,8 +119,28 @@ try:
             assert pg.evaluate("EI_FILES.ask(E.files.find(f => /plain_gc/.test(f.file)).k)") is True
             assert pg.evaluate("EI_FILES.ask(E.files.find(f => !/gc/i.test(f.file)).k)") is False
         step("a GC-MS file without scan filters is known by the source of its header", msconvert)
+        def alkanes():
+            # a standard of n-alkanes (invented spectra) gives the index of the scan searched and the column RI of the integrations
+            rt = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec')).rt")
+            run = alkane_mzml(D / "alkanes.mzML", rt)
+            load(pg, [run], 3000, 5); pg.evaluate("soloFile(E.files.find(f => /GC-EI/.test(f.file)))")
+            pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data[0] && /GC-EI/.test(p._a.data[0].f.file))", timeout=30000)
+            pg.evaluate("BARRA.setTab('idn')"); pg.evaluate(RENDER); pg.wait_for_selector("#idn-alk", timeout=20000)
+            k = pg.evaluate("String(E.files.find(f => /alkanes/.test(f.file)).k)")
+            assert pg.input_value("#idn-alk") == "" and pg.get_attribute("label[for=idn-alk]", "title")
+            pg.select_option("#idn-alk", k)
+            pg.wait_for_function("/7 n-alkanes, C8 to C14/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
+            # the site's ri-ladder/1 is the bytes of the command line
+            site = pg.evaluate("k => fetch('api/riladder?k=' + k).then(r => r.text())", k)
+            cli = subprocess.run(cli_argv("peak", "alkanes", str(run)), capture_output=True, text=True, check=True, cwd=ROOT).stdout
+            assert cli == site + "\n", (site[:300], cli[:300])
+            pg.fill("#idn-ri", ""); pg.press("#idn-ri", "Tab"); pg.fill("#idn-riw", ""); pg.press("#idn-riw", "Tab")
+            pg.click("#idn-go"); pg.wait_for_function("/Index of this peak: 1100\\.0/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
+            pg.select_option("#idn-alk", "")
+            pg.wait_for_function("!document.querySelector('#idn-alk-msg')?.textContent", timeout=15000)
+        step("an alkane run is chosen: its series is named, the search takes the index of the scan from it, none without it", alkanes)
         step("no page or console error", lambda: check_errors(r.errs))
 finally:
     r.close()
 for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
-sys.exit(0 if len(steps) == 11 and all(s == "ok" for _, s in steps) else 1)
+sys.exit(0 if len(steps) == 12 and all(s == "ok" for _, s in steps) else 1)
