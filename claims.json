@@ -94,6 +94,7 @@
   },
   "MZIDX-DOC-SPLIT": {
     "branch": "claude/mzidx-doc-split",
+    "checkout": "6c1dda45b8f44a608cd2e2d5463b150b",
     "created": 1798816573,
     "expires": 1798830973,
     "lease": 14400,
