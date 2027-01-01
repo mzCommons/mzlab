@@ -132,10 +132,37 @@ fn tic_at(b: &[u8], i: usize) -> f64 {
         .map_or(0.0, |s| (u64::from_le_bytes(s) & rec::TIC_COUNTS) as f64)
 }
 
-fn moment(rt: &[u8], i: usize) -> f64 {
-    rt.get(4 * i..4 * i + 4)
-        .and_then(|s| s.try_into().ok())
-        .map_or(0.0, |s| f64::from(u32::from_le_bytes(s)) / 60_000.0)
+/// The times in minutes of the first `n` records of a `Retention Time` stream (milliseconds at the head of each `step` bytes).
+/// The times of a run never go back, so `None` marks one that a damaged copy left: a zeroed stretch or a garbled value.
+pub(super) fn clock(rt: &[u8], step: usize, n: usize) -> Vec<Option<f64>> {
+    let read = |i: usize| {
+        let s = rt.get(step * i..step * i + 4)?;
+        s.try_into().ok().map(u32::from_le_bytes)
+    };
+    let mut ms: Vec<Option<u32>> = (0..n).map(read).collect();
+    let (mut last, mut same, mut most) = (0, 0usize, 1usize);
+    for i in 0..n {
+        let next = ms.get(i + 1).copied().flatten();
+        let Some(t) = ms[i] else { continue };
+        // a lone value above the next one, which fits, is the wrong one of the two
+        if t < last || next.is_some_and(|x| t > x && x >= last) {
+            ms[i] = None;
+            continue;
+        }
+        same = if t == last { same + 1 } else { 1 };
+        if t > 0 {
+            most = most.max(same);
+        }
+        last = t;
+    }
+    // zeros at the start, shared by more records than any later moment of the run: a zeroed head of the stream
+    let zeros = ms.iter().take_while(|&&t| t == Some(0)).count();
+    if zeros > most && zeros < n {
+        ms[..zeros].fill(None);
+    }
+    ms.into_iter()
+        .map(|t| t.map(|t| f64::from(t) / 60_000.0))
+        .collect()
 }
 
 /// The records of the run and how many of the first ones have their time, TIC and (for `TLM Raw Data`, whose records do not say where they start) place in the file.
@@ -197,8 +224,9 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
         ..Data::default()
     };
     let mut srm = Traces::default();
+    let times = clock(&rt, 4, n);
     let prints = if fam == Fam::Tlm {
-        tlm(&mut d, (&raw, &idx, &rt, &tic), n, &mut srm, limits)?
+        tlm(&mut d, (&raw, &idx, &times, &tic), &mut srm, limits)?
     } else {
         let lost = cut && ole.is_gone(&format!("{g}/Spectrum Index"));
         let offs = places(&idx, &raw, fam, lost, (records, n))?;
@@ -206,13 +234,16 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
             let status = ole.read(&format!("{g}/Status")).unwrap_or_default();
             d.axis = profile::axis(&status, |i| record(&raw, &offs, i), n);
         }
-        scans(&mut d, (fam, &raw, &offs, &rt, &tic), n, &mut srm, limits)?
+        scans(&mut d, (fam, &raw, &offs, &times, &tic), &mut srm, limits)?
     };
     if ole.is_gone(&format!("{g}/TIC Data")) {
         // the copy lost the TIC, not the points: it is told as a lost stream
         d.unlike = 0;
     }
     if !tic.is_empty() {
+        let (time, intensity) = (times.iter().enumerate())
+            .filter_map(|(i, t)| Some(((*t)?, tic_at(&tic, i))))
+            .unzip();
         d.cromat.push(Chromatogram {
             index: 0,
             id: "TIC".into(),
@@ -220,8 +251,8 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
             q1: None,
             q3: None,
             unit: UNITS.into(),
-            time: (0..n).map(|i| moment(&rt, i)).collect(),
-            intensity: (0..n).map(|i| tic_at(&tic, i)).collect(),
+            time,
+            intensity,
         });
     }
     if fam == Fam::Tlm && !srm.series.is_empty() {
@@ -241,12 +272,12 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
 /// The records of `TLM Raw Data`: the points of the MRM ones into `srm`, the scans into `d` (index and place); returns the m/z range of each scan, with no hash (none is SIM).
 fn tlm(
     d: &mut Data,
-    (raw, idx, rt, tic): (&[u8], &[u8], &[u8], &[u8]),
-    n: usize,
+    (raw, idx, times, tic): (&[u8], &[u8], &[Option<f64>], &[u8]),
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
     let mut ranges = Vec::new();
+    let n = times.len();
     let offs = mrm::offset_tlm(idx, n, limits)?;
     let shared = mrm::shared(raw, &offs);
     for (i, off) in offs.into_iter().enumerate() {
@@ -255,14 +286,13 @@ fn tlm(
         } else {
             mrm::record(raw, off)
         };
-        let Some(r) = r else {
+        let (Some(r), Some(t)) = (r, times[i]) else {
             d.unreadable += 1;
             continue;
         };
         if let Some(p) = Product::of(&r) {
             limits.ok_entries(d.indice.len() as u64 + 1)?;
-            d.indice
-                .push(product_entry(&p, i, moment(rt, i), tic_at(tic, i)));
+            d.indice.push(product_entry(&p, i, t, tic_at(tic, i)));
             let len = mrm::end(raw, off).unwrap_or(off) - off;
             d.pos.push((off, len, Shape::default()));
             d.products.push(p);
@@ -285,7 +315,7 @@ fn tlm(
                 q3,
                 pol,
             };
-            srm.add(c, 100.0, moment(rt, i), y as f64, limits)?;
+            srm.add(c, 100.0, t, y as f64, limits)?;
         }
     }
     Ok(ranges)
@@ -315,13 +345,13 @@ fn record<'a>(raw: &'a [u8], offs: &[u64], i: usize) -> Option<&'a [u8]> {
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
 fn scans(
     d: &mut Data,
-    (fam, raw, offs, rt, tic): (Fam, &[u8], &[u64], &[u8], &[u8]),
-    n: usize,
+    (fam, raw, offs, times, tic): (Fam, &[u8], &[u64], &[Option<f64>], &[u8]),
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
     let mut prints = Vec::new();
-    for i in 0..n {
+    let n = times.len();
+    for (i, &t) in times.iter().enumerate() {
         let r = record(raw, offs, i);
         let axis = d.axis.filter(|a| r.is_some_and(|r| a.covers(r)));
         let f = r.and_then(|r| match &axis {
@@ -329,16 +359,17 @@ fn scans(
             None if fam == Fam::Gc => rec::gc_shape(r, rec::gc_place(r)),
             None => rec::lc_shape(r),
         });
-        let (Some(r), Some(f)) = (r, f) else {
+        let (Some(r), Some(f), Some(at)) = (r, f, t) else {
             d.unreadable += 1;
-            d.profiles += usize::from(fam == Fam::Lc && r.is_some_and(rec::is_profile));
+            // a whole profile record that only lacks its time is damaged, not an unconfirmed axis
+            let lc = fam == Fam::Lc && t.is_some();
+            d.profiles += usize::from(lc && r.is_some_and(rec::is_profile));
             continue;
         };
         if axis.is_none() && !tic.is_empty() {
             let y = (0..f.npk).map(|j| rec::point(r, &f, j).2);
             d.compare(i + 1 == n, y, tic_at(tic, i));
         }
-        let t = moment(rt, i);
         if f.mrm {
             for j in 0..f.npk {
                 let (q1, q3, y) = rec::point(r, &f, j);
@@ -350,7 +381,7 @@ fn scans(
                     q3: q3.unwrap_or(0).into(),
                     pol: 0,
                 };
-                srm.add(c, 20.0, t, y as f64, limits)?;
+                srm.add(c, 20.0, at, y as f64, limits)?;
             }
             continue;
         }
@@ -370,7 +401,7 @@ fn scans(
         limits.ok_entries(d.indice.len() as u64 + 1)?;
         d.indice.push(ScanEntry {
             id: format!("scan={}", i + 1),
-            rt: t,
+            rt: at,
             livello: 1,
             polarita: if fam == Fam::Lc {
                 rec::lc_polarity(r)

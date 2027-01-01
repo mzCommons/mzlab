@@ -5,7 +5,7 @@ A real file also has the empty `Mass Raw Data` and `TLM Raw Data` storages of ev
 
 ## Layout and rules
 The layout comes from the Apache-2.0 crate `sage-plus-shimadzu` of rawbridge (`docs/licenses/THIRD-PARTY-LICENSES.md`), read as a description and written anew. The parameter streams are protocol-buffer messages (`pb.rs`); m/z are stored x 1e9, times of flight x 1e12.
-- `Retention Time` (12 bytes per scan, u32 ms first) gives the number of scans; `Profile Index` and `Centroid Index` have 24 bytes per scan (u64 offset, event number at 20); `Profile TIC` the u64 sum of the raw counts.
+- `Retention Time` (12 bytes per scan, u32 ms first) gives the number of scans; `Profile Index` and `Centroid Index` have 24 bytes per scan (u64 offset, event number at 20); `Profile TIC` the u64 sum of the raw counts. A scan whose time cannot be right (`load.rs::clock`) is left out and counted.
 - A scan starts with a 64-byte head (`points::Head`: cycle, index, size, event, level, profile or centroid, bytes per value, scan range in bins, blocks of 512 bins). The head must agree with the index, else the scan is counted as lost. Centroids: all the times (u64), then all the counts. Profile: a table of two bytes per block, then 3-byte words: with the top bit, a run of up to 256 equal bins (none if the count is 0); without it, the number of counts that follow. A profile whose bins or whose sum do not agree with the file is an error, never other numbers.
 - Points as msconvert writes them: each group of bins between two empty ones, only the ends of a run of equal bins, cut to the scan range.
   There is one point on each edge, on the straight line between the points around it (no ions where nothing is past the edge), and nothing outside.
