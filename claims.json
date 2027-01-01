@@ -1,4 +1,18 @@
 {
+  "CACHE-TWO-WRITERS": {
+    "branch": "claude/cache-two-writers",
+    "created": 1798799998,
+    "expires": 1798810798,
+    "lease": 10800,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/idx_cache_tests.rs",
+      "crates/mzlab-cli/src/idx_lock.rs",
+      "crates/mzlab-cli/src/idx_lock_tests.rs"
+    ],
+    "seen": 1798799998
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
