@@ -114,20 +114,6 @@
     ],
     "seen": 1798796956
   },
-  "E2E-REAL-DATA-REDS": {
-    "branch": "claude/project-thread-a51bvq",
-    "checkout": "a51be5853bdf4455bc65157095fa13ef",
-    "created": 1798798050,
-    "expires": 1798812450,
-    "lease": 14400,
-    "owner": "claude-test-docs",
-    "paths": [
-      "docs/agenti/for-agents.md",
-      "docs/agenti/rust-routes.md",
-      "docs/use-with-claude.md"
-    ],
-    "seen": 1798798050
-  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
