@@ -1,17 +1,4 @@
 {
-  "FEATURE-TABLE-ION-DRAFT": {
-    "branch": "codex/feature-draft-10534",
-    "checkout": "24c746b864eb41e0b9f77f9085970588",
-    "created": 1798784966,
-    "expires": 1798799366,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tabella.js",
-      "tests_e2e/e2e_feature_csv_retry.py"
-    ],
-    "seen": 1798784966
-  },
   "FLOW-GROUP-TABLE-CHARGE": {
     "branch": "claude/project-thread-mqsjfl",
     "checkout": "4e19ccdd38b1409e91f23a86d130f860",
