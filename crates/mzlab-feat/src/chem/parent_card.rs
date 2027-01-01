@@ -336,11 +336,12 @@ fn adducts_isotopes(
                 }
             ),
         ));
-        // an adduct given by hand that cannot form is refused, not written on the card
-        ion_counts(formula, ion)?;
         o.raw(",\"adduct\":").str(ion);
         o.raw(",\"adducts\":");
+        // a formula the table cannot read is refused here, with the card's own key
         leading = adducts_out(o, formula)?;
+        // an adduct given by hand that cannot form is refused, not written on the card
+        ion_counts(formula, ion)?;
         choices.push(note(
             "adducts",
             "the common adducts of the adduct table, per polarity",
