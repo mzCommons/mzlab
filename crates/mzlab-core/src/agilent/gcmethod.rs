@@ -1,5 +1,5 @@
-//! The GC part of `acqmeth.txt`: oven program, inlet, column and MSD transfer line, and the `gc` section of `method/1`. Three layouts are read: the
-//! MassHunter report with `#1 Rate` lines, the one with `then 10 C/min to …` steps, and the oven table of a 6890 ChemStation. What is not understood is absent.
+//! The GC part of `acqmeth.txt`: oven program, inlet, column and MSD transfer line, and the `gc` section of `method/1`. Read here: the MassHunter
+//! report with `#1 Rate` lines, the one with `then 10 C/min to …` steps and the oven table of a 6890; `gclayouts.rs` has the rest. Unknown is absent.
 
 #[cfg(feature = "agilent-d")]
 use crate::method::{num, obj, text, V};
@@ -38,6 +38,9 @@ pub struct GcMethod {
     pub transfer_line_c: Option<f64>,
     pub injection_volume_ul: Option<f64>,
 }
+
+#[path = "gclayouts.rs"]
+mod layouts;
 
 #[derive(Default)]
 struct Inlet {
@@ -222,6 +225,9 @@ fn oven_line(g: &mut GcMethod, ramp: &mut Option<OvenRamp>, k: &str, v: &str, t:
             }
         }
         k => {
+            // some reports number the steps: "#1    then 20 C/min to …"
+            let numbered = t.strip_prefix('#').and_then(|r| r.split_once(' '));
+            let t = numbered.map_or(t, |(_, rest)| rest.trim_start());
             let words = k == "Oven Program" || k.starts_with("Oven#");
             match step(if words { v } else { t }) {
                 Some(s) if s.rate_c_min > 0.0 => g.oven_ramps.push(s),
@@ -295,6 +301,11 @@ fn column_line(c: &mut Column, k: &str, v: &str, t: &str) {
     }
 }
 
+/// `parse_gc` of the report as it is on disk (`text` is its usual decoding): a report in Chinese is read from its bytes.
+pub fn parse_gc_bytes(bytes: &[u8], text: &str) -> GcMethod {
+    parse_gc(layouts::translated(bytes).as_deref().unwrap_or(text))
+}
+
 /// Reads the GC part of the report: the lines before the mass spectrometer's, by section.
 pub fn parse_gc(text: &str) -> GcMethod {
     let mut g = GcMethod::default();
@@ -334,11 +345,10 @@ pub fn parse_gc(text: &str) -> GcMethod {
             location = v.trim_start_matches([' ', ':']).replace("Rear", "Back");
         }
         let (k, v) = spaced(line).unwrap_or((t, t));
-        match k {
-            "Run Time" if g.run_time_min.is_none() => g.run_time_min = first_number(v),
-            "Injection Volume" if v.contains('L') => g.injection_volume_ul = first_number(v),
-            _ => {}
+        if k == "Run Time" && g.run_time_min.is_none() {
+            g.run_time_min = first_number(v);
         }
+        g.injection_volume_ul = volume(t).or(g.injection_volume_ul);
         match section {
             Section::Oven => oven_line(&mut g, &mut ramp, k, v, t),
             Section::Inlet => inlets
@@ -362,6 +372,8 @@ pub fn parse_gc(text: &str) -> GcMethod {
         }
     }
     g.oven_ramps.extend(ramp);
+    let part = text.lines().take_while(end);
+    layouts::read(part, &mut g, &mut inlets, &mut columns);
     injectors.dedup();
     if let ("", [only]) = (location.as_str(), injectors.as_slice()) {
         location = only.clone();
@@ -370,12 +382,31 @@ pub fn parse_gc(text: &str) -> GcMethod {
     g
 }
 
-/// Keeps one inlet (the only one, or the one of the injection) and the column that starts there.
+/// "Injection Volume  1.00 microliters" or "... 2 µL", indented or not.
+fn volume(line: &str) -> Option<f64> {
+    let v = line.strip_prefix("Injection Volume ")?;
+    (v.contains('L') || v.ends_with("liters")).then(|| first_number(v))?
+}
+
+/// The side of the instrument an inlet or a column connection names first: "Front", "Back".
+fn side(name: &str) -> Option<&str> {
+    name.split_whitespace().next()
+}
+
+/// Keeps one inlet and the column that starts there. Of several inlets it is the one where the only connected column starts (a 6890 may say
+/// "Front" or "ALS" for an injection into the back), or else the one of the injection location.
 fn choose(g: &mut GcMethod, location: &str, inlets: &[Inlet], columns: &[Column]) {
+    let mut connected = columns.iter().filter(|c| !c.from.is_empty());
+    let only = match (connected.next(), connected.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    };
     let at_location = |i: &&Inlet| !location.is_empty() && i.name.starts_with(location);
     let inlet = match inlets {
         [one] => Some(one),
-        many => many.iter().find(at_location),
+        many => only
+            .and_then(|c| many.iter().find(|i| i.name == c.from))
+            .or_else(|| many.iter().find(at_location)),
     };
     if let Some(i) = inlet {
         g.inlet = i.name.clone();
@@ -387,9 +418,13 @@ fn choose(g: &mut GcMethod, location: &str, inlets: &[Inlet], columns: &[Column]
     let mut of_inlet = columns
         .iter()
         .filter(|c| !g.inlet.is_empty() && c.from == g.inlet);
+    // "Front SS Inlet He" and "Front Inlet SS" are the same place, written in two ways by one report
+    let same_side = |c: &&Column| g.inlet.is_empty() || side(&c.from) == side(&g.inlet);
     let column = match (of_inlet.next(), of_inlet.next()) {
         (Some(c), None) => Some(c),
-        _ => columns.first().filter(|_| columns.len() == 1),
+        _ => only
+            .filter(same_side)
+            .or_else(|| columns.first().filter(|_| columns.len() == 1)),
     };
     if let Some(c) = column {
         g.column_info = c.info.clone();

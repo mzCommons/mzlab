@@ -1,7 +1,7 @@
 //! `acqmeth.txt`: the instrument method the run was acquired with, a UTF-16 report. The MS part (mode, solvent delay, scan range, SIM groups) is read
 //! into fields here, the gas chromatograph (oven, inlet, column) by `gcmethod.rs`.
 
-pub use super::gcmethod::{parse_gc, GcMethod, OvenRamp};
+pub use super::gcmethod::{parse_gc, parse_gc_bytes, GcMethod, OvenRamp};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SimGroup {
@@ -73,7 +73,7 @@ fn pairs(line: &str) -> Vec<(f64, f64)> {
 pub fn parse(bytes: &[u8]) -> AcqMethod {
     let text = decode(bytes);
     let mut m = AcqMethod {
-        gc: parse_gc(&text),
+        gc: parse_gc_bytes(bytes, &text),
         text: text.clone(),
         ..Default::default()
     };
