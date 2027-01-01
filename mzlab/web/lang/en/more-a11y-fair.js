@@ -511,6 +511,7 @@ I18N.add("en", {
   "blank.go": "Apply",
   "blank.err.table": "Load the feature table first.",
   "blank.err.noblank": "No file is marked as a blank («Type» column of the metadata).",
+  "blank.err.nocolumn": "No blank has a column in the table.",
   "blank.err.param": "The factor must be a number ≥ 0 and the minimum of detections an integer ≥ 1.",
   "blank.sum": "{k} features kept, {d} discarded (threshold = {stat} of the {nb} blanks × {thr}; at least {min} detections).",
   "blank.kept": "Kept",
