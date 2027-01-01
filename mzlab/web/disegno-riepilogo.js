@@ -133,7 +133,12 @@ export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf)
     current = key;
     const run = seq, result = await labelsNow({ structures: [atoms], arrows: [] });
     const label = result?.structures?.[0];
-    if (run !== seq || !label || label.error) return;
+    if (run !== seq || !label) return;
+    if (label.error === "error.label.isotope") {   // a nuclide that is not in the table: no formula, and the person is told which one
+      const bad = [...new Set(/** @type {{ el: string, iso: number }[]} */ (atoms).filter(x => x.iso && x.el === label.label).map(x => `${x.iso}${x.el}`))].join(", ") || label.label;
+      if (window.toast) toast(I18N.t("error.label.isotope", { label: bad }));
+    }
+    if (label.error) return;
     const d = /** @type {DrawStruct} */ ({ ...label, q: label.charge });
     let rows = /** @type {AdRow[]} */ ([]);
     repaint = () => showMass(d, rows, precision());

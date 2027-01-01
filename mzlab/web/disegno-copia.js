@@ -6,7 +6,7 @@
 import { copyImage, pngSupported } from "./disegno-appunti.js";
 import { copyText, ctxRow, ctxShow } from "./disegno-menu.js";
 
-/** @typedef {{molfile: string, part: boolean, smiles: string, mass: (d: {nominal: number, mass: number, mz?: number, charge: number}) => string, convert: (format: string) => Promise<string>, image?: () => Promise<Blob>}} Source */
+/** @typedef {{molfile: string, part: boolean, smiles: string, smilesFull?: string, mass: (d: {nominal: number, mass: number, mz?: number, charge: number}) => string, convert: (format: string) => Promise<string>, image?: () => Promise<Blob>}} Source */
 /** @typedef {{id: string, text: string, run: () => void}} Item */
 const short = (/** @type {string} */ s) => s.length > 22 ? s.slice(0, 19) + "…" : s;
 
@@ -24,7 +24,7 @@ export async function copyRows(/** @type {Source} */ h) {
       add("mass", I18N.t(l.charge ? "draw.copy.mz" : "draw.copy.mass", { mass }), mass);
     }
   }
-  add("smiles", I18N.t("draw.ctx.copySmilesOf", { smiles: short(h.smiles) }), h.smiles);
+  add("smiles", I18N.t("draw.ctx.copySmilesOf", { smiles: short(h.smiles) }), h.smilesFull || h.smiles);
   if (h.molfile) {
     for (const [id, name, format] of [["inchi", "InChI", "chemical/x-inchi"], ["inchikey", "InChIKey", "chemical/x-inchi-key"]]) {
       try { add(id, name, await h.convert(format)); } catch (_) { /* unavailable identifier */ }

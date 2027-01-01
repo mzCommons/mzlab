@@ -100,6 +100,19 @@ try:
             clear(); pg.evaluate("async t => { await TPDraw.files([new File([t], 'three.smi')]); }", NAMED)
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 18", timeout=60000)
         step("a dropped .smi with a name after each SMILES draws all three structures", named_dropped)
+        def ring_cis_trans():
+            clear(); pg.fill("#ex-smi", "C1CCC/C=C/CCC1"); pg.press("#ex-smi", "Enter")        # (E)-cyclononene
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 9", timeout=60000)
+            raw = pg.evaluate(f"async () => await {KJ}.getSmiles()")
+            assert "|t:" in raw, raw                                                           # Indigo writes the ring trans bond only in the CXSMILES block
+            ring = lambda t: pg.evaluate("async t => (await import('/static/disegno-parziali.js')).ringSmiles(t)", t)
+            assert ring(raw) == raw.strip(), ring(raw)
+            assert ring("C1CC=CCC1 |SgD:1:MZLAB:+O::::|") == "C1CC=CCC1" and ring("CCO") == "CCO"   # another block is cut as before
+        step("the SMILES for copying keeps the E of a double bond in a ring of nine", ring_cis_trans)
+        def unknown_nuclide():
+            clear(); pg.fill("#ex-smi", "[135I]"); pg.press("#ex-smi", "Enter")
+            wait_for_js(pg, "document.getElementById('toast-container') && /135I/.test(document.getElementById('toast-container').textContent)", timeout=60000)
+        step("a nuclide that is not in the table says so: «135I» has no formula", unknown_nuclide)
 finally:
     r.close()
 r.report()
