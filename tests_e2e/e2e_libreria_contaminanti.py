@@ -23,6 +23,7 @@ shutil.copy(ROOT / "mzlab/web/liste.js", tmp / "liste.js")
 (tmp / "idle.html").write_text(HOST.split('<script type="module">')[0] + """
 <script>
 window.MZLAB_DESKTOP = true;
+window.qqReady = location.search !== "?engine";
 window.requestIdleCallback = fn => { window.task = fn; return 17; };
 window.cancelIdleCallback = id => { window.cancelled = id; };
 const read = window.fetch;
@@ -66,6 +67,9 @@ try:
                 assert q.locator("#lib-cont details a").count() == len(DOC["links"])
                 assert q.evaluate("window.reads") == 2
                 assert len(modules) == 1 and not errors, (modules, errors)
+            q.goto(f"http://127.0.0.1:{port}/idle.html?engine"); frames(q, 60)
+            assert q.evaluate("typeof window.task") == "undefined", "the lists wait for the engine"
+            q.evaluate("window.qqReady = true"); q.wait_for_function("typeof window.task === 'function'")
             q.close()
         step("idle respects connection, light mode and navigation, failed read retries on open", idle)
         def shared():
