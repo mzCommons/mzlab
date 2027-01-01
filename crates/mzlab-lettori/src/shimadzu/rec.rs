@@ -25,12 +25,24 @@ pub(super) struct Shape {
     pub sim: bool,
     /// The event (`.lcd`: segment of the method that made the scan), 0 when the record has none.
     pub ev: u16,
+    /// The zero of the counts of a `.qgd` record (`GC_ZERO`), 0 for a record of `Mass Raw Data`.
+    pub zero: u64,
 }
 
 impl Shape {
     /// Bytes of one point.
     fn point(&self) -> usize {
         (if self.mrm { 4 } else { 2 }) + self.w
+    }
+
+    /// The counts of a point from the value stored: the maker's software takes the zero off every intensity.
+    pub fn counts(&self, stored: u64) -> u64 {
+        stored.saturating_sub(self.zero)
+    }
+
+    /// A value at the zero or under it: the maker's software gives no point for it. A stored 0 is not one: it is an unused channel or damage.
+    pub fn under_zero(&self, stored: u64) -> bool {
+        stored != 0 && stored <= self.zero
     }
 }
 
@@ -49,6 +61,8 @@ const GC_HEAD: usize = 32;
 /// The two places of `kind` in a `.qgd` record: a full scan has it at 20, SIM and MRM at 24. The other place is zero.
 const GC_SCAN: usize = 20;
 const GC_SIM: usize = 24;
+/// Where a `.qgd` record head holds the zero of its counts (`u16`).
+const GC_ZERO: usize = 10;
 
 /// Where `kind` sits in this `.qgd` record. One file can hold both (a Scan/SIM method writes a scan and a SIM record in turn), so each record is asked.
 pub(super) fn gc_place(r: &[u8]) -> usize {
@@ -85,6 +99,7 @@ pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
             mrm,
             sim: ko == GC_SIM && !mrm,
             ev: 0,
+            zero: u16_at(r, GC_ZERO)?.into(),
         },
     )
 }
@@ -137,6 +152,7 @@ pub(super) fn lc_shape(r: &[u8]) -> Option<Shape> {
             mrm: false,
             sim: false,
             ev: u16_at(r, 8)?,
+            zero: 0,
         },
     )
 }
@@ -150,6 +166,7 @@ pub(super) fn lc_profile(r: &[u8], npk: usize) -> Option<Shape> {
         mrm: false,
         sim: false,
         ev: u16_at(r, 8)?,
+        zero: 0,
     })
 }
 
@@ -200,6 +217,7 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
         mrm,
         sim: false,
         ev: 0,
+        zero: 0,
     };
     ((1..=W_MAX).contains(&w) && r.len() >= head).then_some(head + npk * f.point())
 }
