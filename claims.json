@@ -135,6 +135,7 @@
   },
   "WATERS-TEMP-CORRECTION": {
     "branch": "claude/project-thread-y7g24y",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798773657,
     "expires": 1798795257,
     "lease": 21600,
