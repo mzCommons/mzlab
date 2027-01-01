@@ -1,4 +1,16 @@
 {
+  "B10505": {
+    "branch": "codex/b-10505-option-value",
+    "created": 1798781539,
+    "expires": 1798795939,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs"
+    ],
+    "seen": 1798781539
+  },
   "THERMO-FILTER-LOCK": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
