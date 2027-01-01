@@ -52,6 +52,7 @@
   },
   "MZPEAK-CHROM-COLUMNS": {
     "branch": "claude/mzml-dad-cli-10458",
+    "checkout": "4a52aa867861452582c823f342a0981e",
     "created": 1798782657,
     "expires": 1798811457,
     "lease": 28800,
