@@ -395,15 +395,15 @@ const LISTE = (() => {
   function addLab(/** @type {number} */ mz, /** @type {Bag} */ o = {}) {
     const rows = labRows();
     rows.push({ mz: +mz, name: o.name || "", formula: o.formula || "", polarity: o.polarity || 0, note: o.note || "" });
-    saveRows(rows);
+    return saveRows(rows);
   }
 
   // Quick dialog to add peak to laboratory contaminants
   async function askAdd(/** @type {number} */ mz, /** @type {string | number | null | undefined} */ polarity) {
     const name = typeof ask === "function" ? await ask(I18N.t("lst.askAdd", { mz: (+mz).toFixed(4) }), `m/z ${(+mz).toFixed(4)}`) : "";
     if (name === null || name === undefined) return;
-    addLab(mz, { name, polarity: polarity === "positive" ? 1 : polarity === "negative" ? -1 : 0 });
-    if (typeof toast === "function") toast(I18N.t("lst.added"));
+    const ok = addLab(mz, { name, polarity: polarity === "positive" ? 1 : polarity === "negative" ? -1 : 0 });
+    if (typeof toast === "function") toast(I18N.t(ok ? "lst.added" : "lst.lab.saveFailed"));
   }
 
   // The laboratory list is the «My lab» section of the Contaminants window (liste-lab.js): what that module needs from the stored rows
