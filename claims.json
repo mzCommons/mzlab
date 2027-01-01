@@ -108,18 +108,6 @@
     ],
     "seen": 1798783996
   },
-  "QCAL-ISTD-PCT": {
-    "branch": "claude/project-thread-hjw5x3",
-    "created": 1798784876,
-    "expires": 1798799276,
-    "lease": 14400,
-    "owner": "claude-reports",
-    "paths": [
-      "mzlab/web/quancurve.js",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1798784876
-  },
   "SPEC-PRECURSOR": {
     "branch": "claude/spectrum-precursor",
     "checkout": "df4df795583e4296b9de227f59f4237a",
