@@ -28,6 +28,17 @@ fn cdf5_and_netcdf4_read_like_netcdf3() {
     }
 }
 
+/// Compressed as `nccopy -d` or a program with compression writes it: deflate with shuffle, and Fletcher-32, which netCDF-4 puts before the deflate.
+#[test]
+fn a_compressed_netcdf4_with_checksums_opens() {
+    let mut l = fixture("ms_nc4_filters.cdf");
+    let rt: Vec<f64> = l.index(0).unwrap().iter().map(|s| s.rt).collect();
+    assert_eq!(rt, [1.0, 2.0, 3.0]);
+    let s = l.scan(0, 2).unwrap();
+    assert_eq!(s.mz, [100.5, 200.25]);
+    assert_eq!(s.intensity, [50.0, 60.0]);
+}
+
 #[test]
 fn a_netcdf4_chromatogram_opens() {
     let mut l = fixture("chrom_nc4.cdf");
