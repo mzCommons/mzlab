@@ -14,6 +14,7 @@
   },
   "AGILENT-GC-ESI": {
     "branch": "claude/agilent-gc-method-10815",
+    "checkout": "6b3c345613844edcb013a9c0bc40b5da",
     "created": 1798828305,
     "expires": 1798842705,
     "lease": 14400,
