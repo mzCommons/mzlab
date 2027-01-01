@@ -194,6 +194,8 @@ try:
             clear()
             assert pg.evaluate(handed, ["CCO\nCCN\r\n"]) == "CCO.CCN", "one structure a line"
             assert pg.evaluate(handed, ["  CCS"]) == "CCS", "a space in front"
+            assert pg.evaluate(handed, ["CCO ethanol\nCCN\tamine\n"]) == "CCO.CCN", "a name after each SMILES"
+            assert pg.evaluate(handed, ["my notes\nmore words\n"]) == "my notes\nmore words\n", "lines that are no structures go to Ketcher as they came"
             assert pg.evaluate(PASTE, [".cliparea", "aspirin\ncaffeine"]) == [False, True]
             wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
         step("a column of SMILES pasted on the canvas is one drawing, a column of names has the note", pasted_column)

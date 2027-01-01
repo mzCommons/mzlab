@@ -66,11 +66,28 @@ const hasFormat = (/** @type {string} */ t) => !t || /[\r\n]/.test(t) || /^(?:\{
  * @param {string} line */
 export const isNameLine = async line => { const t = line.trim(); return !hasFormat(t) && await structureIn(t) === null; };
 
-/** The rows of a text with one structure a line, as from a column of a table or a .smi file; null when it is not such a column.
+/** The rows of a text with one structure a line, as from a column of a table or a .smi file without names; null when it is not such a column.
  * @param {string} text */
 const column = text => {
   const t = text.trim(), rows = t.split(/\s*[\r\n]+\s*/);
   return rows.length > 1 && rows.length <= 50 && !/^(?:\{|VmpDRD|<)/.test(t) && rows.every(r => /^\S+$/.test(r)) ? rows : null;
+};
+
+/** The first words of the rows of a .smi file with a name after each SMILES (`CCO ethanol`), by shape alone: two lines or more, none of them a molfile, an SDF or one of the formats Ketcher knows; null for anything else.
+ * @param {string} text */
+const namedShape = text => {
+  const t = text.trim(), rows = t.split(/\s*[\r\n]+\s*/);
+  if (rows.length < 2 || rows.length > 50 || /^(?:\{|VmpDRD|<)/.test(t) || /V[23]000|^M  END|\$\$\$\$/m.test(t) || !rows.every(r => /^\S+(?:[ \t]+\S.*)?$/.test(r))) return null;
+  return rows.map(r => r.split(/[ \t]+/)[0]);
+};
+
+/** The SMILES of the rows of such a file when the reader takes every first word for a SMILES; null otherwise.
+ * @param {string} text */
+const named = async text => {
+  const first = namedShape(text);
+  if (!first) return null;
+  const read = await Promise.all(first.map(r => structureIn(r)));
+  return read.every(r => r?.kind === "smiles" && !r.reaction) ? first : null;
 };
 
 /** A column as one text for Ketcher's reader (`a.b.c` when every row is a SMILES, else as it came); null when the reader takes a row for no structure.
@@ -82,7 +99,7 @@ const joined = async (rows, text) => {
 
 /** The text of a dropped file or a dropped text as Ketcher reads it: a column of SMILES becomes one drawing, as when it is pasted; anything else is unchanged, so Ketcher still refuses what is malformed.
  * @param {string} text */
-export const columnText = async text => { const rows = column(text); return rows && await joined(rows, text) || text; };
+export const columnText = async text => { const rows = column(text) || await named(text); return rows && await joined(rows, text) || text; };
 
 /** Gives a held paste back to the editor. Where the browser has the asynchronous clipboard Ketcher reads it again during the event: it gets the text already in hand, as that reading may need a new permission or a new gesture by now.
  * @param {Document} doc @param {EventTarget} to @param {ClipboardEvent} ev */
@@ -102,12 +119,13 @@ export function guardPaste(doc, note) {
     const el = /** @type {any} */ (e.target), data = e.clipboardData;                              // the iframe has its own Element: no instanceof
     if (passed.has(e) || !data) return;
     if (el && el.matches && !el.matches(".cliparea,[data-cliparea]") && (["INPUT", "TEXTAREA", "SELECT"].includes(el.nodeName) || el.isContentEditable)) return;
-    let t = data.getData("text/plain").trim();
-    const list = column(t);
-    if (hasFormat(t) && !list || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
-    e.preventDefault(); e.stopImmediatePropagation();
+    const raw = data.getData("text/plain"), shaped = namedShape(raw);
+    let t = raw.trim(), list = column(t);
+    if (hasFormat(t) && !list && !shaped || [...data.types].some(x => !x.startsWith("text/"))) return;          // a drawing copied with its own format beside the text is Ketcher's
+    e.preventDefault(); e.stopImmediatePropagation();                                                            // before any wait: the paste is held while the reader answers
+    if (shaped && !list) { list = await named(t); if (!list) t = raw; }                                          // lines that are not such a file go to Ketcher as they came
     if (list) { const one = await joined(list, t); if (one === null) { note(); return; } t = one; }
-    else if (await isNameLine(t)) { note(); return; }
+    else if (!shaped && await isNameLine(t)) { note(); return; }
     const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
     dt.setData("text/plain", t);   // Ketcher does not read a structure with a space in front
     const again = new w.ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
