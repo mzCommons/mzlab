@@ -40,7 +40,8 @@ fn the_names_of_mzlab_win_over_the_others() {
 fn a_row_with_only_a_smiles_is_searched_by_its_formula() {
     let (r, skipped) =
         rows("name,smiles\nethanol,CCO\nsalt,CC(=O)[O-].[Na+]\ncation,C[N+](C)(C)C\n");
-    assert_eq!((r.len(), skipped), (1, 2));
+    assert_eq!((r.len(), skipped), (2, 1));
+    assert_eq!(r[1].formula, "C4H12N");
     assert_eq!(r[0].formula, "C2H6O");
     assert!((r[0].mass - 46.041865).abs() < 1e-5);
 }
@@ -51,4 +52,24 @@ fn the_formula_of_a_smiles_must_have_the_mass_of_the_list() {
     let (r, _) = rows("name,smiles,mass\nethanol,CCO,46.042\nother,CCO,60.0\n");
     let of: Vec<_> = r.iter().map(|e| (e.formula.as_str(), e.mass)).collect();
     assert_eq!(of, [("C2H6O", 46.042), ("", 60.0)]);
+}
+
+#[test]
+fn singly_charged_structures_match_only_the_bare_ion() {
+    use super::super::{adducts_for, search, Params};
+    use mzlab_core::elements;
+    let p = Params::from_params(&[]);
+    let formula = elements::parse_formula("C4H12N").unwrap();
+    let mass = elements::mass(&formula);
+    let mzs = [mass - elements::ELECTRON, mass + crate::adducts::PROTON];
+    for ion in ["C[N+](C)(C)C", "[Cl-].C[N+](C)(C)C"] {
+        let csv = format!("name,smiles\nsynthetic,{ion}\n");
+        let sources = [Source::open("test.csv", csv.as_bytes(), ("", "")).unwrap()];
+        let adducts = adducts_for(&p.adducts, 1, &sources).unwrap();
+        let (hits, _) = search(&p, &sources, &adducts, (&mzs, &[1.0, 1.0]), None);
+        assert_eq!(hits.len(), 1);
+        assert_eq!((hits[0].feature, hits[0].adduct), (1, "[M]+"));
+        assert_eq!(hits[0].delta(), 0.0);
+        assert!(adducts_for("[M]+", -1, &sources).is_err());
+    }
 }
