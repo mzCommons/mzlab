@@ -1,16 +1,4 @@
 {
-  "CDF-NC4-FILTERS": {
-    "branch": "claude/project-thread-vtqc5z",
-    "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
-    "created": 1798772054,
-    "expires": 1798786454,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md"
-    ],
-    "seen": 1798772054
-  },
   "CLI-HUNT-0101": {
     "branch": "claude/project-thread-r6ow4d",
     "created": 1798769894,
