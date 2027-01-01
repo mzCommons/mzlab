@@ -74,7 +74,7 @@ try:
             want.update(pg.evaluate("""(async () => { const r = await fetch('api/curve', {method: 'POST', body: JSON.stringify({params: {model: 'linear', weight: '1/x', zero: false, signal: 'area'},
                 responses: MANTR.csv(), standards: JSON.stringify(SAMPLES_DOC.doc(E.files))})}); const j = JSON.parse(await r.text());
                 const rows = j.concentrations.trim().split('\\n').map(l => l.split(',')), h = rows[0];
-                const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'); return { conc: +u[h.indexOf('concentration')], r2: JSON.parse(j.calibration).curves[0].r2 }; })()"""))
+                const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'), c = JSON.parse(j.calibration).curves[0]; return { conc: +u[h.indexOf('concentration')], r2: c.r2, s_w: c.s_w, lo: c.range[0] }; })()"""))
             # the engine's CSV guards a name that starts like a formula with a `'`: the page shows the name of the file
             names = pg.locator("#qcal-dlg .qcal-tab .qcal-go").all_inner_texts()
             assert "-cal_a" in names and "'-cal_a" not in names, names
@@ -96,9 +96,9 @@ try:
                 assert all(r[results["head"].index(key)] == "not checked" for r in results["rows"])
             line = dict(zip(curves["head"], curves["rows"][0]))
             assert len(curves["head"]) == len(curves["rows"][0]) and (line["model"], line["weight"], line["through_zero"]) == ("linear", "1/x", "false"), line
-            # ICH: 3.3 and 10 times s(y/x) over the slope
+            # ICH, weight 1/x: 3.3 and 10 times the scatter at the lowest standard, s_w·√lo, over the slope
             for k, f in (("lod_ich", 3.3), ("loq_ich", 10.0)):
-                assert abs(line[k] - f * line["s_yx"] / abs(line["b"])) <= 1e-9 * line[k], (k, line)
+                assert abs(line[k] - f * want["s_w"] * want["lo"] ** 0.5 / abs(line["b"])) <= 1e-9 * line[k], (k, line, want)
         step("the Excel file has the names of the files and the limits of the line", excel)
         def dilution():
             pg.keyboard.press("Escape")

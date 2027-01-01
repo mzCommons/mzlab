@@ -57,8 +57,8 @@ try:
             assert [g["analyte"] for g in got] == ["A", "B"], got
             a = got[0]
             assert a["cap"] == ("A / IS: y = 0.005309 + 0.02446·x, R² 0.9999, 8 of 8 standards used, s(y/x) 0.004901, range 0.5 to 100 ng/mL; "
-                                "LOD 0.6611 ng/mL (ICH, 3.3 s(y/x) / slope); 0.075 ng/mL (S/N 3 from the lowest standard, extrapolated); "
-                                "LOQ 2.003 ng/mL (ICH, 10 s(y/x) / slope); 0.25 ng/mL (S/N 10 from the lowest standard, extrapolated)"), a["cap"]
+                                "LOD 0.1195 ng/mL (ICH, 3.3 s(lowest standard) / slope); 0.075 ng/mL (S/N 3 from the lowest standard, extrapolated); "
+                                "LOQ 0.3622 ng/mL (ICH, 10 s(lowest standard) / slope); 0.25 ng/mL (S/N 10 from the lowest standard, extrapolated)"), a["cap"]
             assert [m[:2] for m in a["marks"]] == [["used", "point"], ["used", "residual"]] * 8, a["marks"]
             assert a["line"] == 1 and a["lod"] == 2 and a["loq"] == 2, a
             assert a["marks"][0][2] == "std1 (L1), 0.5 ng/mL: response 0.01829, weight 2, residual 0.0007461, accuracy 106.1 %", a["marks"][0][2]
