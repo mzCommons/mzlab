@@ -89,6 +89,22 @@
     ],
     "seen": 1798790475
   },
+  "SITE-DAY-FIXES": {
+    "branch": "claude/mylab-export",
+    "created": 1798794481,
+    "expires": 1798808881,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/hr/libraries.md",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-editor.js",
+      "mzlab/web/peak-info.js",
+      "tests_e2e/e2e_dda_profile_ms2.py",
+      "tests_e2e/e2e_msp_editor.py"
+    ],
+    "seen": 1798794481
+  },
   "STAT-FOCUS-VIEW": {
     "branch": "codex/stat-focus-10637",
     "checkout": "792a43304f2c4f1d905c7b194ed92620",
