@@ -120,5 +120,18 @@
       "tests_e2e/e2e_raw_index_helpers.py"
     ],
     "seen": 1798833231
+  },
+  "XIC-LAYOUT-POLARITY": {
+    "branch": "codex/xic-layout-10720",
+    "created": 1798834449,
+    "expires": 1798841649,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/view-layout.js",
+      "tests_e2e/e2e_panel_settings_stay.py",
+      "tests_e2e/e2e_view_layout.py"
+    ],
+    "seen": 1798834449
   }
 }
