@@ -139,6 +139,7 @@
   },
   "OLDEST-FREE-1JAN": {
     "branch": "claude/project-thread-com6k2",
+    "checkout": "8be126acc26f403eb06e3732d940b05d",
     "created": 1798795597,
     "expires": 1798817197,
     "lease": 21600,
