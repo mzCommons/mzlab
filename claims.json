@@ -1,4 +1,17 @@
 {
+  "FEAT-DEDUP-RENAMED": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798811463,
+    "expires": 1798825863,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/lrscreen_dedup.rs",
+      "crates/mzlab-feat/src/lrscreen_dedup_tests.rs",
+      "docs/agenti/mzfeat-lr.md"
+    ],
+    "seen": 1798811463
+  },
   "MRM-POL-10528": {
     "branch": "claude/project-thread-j7mqzp",
     "checkout": "fbcd396db17c477781a20ad8713731f8",
