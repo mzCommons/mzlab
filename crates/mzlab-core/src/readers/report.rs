@@ -79,6 +79,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let used = "mean of the calibration records left in MSMassCal.bin: the others are lost";
         return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
+    if l.cause == Losses::WATERS_NO_CALIBRATION {
+        let used = "no calibration polynomial (_HEADER.TXT missing or without a Cal Function line): the m/z are the stored ones and can be wrong by more than 1 Da";
+        return Some(part("m/z calibration", ASSUMED, used, l.cause));
+    }
     if l.cause == super::SETTINGS_CUT {
         let left = "the method or the list of the scans is cut short: level, polarity, times or totals may be missing";
         return Some(part("settings", SKIPPED, left, l.cause));
