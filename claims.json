@@ -153,6 +153,7 @@
   },
   "SPECTRUM-BG-TAKEN-TWICE": {
     "branch": "claude/bg-taken-once",
+    "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
     "created": 1798788762,
     "expires": 1798803162,
     "lease": 14400,
