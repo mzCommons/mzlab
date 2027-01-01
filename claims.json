@@ -197,6 +197,18 @@
     ],
     "seen": 1798790475
   },
+  "LRAUTO-EMPTY-PEAK": {
+    "branch": "claude/lrauto-empty-peak",
+    "created": 1798793937,
+    "expires": 1798808337,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs"
+    ],
+    "seen": 1798793937
+  },
   "MEM-FEAT-PROFILE": {
     "branch": "claude/features-swath-memory",
     "checkout": "b1cd419b0f394b2f9ad56590fe65f750",
