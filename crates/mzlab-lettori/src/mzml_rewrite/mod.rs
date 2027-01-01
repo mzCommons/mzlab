@@ -1,7 +1,8 @@
 //! An mzML written again as the best mzML it can be (`mzlab-cli file mzml`, `docs/agenti/mzml-rewrite.md`): the elements are copied and not read into spectra and
 //! written back, so that nothing the file says is lost. New are the index and its checksum, the counts, the repeated ids, the names the vocabulary has today and
-//! one `processingMethod`. What is broken is left out and counted. The site, the app and the CLI call `write` and get the same bytes.
+//! one `processingMethod`. What is broken, or holds arrays that cannot be decoded, is left out and counted. The site, the app and the CLI call `write` and get the same bytes.
 //! Two passes in constant memory: `plan` finds what to change in the structure, `copy` makes the file.
+mod arrays;
 mod copy;
 mod plan;
 mod tags;

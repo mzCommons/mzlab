@@ -1,5 +1,6 @@
 //! The first pass: walks the elements and notes every change of the structure as an `Edit` of the bytes. A broken place inside a spectrum or a chromatogram takes that
-//! one out; the walk goes on from the next place it knows. A list or a run that was never closed is closed, a list whose start is lost is opened again.
+//! one out, as arrays that cannot be decoded do; the walk goes on from the next place it knows. A list or a run that was never closed is closed, a list whose start
+//! is lost is opened again.
 use std::io::BufRead;
 
 use mzlab_core::error::{Error, Result};
@@ -7,6 +8,7 @@ use mzlab_core::mzml::TORN;
 use mzlab_core::mzmlwrite::esc;
 use mzlab_core::sortc::SortC as _;
 
+use super::arrays::Arrays;
 use super::tags::{attr, is_aside, is_empty, is_sound, name, set, Tags};
 use super::xml;
 
@@ -94,6 +96,7 @@ struct Walk {
     default_processing: Option<String>,
     run: bool,
     done: bool,
+    arrays: Arrays,
 }
 
 impl Walk {
@@ -160,10 +163,34 @@ impl Walk {
     }
 
     fn close_list(&mut self, at: u64) {
-        if let Some(k) = kind(self.top()) {
+        if let Some(k) = kind(self.top())
+            && !self.emptied(at)
+        {
             self.edit(at, at, format!("</{}>\n", LISTS[k]));
             self.pop();
         }
+    }
+
+    /// A `chromatogramList` that lost all it had goes, up to `end`: the schema wants one chromatogram at least.
+    fn emptied(&mut self, end: u64) -> bool {
+        let gone = |o: &&Open| o.name == LISTS[1] && o.kids == 0 && self.dropped[1] > 0;
+        let Some(from) = self.stack.last().filter(gone).map(|o| o.at.0) else {
+            return false;
+        };
+        self.stack.pop();
+        self.plan.edits.retain(|e| e.at < from);
+        self.edit(from, end, "");
+        true
+    }
+
+    /// The spectrum or chromatogram that ends at `end` goes: its data cannot be read.
+    fn leave_out(&mut self, end: u64) {
+        self.item = None;
+        let Some(o) = self.stack.pop() else { return };
+        let from = o.at.0;
+        self.plan.edits.retain(|e| e.at < from);
+        self.dropped[kind(&o.name).unwrap_or(0)] += 1;
+        self.edit(from, end, "");
     }
 
     /// A spectrum or a chromatogram starts: its list is open, or is opened when its start was lost.
@@ -178,6 +205,7 @@ impl Walk {
             self.lists[k] = Some(0);
             self.push(LISTS[k], &start, (at.0, at.0));
         }
+        self.arrays.start(tag);
         if is_empty(tag) {
             if let Some(o) = self.stack.last_mut() {
                 o.kids += 1;
@@ -226,7 +254,9 @@ impl Walk {
             ("spectrumList" | "chromatogramList", _) => self.list(kind(n).unwrap_or(0), tag, at)?,
             (_, Some(l @ ("spectrumList" | "chromatogramList"))) => {
                 if self.top() == l {
-                    self.pop();
+                    if !self.emptied(at.1) {
+                        self.pop();
+                    }
                 } else {
                     self.edit(at.0, at.1, "");
                 }
@@ -285,7 +315,7 @@ impl Walk {
             self.landmark(n, tag, (at, end))?;
             return Ok(());
         }
-        let binary = self.top() == "binary" && n == "/binary";
+        let binary = self.top() == "binary" && (n == "/binary" || is_aside(n));
         if n == TORN || (stray && !binary) {
             let from = if stray { before } else { at };
             self.broken(from)?;
@@ -295,6 +325,10 @@ impl Walk {
             } else {
                 self.tag(tag, (at, at, end), false)
             };
+        }
+        // the arrays of the item, and before the run the groups of parameters
+        if n != TORN && (self.item.is_some() || !self.run) {
+            self.arrays.tag(n, tag);
         }
         if is_aside(n) {
             return Ok(());
@@ -321,6 +355,11 @@ impl Walk {
         if let Some(closes) = n.strip_prefix('/') {
             if self.top() != closes {
                 return self.broken(at);
+            }
+            let item_ends = self.item == Some(self.stack.len().saturating_sub(1));
+            if item_ends && self.arrays.unreadable()? {
+                self.leave_out(end);
+                return Ok(());
             }
             self.pop();
             if self.item == Some(self.stack.len()) {
@@ -371,8 +410,12 @@ pub fn of(r: impl BufRead) -> Result<Plan> {
     while !w.done {
         let before = tags.pos;
         let mut solid = false;
+        let keep = w.arrays.in_binary && w.item.is_some() && w.skip.is_none();
         let more = tags.text(&mut |b| {
             solid |= b.iter().fold(false, |a, c| a | (*c > b' '));
+            if keep {
+                w.arrays.text(b);
+            }
             Ok(())
         })?;
         let at = tags.pos;
