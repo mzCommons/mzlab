@@ -5,6 +5,7 @@ mod csv;
 mod csv_over;
 mod import;
 mod import_edges;
+mod import_web;
 mod model;
 mod series;
 
