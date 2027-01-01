@@ -114,18 +114,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798812280
-  },
-  "ZEROED-BLOCK-IN-SCAN-DATA-SILENT": {
-    "branch": "claude/zeroed-block-2",
-    "created": 1798808845,
-    "expires": 1798816045,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/thermo_zeroed_block.rs",
-      "crates/mzlab-rawsynth/src/set.rs",
-      "crates/vendor/opentfraw/src/reader.rs"
-    ],
-    "seen": 1798808845
   }
 }
