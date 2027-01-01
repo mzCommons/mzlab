@@ -12,8 +12,8 @@ use mzlab_core::budget::MemBudget;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
-use crate::align::align_grouped;
-use crate::famalign::{assemble, rt_map, Collector};
+use crate::align::{align_grouped, AlignParams};
+use crate::famalign::{assemble, drift_map, Collector};
 use crate::prog::Prog;
 use crate::recipe::{Mode, Recipe};
 use crate::rtmap::{RtMap, RtParams};
@@ -83,7 +83,7 @@ pub(crate) fn read_want(src: &mut dyn Stored, k: usize, want: Want) -> Result<Fi
 
 /// `lean` in the reference frame of `rt_ref` (each file's shift taken off its RT), as the slabs group it; the table is put back with
 /// `rtref_align::restored`.
-fn lean_ref(
+pub(crate) fn lean_ref(
     src: &mut dyn Stored,
     k: usize,
     range: Option<(f64, f64)>,
@@ -422,7 +422,7 @@ fn slabs(
 }
 
 /// The curves of RT of the first alignment, slab by slab: with `r.align.warp` the alignment is the coarse one that finds the anchors for `rtwarp`,
-/// else the one of the recipe and the map of `rtmap`.
+/// else the map of `famalign::align_families`: from the coarse alignment where the files drift too far for the one of the recipe.
 fn first_map(
     src: &mut dyn Stored,
     cuts: &[f64],
@@ -432,26 +432,30 @@ fn first_map(
     plan: Plan,
 ) -> Result<RtMap> {
     let w = &r.align.warp;
-    let mut first_recipe = r.clone();
-    if w.on() {
-        first_recipe.align.ion = crate::rtwarp::coarse(&r.align.ion, w);
+    let mut pass = |ion: AlignParams| {
+        let mut first_recipe = r.clone();
+        first_recipe.align.ion = ion;
+        slabs(
+            src,
+            cuts,
+            budget,
+            &first_recipe,
+            None,
+            None,
+            plan,
+            &mut Prog::off(),
+            None,
+        )
+    };
+    if !w.on() && !r.align.use_rtmap {
+        return Ok(RtMap::default());
     }
-    let first = slabs(
-        src,
-        cuts,
-        budget,
-        &first_recipe,
-        None,
-        None,
-        plan,
-        &mut Prog::off(),
-        None,
-    )?;
-    Ok(if w.on() {
-        crate::rtwarp::map_from_table(&first, rt, w)
-    } else {
-        rt_map(&first, &r.align)
-    })
+    let coarse = pass(crate::rtwarp::coarse(&r.align.ion, w))?;
+    if w.on() {
+        return Ok(crate::rtwarp::map_from_table(&coarse, rt, w));
+    }
+    let fine = pass(r.align.ion)?;
+    Ok(drift_map(&fine, &coarse, &r.align))
 }
 
 /// "Per family" mode in slabs: the same steps as `align_families`, with the groups of ions made slab by slab and the votes read a file at a time.

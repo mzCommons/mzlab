@@ -27,6 +27,7 @@ I18N.add("en", {
   "warn.flow.link.parentChosenDiffers": "Several signals can be the parent, and the products change with the one used. The one with the largest area before treatment was taken; the products of the others are in the result. To use another, give its retention time in the parent card.",
   "warn.flow.link.noT0": "The treated files have no t0 to compare with: the formation of each product was judged against blanks and dark controls only.",
   "warn.feat.rtwarp.noAnchors": "The RT correction is off: too few anchors were found (peaks that most of the files share). Widen the coarse RT gap or check that the files hold the same compounds.",
+  "warn.feat.rtfar": "Some files are far apart in retention time, more than the alignment can correct: the gradient or the column may differ, and one compound can be in two rows. Check the chromatograms, or align each group of files on its own.",
   "warn.flow.mrm.cut": "Some files end early (a copy cut short): the transitions after the cut are lost, so their cells say not acquired.",
   "warn.flow.mrm.noTransitions": "Some files hold no SRM transition (a chromatogram with Q1 and Q3): their cells are absent.",
   "warn.flow.mrm.repeated": "Some transitions were acquired more than once in the same file (e.g. at two collision energies): each acquisition has its own row.",

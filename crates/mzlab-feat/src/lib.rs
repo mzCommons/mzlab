@@ -192,6 +192,7 @@ pub mod rowident;
 pub mod rowlook;
 pub mod rowmeta;
 pub mod rowset;
+pub mod rtfar;
 pub mod rtmap;
 pub mod rtref_align;
 pub mod rtwarp;

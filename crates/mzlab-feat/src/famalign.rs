@@ -7,7 +7,7 @@
 //! in the members and are what the gap filling does not need to guess.
 
 use crate::align::{align_grouped, AlignParams};
-use crate::rtmap::{build, RtMap, RtParams};
+use crate::rtmap::{build, split_anchors, RtMap, RtParams};
 use crate::sortc;
 use crate::table::{
     Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
@@ -370,6 +370,32 @@ fn rows(mut t: Aligned, sets: &mut Sets, votes: &Votes) -> Aligned {
     t
 }
 
+/// The map of the first alignment (`fine`, the parameters of the recipe), or the one of `coarse`, made with the wide RT gap of `warp.coarse_gap`, when
+/// that one brings within `rt_gap` at least one anchor in ten (and 3) more: a drift larger than the gap keeps the two apexes of a peak out of one group
+/// of the first alignment, so its map never learns it.
+pub(crate) fn drift_map(fine: &Aligned, coarse: &Aligned, p: &FamAlignParams) -> RtMap {
+    let near = rt_map(fine, p);
+    let rt = RtParams {
+        max_spread: p.warp.coarse_gap.max(p.rt.max_spread),
+        ..p.rt
+    };
+    let wide = build(coarse, &rt);
+    if !wide.ok() {
+        return near;
+    }
+    let (left, _) = split_anchors(coarse, &near, &rt, p.ion.rt_gap);
+    let (still, anchors) = split_anchors(coarse, &wide, &rt, p.ion.rt_gap);
+    let gain = left.saturating_sub(still);
+    if gain >= MIN_GAIN && gain * 10 >= anchors {
+        wide
+    } else {
+        near
+    }
+}
+
+/// Fewest anchors the wide map must bring together to be taken.
+const MIN_GAIN: usize = 3;
+
 /// The map of RT of the first alignment, or none when the parameters ask for none or the map is not usable.
 pub(crate) fn rt_map(first: &Aligned, p: &FamAlignParams) -> RtMap {
     if p.use_rtmap {
@@ -398,9 +424,12 @@ pub fn align_ions(files: &[&FileFeatures], p: &FamAlignParams, rt: &RtParams) ->
 pub fn align_families(files: &[&FileFeatures], p: &FamAlignParams) -> Result<Aligned> {
     let map = if p.warp.on() {
         crate::rtwarp::warp_map(files, &p.ion, &p.rt, &p.warp)?
+    } else if p.use_rtmap {
+        let fine = align_grouped(files, &p.ion, None, false)?.table;
+        let coarse = crate::rtwarp::coarse(&p.ion, &p.warp);
+        drift_map(&fine, &align_grouped(files, &coarse, None, false)?.table, p)
     } else {
-        let first = align_grouped(files, &p.ion, None, false)?.table;
-        rt_map(&first, p)
+        RtMap::default()
     };
     let adj = map.ok().then_some(&map);
     let g = align_grouped(files, &p.ion, adj, true)?;
