@@ -31,25 +31,6 @@
     ],
     "seen": 1798804581
   },
-  "DAD-MZML-10458": {
-    "branch": "claude/mzml-dad-cli-10458",
-    "checkout": "4a52aa867861452582c823f342a0981e",
-    "created": 1798804129,
-    "expires": 1798832929,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_cmd.rs",
-      "crates/mzlab-cli/src/dad_cmd/read.rs",
-      "crates/mzlab-cli/src/dad_ms.rs",
-      "crates/mzlab-cli/src/dad_tests.rs",
-      "crates/mzlab-core/src/mzml_dad.rs",
-      "crates/mzlab-lettori/src/open/mzml_uv.rs",
-      "mzlab/web/nativo.js",
-      "tests/test_nativo.py"
-    ],
-    "seen": 1798804129
-  },
   "EI-RI-ALKANES": {
     "branch": "claude/ri-alkanes",
     "checkout": "9b13964bc06b4805af3da0e8044c257d",
