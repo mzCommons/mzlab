@@ -203,7 +203,7 @@ fn densest(seg: &[usize], rows: &[KmdRow], width: f64, min: usize) -> Option<(us
         let tighter = |(n, a, b): (usize, usize, usize)| {
             distinct > n || (distinct == n && kmd(e - 1) - kmd(s) < kmd(b) - kmd(a))
         };
-        if distinct >= min.max(1) && best.map_or(true, tighter) {
+        if distinct >= min.max(1) && best.is_none_or(tighter) {
             best = Some((distinct, s, e - 1));
         }
         held[id[s]] -= 1;

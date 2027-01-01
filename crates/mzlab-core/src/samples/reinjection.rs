@@ -42,7 +42,7 @@ pub fn vial_injections(files: &[(&str, &str, &str, bool)]) -> Vec<Injection> {
     let keys: Vec<_> = files
         .iter()
         .map(|&(kind, group, id, again)| {
-            let key = Some((kind, group, id)).filter(|_| !id.is_empty());
+            let key = (!id.is_empty()).then_some((kind, group, id));
             (again && VIALS.contains(&kind), key)
         })
         .collect();
