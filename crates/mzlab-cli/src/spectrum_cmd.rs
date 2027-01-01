@@ -281,7 +281,11 @@ fn get_one(
         "{resolved}{}",
         auto.map_or(String::new(), |a| format!(",\"level_auto\":{a}"))
     );
-    Ok((doc(s, level, &pts, &scan, &pairs, &text, &tail)?, notes))
+    let facts = window::facts(s, level, sid, (lo, hi));
+    Ok((
+        doc(s, level, &facts, &pts, &scan, &pairs, &text, &tail)?,
+        notes,
+    ))
 }
 
 /// `,"profile":{"mz":[..],"intensity":[..]}`: the profile points the route kept apart from the centroids of the scan (`profile=1`), `null` when the file has none.
@@ -326,6 +330,7 @@ fn extra_arrays(s: &mut Sample, sid: Option<usize>, plain: bool) -> Result<Strin
 fn doc(
     s: &Sample,
     level: u8,
+    facts: &str,
     pts: &[(&str, &str)],
     resolved: &str,
     pairs: &[(&str, String)],
@@ -333,7 +338,7 @@ fn doc(
     tail: &str,
 ) -> Result<String> {
     let head = format!(
-        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}",
+        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}{facts}",
         extract::jstr(&s.name),
         s.sample.map_or("null".to_string(), |i| i.to_string())
     );

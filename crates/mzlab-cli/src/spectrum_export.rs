@@ -21,7 +21,8 @@ usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
   --rt A,B      the mean spectrum of the scans from A to B (as `spectrum get --rt A,B`): a direct infusion, or the width of a peak. The record names the scans
                 (first-last) and the energy and activation they share. Scans of several precursors: exit 5, give --precursor MZ
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ei, ...} or {spectra: [...]};
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ei, ...} or {spectra: [...]}, or the
+                one `spectrum get` writes (e.g. after `--minus-rt`, to export a spectrum without its background);
                 for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export
   --options     the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
@@ -215,11 +216,22 @@ pub(super) fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
     }
 }
 
+fn is_get_doc(text: &str) -> bool {
+    parse(text.as_bytes()).is_ok_and(|v| v.get("schema").and_then(Value::str) == Some("spectrum/1"))
+}
+
 /// The spectrum document asked for: the file of `--spectrum`, or the scan of FILE; a usage error is the outcome to return.
 fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
     Ok(match (p.get("--spectrum"), p.pos.as_slice()) {
-        (Some(f), []) => std::fs::read_to_string(f)
-            .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        (Some(f), []) => match std::fs::read_to_string(f) {
+            // the document of `spectrum get` keeps its peaks in `points`; the other documents go to the writers as they are
+            Ok(t) => Ok(if is_get_doc(&t) {
+                super::window::peak_doc(t)?
+            } else {
+                t
+            }),
+            Err(e) => Err(Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        },
         (None, [file]) => {
             let at = scan_at(p)?;
             let precursor = precursor_of(p, &at)?;
