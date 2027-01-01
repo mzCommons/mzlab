@@ -35,6 +35,28 @@
     ],
     "seen": 1798814191
   },
+  "CONV-RECORD-LATE-LOSS": {
+    "branch": "claude/conv-record-late-loss",
+    "created": 1798814336,
+    "expires": 1798825136,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_write.rs",
+      "crates/mzlab-core/src/readers_mzml.rs",
+      "crates/mzlab-core/src/readers_mzml/whole.rs",
+      "crates/mzlab-desktop/src/rpc_nat.rs",
+      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
+      "crates/mzlab-lettori/tests/conversion_record_late_loss.rs",
+      "crates/mzlab-wasm/src/io_js.rs",
+      "crates/mzlab-wasm/src/natives.rs",
+      "mzlab/web/rust-opfs.js",
+      "tests/lettori_parita_node.js",
+      "tests/mzml_nativo_node.js",
+      "tests/mzml_scarica_node.js"
+    ],
+    "seen": 1798814336
+  },
   "DIA-MS2-TRACE-COMB": {
     "branch": "claude/project-thread-n972cv",
     "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
