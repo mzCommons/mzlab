@@ -60,6 +60,43 @@ fn columns_differing(a: &FileFeatures, b: &FileFeatures) -> Vec<&'static str> {
     d
 }
 
+/// The reference kept both grids' cuts of one peak on the two continuous background ions of the series; the engine drops one of each
+/// (`post::drop_copies`). They are named here by apex and scans; every other row is compared as frozen.
+const COPIES: [(u64, u64, u64); 6] = [
+    (194, 173, 210),
+    (259, 235, 320),
+    (421, 415, 430),
+    (801, 747, 834),
+    (975, 945, 995),
+    (1324, 1283, 1364),
+];
+
+fn without_copies(want: &Value) -> Value {
+    let n = want["n"].as_u64().unwrap() as usize;
+    let num = |k: &str, i: usize| want[k][i].as_u64().unwrap();
+    let keep: Vec<usize> = (0..n)
+        .filter(|&i| !COPIES.contains(&(num("apex", i), num("scan_lo", i), num("scan_hi", i))))
+        .collect();
+    assert_eq!(n - keep.len(), COPIES.len(), "copies in the reference");
+    let mut out = want.clone();
+    for v in out.as_object_mut().unwrap().values_mut() {
+        if let Some(a) = v.as_array_mut().filter(|a| a.len() == n) {
+            *a = keep.iter().map(|&i| a[i].clone()).collect();
+        }
+    }
+    out["n"] = keep.len().into();
+    // a group is named after the row number of its base ion: the rows after a dropped one move up
+    let gone: Vec<u64> = (0..n)
+        .filter(|i| !keep.contains(i))
+        .map(|i| i as u64)
+        .collect();
+    for g in out["iso_group"].as_array_mut().unwrap() {
+        let old = g.as_u64().unwrap();
+        *g = (old - gone.iter().filter(|&&i| i < old).count() as u64).into();
+    }
+    out
+}
+
 fn check_reference(f: &FileFeatures, links: &mzlab_feat::ms2::Ms2Links, want: &Value) {
     assert_eq!(f.len(), want["n"].as_u64().unwrap() as usize, "features");
     for (i, w) in want["area_win"].as_array().unwrap().iter().enumerate() {
@@ -155,7 +192,7 @@ fn isotopes_and_ms2_like_python() {
     let idx = out.join("identita.mzidx");
     let p = Params::default();
     let (f, links) = run(&idx, &p);
-    check_reference(&f, &links, &want);
+    check_reference(&f, &links, &without_copies(&want));
     check_truth(&f, &out.join("identita"));
     let (small, links2) = run(
         &idx,

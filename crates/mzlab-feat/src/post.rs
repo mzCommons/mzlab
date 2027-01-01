@@ -89,6 +89,74 @@ pub(crate) fn merge_grids(
     Ok(keep)
 }
 
+/// The copies `merge_grids` leaves at high resolution: it compares only the next rows in m/z order, and two cuts of one peak can put their apexes far
+/// apart. Here every row of the other grid within reach is looked at, and it goes only if a row that stays holds its scans, with the same scans and area,
+/// the same top, or no top of its own. The tallest row, then the one with more area, is taken first, so no
+/// row goes with nothing left in its place. `keep` loses the copies.
+fn drop_copies(f: &mut [Row], touch: f64, keep: &mut [bool]) -> Result<()> {
+    /// Share of a row's scans that the other holds for the two to be one cut of the signal, and of the smaller area in the larger one.
+    const SAME: f64 = 0.8;
+    const RT_TOL: f64 = 0.05;
+    let mut by_mz: Vec<u32> = Vec::new();
+    reserve(&mut by_mz, f.len())?;
+    by_mz.extend((0..f.len() as u32).filter(|&i| keep[i as usize]));
+    sortc::by(&mut by_mz, |&a, &b| {
+        f[a as usize]
+            .mz
+            .total_cmp(&f[b as usize].mz)
+            .then(a.cmp(&b))
+    });
+    let mut by_height: Vec<u32> = Vec::new();
+    reserve(&mut by_height, by_mz.len())?;
+    by_height.extend_from_slice(&by_mz);
+    sortc::by(&mut by_height, |&a, &b| {
+        let (x, y) = (&f[a as usize], &f[b as usize]);
+        y.height
+            .total_cmp(&x.height)
+            .then(y.area.total_cmp(&x.area))
+            .then(a.cmp(&b))
+    });
+    for &i in &by_height {
+        if !keep[i as usize] {
+            continue;
+        }
+        let s = &f[i as usize];
+        let mut top = s.height;
+        let reach = s.mz * 5e-6 * touch;
+        let from = by_mz.partition_point(|&j| f[j as usize].mz < s.mz - reach);
+        for &j in &by_mz[from..] {
+            let g = &f[j as usize];
+            if g.mz > s.mz + reach {
+                break;
+            }
+            // a background row and a peak on it are two things, as a broad hump and a peak are
+            if j == i
+                || !keep[j as usize]
+                || g.grid == s.grid
+                || (g.broad, g.long) != (s.broad, s.long)
+            {
+                continue;
+            }
+            let shared = s.hi.min(g.hi) as f64 - s.lo.max(g.lo) as f64 + 1.0;
+            let (mine, theirs) = ((s.hi - s.lo + 1) as f64, (g.hi - g.lo + 1) as f64);
+            // `g` goes only when `s` holds its points: a longer row, which may hold a second compound, is judged when it is `s` itself
+            if shared < SAME * theirs {
+                continue;
+            }
+            let same_cut = shared >= SAME * mine && s.area.min(g.area) >= SAME * s.area.max(g.area);
+            if same_cut || (s.rt - g.rt).abs() <= RT_TOL || is_slope(g, s) {
+                keep[j as usize] = false;
+                // the two grids cut the trace apart: the top is the higher of the two where the row that stays has that scan
+                if (s.lo..=s.hi).contains(&g.apex) {
+                    top = top.max(g.height);
+                }
+            }
+        }
+        f[i as usize].height = top;
+    }
+    Ok(())
+}
+
 /// The slope of a strong peak that became a row of its own: on a Q-TOF the m/z of an ion drifts by a few ppm where its signal falls, so the end of
 /// the peak goes to the next channel, too weak beside the apex for `channels::link` to join it. Such a row has no top: its highest scan is its first
 /// one after the apex of a row `RATIO` times higher within 10 ppm (its last one before that apex), inside or beside the scans of that row.
@@ -223,6 +291,7 @@ pub(crate) fn finish(
     let mut keep = merge_grids(&f, axis, overlap, touch)?;
     if !axis.is_da() {
         drop_slopes(&f, touch, &mut keep)?;
+        drop_copies(&mut f, touch, &mut keep)?;
     }
     let mut k = keep.iter();
     f.retain(|_| *k.next().unwrap());

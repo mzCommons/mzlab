@@ -195,3 +195,85 @@ fn a_tail_with_more_points_does_not_replace_the_top() {
         [false, true]
     );
 }
+
+#[test]
+fn a_copy_far_away_in_mz_order_comes_out_once() {
+    // ten other ions of about the same mass stand between the two cuts of one peak (invented)
+    let cut = |grid, lo, hi, apex, mz| Row {
+        mz,
+        ..row(grid, lo, hi, apex)
+    };
+    let mut rows = vec![cut(0, 100, 109, 100, 400.0)];
+    for i in 0..10u32 {
+        let at = 300 + 20 * i;
+        rows.push(cut(0, at, at + 9, at + 4, 400.0 + 1e-5 * (i + 1) as f64));
+    }
+    rows.push(cut(1, 101, 109, 108, 400.001));
+    let n = rows.len();
+    let mut keep = vec![true; n];
+    drop_copies(&mut rows, 1.0, &mut keep).unwrap();
+    assert_eq!(keep.iter().filter(|k| **k).count(), n - 1);
+    assert!(keep[0] && !keep[n - 1]);
+}
+
+#[test]
+fn the_row_that_stays_keeps_the_higher_top_of_its_copy() {
+    // the longer cut holds the shorter, taller one with the same top scan: one row, with that height (invented)
+    let mut rows = [
+        Row {
+            area: 20.0,
+            ..row(0, 100, 140, 110)
+        },
+        Row {
+            height: 2e6,
+            area: 10.0,
+            ..row(1, 106, 124, 110)
+        },
+    ];
+    let mut keep = vec![true; 2];
+    drop_copies(&mut rows, 1.0, &mut keep).unwrap();
+    assert_eq!(keep, [true, false]);
+    assert_eq!(rows[0].height, 2e6);
+}
+
+#[test]
+fn only_a_row_whose_points_are_held_by_another_is_a_copy() {
+    let kept = |a: Row, b: Row| {
+        let mut keep = vec![true; 2];
+        drop_copies(&mut [a, b], 1.0, &mut keep).unwrap();
+        keep
+    };
+    let tall = Row {
+        height: 2e6,
+        area: 100.0,
+        ..row(0, 100, 140, 110)
+    };
+    let like = |r: Row| Row { area: 90.0, ..r };
+    // the same scans and area with the tops 0.6 min apart: one peak, the taller row stays
+    assert_eq!(kept(tall, like(row(1, 102, 140, 140))), [true, false]);
+    assert_eq!(kept(like(row(1, 102, 140, 140)), tall), [false, true]);
+    // a short cut around the same top
+    assert_eq!(kept(tall, row(1, 104, 116, 111)), [true, false]);
+    // a second compound: a top of its own inside a long row, or beside it with the edges shared
+    assert_eq!(kept(tall, like(row(1, 128, 140, 134))), [true, true]);
+    assert_eq!(kept(tall, like(row(1, 130, 170, 150))), [true, true]);
+    // a long row is not dropped for the short taller one it contains
+    let short = Row {
+        height: 2e6,
+        ..row(1, 104, 116, 110)
+    };
+    let long = Row {
+        area: 100.0,
+        ..row(0, 100, 200, 110)
+    };
+    assert_eq!(kept(long, short), [true, false]);
+    // a background row does not take the place of a peak
+    let background = Row {
+        long: true,
+        area: 100.0,
+        ..row(0, 100, 200, 110)
+    };
+    assert_eq!(kept(background, short), [true, true]);
+    // rows of one grid are never compared: each grid saw them apart
+    assert_eq!(kept(tall, like(row(0, 102, 140, 140))), [true, true]);
+}
