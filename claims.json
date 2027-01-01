@@ -62,19 +62,6 @@
     ],
     "seen": 1798781326
   },
-  "CHROM-EMPTY-ENTER": {
-    "branch": "codex/empty-chart-enter",
-    "checkout": "061113f5cebb4fa2ac4412c1f8747883",
-    "created": 1798779557,
-    "expires": 1798793957,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_empty_chart_enter.py"
-    ],
-    "seen": 1798779557
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
