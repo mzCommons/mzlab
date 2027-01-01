@@ -31,10 +31,7 @@ async function again(name, text, { rpc, files, items, take }) {
   // the slots of the session were closed: they open again also when the file is not in it
   if (!one) { if (list.length) take(list); return { status: 200, text }; }
   const { type, time, conc, cunit, rep, sha256 } = one;
-  const made = JSON.parse((await rpc({ op: "lr_items", name, sample: { label: own.length > 1 ? null : one.label, type, time, conc, cunit, rep, sha256 } })).info).map((/** @type {any} */ it) => {
-    const was = own.find(o => o.file === it.info.file) || one;
-    return { ...it.info, ...Object.fromEntries(["role", "sub", "tconf"].filter(k => k in was).map(k => [k, was[k]])) };
-  });
+  const made = JSON.parse((await rpc({ op: "lr_items", name, sample: { label: own.length > 1 ? null : one.label, type, time, conc, cunit, rep, sha256 } })).info).map((/** @type {any} */ it) => it.info);
   const at = list.indexOf(one);
   take([...list.slice(0, at), ...made, ...list.slice(at).filter(it => !own.includes(it))]);
   return { status: 200, text };
