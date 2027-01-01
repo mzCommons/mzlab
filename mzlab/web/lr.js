@@ -295,7 +295,6 @@ export function createLr({ rb, notify = () => {} }) {
       for (const it of items) {
         if (name !== it.file && name !== it.file.split("#")[0]) continue;
         if (["sample", "blank", "standard"].includes(e.type)) it.type = e.type;
-        for (const k of ["role", "sub", "tconf"]) if (k in e) it[k] = e[k];      // the roles of samples/1 travel with the item: the page reads them back with the session
         if ("time" in e) it.time = num(e.time);
         if ("conc" in e) it.conc = num(e.conc);
         if ("cunit" in e) it.cunit = e.cunit || null;
