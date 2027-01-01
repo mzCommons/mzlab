@@ -73,3 +73,24 @@ fn a_sound_record_and_no_record_say_nothing() {
         assert_eq!(read(record), Losses::complete(2), "{record}");
     }
 }
+
+#[test]
+fn a_record_far_into_a_run_of_chromatograms_only_is_said() {
+    // no `spectrumList`, and a long run parameter (a method document) before the record
+    let record =
+        "{'partial':true,'declared':9,'read':4,'loss':'warn.file.truncated','unit':'cycles'}"
+            .replace('\'', "&quot;");
+    let long = "x".repeat(60_000);
+    let bytes = format!(
+        r#"<?xml version="1.0"?><mzML><run id="r"><userParam name="method" value="{long}"/><userParam name="mzLab conversion/1" value="{record}"/><chromatogramList count="0"></chromatogramList></run></mzML>"#
+    )
+    .into_bytes();
+    let parsed = crate::mzml::read(bytes.as_slice()).unwrap().losses;
+    let size = bytes.len() as u64;
+    let (_, table) = crate::scantable::read_written(&mut bytes.clone(), size).unwrap();
+    assert_eq!(
+        (table.declared, table.read, table.cause),
+        (9, 4, "warn.file.truncated")
+    );
+    assert_eq!((parsed.declared, parsed.read), (9, 4));
+}
