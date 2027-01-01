@@ -179,5 +179,21 @@
       "tests_e2e/e2e_quancurve.py"
     ],
     "seen": 1798785221
+  },
+  "SPECTRUM-BIN-STRADDLE": {
+    "branch": "claude/bin-straddle",
+    "created": 1798786522,
+    "expires": 1798793722,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_bins_tests.rs",
+      "crates/mzlab-core/src/nominalbin.rs",
+      "crates/mzlab-core/src/profspec.rs",
+      "crates/mzlab-core/src/specdiff.rs",
+      "crates/mzlab-core/src/spectrum.rs",
+      "crates/mzlab-core/src/spectrum_mixed.rs"
+    ],
+    "seen": 1798786522
   }
 }
