@@ -17,7 +17,7 @@ from .i18n import UserError
 from .peaks import CE_STEP, Own, ce_cell, energies, join_lines, levels, means, one_energy, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
-from .reader.profile import LOW, is_ei, mass_profile, over_the_run
+from .reader.profile import LOW, is_ei, mass_profile, over_the_run, spectra
 
 MAP_POINTS_MAX = 200_000               # most points the sticks of the 3D viewer can ask for
 HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 3 ppm are the same peak when scans are averaged
@@ -52,13 +52,6 @@ def part_label(part: dict, scans) -> str:
     name = "Full Scan" if mode == "ms1" else "MRM" if mode == "mrm" else "DDA" if dda else "MS2"
     head = "MS1" if mode == "ms1" else "MRM" if mode == "mrm" else "MS2"
     return name + part["tag"].removeprefix(head)
-
-
-def spectra(run) -> list:
-    """The scans that are spectra of their own: an SRM scan of a run that has its SRM chromatograms is a point of those traces."""
-    if not any(c["kind"] == "srm" for c in run.chromatograms()):
-        return run.scans
-    return [s for s in run.scans if "srm" not in (s.filter or "").lower().split()]
 
 
 class Item:
@@ -189,8 +182,7 @@ class Item:
 
         Anything wrong here must never stop the file from opening: on an error the answer is today's low-resolution profile and `hr_err` says why."""
         try:
-            r = self.run
-            scans = spectra(r)
+            r, scans = self.run, spectra(self.run)
             sc1 = [s for s in scans if s.level == 1]
             sc2 = [s for s in scans if s.level > 1]
             med = lambda v: float(np.median(v)) if len(v) else None
@@ -418,8 +410,7 @@ class Item:
         if self.part:
             return {"ms1": "full", "ms2": "ms2", "mrm": "mrm"}[self.part["mode"]]
         scans = spectra(r)
-        n1 = sum(1 for s in scans if s.level == 1)
-        n2 = len(scans) - n1
+        n1, n2 = sum(s.level == 1 for s in scans), sum(s.level != 1 for s in scans)
         if n2:
             return "ms2"
         if n1:

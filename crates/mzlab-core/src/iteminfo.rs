@@ -441,13 +441,9 @@ pub(crate) fn item_of<R: ReadAt>(
     part: Option<&Part>,
     whole: &Whole,
 ) -> Result<String> {
-    let srm = facts.srm > 0;
-    let (msn_level, r1, r2) = ranges(idx, part, srm)?;
-    let sc: Vec<&Scan> = idx
-        .scans
-        .iter()
-        .filter(|s| matches(s, part) && !in_srm_trace(s, srm))
-        .collect();
+    let (msn_level, r1, r2) = ranges(idx, part, facts.srm > 0)?;
+    let own = |s: &&Scan| matches(s, part) && !in_srm_trace(s, facts.srm > 0);
+    let sc: Vec<&Scan> = idx.scans.iter().filter(own).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
     let (mut rt_min, mut rt_max, polarity) = span(&sc, facts);
     let precs = crate::acquisition::distinct(
