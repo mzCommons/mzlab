@@ -222,6 +222,7 @@
   },
   "UI-EMPTY-ARROW": {
     "branch": "codex/empty-hint-viewport",
+    "checkout": "f8fd00cf8fb3479b9649dfa910770d14",
     "created": 1798793465,
     "expires": 1798807865,
     "lease": 14400,
