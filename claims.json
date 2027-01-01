@@ -46,6 +46,20 @@
     ],
     "seen": 1798837686
   },
+  "FEAT-GRID-DUPLICATES": {
+    "branch": "claude/project-thread-olhbag",
+    "created": 1798837763,
+    "expires": 1798848563,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/post.rs",
+      "crates/mzlab-feat/src/post_tests.rs",
+      "crates/mzlab-feat/tests/iso_ms2_parity.rs",
+      "docs/agenti/mzfeat.md"
+    ],
+    "seen": 1798837763
+  },
   "FLOW-STALE-ROLES": {
     "branch": "claude/flow-stale-roles-note",
     "checkout": "8355b032273b476fa815849936fde365",
