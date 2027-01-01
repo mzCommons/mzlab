@@ -15,6 +15,7 @@
   },
   "CHANGELOG-FRAGMENTS": {
     "branch": "claude/project-thread-7mbn9g",
+    "checkout": "09a651069f2f4dc4bf9ddd8f4704aa58",
     "created": 1798825935,
     "expires": 1798833135,
     "lease": 7200,
