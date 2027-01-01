@@ -65,26 +65,6 @@
     ],
     "seen": 1798794352
   },
-  "ISSUES-10539-10579": {
-    "branch": "claude/project-thread-2jdrpi",
-    "checkout": "ef2855662fed408f8c388869ee119767",
-    "created": 1798793672,
-    "expires": 1798808072,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/src/samples/import_header.rs",
-      "crates/mzlab-core/src/samples/import_web.rs",
-      "crates/mzlab-core/src/specdiff.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "crates/mzlab-core/tests/samples3/import_web.rs",
-      "docs/agenti/data-channels.md",
-      "mzlab/differenza.py",
-      "tests/test_differenza.py"
-    ],
-    "seen": 1798793672
-  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
