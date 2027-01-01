@@ -14,6 +14,7 @@
   },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
+    "checkout": "787c67b37f2b4ae8b184949f04781abe",
     "created": 1798809060,
     "expires": 1798819860,
     "lease": 10800,
