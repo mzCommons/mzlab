@@ -343,6 +343,7 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
             s: &s,
             thr,
             floor: crate::baseline::floor(y),
+            noise,
         },
         &apex,
         p,
@@ -364,6 +365,7 @@ struct Trace<'a> {
     thr: f64,
     /// The lowest level of a baseline (`baseline::floor`).
     floor: f64,
+    noise: f64,
 }
 
 impl Trace<'_> {
@@ -494,9 +496,15 @@ fn peaks_of(t: &Trace, apex: &[usize], p: LrAutoParams) -> Vec<LrAutoPeak> {
         .zip(&base)
         .zip(apex)
         .filter(|(((lo, _, hi, _), _), _)| hi + 1 >= lo + p.min_pts.max(2))
-        .map(|((ends, base), &a)| measure((t.rt, t.y), *ends, *base, a))
-        // more under its line than above it (the shared line of a group on a curved baseline), all of it at worst: no peak, its signed area would be negative
-        .filter(|k| k.area > k.below)
+        .filter_map(|((ends, base), &a)| {
+            let k = measure((t.rt, t.y), *ends, *base, a);
+            // more under its line than above it: its signed area would be negative, so its ends come in, or it is no peak
+            if k.area > k.below {
+                Some(k)
+            } else {
+                cut::trim(t, *ends, *base, a, &p)
+            }
+        })
         .collect()
 }
 

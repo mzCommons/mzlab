@@ -394,7 +394,7 @@ fn the_waves_of_a_trace_smoothed_by_the_instrument_are_no_peaks() {
 }
 
 /// Small peaks on a curved baseline: one group of touching peaks shares a line that runs above a stretch of the trace. A stretch that never rises above
-/// its line is no peak, nor is one that sits mostly under it (its signed area, the one the site shows, would be negative).
+/// its line is no peak, and no row is left with more under its line than above it (its signed area, the one the site shows, would be negative).
 #[test]
 fn a_stretch_under_its_baseline_is_no_peak() {
     let mut s: u64 = 138;
@@ -433,5 +433,38 @@ fn a_stretch_under_its_baseline_is_no_peak() {
             rt[k.lo],
             rt[k.hi]
         );
+    }
+}
+
+/// A tall peak after a high valley, then a long low tail: the line from the valley to the far end runs over the tail, so more of the stretch is under
+/// the line than over it. The peak stays, ended where the line lies under the trace.
+#[test]
+fn a_tall_peak_before_a_long_tail_keeps_its_row() {
+    let mut sd = 7;
+    let rt: Vec<f64> = (0..600).map(|i| f64::from(i) * 0.02).collect();
+    let g = |t: f64, c: f64, w: f64, h: f64| h * (-0.5 * ((t - c) / w).powi(2)).exp();
+    let y: Vec<f64> = rt
+        .iter()
+        .map(|&t| {
+            let tail = if t > 4.4 { 900.0 * (-(t - 4.4) / 3.0).exp() } else { 0.0 };
+            let v = 100.0 + g(t, 4.0, 0.12, 20_000.0) + g(t, 4.4, 0.11, 18_000.0) + tail;
+            (v + 5.0 * gauss(&mut sd)).max(0.0)
+        })
+        .collect();
+    for split in [Split::Valley, Split::Drop] {
+        let p = LrAutoParams {
+            split,
+            ..Default::default()
+        };
+        let out = lr_auto_integrate(&rt, &y, rt[0], rt[rt.len() - 1], p);
+        for k in &out.peaks {
+            println!(
+                "{split:?} {:.2}-{:.2} apex {:.2} base {:.0} {:.0} area {:.0} below {:.0} sn {:.0} {:?} {:?}",
+                rt[k.lo], rt[k.hi], rt[k.apex], k.base_lo, k.base_hi, k.area, k.below, k.sn, k.end_lo, k.end_hi
+            );
+        }
+        let second = out.peaks.iter().find(|k| (rt[k.apex] - 4.4).abs() < 0.05);
+        let second = second.unwrap_or_else(|| panic!("{split:?}: the tall second peak is gone"));
+        assert!(second.sn > 100.0 && second.area > second.below, "{second:?}");
     }
 }
