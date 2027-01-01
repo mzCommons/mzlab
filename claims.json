@@ -71,6 +71,18 @@
     ],
     "seen": 1798782657
   },
+  "REMOVE-ALL-PENDING": {
+    "branch": "codex/remove-all-pending",
+    "created": 1798782701,
+    "expires": 1798797101,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_remove_all_pending.py"
+    ],
+    "seen": 1798782701
+  },
   "SHIMADZU-QTOF-EDGES": {
     "branch": "claude/project-thread-w8unfw",
     "checkout": "b977284706444e56b3cc3ff8f98c551e",
