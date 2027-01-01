@@ -17,6 +17,7 @@
   },
   "CLI-IGNORED-10540": {
     "branch": "claude/cli-ignored-options-10540",
+    "checkout": "a8d29adb9770401e82e62713b585dbc1",
     "created": 1798792635,
     "expires": 1798807035,
     "lease": 14400,
