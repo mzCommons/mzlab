@@ -1,6 +1,7 @@
 {
   "B10483": {
     "branch": "codex/b-10483-sweep-range",
+    "checkout": "648714461e6c4cad93a589f7c8ed4785",
     "created": 1798779821,
     "expires": 1798794221,
     "lease": 14400,
