@@ -95,26 +95,6 @@
     ],
     "seen": 1798825085
   },
-  "UV-DETECTOR-UNITS4": {
-    "branch": "claude/project-thread-f0gthr",
-    "checkout": "c2a0157ab68c45f6864af842bc489fc3",
-    "created": 1798823431,
-    "expires": 1798830631,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/lcms_tests.rs",
-      "crates/mzlab-core/src/agilent/points_check.rs",
-      "crates/mzlab-core/src/mzmlhead.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit_tests.rs",
-      "docs/agenti/agilent-lcms.md",
-      "docs/agenti/dad.md",
-      "tools/mzmlhead_reference.py"
-    ],
-    "seen": 1798823431
-  },
   "XIC-LAYOUT-POLARITY": {
     "branch": "codex/xic-layout-10720",
     "checkout": "1744b92893c540189b4c30b40e5abefc",
