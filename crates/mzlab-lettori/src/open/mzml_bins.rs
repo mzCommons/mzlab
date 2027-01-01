@@ -56,6 +56,9 @@ impl NumpressReader {
     /// TIC state the total of the frame (msconvert, Waters and Bruker), unless every bin holds that much on its own (bins that state their own TIC and
     /// happen to be equal), and then the scan has their sum. The latter reads up to the first bin that tells them apart.
     pub(super) fn settle_tics(&mut self) {
+        if !self.binned {
+            return;
+        }
         for k in 0..self.scans.len() {
             let Ok(of) = self.rows_of(k) else { continue };
             let bins = self.rows.get(of.clone()).unwrap_or_default();

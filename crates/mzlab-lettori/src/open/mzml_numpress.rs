@@ -512,9 +512,7 @@ pub(crate) fn open_data(
         format: external.as_ref().map_or("mzml-numpress", |e| e.1),
         external: external.map(|e| e.0),
     };
-    if reader.binned {
-        reader.settle_tics();
-    }
+    reader.settle_tics();
     Ok(Box::new(reader))
 }
 
