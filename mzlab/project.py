@@ -83,7 +83,7 @@ def _std_number(low: str) -> tuple[float, bool] | None:
     rest = low[m.end():]
     second = re.match(r"[_\-\s]*" + _NUM, rest)
     foreign = re.match(_FOREIGN, rest) or second and re.match(_FOREIGN, rest[second.end():])
-    two = re.match(r"0\d", m.group(3)) or m.group(3).isdigit() and re.match(r"_\d{1,2}(?![^\W_])", rest)
+    two = re.match(r"0\d", m.group(3)) and re.search(r"[1-9]", m.group(3)) or m.group(3).isdigit() and re.match(r"_\d{1,2}(?![^\W_])", rest)
     return _num(m.group(3)), bool(foreign or two)
 
 

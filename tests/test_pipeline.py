@@ -33,9 +33,9 @@ def test_units_in_names_are_read_or_refused():
 
 def test_a_level_with_two_readings_is_asked_for():
     """Without a unit, a leading zero or a second number can be read in two ways: no level, never two standards on one silently."""
-    for name in ("STD_05", "STD_12_5", "std_0_5", "std_5_2", "cal01", "std1_5", "STD_00"):
+    for name in ("STD_05", "STD_12_5", "std_0_5", "std_5_2", "cal01", "std1_5", "STD_10_1"):
         assert guess_conc(name) is None and unit_not_known(name) and guess_sample(name)[2] == "standard", name
-    for name, want in [("std_5", 5.0), ("std_0", 0.0), ("std_0.5", 0.5), ("std_2p5", 2.5), ("std_1.5_2", 1.5), ("std_5_20260101", 5.0), ("std_5_001", 5.0), ("std_5_2x", 5.0)]:
+    for name, want in [("std_5", 5.0), ("std_0", 0.0), ("STD_00", 0.0), ("Std00", 0.0), ("std_0.5", 0.5), ("std_2p5", 2.5), ("std_1.5_2", 1.5), ("std_5_20260101", 5.0), ("std_5_001", 5.0), ("std_5_2x", 5.0)]:
         assert guess_conc(name) == (want, None) and not unit_not_known(name), name
 
 

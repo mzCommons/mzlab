@@ -291,7 +291,7 @@ fn in_series(x: &Counted, all: &[Counted]) -> bool {
 /// `_` (`12_5`: 12.5, or 12 and an index). A longer second number is a date or a run.
 fn two_readings(s: &[char], j: usize, n: usize) -> bool {
     let digit = |i: usize| i < s.len() && s[i].is_ascii_digit();
-    let zero = s[j] == '0' && digit(j + 1);
+    let zero = s[j] == '0' && digit(j + 1) && s[j..n].iter().any(|c| matches!(c, '1'..='9'));
     let second = s[j..n].iter().all(char::is_ascii_digit) && n < s.len() && s[n] == '_' && {
         let e = digits(s, n + 1);
         (1..=2).contains(&(e - n - 1)) && !(e < s.len() && s[e].is_alphanumeric())

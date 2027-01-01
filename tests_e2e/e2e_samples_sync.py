@@ -174,7 +174,7 @@ try:
             pg.click("#addf"); pg.set_input_files("#pick", [other])
             pg.wait_for_selector("#toast-container .toast-msg:has-text('std_10nM.mzML')"); ready(pg)
             table_view(pg); i = row(pg, "std_10nM").locator("input[data-k=conc]")
-            assert i.input_value() == "" and i.get_attribute("placeholder") == "value?" and "cannot be read" in i.get_attribute("title")
+            assert i.input_value() == "" and i.get_attribute("placeholder") == "value?" and "two readings" in i.get_attribute("title")
             assert pg.evaluate("E.files.find(f => f.file === 'std_10nM.mzML').conc") is None
         step("a name with a unit mzLab does not convert leaves the concentration empty and says so", unknown_unit)
 

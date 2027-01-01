@@ -15,7 +15,7 @@
   "load.err.engineStartPurged": "Error banner at startup: the engine still does not start after the one automatic cache purge and reload; Forget everything is offered.",
   "load.engine.refreshing": "Status line of the waiting screen while the page purges the site cache after the engine died at start, then reloads once.",
   "load.unit.other": "Tooltip of an empty concentration cell of the loading table. {conc} = the value with its unit as the file gives it (5 mg/L), {unit} = the unit chosen for the table (nM). A mass and a molar unit are not converted into each other.",
-  "load.unit.none": "Notice for 20 seconds after opening standards. {list} = file names whose concentration cannot be read: a unit such as nM that mzLab cannot turn into mg/L, or a number such as 05 or 12_5 that may mean two values; the field was left empty.",
+  "load.unit.none": "Notice for 20 seconds after opening standards. {list} = file names whose concentration cannot be read: a unit such as nM that mzLab cannot turn into mg/L, or a number such as 05, 12_5 or 10_1 that may mean two values; the field was left empty.",
   "load.err.engineStart": "Serious error at startup, on the waiting screen: the engine does not start (the technical detail goes to the console).",
   "load.tprov.ix": "Status in the header of the chromatogram panel drawn from the provisional TIC while the first file is being indexed; {pc} = loading percentage (number already formatted).",
   "load.xprov.field": "Label of the small text field in the header of the provisional TIC panel, shown while a vendor file is being indexed; the user types an m/z there to get its extracted ion chromatogram at once.",
