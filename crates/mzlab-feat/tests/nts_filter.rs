@@ -260,3 +260,19 @@ fn the_defaults_write_the_old_json_and_the_new_rules_round_trip() {
     assert_eq!(v.spec_json(), again.spec_json());
     assert_eq!(v.digest(&table()), again.digest(&table()));
 }
+
+#[test]
+fn a_reinjection_is_no_replicate() {
+    // 0.8 asks 2 files of 3, and 2 of 2
+    let rule = r#"{"rule":"min_replicates","value":0.8}"#;
+    let two_detections = || kept(&spec(rule, NONE, &Labels::default())).contains(&TWO);
+    assert!(two_detections(), "two of three samples");
+    let mut s = samples();
+    s[4].sample_id = "S".into();
+    s[5].sample_id = "S-R".into();
+    s[5].reinjection = true;
+    let got = view::from_spec(&table(), &s, spec(rule, NONE, &Labels::default()).as_bytes()).unwrap();
+    // both detections are one sample: 1 of 2
+    assert!(!got.rows.contains(&TWO), "{:?}", got.rows);
+    assert!(got.rows.contains(&STD), "{:?}", got.rows);
+}

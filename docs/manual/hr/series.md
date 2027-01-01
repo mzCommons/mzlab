@@ -4,7 +4,7 @@ These views work on a feature table and on several files, and they are in "Serie
 
 ## Feature table
 
-This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. An open file without a column in the table is left out of the blank subtraction, the comparison with the reference and the PCA, and each of these sections names it. Click a row to see the time profile of the ion.
+This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. An open file without a column in the table is left out of the blank subtraction, the comparison with the reference and the PCA, and each of these sections names it. A re-injection of a sample (the `reinjection` column of an imported sample table) is not a replicate: with its first injection in the table, these three sections leave it out and name it. Click a row to see the time profile of the ion.
 
 ![The feature table section with six ions given as m/z and retention time.](../img/hr-feature-table.png)
 

@@ -239,7 +239,16 @@ pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sampl
             })
         })
     };
-    (0..l.names.len()).map(row).collect()
+    let mut rows = (0..l.names.len()).map(row).collect::<Result<Vec<_>>>()?;
+    // a re-injection is not a replicate: with its first injection in the table it takes no role in any step that reads these rows, as in `table.stats`
+    let present: Vec<Sample> = rows.iter().flatten().cloned().collect();
+    let own = crate::stat::sample_injections(&present);
+    for (r, i) in rows.iter_mut().flatten().zip(own) {
+        if i != mzlab_core::samples::Injection::Own {
+            r.kind = "reinjection".to_string();
+        }
+    }
+    Ok(rows)
 }
 
 /// The entry of `choices` for the files `sample_rows` took by name against their SHA-256; none when there is no such file.

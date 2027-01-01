@@ -5,6 +5,7 @@ use crate::filters::Rule;
 use crate::filters_blank::{self as fb, Labels, Matching};
 use crate::norm::decides;
 use crate::samples::Sample;
+use mzlab_core::samples::Injection;
 
 /// Files a replicate fraction needs of a group of `n`: the fraction of `n` rounded to a whole file, never under one.
 pub(crate) fn needed(fraction: f64, n: usize) -> usize {
@@ -16,10 +17,12 @@ pub(crate) fn needed(fraction: f64, n: usize) -> usize {
 pub fn replicate_groups(samples: &[Sample], labels: &Labels) -> Vec<Vec<usize>> {
     let mut keys: Vec<String> = Vec::new();
     let mut groups: Vec<Vec<usize>> = Vec::new();
-    for (k, s) in samples
+    // a re-injection of a sample that is there is no replicate
+    for (k, (s, _)) in samples
         .iter()
+        .zip(crate::stat::sample_injections(samples))
         .enumerate()
-        .filter(|(_, s)| matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration"))
+        .filter(|(_, (s, i))| *i == Injection::Own && matches!(s.kind.as_str(), "sample" | "t0" | "std" | "calibration"))
     {
         let group = match labels.group_of(k) {
             "" if s.group != s.kind => s.group.as_str(),

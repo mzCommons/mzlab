@@ -130,5 +130,6 @@
   "noise.line": "Line on the chart and after a noise pick: {a}, {b} = start and end of the noise region (min), {n} = usable scans in it, {scope} = text of noise.scope.file or noise.scope.trace.",
   "noise.sd": "Second part of the noise line: {v} = standard deviation about the fitted line, {u} = unit (counts or mAU).",
   "noise.w.few": "Warning on the noise line; {min} = fewest scans the engine accepts (5).",
-  "noise.pending": "Noise line on the chart before the engine has answered; {a}, {b} = region ends (min), {scope} = text of noise.scope.file or noise.scope.trace."
+  "noise.pending": "Noise line on the chart before the engine has answered; {a}, {b} = region ends (min), {scope} = text of noise.scope.file or noise.scope.trace.",
+  "blank.reinj": "Statistics panel, under the result of a section: the re-injections it did not count as replicates. {files} = file names."
 }

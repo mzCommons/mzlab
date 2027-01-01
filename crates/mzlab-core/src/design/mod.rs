@@ -8,7 +8,7 @@ pub use json::{digest, from_json, read, to_json};
 pub use problems::{problems, Problem};
 
 use crate::error::{Error, Result};
-use crate::samples::{injections, Injection, Sample, Warning};
+use crate::samples::{injections, vial, Injection, Sample, Warning};
 
 pub const SCHEMA: &str = "design/1";
 /// The batch given to every file when the user says nothing.
@@ -81,7 +81,7 @@ fn samples<'a>(cs: &'a [Sample], name: &str) -> Vec<&'a Sample> {
         .iter()
         .map(|c| {
             let id = c.sample_id.as_str();
-            (c.reinjection, Some(id).filter(|k| !k.is_empty()))
+            (c.reinjection, Some(vial(id, c.reinjection)).filter(|k| !k.is_empty()))
         })
         .collect();
     let own = injections(&keys);
