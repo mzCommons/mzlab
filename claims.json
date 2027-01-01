@@ -98,21 +98,5 @@
       "flow/lazy/flow-views-features.js"
     ],
     "seen": 1798831360
-  },
-  "SITE-STUB-64K": {
-    "branch": "claude/project-thread-6mxgsu",
-    "checkout": "edfaa838973d48a3a127b7709d394f6a",
-    "created": 1798830249,
-    "expires": 1798844649,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/native-reading.md",
-      "mzlab/web/mappa-tabella-plan.js",
-      "mzlab/web/rust-nativo.js",
-      "tests/test_map_plan_names.py",
-      "tests/test_native_stub.py"
-    ],
-    "seen": 1798830249
   }
 }
