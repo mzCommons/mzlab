@@ -1,16 +1,4 @@
 {
-  "10740": {
-    "branch": "claude/project-thread-fymnbm",
-    "checkout": "21395f9da2334af2913f75866225fc0e",
-    "created": 1798811535,
-    "expires": 1798818735,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tools/ci_prebuilt.py"
-    ],
-    "seen": 1798811535
-  },
   "FEAT-DEDUP-RENAMED": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
