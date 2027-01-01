@@ -145,6 +145,7 @@
   },
   "THERMO-ZOOM-CHARGE": {
     "branch": "claude/project-thread-d7zva2",
+    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
     "created": 1798794801,
     "expires": 1798809201,
     "lease": 14400,
