@@ -121,20 +121,5 @@
       "crates/mzlab-feat/src/chem/parent_card.rs"
     ],
     "seen": 1798777349
-  },
-  "PROV-XIC-TOL": {
-    "branch": "claude/project-thread-t8pkdo",
-    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
-    "created": 1798776788,
-    "expires": 1798787588,
-    "lease": 10800,
-    "owner": "claude-t8pkdo",
-    "paths": [
-      "CHANGELOG.md",
-      "mzlab/web/panel-names.js",
-      "mzlab/web/provenienza.js",
-      "tests_e2e/e2e_provenienza.py"
-    ],
-    "seen": 1798776788
   }
 }
