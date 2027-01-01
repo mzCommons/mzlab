@@ -152,5 +152,19 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1798773948
+  },
+  "WIFF-COPY-QUOTA": {
+    "branch": "claude/wiff-copy-quota",
+    "created": 1798775498,
+    "expires": 1798804298,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wiff-range-copy.md",
+      "mzlab/web/shell.js",
+      "mzlab/web/wiff-choose.js",
+      "tests_e2e/e2e_wiff_choose.py"
+    ],
+    "seen": 1798775498
   }
 }
