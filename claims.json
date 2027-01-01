@@ -1,22 +1,4 @@
 {
-  "B700": {
-    "branch": "codex/b-suspect-evidence",
-    "checkout": "94965eb6f9e0498f917b8b36a8a80d28",
-    "created": 1798808758,
-    "expires": 1798823158,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/evidence.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/polymer.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
-      "crates/mzlab-feat/src/normative/pack.rs",
-      "crates/mzlab-feat/src/suspects_listings.rs"
-    ],
-    "seen": 1798808758
-  },
   "B701L": {
     "branch": "codex/b-flow-engine",
     "checkout": "6019d105831f49fb99cfb98cef580a0c",
