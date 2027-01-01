@@ -1,4 +1,16 @@
 {
+  "10865": {
+    "branch": "claude/project-thread-9rq2i9",
+    "created": 1798827431,
+    "expires": 1798841831,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_auto.rs",
+      "crates/mzlab-core/src/peakq_auto_test.rs"
+    ],
+    "seen": 1798827431
+  },
   "CENTROID-ROUTE-PARITY": {
     "branch": "claude/centroid-route-parity-10822",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
