@@ -105,3 +105,40 @@ fn a_tsf_takes_its_tic_from_the_table() {
     assert_eq!(rows, [(1, 100.0), (2, 100.0)]);
     assert!(l.scan(0, 1).is_err());
 }
+
+/// The `total ion current` of a TSF spectrum is the sum `Frames` holds, not the sum of the points written.
+#[test]
+fn a_tsf_spectrum_writes_the_total_of_the_table() {
+    use common_sqlite::{db_rows, raw_zstd, tdf_rows};
+    let mut lines = Vec::new();
+    for t in [20_000.0f64, 30_000.0] {
+        lines.extend(t.to_le_bytes());
+    }
+    for y in [500.0f32, 50.0] {
+        lines.extend(y.to_le_bytes());
+    }
+    let z = raw_zstd(&lines);
+    let mut bin = Vec::new();
+    bin.extend((8 + z.len() as u32).to_le_bytes());
+    bin.extend((z.len() as u32).to_le_bytes());
+    bin.extend(z);
+    let m = |n: &str, b: Vec<u8>| Member {
+        name: format!("x.d/{n}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    let fs = FileSet {
+        members: vec![
+            m("analysis.tsf", db_rows(&tdf_rows(&[0], 2, &[1]))),
+            m("analysis.tsf_bin", bin),
+        ],
+    };
+    let mut l = mzlab_lettori::open(fs, &Limits::desktop()).unwrap();
+    assert_eq!(l.scan(0, 0).unwrap().intensity.iter().sum::<f32>(), 550.0);
+    let out = String::from_utf8(mzml(&mut *l)).unwrap();
+    assert!(
+        out.contains("name=\"total ion current\" value=\"100\""),
+        "{out}"
+    );
+}

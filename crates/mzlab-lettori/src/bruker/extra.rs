@@ -48,7 +48,15 @@ impl BrukerReader {
                 }));
             }
         }
+        // a TSF frame is one spectrum: its total is the one of `Frames`, as msconvert writes it, and not the sum of the profile samples
+        let tic = self
+            .desc
+            .get(s.index)
+            .filter(|_| self.tsf)
+            .map(|d| self.data.frames[d.frame].raw_sum())
+            .filter(|&t| t > 0.0);
         SpectrumExtra {
+            tic,
             sim: false,
             observed: false,
             window: num("MzAcqRangeLower").zip(num("MzAcqRangeUpper")),
