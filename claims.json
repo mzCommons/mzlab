@@ -42,6 +42,24 @@
     ],
     "seen": 1798771887
   },
+  "EI-GC-RECORDS": {
+    "branch": "claude/project-thread-vrn05e",
+    "created": 1798772179,
+    "expires": 1798786579,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/ei.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/ei_own_library.rs",
+      "crates/mzlab-lib/tests/parse_source_fields.rs",
+      "docs/agenti/ei-search-tab.md",
+      "docs/agenti/libraries.md",
+      "tools/librerie_ei.py"
+    ],
+    "seen": 1798772179
+  },
   "FILE-MENU-DDA-MZML": {
     "branch": "codex/dda-file-menu-10366",
     "checkout": "4b038a60e2f740a788bdfa4faecf3d4f",
