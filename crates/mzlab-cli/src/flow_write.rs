@@ -72,6 +72,19 @@ pub(crate) fn open_label<'a>(
     Ok((reader, sample, source))
 }
 
+/// The output of `write_reader`, opened empty: written twice when a scan is found damaged only while it is decoded (`write_whole`).
+fn created(
+    out: &Path,
+    target: &Path,
+    stop: &Stop,
+) -> mzlab_core::Result<BufWriter<HashWrite<Stopping<File>>>> {
+    let f = File::create(out).map_err(|e| crate::emit::output_error(target, e))?;
+    Ok(BufWriter::new(HashWrite::new(Stopping::new(
+        f,
+        stop.clone(),
+    ))))
+}
+
 /// `write_mzml_with` of a sample of an open reader of `path`. `fixed`: the spectrum-type term already decided, the points are then not looked at.
 pub(crate) fn write_reader(
     reader: &mut dyn Reader,
@@ -116,14 +129,7 @@ pub(crate) fn write_reader(
     let note = Decided(choice.text(), conv.delay.map(|a| a.json()));
     // The file keeps its profile points: the index of the next step picks the peaks, and the run says so.
     let profile = first.is_some_and(|(p, l)| p && choice.keeps(p, l));
-    // written twice when a scan is found damaged only while it is decoded (`write_whole`)
-    let mut open = |_| {
-        let f = File::create(out).map_err(|e| crate::emit::output_error(target, e))?;
-        Ok(BufWriter::new(HashWrite::new(Stopping::new(
-            f,
-            stop.clone(),
-        ))))
-    };
+    let mut open = |_| created(out, target, stop);
     let written = conv
         .write_whole(&mut *reader, sample, &mut open, &mut |d, t| pace.at(d, t))
         .and_then(|(mut w, flagged)| {
