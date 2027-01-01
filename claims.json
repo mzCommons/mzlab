@@ -184,21 +184,5 @@
       "tests_e2e/e2e_draw_short_frame.py"
     ],
     "seen": 1798792210
-  },
-  "THERMO-E-WIDTH-2": {
-    "branch": "claude/project-thread-d7zva2",
-    "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
-    "created": 1798791753,
-    "expires": 1798813353,
-    "lease": 21600,
-    "owner": "claude-thermo",
-    "paths": [
-      "crates/vendor/opentfraw/src/mzml.rs",
-      "crates/vendor/opentfraw/src/reaction.rs",
-      "crates/vendor/opentfraw/src/reader.rs",
-      "crates/vendor/opentfraw/src/scan_event.rs",
-      "crates/vendor/opentfraw/src/scan_filter.rs"
-    ],
-    "seen": 1798791753
   }
 }
