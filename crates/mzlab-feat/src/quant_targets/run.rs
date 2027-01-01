@@ -61,9 +61,8 @@ impl Row {
                 .any(|f| matches!(*f, "no_scans" | "no_peak" | "below_threshold" | "bad_shape"))
     }
 
-    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged),
-    /// `absent` (the file has the window and no peak in it) or `na` (no scan there: nothing was measured). No value is gap-filled, so there is
-    /// no `filled` state.
+    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged), `absent` (the file has the window and no peak in it) or `na` (no
+    /// scan there: nothing was measured). No value is gap-filled, so there is no `filled` state.
     pub fn state(&self) -> &'static str {
         match (&self.hit, self.detected()) {
             (None, _) if self.flags.contains(&"no_scans") => "na",
@@ -82,8 +81,7 @@ pub(crate) struct Choice {
     pub reason: String,
 }
 
-/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too): the reference
-/// row. The rows of the table ask `Trace::tallest`, the same function on peaks already found.
+/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too): the reference row. The rows of the table ask `Trace::tallest`, the same function on peaks already found.
 #[inline(never)]
 pub(super) fn peak_in(
     rt: &[f64],
