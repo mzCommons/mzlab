@@ -36,6 +36,24 @@
     ],
     "seen": 1798819718
   },
+  "FTAB-PLAN-EXPORT": {
+    "branch": "claude/project-thread-com6k2",
+    "created": 1798821980,
+    "expires": 1798832780,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/37_feature_table.js",
+      "TP_Mine/js/42_tp_table.js",
+      "docs/agenti/data-map-feature-table.md",
+      "docs/agenti/mzfinder-table.md",
+      "mzlab/web/mappa-tabella-plan.js",
+      "mzlab/web/mappa-tabella-run.js",
+      "tests/test_map_plan_names.py",
+      "tests_e2e/e2e_mappa_tabella.py"
+    ],
+    "seen": 1798821980
+  },
   "MRM-ROWS-FILE-ORDER": {
     "branch": "claude/mrm-file-order",
     "checkout": "df4df795583e4296b9de227f59f4237a",
