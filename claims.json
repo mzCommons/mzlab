@@ -76,6 +76,22 @@
     ],
     "seen": 1798812358
   },
+  "MZML-CODED-LOCK": {
+    "branch": "claude/mzml-coded-lock",
+    "created": 1798815242,
+    "expires": 1798829642,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_xic_direct.rs",
+      "crates/mzlab-core/src/mzidx_par/threads.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-desktop/src/nat_xic.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs"
+    ],
+    "seen": 1798815242
+  },
   "NIGHT-STABLE": {
     "branch": "claude/back-to-main-150",
     "checkout": "157403ae8cd3466081fab9dabbaca598",
