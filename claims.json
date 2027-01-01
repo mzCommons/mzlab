@@ -31,6 +31,7 @@
   },
   "DRIFT-COPIES": {
     "branch": "claude/waters-drift-copies",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798837610,
     "expires": 1798852010,
     "lease": 14400,
