@@ -11,17 +11,5 @@
       "crates/mzlab-cli/src/flow_auto_tp_tests.rs"
     ],
     "seen": 1798774462
-  },
-  "C-UI-10401": {
-    "branch": "codex/draw-search-10401",
-    "checkout": "fed8c565539b4b45b29e9d4bae1f7470",
-    "created": 1798774399,
-    "expires": 1798788799,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798774399
   }
 }
