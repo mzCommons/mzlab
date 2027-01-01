@@ -1,4 +1,30 @@
 {
+  "B10527": {
+    "branch": "codex/b-10527-transition",
+    "created": 1798783738,
+    "expires": 1798798138,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/aligned_ops.rs",
+      "crates/mzlab-feat/src/aligned_perm.rs",
+      "crates/mzlab-feat/src/export.rs",
+      "crates/mzlab-feat/src/export_mztab.rs",
+      "crates/mzlab-feat/src/export_sheet.rs",
+      "crates/mzlab-feat/src/flow_compare.rs",
+      "crates/mzlab-feat/src/flow_conditions.rs",
+      "crates/mzlab-feat/src/flow_results.rs",
+      "crates/mzlab-feat/src/flow_results_rows.rs",
+      "crates/mzlab-feat/src/flow_results_write.rs",
+      "crates/mzlab-feat/src/mrm/step.rs",
+      "crates/mzlab-feat/src/mrm/step_tests.rs",
+      "crates/mzlab-feat/src/store.rs",
+      "crates/mzlab-feat/src/store_read.rs",
+      "crates/mzlab-ops/src/flowpkg/long.rs"
+    ],
+    "seen": 1798783738
+  },
   "THERMO-FILTER-LOCK": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
