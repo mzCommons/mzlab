@@ -1,4 +1,22 @@
 {
+  "BRUKER-ACTIVATION": {
+    "branch": "claude/project-thread-egn9c0",
+    "created": 1798793451,
+    "expires": 1798822251,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/bruker/extra.rs",
+      "crates/mzlab-lettori/src/brukerbaf/listing.rs",
+      "crates/mzlab-lettori/tests/bruker_baf.rs",
+      "crates/mzlab-lettori/tests/bruker_precursor.rs",
+      "crates/mzlab-lettori/tests/common_baf/mod.rs",
+      "docs/agenti/bruker-baf.md",
+      "docs/agenti/bruker-flex.md"
+    ],
+    "seen": 1798793451
+  },
   "COMPARE-LONG-NAMES": {
     "branch": "codex/compare-names-10633",
     "checkout": "9a41d3a3f98a456faead3ec2d87c406d",
