@@ -61,8 +61,9 @@ fn rows(doc: &Value, gc: &Value) -> Vec<Row> {
     fn text<'a>(h: Option<&'a Value>, k: &str) -> Option<&'a str> {
         h.and_then(|v| v.get(k)).and_then(Value::str)
     }
-    // the injected volume of the sequence row is already a row of the window
-    let injected = doc.get("sample").and_then(|s| s.get("injection_uL"));
+    // what the sequence row injected comes before what the method programs
+    let injection = number("injection", doc.get("sample"), "injection_uL", "\u{b5}L")
+        .or_else(|| number("injection", Some(gc), "injection_uL", "\u{b5}L"));
     [
         number("run_time", Some(gc), "run_time_min", "min"),
         number("equilibration", oven, "equilibration_min", "min"),
@@ -79,7 +80,7 @@ fn rows(doc: &Value, gc: &Value) -> Vec<Row> {
         number("column_flow", column, "flow_mL_min", "mL/min"),
         words("flow_control", &[text(column, "control_mode")]),
         number("transfer_line", Some(gc), "transfer_line_C", "\u{b0}C"),
-        number("injection", Some(gc), "injection_uL", "\u{b5}L").filter(|_| injected.is_none()),
+        injection,
     ]
     .into_iter()
     .flatten()
@@ -135,6 +136,11 @@ pub fn write_gc(o: &mut Out, doc: Option<&Value>) {
     o.raw("{");
     write_program(o, gc.get("oven"));
     o.raw(",\"rows\":[");
+    // the window lists the sample's own volume with the sample: it skips that row here
+    let listed = doc
+        .get("sample")
+        .and_then(|s| s.get("injection_uL"))
+        .is_some();
     for (i, r) in rows(doc, gc).iter().enumerate() {
         o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
             .str(r.id)
@@ -143,8 +149,11 @@ pub fn write_gc(o: &mut Out, doc: Option<&Value>) {
         o.raw(",\"shown\":")
             .str(&r.shown)
             .raw(",\"unit\":")
-            .str(r.unit)
-            .raw("}");
+            .str(r.unit);
+        if listed && r.id == "injection" {
+            o.raw(",\"in_sample\":true");
+        }
+        o.raw("}");
     }
     // the section is only made by the reader of the GC method report
     o.raw("],\"source\":{\"kind\":\"read\",\"at\":\"acqmeth.txt\"}}");
@@ -172,7 +181,10 @@ mod tests {
             out.contains("\"shown\":\"25.00 m \u{d7} 0.20 \u{b5}m\""),
             "{out}"
         );
-        assert!(!out.contains("injection"), "{out}");
+        assert!(
+            out.contains("\"id\":\"injection\",\"value\":1,") && out.contains("\"in_sample\":true"),
+            "{out}"
+        );
         assert_eq!(view(r#"{"lc":{}}"#), "null");
     }
 }

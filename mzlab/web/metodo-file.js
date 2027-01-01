@@ -164,7 +164,7 @@ function dadSection(/** @type {any} */ dad) {
 /** the gas chromatograph of a GC method: the oven program as a table, the rest as labelled rows */
 function gcSection(/** @type {any} */ gc) {
   if (!gc) return "";
-  const prog = /** @type {any[]} */ (gc.program || []), rows = /** @type {any[]} */ (gc.rows || []);
+  const prog = /** @type {any[]} */ (gc.program || []), rows = /** @type {any[]} */ (gc.rows || []).filter(r => !r.in_sample);
   const LABEL = /** @type {Record<string, () => string>} */ ({ run_time: () => t("method.runTime"), equilibration: () => t("method.gc.equilibration"), inlet: () => t("method.gc.inlet"), inlet_mode: () => t("method.gc.inlet_mode"),
     inlet_temperature: () => t("method.gc.inlet_temperature"), inlet_pressure: () => t("method.gc.inlet_pressure"), total_flow: () => t("method.gc.total_flow"), column: () => t("method.gc.column"), column_size: () => t("method.gc.column_size"),
     column_flow: () => t("method.gc.column_flow"), flow_control: () => t("method.gc.flow_control"), transfer_line: () => t("method.gc.transfer_line"), injection: () => t("method.gc.injection") });
