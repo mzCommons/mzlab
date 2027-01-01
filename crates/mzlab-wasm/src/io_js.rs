@@ -13,6 +13,18 @@ pub(crate) struct BlockWriter {
 }
 
 impl BlockWriter {
+    /// A writer into `sink`; `again`: an empty block first, on which the page empties what it kept (`Conversion::write_whole`).
+    pub(crate) fn start(sink: &Function, again: bool) -> mzlab_core::Result<BlockWriter> {
+        if again {
+            sink.call1(&JsValue::NULL, &Uint8Array::new_with_length(0))
+                .map_err(|_| mzlab_core::Error::new("err.file.mzmlWrite"))?;
+        }
+        Ok(BlockWriter {
+            sink: sink.clone(),
+            buf: Vec::new(),
+        })
+    }
+
     fn flush_block(&mut self) -> std::io::Result<()> {
         if self.buf.is_empty() {
             return Ok(());

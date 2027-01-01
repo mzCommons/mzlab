@@ -47,7 +47,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -290,7 +290,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -533,7 +533,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli study sheet TABLE...   sample sheet
        mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
-       mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+       mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -757,7 +757,7 @@ example: mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out r
 === mzlab-cli flow
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+usage: mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -787,7 +787,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli flow --help
 exit 0
 --- stdout
-usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
+usage: mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare
@@ -848,6 +848,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {"polarity", "mode", "floor", "min_height", "min_points", "ppm", "rt_tol", "fill", "dedup_overlap", "preset"}
+                     the other settings of one step: {"layers": [{"step": "features.align", "params": {"rt_gap": 0.5}}]}; an unknown key or a value it cannot use is an error
   --help             this text
 
 one peak split in two rows (a shoulder, a broad top)? unit resolution merges them when their peaks overlap by 0.5 of the narrower one; each merge is in the --report
@@ -1678,7 +1679,7 @@ exit 0
 --- stdout
 mzlab-cli flow run: runs a whole mzflow/2 plan (the plan of the Flow page) on files.
 
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
+usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] (--out FOLDER | --dry-run [--out FOLDER]) [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--fresh]
                           [--max-runtime TIME]
                           [--json] [--progress text|jsonl] [--events]
 
@@ -1713,7 +1714,9 @@ mzlab-cli flow check: is a plan valid? Checks it as `flow run` does, without loo
 usage: mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]
 
   --set INSTANCE.NAME=V    as in `flow run`; the setting is checked with the rest of the plan
-  --json                   one flowcheck/1 document on stdout: {"valid", "problems": [{instance, port, error_key, path, params}]}
+  --json                   one JSON document on stdout. A plan that was read is answered with flowcheck/1: {"valid", "problems": [{instance, port,
+                           error_key, path, params}]} (exit 0 or 3). When the check stops before that it is error/1: {"error_key", "code",
+                           "params", "message", "hint"} (exit 4: the plan cannot be read; 3: it is not JSON or not a plan; 2: a wrong --set or option)
   --help                   this text
 
 exit codes: 0 valid, 2 usage, 3 the plan is not valid (also a step that has no native executor: err.flow.step.native), 4 the plan cannot be read

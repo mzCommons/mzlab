@@ -130,7 +130,10 @@ pub(crate) fn error_json(
     if let Some(r) = report {
         o.raw(",\"report\":").raw(r);
     }
-    o.raw("}\n");
+    o.raw("}");
+    // a `report` lists its items on lines of their own; JSON strings escape their newlines, so none of these is data
+    o.0.retain(|c| c != '\n');
+    o.0.push('\n');
     o.0
 }
 /// The failure of `flow run`/`flow check` with its code, text and hint (stderr as ever; `error/1` is written by the dispatcher).

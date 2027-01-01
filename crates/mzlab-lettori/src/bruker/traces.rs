@@ -33,7 +33,10 @@ impl BrukerReader {
                     None => {
                         let d = self.desc.get(k).cloned().ok_or_else(|| bad_index(k))?;
                         let m = match self.points(&d) {
-                            Ok(p) => maximum(&p.1),
+                            Ok(p) => {
+                                self.noted(k, &p.1);
+                                maximum(&p.1)
+                            }
                             Err(e) if damages_one(&e) => 0.0,
                             Err(e) => return Err(e),
                         };

@@ -82,7 +82,7 @@ fn report(args: Vec<String>) -> Outcome {
 }
 
 pub(crate) static TABLE: &[Entry] = &[
-    Entry::new("flow run", "mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan", |a| crate::flow_run::run(a, None)),
+    Entry::new("flow run", "mzlab-cli flow run PLAN.json [--in F...] (--dry-run | --out DIR) [--set I.N=V...]   run a plan", |a| crate::flow_run::run(a, None)).examples(&["mzlab-cli flow run PLAN.json --out DIR"]),
     Entry::new("flow auto", "mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan", flow_auto::run).schema("flowauto/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow batch", "mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans", flow_batch::run).schema("flowbatch/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow sweep", "mzlab-cli flow sweep FILE... --out DIR --vary I.N=V1,V2... [options of flow batch]   try values, compare", flow_batch::sweep::run).schema("flowsweep/1").exits(&[0, 1, 2, 3, 4, 5, 6]),

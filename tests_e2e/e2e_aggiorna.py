@@ -306,6 +306,14 @@ try:
             assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/latest"
             assert pg.query_selector_all("#relbox button")[0].inner_text() != "Install and relaunch", "no second try from the same notice"
         step("a failed install says nothing changed, shows the cause and only then gives the download link", self_error)
+        def self_full():
+            su({"status": "newer", "version": "8.0.0"}, {"status": "error", "detail": "copy of this version: (os error 28)", "full": True}); pg.wait_for_selector("#relbox")
+            pg.locator("#relbox button").first.press("Enter"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('free some space')")
+            b = pg.query_selector_all("#relbox button")[0]; assert b.inner_text() == "Install and relaunch" and b.is_enabled(), "the same button tries again"
+            assert pg.evaluate("b => document.activeElement === b", b), "the keyboard stays on it"
+            assert "os error" not in pg.inner_text("#relbox")
+            assert pg.eval_on_selector_all("#relbox a", "a => a.map(x => x.innerText)") == ["What's new in 8.0.0"], "no download link: that needs room too"
+        step("a full disk says to free space and keeps the button", self_full)
         def self_none_off():
             su({"status": "none"}); pg.wait_for_function("__calls.includes('selfupdate_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
             assert pg.query_selector("#relbox") is None and "release_check" not in pg.evaluate("__calls")

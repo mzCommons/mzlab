@@ -161,7 +161,13 @@ pub(super) fn args_of(args: Vec<String>) -> Result<Args, String> {
             f @ ("--lib" | "--suspects" | "--lists") => a.kind(f).push(value("a file")?.into()),
             "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
             "--plan" => a.plans.push(own::pick(&value("GROUP=FILE")?)?),
-            "--out" => a.out = Some(PathBuf::from(value("a folder")?)),
+            "--out" => {
+                let folder = value("a folder")?;
+                if folder.is_empty() || folder.starts_with("--") {
+                    return Err("--out needs a folder".into());
+                }
+                a.out = Some(PathBuf::from(folder));
+            }
             "--workers" => {
                 let n = value("a number")?;
                 a.workers = n

@@ -60,7 +60,29 @@ const featurePreview = (() => {
     return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${TABELLA.leftOut().length ? " " + t("feat.unmatched", { list: eh(TABELLA.leftOut().join(", ")) }) : ""}</div>
 <div class="qq-scroll"><table class="qq-tab" id="feat-tab" aria-label="${eh(t("feat.title"))}"><thead><tr>${heads}</tr></thead><tbody>${previewRows(tbl)}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
   }
-  return { summary, sort };
+  /** @param {HTMLElement} box @param {Bag | null} tb */
+  function paint(box, tb) {
+    const mzf = !!(window.UNTUI && UNTUI.state && UNTUI.state.table);
+    box.innerHTML = `<p class="sm">${t("feat.intro")}</p>
+<div class="qq-form"><label class="cmp-imp"><span>${t("feat.import")}</span><input type="file" id="feat-file" accept=".csv,.tsv,.txt"></label>${mzf ? `<button type="button" id="feat-mzf">${t("feat.mzf")}</button>` : ""}<button type="button" id="feat-clear"${tb ? "" : " hidden"}>${t("feat.clear")}</button></div>
+<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="321.4567; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
+<div class="qq-form"><button type="button" id="feat-go">${t("feat.go")}</button></div>
+<div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${summary(tb)}</div>`;
+  }
+  // Keep the ion-list draft and selection intact when the table changes independently.
+  /** @param {HTMLElement} box @param {Bag | null} tb */
+  function refresh(box, tb) {
+    const clear = /** @type {HTMLButtonElement} */ (box.querySelector("#feat-clear"));
+    if (!tb && document.activeElement === clear) {
+      const file = /** @type {HTMLInputElement} */ (box.querySelector("#feat-file"));
+      file.focus();
+    }
+    clear.hidden = !tb;
+    const message = box.querySelector("#feat-msg");
+    if (message) message.textContent = "";
+    /** @type {HTMLElement} */ (box.querySelector("#feat-sum")).innerHTML = summary(tb);
+  }
+  return { paint, refresh, sort };
 })();
 
 const TABELLA = (() => {
@@ -163,22 +185,14 @@ const TABELLA = (() => {
   const matrix = () => (tb ? toMatrix(tb.features, tb.files) : []);
 
   // ---------------------------------------------------------------- the section
-  function paint(/** @type {HTMLElement} */ box) {
-    const mzf = !!(window.UNTUI && UNTUI.state && UNTUI.state.table);
-    box.innerHTML = `<p class="sm">${t("feat.intro")}</p>
-<div class="qq-form"><label class="cmp-imp"><span>${t("feat.import")}</span><input type="file" id="feat-file" accept=".csv,.tsv,.txt"></label>${mzf ? `<button type="button" id="feat-mzf">${t("feat.mzf")}</button>` : ""}${tb ? `<button type="button" id="feat-clear">${t("feat.clear")}</button>` : ""}</div>
-<label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="321.4567; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
-<div class="qq-form"><button type="button" id="feat-go">${t("feat.go")}</button></div>
-<div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${featurePreview.summary(tb)}</div>`;
-  }
   function mount(/** @type {HTMLElement} */ box) {
-    paint(box);
+    featurePreview.paint(box, tb);
     const msg = (/** @type {string} */ s) => { const m = box.querySelector("#feat-msg"); if (m) m.textContent = s || ""; };
     box.onchange = (/** @type {Bag} */ e) => {
       if (e.target.id === "feat-file" && e.target.files[0]) {
         // the field is emptied at once: a corrected file at the same path then fires a new change event after an error
         const file = e.target.files[0]; e.target.value = ""; msg("");
-        file.arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const tx = FILESICURI.decode(new Uint8Array(buf)); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
+        file.arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const tx = FILESICURI.decode(new Uint8Array(buf)); try { fromText(tx); featurePreview.refresh(box, tb); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
       }
     };
     box.onclick = async (/** @type {Bag} */ e) => {
@@ -190,7 +204,7 @@ const TABELLA = (() => {
         b.disabled = true; msg("");
         try {
           await fromList(field.value, (i, n) => { msg(t("feat.progress", { i, n })); /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.remove("bad"); });
-          paint(box);
+          featurePreview.paint(box, tb);
         } catch (err_) {
           const err = /** @type {Lanciato} */ (err_);
           msg(String(err.message || err));
@@ -198,8 +212,8 @@ const TABELLA = (() => {
           if (held && (document.activeElement === document.body || document.activeElement === b)) field.focus();
         }
         b.disabled = false;
-      } else if (e.target.id === "feat-mzf") { try { fromMzFinder(); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }
-      else if (e.target.id === "feat-clear") { tb = null; document.dispatchEvent(new CustomEvent("tabella")); paint(box); }
+      } else if (e.target.id === "feat-mzf") { try { fromMzFinder(); featurePreview.refresh(box, tb); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }
+      else if (e.target.id === "feat-clear") { tb = null; document.dispatchEvent(new CustomEvent("tabella")); featurePreview.refresh(box, tb); }
       const tr = e.target.closest("#feat-tab tbody tr");
       if (tr && window.PROFILO) PROFILO.show(tr.dataset.mz, tr.dataset.rt);
     };

@@ -256,6 +256,12 @@ if __name__ == "__main__":
         check(browser, last_area=0, peak_time=0)
         check(browser, last_area=24, peak_time=17)
         check(browser, last_area=16, peak_time=17, sparse=True)
+        page, dialog, errors = open_results(browser, 654321.12345, False)
+        chart = dialog.locator("tbody tr[data-uid]").first.get_by_role("img", name="Largest at 17 h", exact=True)
+        chart.press("End")
+        expect(dialog.locator(".flow-point")).to_contain_text("6.543E+05")
+        assert not errors, errors
+        page.close()
         check_dark(browser)
         check_two(browser)
     print("OK Flow trend point inspection")

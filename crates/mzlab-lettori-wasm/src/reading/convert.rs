@@ -128,9 +128,17 @@ pub fn to_mzml_with(
         #[cfg(not(feature = "sciex"))]
         return Err(error_json(&mzlab_core::Error::new("err.route.unavailable")));
     }
-    let mut out = BlockWriter {
-        sink,
-        buf: Vec::new(),
+    let mut open = |again: bool| {
+        let out = BlockWriter {
+            sink: sink.clone(),
+            buf: Vec::new(),
+        };
+        // an empty block: the page empties what it kept, the file comes again from its start (`write_whole`)
+        if again {
+            out.send(&[])
+                .map_err(|_| mzlab_core::Error::new("err.file.mzmlWrite"))?;
+        }
+        Ok(out)
     };
     let mut tell = |done: usize, total: usize| {
         let _ = progress.call2(
@@ -148,7 +156,8 @@ pub fn to_mzml_with(
         },
         ..readers_mzml::Conversion::default()
     };
-    conv.write(&mut *l, c as usize, &mut out, &mut tell)
+    let (mut out, _) = conv
+        .write_whole(&mut *l, c as usize, &mut open, &mut tell)
         .map_err(|e| error_json(&e))?;
     out.flush().map_err(|_| coded("err.file.mzmlWrite"))?;
     // asked once the scans are read: the ones whose data did not decode are counted then

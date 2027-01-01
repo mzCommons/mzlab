@@ -1,0 +1,68 @@
+"""Load table: a redraw that arrives while a field is being typed in waits, so the text reaches the file of its own row."""
+# covers: mzlab/web/campi.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from synth import write_full
+from pathlib import Path
+step = steps = Steps()
+D = Path("/tmp/wd_typing_files"); D.mkdir(parents=True, exist_ok=True)
+NAMES = ["s_t10", "s_t20", "s_t30", "s_t40"]
+for i, n in enumerate(NAMES): write_full(D / f"{n}.mzML", 0, seed=i)
+r = Run(port=9011, wd="/tmp/wd_typing")
+TIMES = "Object.fromEntries(ST.files.map(f => [f.name.replace('.mzML', ''), f.time]))"
+# the redraw after a value is a zero-delay timer: keeping it in a queue is a busy page, without any clock in the test
+BUSY = """() => { const st = window.setTimeout.bind(window); window.__q = []; window.__busy = false;
+  window.setTimeout = (f, ms, ...a) => !ms && window.__busy ? __q.push(() => f(...a)) : st(f, ms, ...a);
+  window.__free = () => { __busy = false; __q.splice(0).forEach(f => f()); }; }"""
+MARK = "document.querySelector('#flist table').dataset.stale = '1'"
+REDRAWN = "!!document.querySelector('#flist table') && !document.querySelector('#flist table[data-stale]')"
+IN_TABLE = "!!document.activeElement.closest('#flist')"
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        stage(pg, [D / f"{n}.mzML" for n in NAMES]); show_table(pg)
+        pg.evaluate(BUSY)
+        time = lambda n: pg.locator("#flist input[data-k=time]").nth(n)
+        row = lambda n: time(n).evaluate("x => x.closest('tr').querySelector('.ldname').title.replace('.mzML', '')")
+        want = {n: 10 * (i + 1) for i, n in enumerate(NAMES)}
+        def busy_commit(n, value):
+            """`value` committed with Enter on row `n`: the redraw stays queued and the focus is on the row below."""
+            time(n).click(); pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type(value)
+            pg.evaluate("__busy = true"); pg.keyboard.press("Enter")
+            want[row(n)] = float(value)
+        def moving_row():
+            busy_commit(0, "35")                     # the edit moves the file of row 0 in the list of files
+            pg.keyboard.type("77")                   # typed in row 1 before the redraw
+            want[row(1)] = 77
+            pg.evaluate(MARK); pg.evaluate("__free()")
+            assert time(1).input_value() == "77", time(1).input_value()
+            pg.keyboard.press("Tab")
+            wait_for_js(pg, REDRAWN)
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+            assert pg.evaluate(IN_TABLE)
+        step("text typed before the redraw reaches the file of its row, also when the files change places", moving_row)
+        def undone():
+            was = time(1).input_value()
+            busy_commit(0, "50")
+            pg.keyboard.type("9")
+            pg.evaluate(MARK); pg.evaluate("__free()")
+            assert not pg.evaluate(REDRAWN), "the table was drawn under the field being typed in"
+            pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type(was)      # the old value again: nothing to commit
+            pg.keyboard.press("Tab")
+            wait_for_js(pg, REDRAWN)
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+            assert pg.evaluate(IN_TABLE), pg.evaluate("document.activeElement.outerHTML.slice(0, 120)")
+        step("a field put back to its old value leaves the table to redraw, and the focus stays", undone)
+        def last_row():
+            time(3).click(); pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type("1")
+            want[row(3)] = 1
+            pg.evaluate(MARK); pg.keyboard.press("Enter")
+            wait_for_js(pg, REDRAWN)
+            assert pg.evaluate(TIMES) == want, pg.evaluate(TIMES)
+        step("Enter on the last row, which keeps the focus, redraws at once", last_row)
+finally:
+    r.close()
+bad = [s for s in steps if s[1] != "ok"]
+for s in steps: print(s)
+print("ERRORS", [e for e in r.errs if e[0] != "console.warning"][:5])
+sys.exit(1 if bad else 0)

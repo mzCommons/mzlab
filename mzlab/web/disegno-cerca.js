@@ -4,7 +4,7 @@
 // A text the common reader (read/1) reads as a structure is never searched; choosing a suggestion puts its SMILES in the field and draws it with the «Draw» button, as a pasted SMILES.
 import { field } from "./molecules-field.js";
 import { ready, search, getMolecule } from "./molecules-archive.js";
-import { isCdxml } from "./disegno-file.js";
+import { isCdxml, forEditor } from "./disegno-file.js";
 import { ask } from "./disegno-verifica.js";
 
 /** @typedef {{ kind: string, smiles?: string, inchi?: string, title?: string, cxsmiles?: string, reaction?: boolean }} StructureReading */
@@ -32,7 +32,7 @@ export const withoutAccents = (/** @type {string} */ t) => t.normalize("NFD").re
 export async function laidOut(text) {
   const r = await structureIn(text);
   if (!r || !r.smiles || r.reaction || r.cxsmiles || r.title) return null;
-  try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? mf : null; } catch (_) { return null; }
+  try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? await forEditor(mf) : null; } catch (_) { return null; }
 }
 
 /** The molecules whose name, short name or formula is the text itself, with different structures counted once. @param {import("./molecules-archive.js").Found[]} found */
