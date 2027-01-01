@@ -74,6 +74,22 @@
     ],
     "seen": 1798813269
   },
+  "RELEASE-COMPARE-UNITS": {
+    "branch": "claude/project-thread-7rt0oi",
+    "created": 1798813481,
+    "expires": 1798842281,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      "docs/agenti/release.md",
+      "tests/test_ci_night_plan.py",
+      "tests/test_release_compare.py",
+      "tools/ci_night_plan.py",
+      "tools/release_compare.py"
+    ],
+    "seen": 1798813481
+  },
   "STARTUP-FIRST-FILE": {
     "branch": "claude/project-thread-sy96kz",
     "checkout": "31b67f4f574e4d0c96118a04cdbdd52c",
