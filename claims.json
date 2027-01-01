@@ -12,21 +12,6 @@
     ],
     "seen": 1798816935
   },
-  "CLI-ERROR-ONE-LINE": {
-    "branch": "claude/project-thread-r6ow4d",
-    "checkout": "a8d29adb9770401e82e62713b585dbc1",
-    "created": 1798816823,
-    "expires": 1798827623,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_args.rs",
-      "crates/mzlab-cli/src/contract_verdict_tests.rs",
-      "crates/mzlab-cli/src/flow_json.rs"
-    ],
-    "seen": 1798816823
-  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
