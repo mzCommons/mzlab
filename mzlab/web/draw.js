@@ -13,7 +13,7 @@ import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNa
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { wholeArrows } from "./disegno-steps-arrow.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, pieceOf, unitLabel, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { wholeArrows } from "./disegno-steps-arrow.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, pieceOf, unitLabel, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, ringSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
 const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
@@ -192,11 +192,12 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
       /** @type {any} */ let smi = "";
       if (set.size) { try { smi = await pieceSmiles([...set]); } catch (_) {} }
-      if (!set.size && !smi && !blank) { try { smi = plainSmiles(await indigo(() => K.getSmiles())); } catch (_) {} }
+      let smiFull = "";   // the same SMILES with the ring cis/trans block, for the copy
+      if (!set.size && !smi && !blank) { try { const raw = await indigo(() => K.getSmiles()); smi = plainSmiles(raw); smiFull = ringSmiles(raw); } catch (_) {} }
       const frRect = fr.getBoundingClientRect();
       const mx = frRect.left + ev.clientX, my = frRect.top + ev.clientY;
       const m = Q("#ctx"); if (!m || gen !== ctxGen) return;
-      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) { ctxShow(m, mx, my, 240, kbd); if (back) m._ret = back; }
+      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, smilesFull: smiFull, x: mx, y: my, kbd }) && gen === ctxGen) { ctxShow(m, mx, my, 240, kbd); if (back) m._ret = back; }
     };
     let kbdCtxAt = 0;                                                    // the ContextMenu key also raises a native contextmenu event: only the first one opens
     d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (/** @type {Element} */ (ev.target).closest?.("#tp-bar")) return; /* a palette button opens its own menu */ if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
@@ -382,7 +383,7 @@ const ctxInchi = (/** @type {any} */ c, /** @type {string} */ mf) => c._inchi ??
 menuAdd({ id: "copy-values", order: 10, why: varWhy, rows: (/** @type {any} */ c) => {
   if (varWhy(c)) return [{ id: "copy-smiles", text: I18N.t("draw.ctx.copySmiles") }];
   const mf = ctxMolfile(c) || "";
-  return copyRows({ molfile: mf, part: !c.whole, smiles: c.smiles || "",
+  return copyRows({ molfile: mf, part: !c.whole, smiles: c.smiles || "", smilesFull: c.smilesFull || "",
     mass: l => formatDrawMass({ ...l, q: l.charge, mz: l.mz ?? null }, precision(), rh),
     convert: f => f === "chemical/x-inchi" ? ctxInchi(c, mf) : convertOf(mf, f),
     image: typeof K.generateImage !== "function" ? undefined : () => indigo(() => K.generateImage(mf, { outputFormat: "png", backgroundColor: "255,255,255" })) });

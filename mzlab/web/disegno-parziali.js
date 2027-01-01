@@ -15,6 +15,13 @@ export const KEY = "MZLAB", KEY_M = "MZLAB_ENDPTS", ANY = "ANY";
 /** Ketcher's SMILES without the CXSMILES extension «|SgD:…|», that the SMILES reader of the engine refuses */
 export const plainSmiles = (/** @type {unknown} */ s) => String(s || "").replace(/\s+\|[^|]*\|\s*$/, "").trim();
 
+/** Ketcher's SMILES for a person to copy: the CXSMILES block stays when it holds only `c:`/`t:` entries, the cis/trans of double bonds in rings of eight atoms or more, which plain SMILES of Indigo cannot write and RDKit reads back. Any other block («SgD:» of a partial) is cut as in `plainSmiles`.
+ * @param {unknown} s */
+export const ringSmiles = s => {
+  const t = String(s || "").trim(), m = /^(.*?)\s+(\|(?:[ct]:\d+(?:,\d+)*,?)+\|)$/.exec(t);
+  return m ? `${m[1].trim()} ${m[2]}` : plainSmiles(t);
+};
+
 /** @typedef {import("./parentesi.js").Shape} Shape */
 /** @typedef {{ atoms: number[], delta: string, shape: Shape }} Partial */
 // The kind of bracket is a tag in front of the delta in the S-group's text («[round] +O»); square brackets, the first kind, carry no tag, so older drawings stay as they are.
