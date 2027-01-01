@@ -34,6 +34,8 @@ struct Job {
     /// Half-window in ppm (`Some`) or Da (`None`, with `da`).
     ppm: Option<f64>,
     da: f64,
+    /// No `--ppm`, `--da` or `--tol`: the window comes from the resolution of the file.
+    auto: bool,
     level: u8,
     pol: Option<i8>,
     /// `--id`: the channel whose scans are read (`file channels`).
@@ -89,7 +91,7 @@ fn tolerance(p: &Parsed) -> std::result::Result<(Option<f64>, f64), String> {
         }
     };
     match (p.num("--ppm")?, p.num("--da")?, tol) {
-        (None, None, None) => Err("trace xic needs --ppm, --da or --tol".into()),
+        (None, None, None) => Ok((None, 0.5)),
         (Some(ppm), None, None) | (None, None, Some((ppm, true))) if ppm > 0.0 => {
             Ok((Some(ppm), 0.0))
         }
@@ -197,15 +199,15 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         return Err("err.xic.sweep.mz".into());
     }
     let sw = sweep(&p)?;
+    let given = ["--ppm", "--da", "--tol"]
+        .iter()
+        .any(|f| p.get(f).is_some());
     let (mz, ppm, da, sweep) = match sw {
         None => {
             let (ppm, da) = tolerance(&p)?;
             (ions(&p)?, ppm, da, None)
         }
         Some((spec, centres)) => {
-            let given = ["--ppm", "--da", "--tol"]
-                .iter()
-                .any(|f| p.get(f).is_some());
             let (ppm, da) = if given {
                 tolerance(&p)?
             } else {
@@ -234,6 +236,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         mz,
         ppm,
         da,
+        auto: !given && sweep.is_none(),
         level: p.level()?,
         pol,
         id,
@@ -280,7 +283,11 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
                     "{{\"id\":{},\"mz\":{},\"tolerance_da\":{},\"tolerance_ppm\":{}}}",
                     extract::jstr(&format!("xic:{}", num(m))),
                     num(m),
-                    num(j.tol(m)),
+                    if j.auto {
+                        "null".to_string()
+                    } else {
+                        num(j.tol(m))
+                    },
                     j.ppm.map_or("null".to_string(), num)
                 )
             })
@@ -331,13 +338,32 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
 }
 
 /// The documents of a run: one extraction of every ion (one call for a sweep), each with its evidence, then the one document, the set or the wide CSV.
+/// The ppm window of the run: the one asked; with none, that of the file (said on stderr), `None` for Da.
+fn window(j: &Job, s: &mut extract::Sample) -> Result<Option<f64>> {
+    if !j.auto {
+        return Ok(j.ppm);
+    }
+    let level = (j.id.as_deref().and_then(|c| c.strip_prefix("dd:")))
+        .and_then(|l| l.parse().ok())
+        .unwrap_or(j.level);
+    let ppm = mzlab_core::peakwidth::file_ppm(&mut s.routes.idx, level)?;
+    let (v, unit) = ppm.map_or((j.da, "Da"), |q| (q, "ppm"));
+    s.note += &format!(
+        "note: no window given: ±{} {unit}, from the resolution of the file\n",
+        extract::jnum(v)
+    );
+    Ok(ppm)
+}
+
 fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     let mut s = extract::open_sample(&j.file, j.sample, tmp)?;
     s.note += &j.default_note();
     let off = j.off.resolve(&mut s.routes.idx, j.pol)?;
     s.note += &crate::mz_offset::lines(&s.name, &off);
     s.routes.mz_off = off.da;
-    let shift = rtref::measure(&mut s, j.rt_ref.map(|r| (r, j.tol(r.mz))), j.level, j.pol)?;
+    let ppm = window(j, &mut s)?;
+    let tol = |m: f64| ppm.map_or(j.da, |q| m * q * 1e-6);
+    let shift = rtref::measure(&mut s, j.rt_ref.map(|r| (r, tol(r.mz))), j.level, j.pol)?;
     s.routes.pol = j.pol;
     let both = j.id.is_none() && s.routes.mixes_polarities(j.level)?;
     if both {
@@ -347,7 +373,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         );
     }
     let mut answers = Vec::new();
-    let tols: Vec<f64> = j.mz.iter().map(|&m| j.tol(m)).collect();
+    let tols: Vec<f64> = j.mz.iter().map(|&m| tol(m)).collect();
     // `--sweep` is one call for the whole matrix (`Routes::xic_sweep`); a list is one extraction per ion, as the page asks them (the sweep is not
     // faster per call in-process, so a list does not pay its memory check)
     let mut found = if j.sweep.is_some() {
@@ -383,7 +409,7 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         if both {
             a.evidence += ",\"both_polarities\":true";
         }
-        if let Some(p) = j.ppm {
+        if let Some(p) = ppm {
             a.evidence += &format!(",\"tolerance_ppm\":{}", extract::jnum(p));
         }
         if !off.members().is_empty() {

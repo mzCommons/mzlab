@@ -121,7 +121,7 @@ const FILEIDX = (() => {
 
 /** What an older version did not save of a trace: an ion trace takes back the window its title names, a mass-defect one is marked (#10643). @param {any} t */
 function savedWindow(t) {
-  const m = t.ion && t.ppm == null && t.wda == null && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
+  const m = t.ion && t.ppm == null && t.wda == null && !t.wins && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
   if (m) t[m[2] === "Da" ? "wda" : "ppm"] = +m[1];
   // a mass-defect trace saved without its filter: the title lacks the m/z range, so nothing is drawn and it says so
   const md = !t.ion && !t.mdf && t.w == null && /^MDF (\d\.\d+-\d\.\d+)/.exec(t.label);

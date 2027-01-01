@@ -39,55 +39,70 @@ pub(crate) fn pol_key(p: Option<i8>) -> &'static str {
     }
 }
 
+/// The cells of the peak of a row: area, height, S/N and apex, then points, shape and edges; all empty without a peak.
+fn hit_cells(r: &Row) -> (String, String) {
+    match &r.hit {
+        Some(h) => (
+            [h.area, h.height, h.sn, h.rt]
+                .map(|v| format!("{v}"))
+                .join(","),
+            [
+                h.points.to_string(),
+                format!("{}", h.shape),
+                format!("{}", h.start_rt),
+                format!("{}", h.end_rt),
+            ]
+            .join(","),
+        ),
+        None => (",,,".to_string(), ",,,".to_string()),
+    }
+}
+
+/// The header line of the table with the columns of the switches on.
+fn head((rt_on, ions_on, rep_on): (bool, bool, bool), ratios: bool, ppm: bool) -> String {
+    let mut s = HEADER.to_string();
+    for (on, columns) in [
+        (rt_on, HEADER_RT),
+        (ions_on, HEADER_IONS),
+        (rep_on, replicates::HEADER),
+    ] {
+        if on {
+            s.push(',');
+            s.push_str(columns);
+        }
+    }
+    if ratios {
+        s.push_str(IONRATIO_HEAD);
+        s.push_str(",quantifier");
+    }
+    if ppm {
+        s.push_str(",window_ppm");
+    }
+    s.push('\n');
+    s
+}
+
 pub(crate) fn table(
     rows: &[Row],
     names: &[String],
     targets: &[Target],
     (rt_on, ions_on, rep_on): (bool, bool, bool),
     ratios: Option<Ratios>,
+    windows: &[Option<f64>],
 ) -> String {
+    // the ppm half window of each file, when one was read in ppm
+    let ppm = windows.iter().any(|w| w.is_some());
     let mut s = String::with_capacity(64 * (rows.len() + 1));
-    s.push_str(HEADER);
-    if rt_on {
-        s.push(',');
-        s.push_str(HEADER_RT);
-    }
-    if ions_on {
-        s.push(',');
-        s.push_str(HEADER_IONS);
-    }
-    if rep_on {
-        s.push(',');
-        s.push_str(replicates::HEADER);
-    }
-    if ratios.is_some() {
-        s.push_str(IONRATIO_HEAD);
-        s.push_str(",quantifier");
-    }
-    s.push('\n');
+    s.push_str(&head((rt_on, ions_on, rep_on), ratios.is_some(), ppm));
     for (i, r) in rows.iter().enumerate() {
         let flag = if r.flags.is_empty() {
             "ok".to_string()
         } else {
             r.flags.join(";")
         };
-        let (nums, points) = match &r.hit {
-            Some(h) => (
-                [h.area, h.height, h.sn, h.rt]
-                    .map(|v| format!("{v}"))
-                    .join(","),
-                [
-                    h.points.to_string(),
-                    format!("{}", h.shape),
-                    format!("{}", h.start_rt),
-                    format!("{}", h.end_rt),
-                ]
-                .join(","),
-            ),
-            None => (",,,".to_string(), ",,,".to_string()),
-        };
+        let (nums, points) = hit_cells(r);
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}{}{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}{}{}{}\n",
             csv_cell(&names[r.file], ','),
             csv_cell(&targets[r.target].id, ','),
             nums,
@@ -111,14 +126,24 @@ pub(crate) fn table(
             ratios.map_or(String::new(), |(judged, pairs)| {
                 let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
                 format!("{},{q}", judged[i].cells())
-            })
+            }),
+            match windows[r.file] {
+                Some(q) => format!(",{q}"),
+                None if ppm => ",".to_string(),
+                None => String::new(),
+            }
         ));
     }
     s
 }
 
-fn params_json(o: &mut Out, p: &Params) {
-    o.raw("{\"da\":").num(p.da);
+/// `in_ppm`: no `da` was given and a file was read in ppm, so `da` is `null` (automatic); the ppm of each file is its `window_ppm`.
+fn params_json(o: &mut Out, p: &Params, in_ppm: bool) {
+    if in_ppm {
+        o.raw("{\"da\":null");
+    } else {
+        o.raw("{\"da\":").num(p.da);
+    }
     o.raw(",\"min_sn\":").num(p.min_sn);
     o.raw(",\"min_points\":").int(p.min_points as i64);
     o.raw(",\"min_shape\":").num(p.min_shape);
@@ -241,6 +266,9 @@ fn rt_json(o: &mut Out, r: &RtShift) {
 fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
     o.raw(",\"blank\":")
         .raw(if f.blank { "true" } else { "false" });
+    if let Some(q) = f.window_ppm {
+        o.raw(",\"window_ppm\":").num(q);
+    }
     o.raw(",\"offsets\":[");
     for (j, g) in f.offsets.iter().enumerate() {
         o.raw(if j > 0 { "," } else { "" })
@@ -297,7 +325,7 @@ pub(crate) fn log(
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets-log/1\",\"params\":");
-    params_json(&mut o, p);
+    params_json(&mut o, p, files.iter().any(|f| f.window_ppm.is_some()));
     o.raw(",\"files\":[");
     for (i, f) in files.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -331,7 +359,7 @@ pub(crate) fn log(
 pub(crate) fn plan(p: &Params, names: &[String], targets: &[Target]) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets-plan/1\",\"params\":");
-    params_json(&mut o, p);
+    params_json(&mut o, p, false);
     o.raw(",\"files\":[");
     for (i, n) in names.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).raw("{\"file\":").str(n);

@@ -73,7 +73,7 @@
   /** the tolerance of the files: ppm of the profile (high resolution) or half of the unit window (Da) @param {any} p */
   function defTol(p) {
     const hf = hrFile(p);
-    return hf ? { hr: true, v: HR.prof(hf, ms2(p) ? 2 : hf.lv).tol } : { hr: false, v: 0.5 };
+    return hf ? { hr: true, v: HR.prof(hf, ms2(p) ? 2 : hf.lv).xic } : { hr: false, v: 0.5 };
   }
   /** the window [lo, hi] in Da the low-resolution files read for this ion @param {any} p @param {Sel} sel */
   function lowWin(p, sel) { if (ms2(p)) { const t = sel.tol ?? 0.5; return [sel.m - t, sel.m + t]; } return sel.tol != null ? [sel.m - sel.tol, sel.m + sel.tol] : xicWin(sel.m, sel.obs); }
@@ -98,7 +98,7 @@
   /** «m/z 301.1410 ± 5 ppm» (high resolution) or «m/z 300.8–301.8» (unit window) @param {any} p @param {Sel} sel */
   function ionText(p, sel) {
     const hf = hrFile(p);
-    if (hf && ms2(p)) return `m/z ${sel.m.toFixed(HR.prof(hf, 2).dec)} \u00b1 ${num(sel.tol ?? HR.prof(hf, 2).tol)} ppm`;
+    if (hf && ms2(p)) return `m/z ${sel.m.toFixed(HR.prof(hf, 2).dec)} \u00b1 ${num(sel.tol ?? HR.prof(hf, 2).xic)} ppm`;
     if (hf) return HR.ionText(sel.m, hf, sel.tol != null ? { ppm: sel.tol } : null);
     const [a, b] = lowWin(p, sel);
     return `m/z ${num(rh(a, 3))}–${num(rh(b, 3))}`;
@@ -107,7 +107,7 @@
   // ---------------------------------------------------------------- fragments of an MS2 spectrum
   /** the trace of a fragment: its window in Da (0.5 at unit resolution, as `raw ms2 xic`) inside the scans of the precursor or of the channel, which the trace keeps as its channel @param {any} p @param {Sel} sel @param {any} q */
   function fragTrace(p, sel, q) {
-    const f = specFile(p), hf = hrFile(p), d = hf ? HR.prof(f, 2).dec : 1, w = hf ? sel.m * (sel.tol ?? HR.prof(f, 2).tol) * 1e-6 : sel.tol ?? 0.5;
+    const f = specFile(p), hf = hrFile(p), d = hf ? HR.prof(f, 2).dec : 1, w = hf ? sel.m * (sel.tol ?? HR.prof(f, 2).xic) * 1e-6 : sel.tol ?? 0.5;
     const from = q.name ? null : q.wide ? q.wide.map((/** @type {number} */ v) => num(rh(v, 1))).join("\u2013") : q.m.toFixed(d);
     return { id: E.seq++, mz: rh(sel.m, 5), w: rh(w, 5), label: from ? `${from} > ${sel.m.toFixed(d)}` : `${q.name} m/z ${sel.m.toFixed(d)}`, channel: q.id };
   }

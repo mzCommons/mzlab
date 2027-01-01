@@ -121,7 +121,7 @@ I18N.add("en", {
   "pbar.dot.log": "log",
   "pbar.dot.log.title": "Logarithmic scale in this panel",
   "settings.hrPpm": "HR tolerance (± ppm)",
-  "settings.hrPpm.title": "Tolerance in high resolution: XIC window and m/z matching",
+  "settings.hrPpm.title": "High-resolution XIC and m/z tolerance. At 5, profile files use their peak width",
   "settings.hrDec": "Decimals in high resolution",
   "settings.hrDec.title": "Decimals of the m/z values in high-resolution files",
   "settings.mem.status": "{mb} MB · files up to about {scans} scans · {reason} · confidence {conf}",

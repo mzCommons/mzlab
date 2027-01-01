@@ -10,6 +10,8 @@ use crate::json::{round, Out};
 mod facts;
 mod parts;
 mod whole;
+pub use whole::levels_hr;
+use whole::write_profile;
 pub(crate) use facts::{add_mrm, facts_with, scanless, total_alone};
 pub use facts::{facts_from, Analog, Facts};
 use parts::shifts;
@@ -36,6 +38,8 @@ struct Profile {
     dec: i64,
     tol: f64,
     unit: &'static str,
+    /// Half window of an XIC, ppm, measured on a profile (`peakwidth`); `tol` stays the mass accuracy.
+    win: Option<f64>,
 }
 
 /// The profile a named analyzer gives by itself; `None` when only the resolving power can say.
@@ -52,25 +56,8 @@ fn profile_of(an: &str) -> Option<Profile> {
         dec,
         tol,
         unit,
+        win: None,
     })
-}
-
-fn write_profile(o: &mut Out, p: &Profile) {
-    o.raw("{\"hr\":")
-        .raw(if p.hr { "true" } else { "false" })
-        .raw(",\"an\":")
-        .str(&p.an)
-        .raw(",\"dec\":")
-        .int(p.dec)
-        .raw(",\"tol\":")
-        .num(p.tol)
-        .raw(",\"unit\":")
-        .str(p.unit)
-        .raw(if p.an == crate::scantable::FROM_DATA {
-            ",\"from\":\"data\"}"
-        } else {
-            "}"
-        });
 }
 
 /// The `prof1` / `prof2` object of a file, from the analyzer its first scans name in their filter (`early_scan`).
@@ -91,6 +78,7 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
         dec: 1,
         tol: 0.5,
         unit: "Da",
+        win: None,
     };
     if scans.is_empty() {
         return low("?");
@@ -127,6 +115,7 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
                 dec: 4,
                 tol: 10.0,
                 unit: "ppm",
+                win: None,
             };
         }
     }
@@ -412,7 +401,8 @@ pub fn item_info<R: ReadAt>(
     meta: &Meta,
     part: Option<&Part>,
 ) -> Result<String> {
-    let whole = Whole::of(&idx.scans, facts, &meta.file);
+    let mut whole = Whole::of(&idx.scans, facts, &meta.file);
+    whole.windows(idx)?;
     item_of(idx, facts, meta, part, &whole)
 }
 

@@ -18,13 +18,13 @@ pub(super) fn column<R: ReadAt>(
     p: &Params,
 ) -> Result<Option<(Vec<f64>, Vec<f64>)>> {
     let Some(precursor) = t.precursor else {
-        let m = routes.sweep_by_type(&[t.mz], &[p.da], p.ms_level, None)?;
+        let m = routes.sweep_by_type(&[t.mz], &[p.half(t.mz, false)], p.ms_level, None)?;
         return Ok((!m.is_empty()).then(|| {
             let (rt, y) = m.column(0);
             (rt.into_owned(), y.into_owned())
         }));
     };
-    let window = [(t.mz + routes.mz_off, p.da)];
+    let window = [(t.mz + routes.mz_off, p.half(t.mz, true))];
     Ok(routes
         .product_traces(precursor, PRECURSOR_DA, &window)?
         .map(|(rt, mut y)| (rt, y.remove(0))))

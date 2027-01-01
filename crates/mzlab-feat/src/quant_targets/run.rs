@@ -8,8 +8,7 @@ use mzlab_core::quant_ions::FileScale;
 use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
 
-use super::filelog::FileLog;
-use super::gates;
+use super::filelog::{notes, FileLog};
 use super::ions::{self, RowIons};
 use super::offsets::{groups, groups_in, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
@@ -23,6 +22,7 @@ use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
 use super::trace::Trace;
+use super::{cut, gates};
 
 /// The most files a caller reads at once: past a few, one disk only seeks between the files, and the memory budget is shared by them.
 pub const MAX_WORKERS: usize = 8;
@@ -61,9 +61,8 @@ impl Row {
                 .any(|f| matches!(*f, "no_scans" | "no_peak" | "below_threshold" | "bad_shape"))
     }
 
-    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged),
-    /// `absent` (the file has the window and no peak in it) or `na` (no scan there: nothing was measured). No value is gap-filled, so there is
-    /// no `filled` state.
+    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged), `absent` (the file has the window and no peak in it) or `na` (no
+    /// scan there: nothing was measured). No value is gap-filled, so there is no `filled` state.
     pub fn state(&self) -> &'static str {
         match (&self.hit, self.detected()) {
             (None, _) if self.flags.contains(&"no_scans") => "na",
@@ -82,8 +81,7 @@ pub(crate) struct Choice {
     pub reason: String,
 }
 
-/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too): the reference
-/// row. The rows of the table ask `Trace::tallest`, the same function on peaks already found.
+/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too): the reference row. The rows of the table ask `Trace::tallest`, the same function on peaks already found.
 #[inline(never)]
 pub(super) fn peak_in(
     rt: &[f64],
@@ -221,7 +219,8 @@ fn one_file<R: ReadAt>(
             let centres: Vec<f64> = chunk.iter().map(|&i| targets[i].mz).collect();
             // the memo of the previous chunk is dropped first, so one matrix at a time is held
             routes.forget_sweep();
-            let m = routes.sweep_by_type(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
+            let halves: Vec<f64> = (centres.iter().map(|&mz| p.half(mz, false))).collect();
+            let m = routes.sweep_by_type(&centres, &halves, p.ms_level, None)?;
             // in the order of the m/z: the same trace comes in a row
             let mut by_mz: Vec<usize> = (0..chunk.len()).collect();
             crate::sortc::by(&mut by_mz, |&a, &b| {
@@ -246,6 +245,7 @@ fn one_file<R: ReadAt>(
             drop(m);
             routes.forget_sweep();
         }
+        cut::mark(&mut routes, &mut sides, targets, p)?;
     }
     Ok((sides, rt_log, scales))
 }
@@ -389,12 +389,13 @@ impl Job {
         let both =
             self.targets.iter().any(|t| t.polarity.is_none()) && idx.switches(self.p.ms_level)?;
         let groups = groups_in(&self.targets, both);
-        let offs = offsets(&mut idx, &self.targets, groups, &self.p)?;
+        let p = &self.p.for_file(&mut idx)?;
+        let offs = offsets(&mut idx, &self.targets, groups, p)?;
         let (rows, rt, scales) = one_file(
             idx,
             k,
             &self.targets,
-            &self.p,
+            p,
             &offs,
             self.workers,
             (self.rt_ref.map(|(i, e)| (i, e, self.blank[k])), both),
@@ -409,6 +410,8 @@ impl Job {
             min_half: None,
             rt,
             scales,
+            window_ppm: p.widest(&self.targets),
+            centroid_da: p.centroid_da(&self.targets),
         };
         Ok(FilePass { rows, log })
     }
@@ -418,6 +421,7 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
+        let mut windows = vec![None; self.names.len()]; // by place in the run: an unread file has no pass
         let voices = polarity::voices(&self.names, &self.blank, &self.standard);
         let taken = polarity::choose(&self.targets, &voices, passes.iter().map(|f| &f.rows));
         let longest = longest_run(passes.iter().flat_map(|f| f.rows.all()));
@@ -439,6 +443,7 @@ impl Job {
             for w in f.log.close(&own, &self.targets) {
                 warn(w, &mut warnings);
             }
+            let _ = own.first().map(|r| windows[r.file] = f.log.window_ppm);
             rows.append(&mut own);
             files.push(f.log);
         }
@@ -450,12 +455,7 @@ impl Job {
                 in_blank[r.target] = true;
             }
         }
-        if rows.iter().any(|r| r.state() == "forced") {
-            warn("warn.quant.targets.forced", &mut warnings);
-        }
-        if rows.iter().any(|r| r.flags.contains(&"saturated")) {
-            warn("warn.quant.targets.saturated", &mut warnings);
-        }
+        notes(&rows, &files, &mut warnings);
         for r in rows.iter_mut() {
             if in_blank[r.target] && !blank[r.file] && r.hit.is_some() {
                 r.flags.push("in_blank");
@@ -474,6 +474,7 @@ impl Job {
                 &self.targets,
                 (self.p.rt_ref != RtRef::Off, self.p.ions, self.p.replicates),
                 ratios.as_deref().map(|r| (r, &*pairs)),
+                &windows,
             ),
             log: text::log(
                 &self.p,

@@ -1,8 +1,9 @@
 //! What an item says about the whole file, the same for each part of a mixed one: worked out once for all of them, since a run can hold a million scans.
 
 use super::parts::KINDS;
-use super::{mass_profile, median, write_profile, Facts, Profile};
-use crate::idxread::{Scan, LOCK};
+use super::{mass_profile, median, Facts, Profile};
+use crate::error::Result;
+use crate::idxread::{Index, ReadAt, Scan, LOCK};
 use crate::infusion::Infusione;
 use crate::json::{round, Out, Value};
 
@@ -38,6 +39,27 @@ fn is_sim(s: &Scan) -> bool {
     s.filter
         .split_whitespace()
         .any(|w| w.eq_ignore_ascii_case("sim"))
+}
+
+impl Whole {
+    /// The XIC half window of the high-resolution levels, measured on their scans (`peakwidth`).
+    pub(crate) fn windows<R: ReadAt>(&mut self, idx: &mut Index<R>) -> Result<()> {
+        for (p, level) in [(&mut self.p1, 1), (&mut self.p2, 2)] {
+            if p.hr {
+                p.win = crate::peakwidth::measured_half_ppm(idx, level)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// (survey, product ions): is each level read at high resolution, as `prof1` / `prof2` of the file say.
+pub fn levels_hr(scans: &[Scan]) -> (bool, bool) {
+    let of = |survey: bool| {
+        let v: Vec<&Scan> = scans.iter().filter(|s| (s.level == 1) == survey).collect();
+        mass_profile(&v).hr
+    };
+    (of(true), of(false))
 }
 
 fn resolution(v: &[&Scan]) -> Option<f64> {
@@ -262,6 +284,28 @@ impl Whole {
     pub fn hr(&self) -> bool {
         self.p1.hr || self.p2.hr
     }
+}
+
+pub(super) fn write_profile(o: &mut Out, p: &Profile) {
+    if let Some(w) = p.win {
+        o.raw("{\"win\":").num(w).raw(",\"hr\":");
+    } else {
+        o.raw("{\"hr\":");
+    }
+    o.raw(if p.hr { "true" } else { "false" })
+        .raw(",\"an\":")
+        .str(&p.an)
+        .raw(",\"dec\":")
+        .int(p.dec)
+        .raw(",\"tol\":")
+        .num(p.tol)
+        .raw(",\"unit\":")
+        .str(p.unit)
+        .raw(if p.an == crate::scantable::FROM_DATA {
+            ",\"from\":\"data\"}"
+        } else {
+            "}"
+        });
 }
 
 /// `ei` and `source`, each only when the file says it: the page writes no "ESI" that the file does not name.

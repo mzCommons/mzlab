@@ -122,7 +122,6 @@ fn bad_requests_are_usage_errors_and_a_missing_channel_is_exit_5() {
     for a in [
         vec!["trace", "chrom", &f],
         vec!["trace", "chrom", "--id", "tic"],
-        vec!["trace", "xic", &f, "--mz", "241.3"],
         vec![
             "trace", "xic", &f, "--mz", "241.3", "--ppm", "5", "--da", "0.1",
         ],
@@ -142,6 +141,10 @@ fn bad_requests_are_usage_errors_and_a_missing_channel_is_exit_5() {
     ] {
         assert_eq!(run(&a).code, 2, "{a:?}");
     }
+    // without a window the file gives it, and stderr says which
+    let o = run(&["trace", "xic", &f, "--mz", "241.3"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("no window given"), "{}", o.stderr);
     let o = run(&["trace", "chrom", &f, "--id", "srm:1>2", "--json"]);
     assert_eq!(o.code, 5);
     let v = parse(&o.stdout).unwrap();

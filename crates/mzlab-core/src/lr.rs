@@ -119,7 +119,8 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
         let own = idx.source.get("sha256").and_then(Value::str);
         own.unwrap_or("").to_string()
     });
-    let whole = Whole::of(&idx.scans, &facts, name);
+    let mut whole = Whole::of(&idx.scans, &facts, name);
+    whole.windows(idx)?;
     let mut parts = file_parts(&idx.scans, facts.srm > 0);
     let one = |idx: &mut Index<R>,
                file: String,

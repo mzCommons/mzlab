@@ -1,8 +1,11 @@
 """Elemental composition: the validation of the Banco HR specification, the limits, the rules, the sub-formula, the API and the speed."""
+import re
 import time
+from pathlib import Path
+
 import pytest
 from mzlab.api import dispatch
-from mzlab.chem.composition import compose, ion_mass, parse_elements, isotope_ratios, format_formula
+from mzlab.chem.composition import DEFAULT_ELEMENTS, compose, ion_mass, parse_elements, isotope_ratios, format_formula
 from mzlab.chem.elements import parse_formula
 
 ELS = "C:0-13,H:0-25,N:0-4,O:0-3,S:0-1"                            # the presets of the infusion file
@@ -84,6 +87,15 @@ def test_errors():
         compose(-1)
     with pytest.raises(ValueError):
         compose(300, ion="[M+Zz]+")
+
+
+def test_default_elements_are_those_of_the_site():
+    js = (Path(__file__).resolve().parents[1] / "mzlab/web/elementare.js").read_text(encoding="utf-8")
+    text = re.search(r'const DEFAULT_ELS = "([^"]+)"', js).group(1)
+    assert parse_elements(text) == DEFAULT_ELEMENTS
+    rust = (Path(__file__).resolve().parents[1] / "crates/mzlab-core/src/composition.rs").read_text(encoding="utf-8")
+    block = rust.split("const DEFAULT_ELEMENTS")[1].split("];")[0]
+    assert {s: (int(a), int(b)) for s, a, b in re.findall(r'\("(\w+)", (\d+), (\d+)\)', block)} == DEFAULT_ELEMENTS
 
 
 def _ratio_to_reference(work, ref, n=7):

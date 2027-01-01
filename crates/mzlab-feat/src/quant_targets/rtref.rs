@@ -162,7 +162,9 @@ pub(super) fn measure<R: ReadAt>(
         // the file is read one polarity at a time: the reference is followed where it is taller
         let mut top = |side| {
             routes.mz_off = offset(Some(side));
-            routes.in_polarity(side, |r| r.top_in(t.mz, p.da, p.ms_level, search))
+            routes.in_polarity(side, |r| {
+                r.top_in(t.mz, p.half(t.mz, false), p.ms_level, search)
+            })
         };
         pol = Some(taller(top(1)?, top(-1)?));
     }

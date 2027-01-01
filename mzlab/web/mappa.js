@@ -672,7 +672,7 @@ window.MAPPA = (() => {
     apply: (/** @type {Pannello} */ p, /** @type {string} */ snap) => { const s = JSON.parse(snap), l = ptsOf(s.k); l.splice(0, l.length, ...s.l); st(p).psel = null; ptsSave(p, s.k); overlay(p); table(p); },
   });
   const ptsSave = (/** @type {Pannello} */ p, k = pairKey(p)) => { if (k && NB.mappaPunti?.[k]?.length === 0) delete NB.mappaPunti[k]; nbSave(); };
-  const ppmOf = (/** @type {MzFile} */ f) => isHrF(f) ? ((HR.prof(f, f.lv || 1) || {}).tol || 5) : 0;
+  const ppmOf = (/** @type {MzFile} */ f) => isHrF(f) ? ((HR.prof(f, f.lv || 1) || {}).xic || 5) : 0;
   // the apex near (rt, m/z) (Rust, `api/mapsnap`); null when the option «snap» is off or no peak is near
   // the RT window is about 5 px of the current zoom (never wider than 0.2 min, never narrower than 1.5 scans), so the apex is the one under the click and not a taller neighbour
   /** @param {Pannello} p @param {number} rt @param {number} mz @param {number} [dmz] @param {number} [drt] */

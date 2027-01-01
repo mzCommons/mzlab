@@ -2,9 +2,12 @@
 //! browser sends: one reader for the three, so a value means the same everywhere. A value out of its range is refused, never clamped.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::json::Value;
 use mzlab_core::mzcal::Spec;
+
+use super::targets::Target;
 
 /// How the m/z offset (observed - true) of each file is taken.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -32,6 +35,12 @@ pub enum RtRef {
 pub struct Params {
     /// Half-window of every XIC, Da.
     pub da: f64,
+    /// No `da` was given: a high-resolution file is read in ppm, as on the site. `ppm` = the half window of (survey, product ions) of the file
+    /// being read, `None` at unit resolution.
+    pub da_auto: bool,
+    pub ppm: (Option<f64>, Option<f64>),
+    /// Which of (survey, product ions) of the file are high-resolution centroids, read with `da` because none was given.
+    pub centroid: (bool, bool),
     /// Lowest S/N of a detected peak.
     pub min_sn: f64,
     /// Fewest points and lowest Gaussian correlation (`peakq::quality`) of an acceptable shape.
@@ -68,10 +77,72 @@ pub struct Params {
     pub replicate_groups: String,
 }
 
+impl Params {
+    /// These parameters with the windows of one file, where no `da` was given: the width of the peaks on a high-resolution profile. Centroid files
+    /// keep `da`: a strong ion whose m/z drifts can leave a measured window and lose part of its area (#10561).
+    pub fn for_file<R: ReadAt>(&self, idx: &mut Index<R>) -> Result<Params> {
+        // (the ppm window, whether a high-resolution level keeps `da`)
+        let mut window = |level: u8| -> Result<(Option<f64>, bool)> {
+            let ppm = if self.da_auto {
+                mzlab_core::peakwidth::file_ppm(idx, level)?
+            } else {
+                None
+            };
+            Ok(match ppm {
+                Some(q) if mzlab_core::peakwidth::has_profile(idx, level)? => (Some(q), false),
+                Some(_) => (None, true),
+                None => (None, false),
+            })
+        };
+        let (survey, product) = (window(1)?, window(2)?);
+        Ok(Params {
+            ppm: (survey.0, product.0),
+            centroid: (survey.1, product.1),
+            ..self.clone()
+        })
+    }
+
+    /// Half window of the XIC at `mz`, Da: `da`, or the ppm of the file when no `da` was given and those scans are high resolution.
+    pub fn half(&self, mz: f64, product: bool) -> f64 {
+        self.window_ppm(product).map_or(self.da, |q| mz * q * 1e-6)
+    }
+
+    /// Whether a target is read on high-resolution centroid scans with `da` because none was given.
+    pub fn centroid_da(&self, targets: &[Target]) -> bool {
+        targets.iter().any(|t| {
+            if t.precursor.is_some() || self.ms_level > 1 {
+                self.centroid.1
+            } else {
+                self.centroid.0
+            }
+        })
+    }
+
+    /// The widest ppm window the targets are read with, for the log of the file.
+    pub fn widest(&self, targets: &[Target]) -> Option<f64> {
+        (targets.iter())
+            .filter_map(|t| self.window_ppm(t.precursor.is_some()))
+            .reduce(f64::max)
+    }
+
+    /// The ppm window of the scans read (`product`: those of a precursor); `None`: `da`.
+    pub fn window_ppm(&self, product: bool) -> Option<f64> {
+        let ppm = if product || self.ms_level > 1 {
+            self.ppm.1
+        } else {
+            self.ppm.0
+        };
+        ppm.filter(|_| self.da_auto)
+    }
+}
+
 impl Default for Params {
     fn default() -> Self {
         Params {
             da: 0.5,
+            da_auto: true,
+            ppm: (None, None),
+            centroid: (false, false),
             min_sn: 3.0,
             min_points: 5,
             min_shape: 0.5,
@@ -183,7 +254,10 @@ impl Params {
             let num = || t.parse::<f64>().ok().filter(|x| x.is_finite());
             let count = |min: f64| num().filter(|x| *x >= min && x.fract() == 0.0);
             match k.as_str() {
+                // `null`, as the log writes it: automatic
+                "da" if matches!(v, Value::Null) => {}
                 "da" => {
+                    p.da_auto = false;
                     p.da = num()
                         .filter(|x| (0.001..=5.0).contains(x))
                         .ok_or_else(|| bad(k, &t))?

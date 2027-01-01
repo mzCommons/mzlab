@@ -85,8 +85,12 @@ try:
                 want = kept(); assert want[0].endswith(end), want
                 again(); got = kept(); assert got == want, ("saved", got, want)
                 # a work saved by an older version has no window in the record: the title names it
-                pg.evaluate(f"(()=>{{const t={last}.traces[0];delete t.ppm;delete t.wda}})()")
+                pg.evaluate(f"(()=>{{window.savedWins=()=>undefined;const t={last}.traces[0];delete t.ppm;delete t.wda;delete t.wins}})()")
                 again(); got = kept(); assert got == want, ("from the title", got, want)
+            # a trace left at the default keeps the window each file read it with when the work was saved
+            first = "E.panels.filter(p=>p.type==='xic')[0].traces[0]"
+            pg.evaluate(f"(()=>{{const t={first};delete t.ppm;delete t.wda;t.wins={{[E.files[{K}].file]:7}}}})()"); again()
+            got = pg.evaluate(f"HR.xicArgs(E.files[{K}],{first},{{}})[1]"); assert abs(got - 305.0702 * 7e-6) < 1e-9, got
             assert pg.evaluate("E.panels.some(p=>(p.traces||[]).some(t=>t.mdf&&t.mdf[1]===0.15&&t.mzr[1]===800))"), "the mass-defect trace lost its filter"
             # saved by an older version it has no filter: nothing is drawn (never a line of zeros) and the title says so
             mdf = "E.panels.find(p=>p.traces&&p.traces.some(t=>t.mdf||t.lost))"
