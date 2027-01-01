@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use super::{estimate, Buf, Estimate, Over};
+use super::{estimate, Buf, Estimate, Over, SURVEY_SAMPLE};
 use crate::error::{Error, Result};
 use crate::idxread::{Index, ReadAt, Scan};
 use crate::json::Value;
@@ -183,23 +183,19 @@ fn batches<'a>(
     })
 }
 
-/// The estimate of the file, from at most 64 of its profile scans taken in the order of the file; `None` when none of them has points.
-fn estimated<R: ReadAt>(
+/// The scans `ks` of the file that have points, in the order of the file.
+fn taken<R: ReadAt>(
     index: &mut Index<R>,
-    over: Over,
+    ks: &[usize],
     places: &[(usize, usize)],
     holders: &[(usize, Vec<Option<usize>>)],
     counts: &[Vec<usize>],
     held: &mut Batch,
-) -> Result<Option<Estimate>> {
-    let scans = index.scans.clone();
-    let profile: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].profile).collect();
-    let every = profile.len().div_ceil(64).max(1);
+) -> Result<Vec<(usize, Vec<f64>, Vec<f64>)>> {
     let mut picked: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
     for ((si, of), counts) in holders.iter().zip(counts) {
-        let mine: Vec<(usize, usize)> = profile
+        let mine: Vec<(usize, usize)> = ks
             .iter()
-            .step_by(every)
             .filter(|&&k| places[k].0 == *si && of.get(places[k].1) == Some(&Some(k)))
             .map(|&k| (k, places[k].1))
             .collect();
@@ -212,16 +208,55 @@ fn estimated<R: ReadAt>(
             }
         }
     }
-    if picked.is_empty() {
-        return Ok(None);
-    }
     crate::sortc::slice_by_key(&mut picked, |x| x.0);
+    Ok(picked)
+}
+
+/// `estimate` of the scans taken from an index.
+fn measured(picked: &[(usize, Vec<f64>, Vec<f64>)], fallback: f64) -> Estimate {
     let refs: Vec<(&[f64], &[f64])> = picked
         .iter()
         .map(|s| (s.1.as_slice(), s.2.as_slice()))
         .collect();
+    estimate(&refs, fallback)
+}
+
+/// The estimate of the file, from at most 64 of its profile scans taken in the order of the file, or from its survey scans (`SURVEY_SAMPLE`) when those
+/// give no width; `None` when the first have no points.
+fn estimated<R: ReadAt>(
+    index: &mut Index<R>,
+    over: Over,
+    places: &[(usize, usize)],
+    holders: &[(usize, Vec<Option<usize>>)],
+    counts: &[Vec<usize>],
+    held: &mut Batch,
+) -> Result<Option<Estimate>> {
+    let scans = index.scans.clone();
+    let profile: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].profile).collect();
+    let every = profile.len().div_ceil(64).max(1);
+    let first: Vec<usize> = profile.iter().step_by(every).copied().collect();
+    let picked = taken(index, &first, places, holders, counts, held)?;
+    if picked.is_empty() {
+        return Ok(None);
+    }
     let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
-    let mut e = estimate(&refs, fallback);
+    let mut e = measured(&picked, fallback);
+    drop(picked);
+    if e.peaks == 0 {
+        let surveys: Vec<usize> = (0..scans.len()).filter(|&k| scans[k].level <= 1).collect();
+        let n = surveys.len().min(SURVEY_SAMPLE);
+        let wide: Vec<usize> = (0..n)
+            .map(|i| surveys[i * surveys.len() / n])
+            .filter(|&k| scans[k].profile)
+            .collect();
+        let picked = taken(index, &wide, places, holders, counts, held)?;
+        if !picked.is_empty() {
+            let again = measured(&picked, fallback);
+            if again.peaks > 0 {
+                e = again;
+            }
+        }
+    }
     if let Some(w) = over.fwhm {
         e.params.w = w;
         e.params.wm = None;

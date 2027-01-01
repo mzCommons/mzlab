@@ -4,7 +4,7 @@
 use std::io::{Read, Write};
 
 use super::head::{head_text, header_of};
-use super::{centroids, estimate_run, Buf, Estimate, Params, MERGED, SATURATED};
+use super::{centroids, estimate_run, Buf, Estimate, Params, MERGED, SATURATED, SURVEY_SAMPLE};
 use crate::error::Result;
 use crate::mzml::{self, Item};
 use crate::mzmlsrm::ChromTerms;
@@ -18,10 +18,13 @@ fn narrow(x: f64) -> f32 {
     x as f32
 }
 
-/// Kept for the estimate: the profile scans among at most 64 equally spaced spectra of `n`, the ones `readers_centroids::stima_profile` asks a reader
-/// for, so a file and the mzML written from it get the same parameters. When none of those is profile, the first profile scan of the file.
+/// Kept for the estimate: the profile scans among equally spaced spectra of `n`, the ones `readers_centroids::stima_profile` asks a reader for, so a
+/// file and the mzML written from it get the same parameters. The spectra are all of them (at most 64 are taken) or the survey ones alone
+/// (`SURVEY_SAMPLE`). The first profile scan met outside the sample is kept too, for a file with none inside it.
 struct Sample {
     n: usize,
+    most: usize,
+    survey: bool,
     places: usize,
     seen: usize,
     scans: Vec<(Vec<f64>, Vec<f64>)>,
@@ -30,9 +33,11 @@ struct Sample {
 }
 
 impl Sample {
-    fn new(n: usize) -> Sample {
+    fn new(n: usize, most: usize, survey: bool) -> Sample {
         Sample {
             n,
+            most,
+            survey,
             places: 0,
             seen: 0,
             scans: Vec::new(),
@@ -48,7 +53,10 @@ impl Sample {
     }
 
     fn push(&mut self, s: &mzml::Spectrum) {
-        let m = self.n.min(64);
+        if self.survey && s.level > 1 {
+            return;
+        }
+        let m = self.n.min(self.most);
         let picked = self.places < m && self.seen == self.places * self.n / m;
         self.places += usize::from(picked);
         self.seen += 1;
@@ -58,28 +66,39 @@ impl Sample {
             self.first = Some(s.clone());
         }
     }
+
+    fn estimate(self, h: &Header) -> Result<Estimate> {
+        let Sample { scans, sharp, .. } = self;
+        let refs: Vec<(&[f64], &[f64])> = scans
+            .iter()
+            .map(|(a, b)| (a.as_slice(), b.as_slice()))
+            .collect();
+        estimate_run(&refs, || Ok(sharp.high(h)))
+    }
 }
 
 /// The estimate of the centroids from the profile scans of the file `open()` gives, with the header `h` and `declared` spectra in its list (`None`: there is
-/// no profile scan), and the number of spectra. A list that declares another number than it holds is read again with the number it holds.
+/// no profile scan), and the number of spectra. A list that declares another number than it holds is read again with the number it holds. A sample that
+/// gives no width is followed by one of the survey scans, which replaces it when it measures one.
 fn params_of<R: Read>(
     open: &mut impl FnMut() -> Result<R>,
     h: &Header,
     declared: usize,
 ) -> Result<(Option<Estimate>, usize)> {
-    let mut read = |n: usize| -> Result<Sample> {
-        let mut sample = Sample::new(n);
+    let mut read = |mut sample: Sample| -> Result<(Sample, usize)> {
+        let mut surveys = 0;
         mzml::parse(open()?, |item| {
             if let Item::Spectrum(s) = item {
+                surveys += usize::from(s.level <= 1);
                 sample.push(&s);
             }
         })?;
-        Ok(sample)
+        Ok((sample, surveys))
     };
-    let mut sample = read(declared)?;
+    let (mut sample, mut surveys) = read(Sample::new(declared, 64, false))?;
     let count = sample.seen;
     if count != declared {
-        sample = read(count)?;
+        (sample, surveys) = read(Sample::new(count, 64, false))?;
     }
     if sample.scans.is_empty() {
         let Some(s) = sample.first.take() else {
@@ -87,15 +106,17 @@ fn params_of<R: Read>(
         };
         sample.keep(&s);
     }
-    let refs: Vec<(&[f64], &[f64])> = sample
-        .scans
-        .iter()
-        .map(|(a, b)| (a.as_slice(), b.as_slice()))
-        .collect();
-    Ok((
-        Some(estimate_run(&refs, || Ok(sample.sharp.high(h)))?),
-        count,
-    ))
+    let mut e = sample.estimate(h)?;
+    if e.peaks == 0 && surveys > 0 {
+        let (wide, _) = read(Sample::new(surveys, SURVEY_SAMPLE, true))?;
+        if !wide.scans.is_empty() {
+            let again = wide.estimate(h)?;
+            if again.peaks > 0 {
+                e = again;
+            }
+        }
+    }
+    Ok((Some(e), count))
 }
 
 /// Values that replace what the estimate finds from the file; `None` keeps the estimate (the `spectra.centroid` step of the Flow).
@@ -119,7 +140,7 @@ impl Over {
     }
 }
 
-/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: the header, parameters and count, the spectra; once more when the spectrum list declares a wrong count); `progress(done, total)` after every few spectra, `total` = spectra of the file.
+/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: the header, parameters and count, the spectra; once more when the spectrum list declares a wrong count, and once more when the first sample gives no width); `progress(done, total)` after every few spectra, `total` = spectra of the file.
 /// Returns false when the file has no profile spectrum (nothing was written).
 pub fn mzml_to_centroids<R: Read, W: Write>(
     open: impl FnMut() -> Result<R>,
