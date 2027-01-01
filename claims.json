@@ -153,6 +153,7 @@
   },
   "MZML-LOCK-DDA2": {
     "branch": "claude/mzml-lock-dda",
+    "checkout": "385f4b08b6de484b9e230d8f486dff34",
     "created": 1798828062,
     "expires": 1798842462,
     "lease": 14400,
