@@ -114,6 +114,14 @@ impl State {
         let Some(nat) = nat else {
             return Ok(Answer::Bytes(Vec::new()));
         };
+        // an mzML behind a reader (`.mzML.gz`, numpress): its lock mass is told by the index, not scan by scan (#10751)
+        if nat
+            .members
+            .iter()
+            .any(|m| m.0.to_ascii_lowercase().contains(".mzml"))
+        {
+            return Ok(Answer::Bytes(Vec::new()));
+        }
         if all.by.len() >= KEPT {
             let old = all
                 .by
