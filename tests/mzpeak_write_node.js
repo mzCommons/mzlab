@@ -17,7 +17,12 @@ for (const f of files) {
   const fd = fs.openSync(f, "r"), size = fs.fstatSync(fd).size, name = path.basename(f);
   const read = (i, off, n) => { const b = Buffer.alloc(n); return new Uint8Array(b.buffer, b.byteOffset, fs.readSync(fd, b, 0, n, off)); };
   const to = fs.openSync(path.join(out, name.replace(/\.mzML$/i, "") + "." + ext), "w");
-  const put = b => { fs.writeSync(to, b); };
+  // as the sink of the page (rust-opfs.js): an empty piece starts the file again
+  let at = 0;
+  const put = b => {
+    if (!b.length) { fs.ftruncateSync(to, 0); at = 0; return; }
+    at += fs.writeSync(to, b, 0, b.length, at);
+  };
   try { console.log(ext === "mzpeak" ? m.write_mzpeak(name, size, read, put, () => {}) : (ext === "mgf" ? m.write_mgf : m.write_mzml)(size, read, put, () => {})); }
   catch (e) { console.log(String(e)); }
   fs.closeSync(to); fs.closeSync(fd);
