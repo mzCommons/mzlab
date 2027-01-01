@@ -24,21 +24,6 @@
     ],
     "seen": 1798772276
   },
-  "C-UI-10450": {
-    "branch": "codex/quit-rearm-10450",
-    "checkout": "747ea4c2e96948599a33229c21a4bd72",
-    "created": 1798776308,
-    "expires": 1798790708,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/quit_guard.rs",
-      "mzlab/web/dirty-registry.js",
-      "tests/dirty_registry_node.mjs",
-      "tests/test_dirty_registry.py"
-    ],
-    "seen": 1798776308
-  },
   "EI-GC-RECORDS": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
