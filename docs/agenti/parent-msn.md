@@ -17,7 +17,7 @@
 
 ## Files of another LC method or instrument (issue #10312)
 - `flow::auto::compile` groups files by LC method, polarity, resolution and acquisition.
-  An infusion of the parent, or a pooled/QC file, made with another method than the series used to be a group of its own with no treated file, and Start stopped on «No treated file».
-  `fold_apart` (`flow/auto_apart.rs`) now moves an infusion into the one group of the same polarity that holds the series, with a note on the group («used only for the MSn spectra of the parent»).
+  An infusion of the parent, or a pooled/QC file, made with another method than the series is a group of its own with no treated file, and alone it stops Start on «No treated file».
+  `fold_apart` (`flow/auto_apart.rs`) moves an infusion into the one group of the same polarity that holds the series, with a note on the group («used only for the MSn spectra of the parent»).
   A pooled or QC file is left out with the reason `other_method`, so none of its areas is compared with the series.
   With no such group, or with several, nothing changes. Tests: `flow_auto_apart_tests.rs`.
