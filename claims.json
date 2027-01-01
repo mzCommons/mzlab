@@ -120,19 +120,6 @@
     ],
     "seen": 1798794481
   },
-  "STAT-FOCUS-VIEW": {
-    "branch": "codex/stat-focus-10637",
-    "checkout": "792a43304f2c4f1d905c7b194ed92620",
-    "created": 1798792913,
-    "expires": 1798807313,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/stat.js",
-      "tests_e2e/e2e_statistica.py"
-    ],
-    "seen": 1798792913
-  },
   "UI-ADDUCT-FOCUS": {
     "branch": "codex/adduct-table-focus",
     "checkout": "24a72c473f984f7c839e7d34c5449356",
