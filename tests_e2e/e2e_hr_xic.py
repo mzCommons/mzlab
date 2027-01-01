@@ -88,6 +88,13 @@ try:
                 pg.evaluate(f"(()=>{{const t={last}.traces[0];delete t.ppm;delete t.wda}})()")
                 again(); got = kept(); assert got == want, ("from the title", got, want)
             assert pg.evaluate("E.panels.some(p=>(p.traces||[]).some(t=>t.mdf&&t.mdf[1]===0.15&&t.mzr[1]===800))"), "the mass-defect trace lost its filter"
+            # saved by an older version it has no filter: nothing is drawn (never a line of zeros) and the title says so
+            mdf = "E.panels.find(p=>p.traces&&p.traces.some(t=>t.mdf||t.lost))"
+            pg.evaluate(f"(()=>{{const t={mdf}.traces[0];delete t.mdf;delete t.mzr;t.label='MDF 0.05-0.15'}})()")
+            for _ in range(2):
+                again(); pg.wait_for_function(f"!!({mdf}&&{mdf}._a&&{mdf}._a.sr)", timeout=30000)
+                got = pg.evaluate(f"[{mdf}.traces[0].label,{mdf}._a.sr.map(s=>s.y.length)]")
+                assert got[0] == "MDF 0.05-0.15: mass defect range was not saved, set it again" and not any(got[1]), got
         step("a window chosen by hand (ppm or Da) and a mass-defect filter survive a reload, also from a work saved without them", windows)
         def lr_session():
             pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500)

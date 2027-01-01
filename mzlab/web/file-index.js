@@ -119,10 +119,13 @@ const FILEIDX = (() => {
   return { follow, load, markOld };
 })();
 
-/** An ion trace saved by an older version has no window: it takes back the one its title names (#10643). @param {any} t */
+/** What an older version did not save of a trace: an ion trace takes back the window its title names, a mass-defect one is marked (#10643). @param {any} t */
 function savedWindow(t) {
   const m = t.ion && t.ppm == null && t.wda == null && /\u00b1 ([\d.]+) (ppm|Da)$/.exec(t.label);
   if (m) t[m[2] === "Da" ? "wda" : "ppm"] = +m[1];
+  // a mass-defect trace saved without its filter: the title lacks the m/z range, so nothing is drawn and it says so
+  const md = !t.ion && !t.mdf && t.w == null && /^MDF (\d\.\d+-\d\.\d+)/.exec(t.label);
+  if (md) window.toast(t.label = I18N.t("pal.mdf.lost", { md: md[1] })), t.lost = true;
   return t;
 }
 
