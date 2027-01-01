@@ -1,1 +1,14 @@
-{}
+{
+  "FLOW-LAST-FIGURE": {
+    "branch": "claude/flow-last-files-10843",
+    "created": 1798831668,
+    "expires": 1798846068,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-package.js",
+      "tests/test_flow_last_files.py"
+    ],
+    "seen": 1798831668
+  }
+}
