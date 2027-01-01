@@ -1,4 +1,16 @@
 {
+  "CHROM-EMPTY-ENTER": {
+    "branch": "codex/empty-chart-enter",
+    "created": 1798788105,
+    "expires": 1798802505,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_empty_chart_enter.py"
+    ],
+    "seen": 1798788105
+  },
   "CHROM-TRACE-KEYS": {
     "branch": "codex/chrom-keys-10576",
     "checkout": "f3ff37395c244316861b2cd37823d7d7",
