@@ -206,10 +206,10 @@ mod tests {
     /// A DDA run: a survey of 60 scans, 300 MS2 of function 2 and 20 MS1 scans of function 7, over the same minutes. Invented numbers.
     fn dda() -> Vec<(&'static str, u8, f64)> {
         let mut scans = Vec::new();
-        for k in 0..60 {
+        for k in 0..60_u32 {
             scans.push(("1", 1, f64::from(k) / 6.0));
             scans.extend((0..5).map(|j| ("2", 2, f64::from(k) / 6.0 + f64::from(j) / 60.0)));
-            if k % 3 == 0 {
+            if k.is_multiple_of(3) {
                 scans.push(("7", 1, f64::from(k) / 6.0 + 0.1));
             }
         }
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn a_reference_compound_tells_the_lock_mass_of_a_dda_run() {
         // leucine enkephalin in two scans of three, a background ion above it in the others
-        let mixed = |k: usize| if k % 5 == 0 { 300.0 } else { 554.27 };
+        let mixed = |k: usize| if k.is_multiple_of(5) { 300.0 } else { 554.27 };
         assert_eq!(told(|_| 556.30), (vec!["7"], vec![]));
         assert_eq!(told(mixed).0, ["7"]);
         // one ion that is no known compound: not chosen, only doubtful
