@@ -135,30 +135,6 @@
     ],
     "seen": 1798798440
   },
-  "LIB-2A-NOSTRUCTURE": {
-    "branch": "claude/project-thread-vrn05e",
-    "checkout": "0ae5df17395e459297b9476efed0e97c",
-    "created": 1798790475,
-    "expires": 1798804875,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_level_tests.rs",
-      "crates/mzlab-feat/src/flow_level/identity.rs",
-      "crates/mzlab-feat/src/flow_level/mod.rs",
-      "crates/mzlab-feat/src/flow_level/text.rs",
-      "docs/agenti/levels.md",
-      "docs/agenti/rust-flow.md",
-      "mzlab/web/ident-assign.js",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/libreria-worker.js",
-      "mzlab/web/livelli.js",
-      "tests/livelli_casi.json",
-      "tests/test_livelli_schymanski.py"
-    ],
-    "seen": 1798790475
-  },
   "LR-META-ROLES": {
     "branch": "claude/project-thread-0samwa",
     "checkout": "875ad507020a45bc853919401d59d56f",
