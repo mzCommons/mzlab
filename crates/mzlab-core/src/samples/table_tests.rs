@@ -226,38 +226,113 @@ fn a_column_that_is_not_used_keeps_the_source_of_the_value() {
     assert!(sample.provenance.contains(&("temp".into(), "keep".into())));
 }
 
-#[test]
-fn a_column_named_like_another_with_its_unit_still_reads_back() {
-    // `group` and `time` are fields: their bare name is not theirs, and with the unit it is the name of the other column
-    for (name, unit) in [("temp", "K"), ("group", "s"), ("time", "s")] {
-        let other = format!("{name} ({unit})");
-        let mut first = Column::new(name, ColumnType::Number);
-        first.unit = Some(unit.into());
-        let mut second = Column::new(&other, ColumnType::Number);
-        second.unit = Some("x".into());
-        let mut sample = Sample::new("a.mzML", "", 1);
-        sample.set_extra(name, Cell::Number(3.0));
-        sample.set_extra(&other, Cell::Number(4.0));
-        for plain_other in [false, true] {
-            let mut second = second.clone();
-            second.unit = second.unit.filter(|_| !plain_other);
-            let t = Table {
-                samples: vec![sample.clone()],
-                columns: vec![first.clone(), second],
-            };
-            let text = exported(&t);
-            // the target has its own group and none of the free columns
-            let mut target = Sample::new("a.mzML", "", 1);
-            target.group = "g1".into();
-            let target = Table {
-                samples: vec![target],
-                columns: Vec::new(),
-            };
-            let done = table(&import(&table_to_json(&target), &text).unwrap());
-            assert_eq!(done.samples[0].extra, t.samples[0].extra, "{text}");
-            assert_eq!(done.samples[0].group, "g1", "{text}");
-            assert_eq!(done.columns, t.columns, "{text}");
+/// The file of the target: the fields a free column must never be taken for all hold something.
+fn filled() -> Sample {
+    let mut sample = Sample::new("a.mzML", "", 1);
+    (sample.group, sample.note) = ("g1".into(), "n1".into());
+    (sample.reactor_id, sample.channel_id) = ("R1".into(), "c1".into());
+    (sample.adsorption_time, sample.adsorption_time_unit) = (Some(5.0), "min".into());
+    sample.set_time(Some(3.0), "min");
+    (sample.conc, sample.unit) = (Some(2.0), Some("mg/L".into()));
+    sample
+}
+
+/// Exports `filled()` with the free columns `columns` and imports the table back into `filled()`: every value lands where it was.
+fn reads_back(columns: &[(String, Option<&str>)]) {
+    let mut sample = filled();
+    let mut declared = Vec::new();
+    for (n, (name, unit)) in columns.iter().enumerate() {
+        let mut column = Column::new(name, ColumnType::Number);
+        column.unit = unit.map(String::from);
+        declared.push(column);
+        sample.set_extra(name, Cell::Number(10.0 + n as f64));
+    }
+    let t = Table {
+        samples: vec![sample],
+        columns: declared,
+    };
+    let target = Table {
+        samples: vec![filled()],
+        columns: Vec::new(),
+    };
+    // comma and tab, as JSON writes them
+    for sep in [",", "\\t"] {
+        let mut input = Out::default();
+        input.raw(r#"{"samples":"#).raw(&table_to_json(&t));
+        input.raw(r#","separator":""#).raw(sep).raw(r#""}"#);
+        let out = parse(route_all("export", &input.0).unwrap().as_bytes()).unwrap();
+        let text = out.get("text").and_then(Value::str).unwrap().to_string();
+        let mut done = table(&import(&table_to_json(&target), &text).unwrap());
+        done.samples[0].provenance.clear();
+        let mut want = t.clone();
+        for table in [&mut done, &mut want] {
+            table.samples[0].extra.sort_by(|a, b| a.0.cmp(&b.0));
+            table.columns.sort_by(|a, b| a.name.cmp(&b.name));
         }
+        assert_eq!(done, want, "{columns:?}\n{text}");
+    }
+}
+
+#[test]
+fn a_free_column_is_never_read_as_a_field_or_as_another_column() {
+    let one = |n: &str, u: Option<&'static str>| (n.to_string(), u);
+    reads_back(&[one("temp", Some("K")), one("temp (K)", Some("x"))]);
+    reads_back(&[one("group", Some("s")), one("group (s)", None)]);
+    reads_back(&[
+        one("group", None),
+        one("extra:group", Some("m")),
+        one("group (m)", None),
+    ]);
+    reads_back(&[one("dose", None), one("concentration", None)]);
+    reads_back(&[one("irradiation_time", Some("s")), one("Time Min", None)]);
+    // names made of the words the readers look for, at random (xorshift, so a failure repeats)
+    const WORDS: [&str; 20] = [
+        "group",
+        "time",
+        "time_min",
+        "dose",
+        "Concentration",
+        "reactor",
+        "adsorption_min",
+        "phase",
+        "note",
+        "sample",
+        "temp",
+        "extra:",
+        " ",
+        " (s)",
+        "(m)",
+        "_",
+        "unit",
+        "\"",
+        ",",
+        "=",
+    ];
+    const UNITS: [Option<&str>; 6] = [
+        None,
+        Some("s"),
+        Some("m"),
+        Some("K"),
+        Some("min"),
+        Some("s) (m"),
+    ];
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    let mut pick = |n: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % n as u64) as usize
+    };
+    for _ in 0..1500 {
+        let mut columns: Vec<(String, Option<&str>)> = Vec::new();
+        while columns.len() < 2 + pick(3) {
+            let name: String = (0..=pick(3)).map(|_| WORDS[pick(WORDS.len())]).collect();
+            let name = name.trim().to_string();
+            if !name.is_empty() && columns.iter().all(|(n, _)| *n != name) {
+                columns.push((name, UNITS[pick(UNITS.len())]));
+            }
+        }
+        reads_back(&columns);
     }
 }
 
