@@ -192,7 +192,8 @@ def test_a_file_is_read_strictly():
 
 def test_a_file_replaces_the_line_of_its_pr_and_is_removed(tmp_path):
     file = _fragment(tmp_path, "one.md", "Added: the long text of the first PR.\n")
-    data = {"tag": {"name": "v1.2.3", "date": "d"}, "pulls": [pr(1, "Added: short"), pr(2, "Fixed: other"), pr(3)], "covered": [1, 3]}
+    data = {"tag": {"name": "v1.2.3", "date": "d"}, "pulls": [pr(1, "Added: short"), pr(2, "Fixed: other"), pr(3)],
+            "covered": {"1": [["Added", "the long text of the first PR."]], "3": [["Fixed", "x"]]}}
     r, cl = _run(tmp_path, data)
     text = cl.read_text()
     assert r.returncode == 0, r.stderr
@@ -221,7 +222,29 @@ def test_the_owner_of_a_file_is_the_pr_that_added_it(monkeypatch):
             return history[url.split(path)[1].split("&")[0]]
         return {"files": [{"filename": path + "b.md", "status": "added" if url.endswith("/new") else "modified"}]}
     monkeypatch.setattr(changelog_prs, "api", api)
-    assert changelog_prs.fragment_owners("o/r", "main", ["a.md", "b.md", "c.md"]) == [7, 8]
+    files = {n: [("Added", n)] for n in ("a.md", "b.md", "c.md")}
+    assert changelog_prs.fragment_owners("o/r", "main", files) == {7: [("Added", "a.md")], 8: [("Added", "b.md")]}
+
+
+def test_the_owner_of_an_unreleased_entry_is_the_pr_that_added_the_line(monkeypatch):
+    patches = {"old": "@@ -1 +1,3 @@\n+- long entry\n+- gone later\n context", "header": "@@ -1 +1 @@\n-was\n+now"}
+    commits = [{"sha": s, "commit": {"message": f"T (#{n})"}} for s, n in (("old", 4), ("header", 5))]
+    monkeypatch.setattr(changelog_prs, "api", lambda url: commits if "commits?path=CHANGELOG.md" in url and "since=D" in url
+                        else {"files": [{"filename": "CHANGELOG.md", "patch": patches[url.rsplit("/", 1)[1]]}]})
+    held = {"Added": ["long entry"], "Changed": [], "Fixed": []}
+    assert changelog_prs.held_owners("o/r", "main", "D", held) == {4: [("Added", "long entry")]}
+    assert changelog_prs.held_owners("o/r", "main", "D", {"Added": []}) == {}      # nothing under Unreleased: no call is needed
+
+
+def test_an_old_way_pr_is_listed_and_counted_once_and_loses_nothing():
+    """A PR that wrote under «Unreleased» and in its body: one entry. Another kind, or a mark the entry lacks, stays."""
+    held = {"Added": ["**A tab** in the site and the app."], "Changed": [], "Fixed": ["a long fix.", "another long fix."]}
+    pulls = [pr(1, "Added: a tab."), pr(2, "Fixed: a fix. Added: a second thing."), pr(3), pr(4, "Fixed: **Check again:** areas were wrong.")]
+    covered = {1: [("Added", held["Added"][0])], 2: [("Fixed", "a long fix.")], 3: [("Fixed", "another long fix.")], 4: [("Fixed", "a long fix.")]}
+    res = changelog_prs.build({"tag": {"name": "v1.0.0", "date": "d"}, "pulls": pulls, "covered": covered}, held)
+    assert res["sections"]["Added"] == [held["Added"][0], "a second thing."]
+    assert res["sections"]["Fixed"] == ["a long fix.", "another long fix.", "**Check again:** areas were wrong."]
+    assert res["sections"][changelog_prs.OTHER] == [] and res["missing"] == [] and len(res["prs"]) == 4
 
 
 def _repo(tmp_path, with_folder=True):
@@ -314,6 +337,8 @@ def test_the_changelog_files_of_a_commit_are_read_with_git(tmp_path):
 
 def test_a_candidate_commit_brings_its_files_and_their_owners(monkeypatch, tmp_path):
     monkeypatch.setattr(changelog_prs, "fragments_at", lambda root, sha: {"a.md": [("Added", "x")]})
-    monkeypatch.setattr(changelog_prs, "fetch", lambda repo, sha: {"pulls": [], "at": sha})
-    monkeypatch.setattr(changelog_prs, "fragment_owners", lambda repo, sha, names: [len(names)])
-    assert changelog_prs.fetch_at("o/r", tmp_path, "abc") == ({"pulls": [], "at": "abc", "covered": [1]}, {"a.md": [("Added", "x")]})
+    monkeypatch.setattr(changelog_prs, "fetch", lambda repo, sha: {"tag": {"date": "D"}, "pulls": [], "at": sha})
+    monkeypatch.setattr(changelog_prs, "held_owners", lambda repo, sha, since, held: {2: [("Fixed", since)]})
+    monkeypatch.setattr(changelog_prs, "fragment_owners", lambda repo, sha, files: {1: files["a.md"]})
+    data, files = changelog_prs.fetch_at("o/r", tmp_path, "abc", {})
+    assert data["covered"] == {1: [("Added", "x")], 2: [("Fixed", "D")]} and files == {"a.md": [("Added", "x")]}

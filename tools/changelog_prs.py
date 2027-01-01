@@ -1,5 +1,6 @@
 """Release notes from the merged PRs: each PR body carries a `## Changelog` section with one line (`Added: ...`, `Changed: ...`, `Fixed: ...` or `None`).
-A PR that wants a longer text adds a file of its own in docs/release/changelog.d (tools/changelog_fragment.py); that file replaces the line of the PR.
+A PR that wants a longer text adds a file of its own in docs/release/changelog.d (tools/changelog_fragment.py). An entry of that file, or one the PR added
+under «Unreleased», stands for the line of the same kind in its body: the change is listed and counted once. A mark (Check again, Known problem) is never lost.
 
     python3 tools/changelog_prs.py --dry-run          # print the section and the proposed version, write nothing
     python3 tools/changelog_prs.py                    # write `## [X.Y.Z] - date` into CHANGELOG.md; Unreleased entries and changelog.d files move into it
@@ -49,6 +50,7 @@ def api(path: str):
 
 
 PICKED = re.compile(r"\(#(\d+)\)$")
+MARK = re.compile(r"^(?:\*\*)?(Check again|Known problem):")      # what versione.py puts on the page of a release
 
 
 def cut(repo: str, ref: str) -> tuple[str, str, set[int]]:
@@ -191,12 +193,63 @@ def fragment_owners(repo: str, ref: str, names) -> list[int]:
     return sorted(set(owners))
 
 
-def fetch_at(repo: str, root: Path, sha: str) -> tuple[dict, dict]:
+def pr_of(commit: dict) -> int | None:
+    m = PICKED.search(commit["commit"]["message"].split("\n")[0].strip())
+    return int(m[1]) if m else None
+
+
+def fragment_owners(repo: str, ref: str, fragments: dict) -> dict[int, list[tuple[str, str]]]:
+    """{PR: entries} of the files of `fragments`: the PR that added each one. A file without a known PR stands for nothing."""
+    owners: dict[int, list[tuple[str, str]]] = {}
+    for name, entries in fragments.items():
+        path = f"{FRAGMENTS}/{name}"
+        got = api(f"repos/{repo}/commits?path={path}&sha={ref}&per_page=100")      # newest first
+        if len(got) > 1:      # corrected later, or a name used again after a release: the newest commit that added it
+            got = [next((c for c in got if any(f["filename"] == path and f["status"] == "added" for f in api(f"repos/{repo}/commits/{c['sha']}").get("files", []))), got[-1])]
+        if got and (number := pr_of(got[0])):
+            owners.setdefault(number, []).extend(entries)
+    return owners
+
+
+def held_owners(repo: str, ref: str, since: str, held: dict[str, list[str]]) -> dict[int, list[tuple[str, str]]]:
+    """{PR: entries} of the «Unreleased» entries that `held` holds: a PR opened before changelog.d, or by hand, wrote them there."""
+    kinds = {line: kind for kind, lines in held.items() for line in lines}
+    owners: dict[int, list[tuple[str, str]]] = {}
+    for page in range(1, 20):
+        got = api(f"repos/{repo}/commits?path=CHANGELOG.md&sha={ref}&since={since}&per_page=100&page={page}") if kinds else []
+        for c in got:
+            number = pr_of(c)
+            if not number:
+                continue
+            for f in api(f"repos/{repo}/commits/{c['sha']}").get("files", []):
+                if f["filename"] == "CHANGELOG.md":
+                    added = (ln[3:].strip() for ln in f.get("patch", "").splitlines() if ln.startswith("+- "))
+                    owners.setdefault(number, []).extend((kinds[t], t) for t in added if t in kinds)
+        if len(got) < 100:
+            break
+    return {n: e for n, e in owners.items() if e}
+
+
+def covered_by(repo: str, ref: str, since: str, held: dict[str, list[str]], fragments: dict) -> dict[int, list[tuple[str, str]]]:
+    """What is already written for each PR, in a changelog.d file or under «Unreleased»."""
+    owners = held_owners(repo, ref, since, held)
+    for number, entries in fragment_owners(repo, ref, fragments).items():
+        owners.setdefault(number, []).extend(entries)
+    return owners
+
+
+def fetch_at(repo: str, root: Path, sha: str, held: dict[str, list[str]]) -> tuple[dict, dict]:
     """(`fetch` up to a commit of main, the changelog.d files of that commit): what `build` needs for a release from it."""
     fragments = fragments_at(root, sha)
     data = fetch(repo, sha)
-    data["covered"] = fragment_owners(repo, sha, fragments)
+    data["covered"] = covered_by(repo, sha, data["tag"]["date"], held, fragments)
     return data, fragments
+
+
+def stands_for(kind: str, line: str, written: list) -> bool:
+    """True if an entry already written says the body line `kind: line`: same kind, and it keeps the mark of the line."""
+    mark = MARK.match(line)
+    return any(k == kind and (not mark or ((m := MARK.match(t)) and m[1] == mark[1])) for k, t in written)
 
 
 def unreleased(text: str) -> tuple[dict[str, list[str]], str]:
@@ -216,19 +269,20 @@ def unreleased(text: str) -> tuple[dict[str, list[str]], str]:
 
 
 def build(data: dict, held: dict[str, list[str]] | None = None, fragments: dict[str, list[tuple[str, str]]] | None = None) -> dict:
-    """`data`: `tag`, `pulls` and `covered`, the PRs whose text is one of the `fragments`."""
+    """`data`: `tag`, `pulls` and `covered` ({PR: [(kind, text)]} already written in `held` or in the `fragments`)."""
     sections = {k: list((held or {}).get(k, [])) for k in KINDS} | {OTHER: []}
     prs, missing = [], []
-    covered = set(data.get("covered", ()))
+    covered = {int(n): v for n, v in data.get("covered", {}).items()}      # a recorded answer has text keys
     for kind, line in (e for name in sorted(fragments or {}) for e in fragments[name]):
         if line not in sections[kind]:
             sections[kind].append(line)
     for p in sorted(data["pulls"], key=lambda p: p["number"]):
         got = changelog_lines(p.get("body"))
         prs.append({"number": p["number"], "title": p["title"], "kind": got[0][0] if got else None})
-        if p["number"] in covered:
-            continue
-        if got is None:
+        written = covered.get(p["number"], [])
+        if written:
+            got = [(k, v) for k, v in got or [] if not stands_for(k, v, written)]
+        elif got is None:
             missing.append({"number": p["number"], "title": p["title"]})
             sections[OTHER].append(p["title"])
         for kind, line in got or []:
@@ -267,17 +321,17 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         print("ERROR", e, file=sys.stderr)
         return 2
+    text = path.read_text(encoding="utf-8")
+    held, emptied = unreleased(text)
     try:
         if a.from_json:
             data = json.loads(Path(a.from_json).read_text(encoding="utf-8"))
         else:
             data = fetch(branch=a.branch)
-            data["covered"] = fragment_owners(REPO, a.branch or "main", fragments)
+            data["covered"] = covered_by(REPO, a.branch or "main", data["tag"]["date"], held, fragments)
     except Network as e:
         print("ERROR network:", e, file=sys.stderr)
         return 4
-    text = path.read_text(encoding="utf-8")
-    held, emptied = unreleased(text)
     res = build(data, held, fragments)
     res["version"] = a.version or res["version"]
     if not data["pulls"] and not any(held.values()) and not fragments:
