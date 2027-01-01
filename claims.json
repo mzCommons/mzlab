@@ -122,22 +122,6 @@
     ],
     "seen": 1798791637
   },
-  "SPECTRUM-BG-TAKEN-TWICE": {
-    "branch": "claude/bg-taken-once",
-    "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
-    "created": 1798788762,
-    "expires": 1798803162,
-    "lease": 14400,
-    "owner": "bg-taken-once",
-    "paths": [
-      "crates/mzlab-core/src/specdiff.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "docs/agenti/data-channels.md",
-      "mzlab/differenza.py",
-      "tests/test_differenza.py"
-    ],
-    "seen": 1798788762
-  },
   "TABLET-PHONE-PREPR2": {
     "branch": "claude/project-thread-vzntsv",
     "checkout": "b0515a9df56e437292467b32fc0b0c2c",
