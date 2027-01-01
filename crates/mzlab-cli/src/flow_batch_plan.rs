@@ -46,6 +46,10 @@ pub(super) fn unfinished(batch: &Batch, run: &str) -> String {
         let (state, key) = batch.state(k);
         if !matches!(state, "complete" | "planned") {
             t += format!("error: {run}{}: {state} {key}", g.id).trim_end();
+            // a failure of the files alone: the first one says why
+            if let Some(l) = batch.first_lost(k).filter(|_| key.is_empty()) {
+                t += &format!(" ({} at {}: {})", l.file, l.step, l.error_key);
+            }
             t += "\n";
         }
     }
