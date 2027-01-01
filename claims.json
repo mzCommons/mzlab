@@ -38,6 +38,33 @@
     ],
     "seen": 1798790617
   },
+  "CURVE-LOD-WEIGHTED": {
+    "branch": "claude/curve-lod-weighted",
+    "created": 1798790677,
+    "expires": 1798801477,
+    "lease": 10800,
+    "owner": "claude-curve",
+    "paths": [
+      "crates/mzlab-cli/tests/data/calibration/golden.json",
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_checks_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_guard_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_limits.rs",
+      "crates/mzlab-ops/src/run/table/curve_limits_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_signs_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_write.rs",
+      "docs/agenti/calibration.md",
+      "docs/manual/data/integration.md",
+      "flow/lazy/flow-views-curve.js",
+      "mzlab/web/lang/en/errors-flow.js",
+      "mzlab/web/lang/en/flow-cal.js",
+      "tests/data/quan_curve/answer.json",
+      "tests/test_calibrazione_golden.py"
+    ],
+    "seen": 1798790677
+  },
   "FEAT-DIMER-SERIES": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
