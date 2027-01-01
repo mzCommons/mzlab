@@ -121,8 +121,8 @@ fn drop_part(scans: &mut [Option<[f64; 10]>]) {
 
 /// The records of one calibration differ only in the slope and the offset of the time axis, and by little: the range and the terms of the polynomial are the
 /// same in each, those of a default calibration. A record with its own range or terms has damaged bytes: when most records have those of a default, also
-/// when several are damaged alike; else when it is alone while three or more others share theirs. A slope or an offset far from those of three or more
-/// others is damage too. Such a record is emptied, so its scan is counted and gets no mass instead of a wrong one.
+/// when several are damaged alike; else when it is alone while three or more others share theirs. A slope or an offset far from the ones most records
+/// of three or more share is damage too. Such a record is emptied, so its scan is counted and gets no mass instead of a wrong one.
 fn drop_odd(scans: &mut [Option<[f64; 10]>], defaults: &[DefaultCal]) {
     let same = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
     let named = |r: &[f64; 10]| {
@@ -154,19 +154,28 @@ fn drop_odd(scans: &mut [Option<[f64; 10]>], defaults: &[DefaultCal]) {
         crate::sortc::slice_by(&mut v, f64::total_cmp);
         v[v.len() / 2]
     };
-    // a small group says nothing about which of its records is right: they stay, unless it is a lone one whose terms no default names
+    let near = |p: &[f64], (a, t0): (f64, f64)| {
+        (p[0] - a).abs() <= 5e-3 * a.abs() && (p[1] - t0).abs() <= 0.1 * t0.abs() + 1.0
+    };
+    // `None`: a lone record whose terms no default names. A small group says nothing about which of its records is right, and neither do slopes and offsets
+    // that most records of the group do not share: those stay.
     let usual: HashMap<[u64; 8], Option<(f64, f64)>> = groups
         .iter()
-        .filter(|(_, g)| g.len() >= 3 || (g.len() == 1 && !by_default))
-        .map(|(k, g)| (*k, (g.len() >= 3).then(|| (median(g, 0), median(g, 1)))))
+        .filter_map(|(k, g)| match g.len() {
+            1 if !by_default => Some((*k, None)),
+            1 | 2 => None,
+            n => {
+                let mid = (median(g, 0), median(g, 1));
+                let agree = g.iter().filter(|p| near(*p, mid)).count();
+                (2 * agree > n).then_some((*k, Some(mid)))
+            }
+        })
         .collect();
     for place in scans.iter_mut() {
         let Some(r) = place else { continue };
-        let fits = usual.get(&tail(r)).is_none_or(|u| {
-            u.is_some_and(|(a, t0)| {
-                (r[0] - a).abs() <= 5e-3 * a.abs() && (r[1] - t0).abs() <= 0.1 * t0.abs() + 1.0
-            })
-        });
+        let fits = usual
+            .get(&tail(r))
+            .is_none_or(|u| u.is_some_and(|mid| near(r, mid)));
         if !fits {
             *place = None;
         }
