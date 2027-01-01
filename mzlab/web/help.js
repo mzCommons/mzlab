@@ -105,13 +105,20 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     // A palette result can be anchored to a temporary button removed after the click.
     previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     pop.hidden = false; cur = b; window.CLOSABLE?.add(pop, close, b);
+    position(b);
+    pop.scrollTop = 0;
+    pop.querySelector("button")?.focus({ preventScroll: true });
+  }
+  /** @param {HTMLElement} b */
+  function position(b) {
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);
     pop.style.left = left + "px"; pop.style.top = top + "px";
-    pop.scrollTop = 0;
-    pop.querySelector("button")?.focus({ preventScroll: true });
   }
+  addEventListener("resize", () => {
+    if (cur && !pop.hidden) position(cur);
+  });
   document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!pop.hidden) e.preventDefault(); close(); });      // one Esc closes only the help box, not the notice that opened it
   addEventListener("scroll", e => {
     // The header stays fixed while charts and file lists scroll behind About.
