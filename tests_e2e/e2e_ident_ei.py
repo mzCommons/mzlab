@@ -1,7 +1,7 @@
 """Libraries tab on a GC-MS (electron ionisation) full scan (LIB-EI-SEARCH-UI, #6342): searched with no precursor against the EI entries of the loaded libraries, ranked by
 the Stein composite score, with an optional retention index; an LC full scan still asks for an MS2 spectrum. The library is made from a scan of the public GC-EI example."""
 # covers: mzlab/web/ident-ei.js
-import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, json, math, struct, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 step = steps = Steps()
@@ -13,6 +13,28 @@ def ei(name, peaks, ri):
     return f"Name: {name}\nIonization: EI\nIon_mode: Positive\nRetentionIndex: {ri}\nNum Peaks: {len(peaks)}\n" + "\n".join(f"{m:.1f}\t{i:.1f}" for m, i in peaks) + "\n\n"
 LC = "Name: LC entry\nPrecursorMZ: 300.1\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 2\n80.0\t30\n120.0\t100\n\n"
 ADD = "(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)"
+def alkane_mzml(path, at):
+    """C8 to C14, one peak a step, C11 at `at` minutes: invented GC-EI spectra with the molecular ion, written as mzML."""
+    step = min(0.5, at / 4)
+    first, before = at - 3 * step, round(4 * step / 0.005)
+    scans, spectra = before + round(5 * step / 0.005), []
+    def arr(values, code, acc, name):
+        b = base64.b64encode(struct.pack(f"<{len(values)}{code}", *values)).decode()
+        return (f'<binaryDataArray encodedLength="{len(b)}"><cvParam cvRef="MS" accession="{"MS:1000523" if code == "d" else "MS:1000521"}" name="x"/>'
+                f'<cvParam cvRef="MS" accession="MS:1000576" name="no compression"/><cvParam cvRef="MS" accession="{acc}" name="{name}"/><binary>{b}</binary></binaryDataArray>')
+    for k in range(scans):
+        rt = at + 0.005 * (k - before)      # a scan on the apex of C11
+        n = min(max(round((rt - first) / step), 0), 6)
+        h = 1e5 * math.exp(-(((rt - first - n * step) / (step / 25)) ** 2)) + 10
+        ions = [(41.0, .3), (43.0, .9), (55.0, .2), (57.0, 1), (71.0, .6), (85.0, .4), (99.0, .1), (14.01565 * (8 + n) + 2.01565, .02)]
+        spectra.append(f'<spectrum index="{k}" id="scan={k + 1}" defaultArrayLength="{len(ions)}"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/>'
+                       f'<cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/>'
+                       f'<scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{rt:.5f}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/>'
+                       f'<cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="EI Scan"/></scan></scanList><binaryDataArrayList count="2">'
+                       f'{arr([m for m, _ in ions], "d", "MS:1000514", "m/z array")}{arr([i * h for _, i in ions], "f", "MS:1000515", "intensity array")}</binaryDataArrayList></spectrum>')
+    path.write_text('<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="1"><cv id="MS" fullName="PSI-MS" URI="x"/></cvList>'
+                    f'<run id="r"><spectrumList count="{scans}">{"".join(spectra)}</spectrumList></run></mzML>')
+    return path
 RENDER = "IDP.render(document.querySelector('#hri-body'), E.panels.find(p => p.type === 'spec'), () => false)"
 try:
     with sync_playwright() as p:
@@ -59,6 +81,21 @@ try:
         def assign():
             pg.click("#idn-assign"); pg.wait_for_selector("#idn-asg-ok", timeout=10000)
         step("the candidate can be assigned, without a level", assign)
+        def alkanes():
+            # a standard of n-alkanes (invented spectra) gives the index of the scan searched and the column RI of the integrations
+            rt = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec')).rt")
+            run = alkane_mzml(D / "alkanes.mzML", rt)
+            load(pg, [run], 3000, 2); pg.evaluate("soloFile(E.files.find(f => /GC-EI/.test(f.file)))")
+            pg.evaluate(RENDER); pg.wait_for_selector("#idn-alk", timeout=20000)
+            k = pg.evaluate("String(E.files.find(f => /alkanes/.test(f.file)).k)")
+            assert pg.input_value("#idn-alk") == "" and pg.get_attribute("label[for=idn-alk]", "title")
+            pg.select_option("#idn-alk", k)
+            pg.wait_for_function("/7 n-alkanes, C8 to C14/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
+            pg.fill("#idn-ri", ""); pg.press("#idn-ri", "Tab"); pg.fill("#idn-riw", ""); pg.press("#idn-riw", "Tab")
+            pg.click("#idn-go"); pg.wait_for_function("/Index of this peak: 1100\\.0/.test(document.querySelector('#idn-alk-msg')?.textContent || '')", timeout=30000)
+            pg.select_option("#idn-alk", "")
+            pg.wait_for_function("!document.querySelector('#idn-alk-msg')?.textContent", timeout=15000)
+        step("an alkane run is chosen: its series is named, the search takes the index of the scan from it, none without it", alkanes)
         def skipped():
             # the engine's half (a damaged .mzlib is dropped and named) is tested in crates/mzlab-lib: here its answer is given the field
             pg.evaluate("""() => { const c = LIB.call; window.__skip = {libraries: [1], entries: 3}; LIB.call = async (op, m) => { const r = await c.call(LIB, op, m); if (op === 'match' && r.text && window.__skip) { const d = JSON.parse(r.text); d.skipped = window.__skip; r.text = JSON.stringify(d); } return r; }; }""")
