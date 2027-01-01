@@ -5,7 +5,7 @@ from lib import Run, frames, free_port, sync_playwright, wait_for_js
 # what holds the load from the start of a page: a file "opening", as shell.js counts it, or a file input that keeps changing
 HOLD = """{const how=sessionStorage.getItem('hold');
 const busy=how==='busy'&&setInterval(()=>{if(typeof UPBUSY!=='undefined'){UPBUSY++;clearInterval(busy)}},5);
-if(how==='pick')window.__pick=setInterval(()=>{const i=document.createElement('input');i.type='file';document.documentElement.append(i);i.dispatchEvent(new Event('change',{bubbles:true}));i.remove()},200);
+if(how==='pick')window.__pick=setInterval(()=>{if(!document.documentElement)return;const i=document.createElement('input');i.type='file';document.documentElement.append(i);i.dispatchEvent(new Event('change',{bubbles:true}));i.remove()},200);
 const ric=window.requestIdleCallback;window.requestIdleCallback=(f,o)=>ric.call(window,d=>{f(d);if(o?.timeout===3000)window.__idle=true},o)}"""      # __idle: the idle moment of tpmine-loader.js has come
 LOADED = "!!window.QTOOLS?.ctx && QTOOLS.list().length > 0"
 
