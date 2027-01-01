@@ -5,6 +5,24 @@
 // renderFileList (explore.js) draws them with the list; every repaint and every new percent of CONVROWS refreshes them here.
 "use strict";
 
+// the parts of the read report that were not read whole, one per line (the engine's own short text): "" without a report
+function partsText(/** @type {string} */ file) {
+  try {
+    const r = JSON.parse(window.LETTORI_MOD.report.get(file) || "null");
+    return r ? (r.parts || []).filter((/** @type {any} */ p) => p.state !== "read").map((/** @type {any} */ p) => "\n· " + p.detail).join("") : "";
+  } catch (_) { return ""; }
+}
+
+// what a file read in part lacks, in the words of its row of the loading: "" for a whole one (also said in the study report, rapporto-corpo.js)
+function partText(/** @type {string} */ file) {
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
+  if (!n && !lr?.broken?.(file)) return "";
+  const row = lr.files.get(file) || {}, note = lr.noteKey(file), cause = lr.causes.get(file) || "", read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
+  const p = { read: fix(read), declared: fix(read + n), n: fix(n) };
+  // a cause without a row text of its own says what its warning says: only a cut file "ends before the rest"
+  return note ? I18N.t(note, p) : cause && cause !== "warn.file.truncated" ? I18N.t("conv.row.part", p) + "\n" + I18N.t(cause) : I18N.t("conv.row.missing", p) + "\n" + I18N.t("warn.file.truncated");
+}
+
 const UPROWS = /** @type {any} */ ((() => {
   const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
   // the open files and the rows of the sample table, looked up once per repaint (a search per row grows with the square of the files)

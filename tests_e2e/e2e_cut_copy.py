@@ -1,7 +1,7 @@
 """An mzML copied only in part (a demo file cut in half) says so in the chart view: its row of the file list shows the percent read, the tooltip the counts and to copy the file
 again, with no «Donate this file» link; the notice is still there after a reload, and a whole file beside it has none. A file with one broken spectrum shows «Read in part».
 A file with MS1 and MS2 opened while it was being copied (final size, zeros at the end) is read again when it is given again whole."""
-# covers: mzlab/web/lista-file, mzlab/web/lr.js, mzlab/web/upload-helpers.js, mzlab/web/rapporto-corpo.js
+# covers: mzlab/web/lista-file, mzlab/web/upload-rows.js, mzlab/web/lr.js, mzlab/web/upload-helpers.js, mzlab/web/rapporto-corpo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
