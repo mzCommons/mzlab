@@ -26,6 +26,19 @@
     ],
     "seen": 1798793906
   },
+  "CLI-HUNT-0101-TRIM": {
+    "branch": "claude/project-thread-r6ow4d",
+    "created": 1798796742,
+    "expires": 1798803942,
+    "lease": 7200,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_cmd_tests.rs",
+      "crates/mzlab-cli/src/raw_ms2_parent_help_tests.rs"
+    ],
+    "seen": 1798796742
+  },
   "ISSUES-10644-10424-10362": {
     "branch": "claude/project-thread-9zc3wx",
     "checkout": "e9e0633887ca468cac3194bc799a1ecb",
