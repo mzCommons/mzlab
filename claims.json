@@ -199,6 +199,7 @@
   },
   "SAMPLE-TABLE-ORDER": {
     "branch": "codex/sample-table-order-10721",
+    "checkout": "0f71e75e489543769081824d224f6d62",
     "created": 1798809693,
     "expires": 1798824093,
     "lease": 14400,
