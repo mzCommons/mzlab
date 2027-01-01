@@ -77,6 +77,7 @@
   },
   "PREFS-TWO-TABS": {
     "branch": "codex/prefs-tabs-10844",
+    "checkout": "ade1f4faaa604b4793a1108aa4347b4c",
     "created": 1798833936,
     "expires": 1798841136,
     "lease": 7200,
