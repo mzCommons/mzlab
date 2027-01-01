@@ -217,6 +217,7 @@
   },
   "TRACE-UNSORTED-RT": {
     "branch": "claude/trace-time-order-10619",
+    "checkout": "a8d29adb9770401e82e62713b585dbc1",
     "created": 1798794138,
     "expires": 1798804938,
     "lease": 10800,
