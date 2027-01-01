@@ -332,6 +332,7 @@ fn open_as(
     name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
         mobility::calibrate(&mut d);
+        d.all_ions = ims.as_ref().and_then(|i| i.all_ions(&d));
         mobility::note_peaks(&mut d, &fs);
     }
     limits.ok_entries(d.records.len() as u64)?;
