@@ -75,6 +75,18 @@
     ],
     "seen": 1798788574
   },
+  "CURVE-FLAT-RESPONSE": {
+    "branch": "claude/project-thread-akb4cb",
+    "created": 1798788927,
+    "expires": 1798799727,
+    "lease": 10800,
+    "owner": "claude-curve",
+    "paths": [
+      "crates/mzlab-core/src/calib.rs",
+      "crates/mzlab-core/src/calib_tests.rs"
+    ],
+    "seen": 1798788927
+  },
   "DAD-MZML-10458": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
