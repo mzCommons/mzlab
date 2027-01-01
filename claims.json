@@ -197,5 +197,19 @@
       "tests_e2e/e2e_uv_counts.py"
     ],
     "seen": 1798793386
+  },
+  "XIC-SESSION-WINDOW": {
+    "branch": "claude/xic-saved-window-10643",
+    "created": 1798794672,
+    "expires": 1798809072,
+    "lease": 14400,
+    "owner": "claude-t8pkdo",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "tests_e2e/e2e_hr_xic.py"
+    ],
+    "seen": 1798794672
   }
 }
