@@ -46,6 +46,18 @@
     ],
     "seen": 1798778867
   },
+  "HELP-ABOUT-RETRY": {
+    "branch": "codex/help-about-retry",
+    "created": 1798779193,
+    "expires": 1798793593,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/help.js",
+      "tests_e2e/e2e_help_about_retry.py"
+    ],
+    "seen": 1798779193
+  },
   "MZML-DAD-HEADER-2": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
