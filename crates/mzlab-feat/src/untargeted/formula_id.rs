@@ -419,7 +419,11 @@ fn composition_terms(c: &Candidate) -> ScoreTerms {
         return mean;
     }
     let mut terms = mean.terms;
-    terms.push(Term::new("uncommon composition", mean.value - c.score, -1.0));
+    terms.push(Term::new(
+        "uncommon composition",
+        mean.value - c.score,
+        -1.0,
+    ));
     ScoreTerms::sum("composition", terms, "score/composition")
 }
 
