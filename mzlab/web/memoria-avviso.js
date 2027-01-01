@@ -45,8 +45,11 @@ export function choiceBox(o) {
     const before = document.activeElement, quit = o.id === "quit-jobs", prefix = quit ? "quit-jobs" : "mm";
     const d = /** @type {HTMLElement} */ (document.createElement(quit ? "dialog" : "div"));
     d.id = o.id; d.className = "mmask";
-    d.innerHTML = `<div class="mm-box"><h2 id="${prefix}-h"></h2><p id="${prefix}-p"></p><p id="${prefix}-err" role="alert" hidden></p><div class="mm-act"></div></div>`;
+    d.innerHTML = '<div class="mm-box"><h2></h2><p></p><p role="alert" hidden></p><div class="mm-act"></div></div>';
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (d.querySelector(s));
+    q("h2").id = prefix + "-h";
+    q("p").id = prefix + "-p";
+    q("[role=alert]").id = prefix + "-err";
     const box = quit ? d : q(".mm-box");
     box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-labelledby", prefix + "-h"); q("h2").textContent = o.title;
