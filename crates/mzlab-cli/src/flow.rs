@@ -230,15 +230,6 @@ impl FileRunner {
         }
     }
 
-    /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget) and the time limit of the run.
-    pub(crate) fn armed(mut self, mb: Option<f64>, limit: Option<Limit>) -> FileRunner {
-        if let Some(mb) = mb {
-            self.budget = crate::flow_out::Budget::given(mb);
-        }
-        self.limit = limit;
-        self
-    }
-
     /// The runner that also takes the results of the run folders `from`.
     pub(crate) fn borrowing(mut self, from: &[PathBuf]) -> FileRunner {
         if let Some(c) = &mut self.cache {
