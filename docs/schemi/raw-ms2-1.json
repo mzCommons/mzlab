@@ -144,6 +144,40 @@
                         }
                       }
                     },
+                    "product_tolerance": {
+                      "description": "xic at high resolution without --da: the window of each product; `tolerance` is the precursor one",
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "unit",
+                        "source",
+                        "analyzer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "number"
+                        },
+                        "unit": {
+                          "enum": [
+                            "Da",
+                            "ppm"
+                          ]
+                        },
+                        "source": {
+                          "enum": [
+                            "user",
+                            "analyzer",
+                            "unit"
+                          ]
+                        },
+                        "analyzer": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
                     "rt": {
                       "type": [
                         "array",
