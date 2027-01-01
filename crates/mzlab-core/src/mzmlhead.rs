@@ -252,6 +252,7 @@ impl<R: ReadAt> Mzml<R> {
         let (t, mut y) = reading::pair_of(&chunk, c, &groups)?;
         if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) {
             let unit = self.chromatogram_unit_as_written(&chunk, &groups);
+            let unit = uvunit::unit_or_accession(&chunk, &groups, unit);
             if let Some((k, _)) = self.rescale(c, &unit)? {
                 y.iter_mut().for_each(|v| *v *= k);
             }
@@ -278,7 +279,8 @@ impl<R: ReadAt> Mzml<R> {
         let groups = self.groups_of(&chunk)?;
         let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
         let mut unit = crate::mzml::unit_of(&head);
-        if let Some((_, shown)) = self.rescale(c, &unit)? {
+        let written = uvunit::unit_or_accession(&chunk, &groups, unit.clone());
+        if let Some((_, shown)) = self.rescale(c, &written)? {
             unit = shown.into();
         }
         Ok((unit, ChromTerms::of(&head)))

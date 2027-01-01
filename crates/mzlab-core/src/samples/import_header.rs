@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::out::obj;
-use super::{phase, rest, study, web};
+use super::{phase, rest, role_of, study, web};
 use crate::error::Result;
 use crate::samples::columns::infer;
 use crate::samples::csv::{bad, field_of};
@@ -150,7 +150,7 @@ fn new_column(name: &str, recs: &[Cells], i: usize) -> Column {
 pub(super) fn read(
     table: &mut Table,
     recs: &[Cells],
-    fields: &[Option<&'static str>],
+    fields: &mut [Option<&'static str>],
     add: bool,
     plain: bool,
     log: &mut Vec<String>,
@@ -170,7 +170,7 @@ pub(super) fn read(
         .filter_map(|(h, _)| h.trim().strip_prefix(FREE))
         .collect();
     // where the labels of a table the site saved go (`import_web.rs`), found before the file adds columns
-    let mut web = web::targets(head, table, plain);
+    let mut web = web::targets(head, table, plain, fields);
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
             && fields[..i].contains(&fields[i])
@@ -229,16 +229,37 @@ pub(super) fn read(
     })
 }
 
-/// Two role columns (`role` and `sample_type`, or a repeated one) must say the same in a row: a conflict writes nothing.
-pub(super) fn one_role(row: &Cells, fields: &[Option<&'static str>], n: usize) -> Result<()> {
-    let mut said = fields
-        .iter()
-        .zip(row)
-        .filter(|(f, c)| **f == Some("kind") && !c.0.trim().is_empty())
-        .map(|(_, c)| c.0.trim());
-    match said.next() {
-        Some(first) if said.any(|v| !v.eq_ignore_ascii_case(first)) => Err(bad(n, "role")),
-        _ => Ok(()),
+/// Two role columns must say the same in a row: a conflict writes nothing.
+pub(super) fn one_role(
+    head: &Cells,
+    row: &Cells,
+    fields: &[Option<&'static str>],
+    n: usize,
+) -> Result<()> {
+    let text = |i: usize| row.get(i).map_or("", |c| c.0.trim());
+    let mut said = (0..fields.len())
+        .filter(|&i| fields[i] == Some("kind") && !text(i).is_empty())
+        .map(text);
+    let first = said.next();
+    if first.is_some_and(|first| said.any(|v| !v.eq_ignore_ascii_case(first))) {
+        return Err(bad(n, "role"));
+    }
+    // a column the user added to a table of the site (`import_web.rs`: a role header with no field) stays theirs, unless its word
+    // is a role and another one than the role of the table
+    let Some(role) = fields.iter().position(|f| *f == Some("kind")) else {
+        return Ok(());
+    };
+    let other = (0..head.len()).find(|&i| {
+        fields[i].is_none()
+            && field_of(&head[i].0) == Some("kind")
+            && role_of(text(i)).is_some_and(|r| role_of(text(role)) != Some(r))
+    });
+    match other {
+        Some(i) => {
+            let names = format!("{} / {}", head[role].0.trim(), head[i].0.trim());
+            Err(bad(n, &names))
+        }
+        None => Ok(()),
     }
 }
 

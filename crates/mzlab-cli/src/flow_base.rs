@@ -77,8 +77,11 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let mut pace = gate.pace();
     let part = crate::flow_out::lock::part_of(&out);
     let _held = mzlab_core::partial::track(&part);
-    let built =
-        crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop);
+    let name = r.source_name(&job.inputs[0].1[0]);
+    // a cut file of centroids is handed on as it is: its read is the one the run has said, under its column
+    let built = crate::partial_read::in_job(&name, &r.told, || {
+        crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop)
+    });
     let built = crate::flow_out::lock::finish_part(&part, &out, built);
     // what the read lost (a vendor file), the counts the index keeps as `source.lost`: the site reads that key of the index it keeps
     let built = built.and_then(|lost| {
@@ -92,7 +95,6 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
             return Err(e);
         }
     };
-    let name = r.source_name(&job.inputs[0].1[0]);
     let a = r.keep(out, DataType::Mzidx)?;
     r.trace(
         &a,

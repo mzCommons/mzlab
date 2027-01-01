@@ -33,7 +33,7 @@ mod name;
 mod signals;
 #[path = "reader_small.rs"]
 mod small;
-use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
+use mobility::{take_ims, CCS_CALIBRATION, FRAMES, FRAMES_XSD, FRAME_METHODS};
 use small::{has_index, read_small};
 pub mod dx;
 #[path = "reader_traces.rs"]
@@ -182,7 +182,7 @@ const LOOSE: &str = ".ms";
 /// The SIM half of a ChemStation Scan/SIM run.
 const DATA_SIM: &str = "dataSim.ms";
 /// The members read whole as the run, before `OTHERS`.
-const RUN: [&str; 16] = [
+const RUN: [&str; 17] = [
     SCAN,
     XSD,
     TS,
@@ -199,6 +199,7 @@ const RUN: [&str; 16] = [
     FRAMES,
     FRAMES_XSD,
     FRAME_METHODS,
+    CCS_CALIBRATION,
 ];
 /// The frames of an ion-mobility run (`ims.rs`).
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
