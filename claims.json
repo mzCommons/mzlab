@@ -1,4 +1,25 @@
 {
+  "AGILENT-IMS-CCS": {
+    "branch": "claude/agilent-ims-ccs",
+    "created": 1798802174,
+    "expires": 1798816574,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/mobility_cmd.rs",
+      "crates/mzlab-cli/src/table_mobility_cmd.rs",
+      "crates/mzlab-core/src/agilent/ims.rs",
+      "crates/mzlab-core/src/agilent/ims_ccs.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_ims.rs",
+      "crates/mzlab-lettori/tests/agilent_ims_ccs.rs",
+      "docs/agenti/agilent-ims.md",
+      "docs/agenti/mobility-map.md",
+      "docs/manual/data/spectra.md"
+    ],
+    "seen": 1798802174
+  },
   "BRUKER-TSF-INDEX": {
     "branch": "claude/tsf-tic-local",
     "checkout": "7d879cd5cfe64aa9b83a33472bc85a80",
