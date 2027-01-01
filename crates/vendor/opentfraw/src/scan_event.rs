@@ -316,6 +316,17 @@ impl ScanEventPreamble {
             .and_then(|&b| crate::Activation::from_byte(b))
     }
 
+    /// The scan was taken with lock mass on (`lock` in the filter): byte 42 is 0 (1 off, 2 any). Seen on a Q Exactive GC.
+    pub fn lock_mass(&self) -> bool {
+        self.bytes.get(42).copied() == Some(0)
+    }
+
+    /// Several ranges isolated together (multiplexing): byte 124 is 1. Seen on MSX MS2 scans and on the multiplexed SIM of an Exploris (`SIM msx`);
+    /// an MS2 names `msx` from its reactions, an MS1 has none.
+    pub fn multiplexed(&self) -> bool {
+        self.bytes.get(124).copied() == Some(1)
+    }
+
     /// Wideband (broadband isolation) flag: byte 32.
     pub fn is_wideband(&self) -> bool {
         self.bytes.get(32).copied() == Some(1)

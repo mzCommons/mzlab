@@ -203,8 +203,12 @@ pub fn build_filter_with(
         Vec::new()
     };
     // several precursors isolated together (MSX)
-    if steps.iter().any(|s| s.multiple) {
+    if steps.iter().any(|s| s.multiple) || (p.scan_type() == Some(ScanType::Sim) && p.multiplexed())
+    {
         out.push_str("msx ");
+    }
+    if p.lock_mass() {
+        out.push_str("lock ");
     }
     if let Some(kind) = p.parent_scan() {
         out.push_str(kind.filter_word());
@@ -398,6 +402,7 @@ mod tests {
         bytes[40] = 4; // FTMS
                        // source fragmentation, turbo scan and compensation voltage off, as a real event without them has
         (bytes[8], bytes[9], bytes[122]) = (1, 1, 1);
+        bytes[42] = 2; // no word on lock mass
         ScanEventPreamble { bytes }
     }
 
@@ -445,6 +450,15 @@ mod tests {
         );
         assert_eq!(head(event(&|b| b[9] = 0, 2, &[])), "FTMS + c NSI t d");
         assert_eq!(head(event(&|b| b[32] = 1, 2, &[])), "FTMS + c NSI d w");
+        assert_eq!(
+            event(&|b| b[42] = 0, 1, &[]),
+            "FTMS + c NSI Full lock ms [150.0000-900.0000]"
+        );
+        assert!(event(&|b| b[42] = 0, 2, &[]).contains(" d Full lock ms2 "));
+        // `msx` of an MS1 is said by byte 124, and only a SIM has it
+        let msx = event(&|b| (b[7], b[124]) = (2, 1), 1, &[]);
+        assert_eq!(msx, "FTMS + c NSI SIM msx ms [150.0000-900.0000]");
+        assert!(!event(&|b| b[124] = 1, 1, &[]).contains("msx"));
         // a flag that is on with no voltage in the event names nothing; wideband is an MSn flag
         assert_eq!(head(event(&|b| b[8] = 0, 1, &[])), "FTMS + c NSI");
         assert_eq!(head(event(&|b| b[32] = 1, 1, &[])), "FTMS + c NSI");
