@@ -160,6 +160,7 @@
   },
   "SAMPLE-DECIMAL-RANGE": {
     "branch": "codex/sample-decimal-range",
+    "checkout": "61df29c4295f40ecbaa0149b9159839a",
     "created": 1798776642,
     "expires": 1798791042,
     "lease": 14400,
