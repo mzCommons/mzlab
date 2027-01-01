@@ -28,6 +28,7 @@
   },
   "DRAW-SMI-NAMES": {
     "branch": "claude/draw-smi-names-1798824518",
+    "checkout": "079558f594b449ad810f5c3a4fff201d",
     "created": 1798824639,
     "expires": 1798839039,
     "lease": 14400,
