@@ -69,6 +69,7 @@
   },
   "MZML-DRIFT-BINS": {
     "branch": "claude/project-thread-mww7d7",
+    "checkout": "be204da39f9f40d9a2abe8668a7d325e",
     "created": 1798779039,
     "expires": 1798793439,
     "lease": 14400,
