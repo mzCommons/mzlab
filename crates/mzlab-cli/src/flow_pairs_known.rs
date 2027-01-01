@@ -304,10 +304,7 @@ const BY_DATA: &[(&str, &str)] = &[
         "error.badMzfeat",
     ),
     // the gap filling joins drifted rows (`join_gap`), the unfilled align table keeps them: formulas of one are not the rows of the other
-    (
-        "formula.classes.table <- ali.table",
-        "error.badMzfeat",
-    ),
+    ("formula.classes.table <- ali.table", "error.badMzfeat"),
     (
         "formula.classes.table <- features.align.table",
         "error.badMzfeat",
