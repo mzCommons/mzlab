@@ -202,6 +202,21 @@ impl Tol {
     }
 }
 
+/// Pairs of peaks that differ by CF2 (a ladder of perfluoroalkyl fragments), the upper one not above `ceiling`.
+fn ladder(pk: &[(f64, f64)], tol: Tol, ceiling: f64) -> usize {
+    let step = cf2();
+    let mut n = 0;
+    for i in 0..pk.len() {
+        for j in i + 1..pk.len() {
+            let (lo, hi) = (pk[i].0, pk[j].0);
+            if hi <= ceiling + tol.at(ceiling) && (hi - lo - step).abs() <= tol.at(hi) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
 /// Diagnostic fragments and neutral losses of one MS2 spectrum (centroids `mz`, `y`) of the precursor `prec` with charge `z` and polarity `pol`. `tol` is the tolerance on a
 /// product ion, `min_rel` the smallest peak in % of the base peak; the closest peak inside the tolerance counts (the first on a tie).
 pub fn search(
@@ -274,15 +289,7 @@ pub fn search(
         .map(|x| x.0)
         .collect();
     ev.losses.retain(|h| !out.contains(&h.id));
-    // pairs of peaks that differ by CF2: a ladder of perfluoroalkyl fragments
-    let step = cf2();
-    for i in 0..pk.len() {
-        for j in i + 1..pk.len() {
-            if fits(pk[j].0) && (pk[j].0 - pk[i].0 - step).abs() <= tol.at(pk[j].0) {
-                ev.cf2 += 1;
-            }
-        }
-    }
+    ev.cf2 = ladder(&pk, tol, ceiling);
     ev
 }
 
