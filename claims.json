@@ -114,6 +114,18 @@
     ],
     "seen": 1798796956
   },
+  "INDEX-SCRATCH-PARTITIONS": {
+    "branch": "claude/index-scratch-partitions",
+    "created": 1798797443,
+    "expires": 1798811843,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzidx_spill.rs",
+      "docs/agenti/mzidx.md"
+    ],
+    "seen": 1798797443
+  },
   "LIB-2A-NOSTRUCTURE": {
     "branch": "claude/project-thread-vrn05e",
     "checkout": "0ae5df17395e459297b9476efed0e97c",
