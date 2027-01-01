@@ -151,6 +151,21 @@
     ],
     "seen": 1798788319
   },
+  "SPECTRUM-BG-TAKEN-TWICE": {
+    "branch": "claude/bg-taken-once",
+    "created": 1798788762,
+    "expires": 1798803162,
+    "lease": 14400,
+    "owner": "bg-taken-once",
+    "paths": [
+      "crates/mzlab-core/src/specdiff.rs",
+      "crates/mzlab-core/src/specpeak.rs",
+      "docs/agenti/data-channels.md",
+      "mzlab/differenza.py",
+      "tests/test_differenza.py"
+    ],
+    "seen": 1798788762
+  },
   "THERMO-FILTER-E-WIDTH": {
     "branch": "claude/project-thread-d7zva2",
     "checkout": "ce35c19ae4ba478c95170fb3f94edd6c",
