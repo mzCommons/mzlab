@@ -1,4 +1,20 @@
 {
+  "C-UI-10621": {
+    "branch": "codex/xwc-read-10621",
+    "created": 1798792605,
+    "expires": 1798807005,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/canali.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "mzlab/web/titoli.js",
+      "mzlab/web/xwc.js",
+      "tests_e2e/e2e_xwc_read.py"
+    ],
+    "seen": 1798792605
+  },
   "CURVE-LOD-WEIGHTED": {
     "branch": "claude/curve-lod-weighted",
     "checkout": "eca1d1819a1d4bf78cc67c4bab74fbf0",
