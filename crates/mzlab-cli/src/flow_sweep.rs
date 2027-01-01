@@ -288,6 +288,14 @@ fn write(s: &Sweep, a: &Args, root: &Path, dry: bool, ready: &[Ready]) -> Outcom
     if first.auto.groups.is_empty() {
         o.stderr = super::super::flow_auto::none_planned(&first.auto);
     } else if o.code != 0 && o.stderr.is_empty() {
+        if o.code == crate::exit::SELECTOR {
+            if let Some(message) =
+                super::super::flow_auto::selector_error(first.auto.tp.as_ref(), &a.opts)
+            {
+                o.stderr = message;
+                return o;
+            }
+        }
         let lines = s.trials.iter().zip(ready);
         o.stderr = lines
             .map(|(t, r)| unfinished(&r.batch, &format!("{}/", t.id)))
