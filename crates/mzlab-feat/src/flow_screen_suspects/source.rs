@@ -50,7 +50,32 @@ pub struct Source {
     pub imported: bool,
 }
 
+/// A single organic cation, optionally accompanied by a counterion.
+/// Do not mistake the metal in a sodium salt for the analyte.
+pub(super) fn cation(smiles: &str) -> Option<&str> {
+    use crate::parent_formula::smiles_charge;
+    let mut parts = smiles.split('.');
+    let first = parts.next()?;
+    match parts.next() {
+        None => (smiles_charge(first) == 1).then_some(first),
+        Some(second) if parts.next().is_none() => {
+            let ion = match (smiles_charge(first), smiles_charge(second)) {
+                (1, -1) => first,
+                (-1, 1) => second,
+                _ => return None,
+            };
+            let f = crate::parent_formula::smiles_formula(ion).ok()?;
+            f.iter().any(|(el, _)| el == "C").then_some(ion)
+        }
+        _ => None,
+    }
+}
+
 impl Source {
+    pub(super) fn has_cation(&self) -> bool {
+        matches!(&self.rows, Rows::Csv(rows) if rows.iter().any(|e| cation(&e.smiles).is_some()))
+    }
+
     /// A file of the plan: a `.mzsus` when it starts with the magic, else a CSV. `lists` and `include` are the mask of a regulatory package.
     pub fn open(name: &str, bytes: &[u8], (lists, include): (&str, &str)) -> Result<Source> {
         let sha256 = sha256_hex(bytes);
@@ -313,6 +338,14 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
 
 /// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
 fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
+    // A salt's listed mass includes the counterion. Index the cation's atoms
+    // alone and account for the missing electron once, in the search shift.
+    if let Some(f) = cation(smiles)
+        .and_then(|ion| crate::parent_formula::smiles_formula(ion).ok())
+        .filter(|f| !f.is_empty())
+    {
+        return (elements::fmt(&f), Some(elements::mass(&f)));
+    }
     if listed.is_empty() {
         return match columns::of_smiles(smiles, mass) {
             Some((f, own)) => (f, mass.or(Some(own))),

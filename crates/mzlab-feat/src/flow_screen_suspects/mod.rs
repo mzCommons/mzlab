@@ -99,18 +99,21 @@ impl Params {
     }
 }
 
+const CATION: (&str, f64) = ("[M]+", -mzlab_core::elements::ELECTRON);
+
 /// The adducts to search: the listed ones that exist for the polarity of the table.
-fn adducts_for(list: &str, polarity: i8) -> Result<Vec<(&'static str, f64)>> {
+fn adducts_for(list: &str, polarity: i8, sources: &[Source]) -> Result<Vec<(&'static str, f64)>> {
     let table = if polarity >= 0 {
         &POS_ADDUCTS[..]
     } else {
         &NEG_ADDUCTS[..]
     };
     let known = |n: &str| {
-        POS_ADDUCTS
-            .iter()
-            .chain(NEG_ADDUCTS.iter())
-            .any(|(k, _)| *k == n)
+        n == "[M]+"
+            || POS_ADDUCTS
+                .iter()
+                .chain(NEG_ADDUCTS.iter())
+                .any(|(k, _)| *k == n)
     };
     let wanted: Vec<&str> = list
         .split([',', ';'])
@@ -120,11 +123,17 @@ fn adducts_for(list: &str, polarity: i8) -> Result<Vec<(&'static str, f64)>> {
     if let Some(bad) = wanted.iter().find(|n| !known(n)) {
         return Err(Error::new("err.flow.screen.adduct").with("adduct", bad));
     }
-    let out: Vec<_> = table
+    let mut out: Vec<_> = table
         .iter()
         .filter(|(n, _)| wanted.contains(n))
         .copied()
         .collect();
+    if polarity > 0
+        && (wanted.contains(&"[M]+")
+            || (list == DEFAULT_ADDUCTS && sources.iter().any(Source::has_cation)))
+    {
+        out.push(CATION);
+    }
     if out.is_empty() {
         return Err(Error::new("err.flow.screen.polarity").with("adducts", list));
     }
@@ -212,7 +221,7 @@ pub fn screen_text_in(
         .map(|f| i32::from(f.polarity.signum()))
         .sum();
     let polarity: i8 = if sign < 0 { -1 } else { 1 };
-    let adducts = adducts_for(&p.adducts, polarity)?;
+    let adducts = adducts_for(&p.adducts, polarity, &sources)?;
     let scans = spectra.map(read_scans);
     let supported = if formulas.is_empty() {
         None
@@ -300,6 +309,9 @@ fn feature_groups(
         let window = p.ppm * mz / neutral * 1.0000001;
         for (si, src) in sources.iter().enumerate() {
             for e in src.search(neutral, window) {
+                if source::cation(&e.smiles).is_some() != (*adduct == CATION.0) {
+                    continue;
+                }
                 let theo = e.mass + shift;
                 let delta = (mz - theo) / theo * 1e6;
                 if delta.abs() > p.ppm {
