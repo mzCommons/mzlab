@@ -277,3 +277,20 @@ fn the_twc_of_a_sciex_run_through_msconvert_is_mau() {
     let c = m.chromatograms(0).unwrap().remove(0);
     assert_eq!(m.chromatogram_unit(&c).unwrap(), "absorbance unit");
 }
+
+#[test]
+fn the_dad_signals_of_a_masshunter_run_through_msconvert_are_mau() {
+    let signal = [trace(
+        "DAD1 A: Sig=254,4 Ref=off",
+        "MS:1000812",
+        (ABSORBANCE, "absorbance unit"),
+    )];
+    let mut m = mz(file(PWIZ, AGILENT, COUNTS, "", &signal));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], "mAU"));
+    // SCIEX is only known for its TWC
+    let mut m = mz(file(PWIZ, SCIEX, COUNTS, "", &signal));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "absorbance unit");
+}

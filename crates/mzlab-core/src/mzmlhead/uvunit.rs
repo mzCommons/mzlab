@@ -200,9 +200,10 @@ impl<R: ReadAt> Mzml<R> {
         {
             return Ok(Some((0.001, "mAU")));
         }
-        if (unit == "absorbance unit" || unit == ABSORBANCE) && c.id == "TWC" {
+        // msconvert writes the mAU of the SCIEX TWC and of every Agilent MassHunter optical signal as "absorbance unit"
+        if unit == "absorbance unit" || unit == ABSORBANCE {
             let w = self.writer()?;
-            if w.pwiz && w.sciex {
+            if w.pwiz && (w.agilent || w.sciex && c.id == "TWC") {
                 return Ok(Some((1.0, "mAU")));
             }
         }
