@@ -93,5 +93,19 @@
       "tests/rotte_wasm_node.js"
     ],
     "seen": 1798837282
+  },
+  "SITE-EMPTY-PIECE-SAVE": {
+    "branch": "claude/empty-piece-sink",
+    "created": 1798837409,
+    "expires": 1798844609,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori-wasm/src/mzpeak_out.rs",
+      "tests/mzpeak_write_node.js",
+      "tests/test_mzpeak_write_wasm.py",
+      "tests_e2e/e2e_mzpeak_save.py"
+    ],
+    "seen": 1798837409
   }
 }
