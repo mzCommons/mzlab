@@ -89,6 +89,7 @@
   },
   "LIB-COPY-STATUS": {
     "branch": "codex/lib-copy-status",
+    "checkout": "6a9458db5cec4d54a0b96baf8d6bb7e8",
     "created": 1798773367,
     "expires": 1798787767,
     "lease": 14400,
