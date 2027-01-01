@@ -40,7 +40,9 @@ async function one(/** @type {string} */ name, /** @type {string} */ fmt) {
   try {
     const out = await write(fmt, name, stem + ".mzML", mzml, ui.update, g.signal);
     ui.done(); g.end();
-    const saved = W.MZLAB_DESKTOP ? !!await W.MZLAB_SAVE_MZML(out.mzlabId, file) : (saveBlob(out, file, 60000), true);
+    let saved = true;
+    if (!W.MZLAB_DESKTOP) saveBlob(out, file, 60000);
+    else try { saved = !!await W.MZLAB_SAVE_MZML(out.mzlabId, file); } catch (e) { await loadScript("m:conversione-carta.js"); W.CONVSAVEFAILED(e, file); return false; }
     if (saved && out.mzlabLost) tell(box, I18N.t("files.mzml.lost", { name: file, n: out.mzlabLost }));
     return saved;
   } catch (e_) {

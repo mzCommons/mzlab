@@ -144,5 +144,7 @@ I18N.add("en", {
   "conv.dad.w.no_uv_trace": "The file has no UV trace to move.",
   "conv.dad.w.delay_unmatched": "Too few UV peaks match the TIC, so 0 min was applied.",
   "conv.dad.w.delay_short": "The traces are too short to compare, so 0 min was applied.",
-  "conv.dl.needsApp": "Update the desktop app to save the mzML"
+  "conv.dl.needsApp": "Update the desktop app to save the mzML",
+  "conv.dl.failed": "Could not save {name}: {reason}. Check that the folder can be written and has room, then try again.",
+  "conv.dl.files": "the mzML files"
 });
