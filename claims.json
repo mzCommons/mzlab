@@ -206,34 +206,6 @@
     ],
     "seen": 1798778996
   },
-  "SPEC-POL-MIX": {
-    "branch": "claude/project-thread-t8pkdo",
-    "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
-    "created": 1798779160,
-    "expires": 1798793560,
-    "lease": 14400,
-    "owner": "claude-t8pkdo",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_compare.rs",
-      "crates/mzlab-cli/src/spectrum_deconv.rs",
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-cli/src/spectrum_help.rs",
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_minus.rs",
-      "crates/mzlab-cli/src/spectrum_pol.rs",
-      "crates/mzlab-cli/src/spectrum_pol_tests.rs",
-      "crates/mzlab-cli/src/spectrum_residual.rs",
-      "crates/mzlab-cli/src/spectrum_window.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/polturn.rs",
-      "docs/agenti/cli.md",
-      "docs/schemi/tools-1.json",
-      "mzlab/web/lang/contesto/errors-n-w.json"
-    ],
-    "seen": 1798779160
-  },
   "TIMS-BBCID-PRECURSOR": {
     "branch": "claude/project-thread-6mka31",
     "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
