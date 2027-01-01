@@ -116,6 +116,7 @@
   },
   "INDEX-SCRATCH-PARTITIONS": {
     "branch": "claude/index-scratch-partitions",
+    "checkout": "1a9b115243d14e868b7940e4896fe16a",
     "created": 1798797443,
     "expires": 1798811843,
     "lease": 14400,
