@@ -26,28 +26,6 @@
     ],
     "seen": 1798837763
   },
-  "ION-SOURCE-10915": {
-    "branch": "claude/project-thread-fd3qqs",
-    "checkout": "8b2d3a27ff754134873db48c95fdea5e",
-    "created": 1798838728,
-    "expires": 1798853128,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/ei.rs",
-      "crates/mzlab-core/src/methodinfo.rs",
-      "crates/mzlab-core/src/methodinfo/older.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/src/wiff/source.rs",
-      "crates/mzlab-core/src/wiff/unindexed.rs",
-      "crates/mzlab-lettori/src/bruker/header.rs",
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/inf_tests.rs"
-    ],
-    "seen": 1798838728
-  },
   "RAW-MZML-OUT": {
     "branch": "claude/raw-mzml-out-ly8a",
     "created": 1798837282,
