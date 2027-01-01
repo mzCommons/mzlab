@@ -232,3 +232,60 @@ fn several_compounds_give_one_row_per_true_peak() {
         assert!((1..5).all(|k| t.area[r * nf + k + 1] > t.area[r * nf + k]));
     }
 }
+
+/// One transition with the named peaks (times in minutes) on a time axis shared by all the files.
+fn one_transition(peaks: &[(f64, f64)]) -> Vec<Srm> {
+    let t: Vec<f64> = (0..12000).map(|i| 0.001 * i as f64).collect();
+    let y = t
+        .iter()
+        .map(|&x| {
+            let rise: f64 = peaks
+                .iter()
+                .map(|&(rt, height)| height * (-0.5 * ((x - rt) / 0.02).powi(2)).exp())
+                .sum();
+            rise.round()
+        })
+        .collect();
+    vec![Srm {
+        q1: 300.1,
+        q3: 150.1,
+        name: String::new(),
+        t,
+        y,
+    }]
+}
+
+#[test]
+fn the_rows_do_not_depend_on_the_order_of_the_files() {
+    // one file has two peaks, the others have one at exactly the time of its second: where that shared time goes must not depend on who comes first
+    let p = MrmParams::default();
+    let files = [
+        one_transition(&[(5.0, 4000.0), (5.0 + p.rt_gap * 0.8, 6000.0)]),
+        one_transition(&[(5.0 + p.rt_gap * 0.8, 3000.0)]),
+        one_transition(&[(5.0 + p.rt_gap * 0.8, 2000.0)]),
+    ];
+    let feats: Vec<_> = files.iter().map(|f| detect(f, &p)).collect();
+    // every row as (time, [area of each file, in the order of `files`])
+    let rows = |order: [usize; 3]| {
+        let refs: Vec<_> = order.iter().map(|&k| &feats[k]).collect();
+        let t = align(&refs, &p);
+        (0..t.len())
+            .map(|r| {
+                let mut areas = [0.0; 3];
+                for (col, &k) in order.iter().enumerate() {
+                    areas[k] = t.area[r * t.n_files + col];
+                }
+                (t.rt[r], areas)
+            })
+            .collect::<Vec<_>>()
+    };
+    let want = rows([0, 1, 2]);
+    assert_eq!(want.len(), 2, "two peaks of one file, two rows");
+    assert!(
+        want[1].1.iter().all(|&a| a > 0.0),
+        "the peaks at one time are one row: {want:?}"
+    );
+    for order in [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+        assert_eq!(rows(order), want, "files in the order {order:?}");
+    }
+}
