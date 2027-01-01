@@ -94,13 +94,14 @@ fn the_document_has_the_formula_the_evidence_and_the_choices_and_the_bytes_of_th
     let a = &d.get("features").unwrap().arr()[0];
     assert_eq!(a.get("formula").and_then(Value::str), Some("C8F15O2"));
     let ms2 = a.get("ms2").unwrap();
+    // five fragments, one loss and the ladder: the ion left by the CO2 loss is also the C7F15 fragment
     assert_eq!(
         (
             num(ms2, "scan"),
             num(ms2, "evidence"),
             num(ms2, "cf2_pairs")
         ),
-        (3.0, 6.0, 3.0)
+        (3.0, 7.0, 3.0)
     );
     assert!(
         d.get("choices").unwrap().arr().len() >= 3
