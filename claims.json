@@ -129,30 +129,6 @@
     ],
     "seen": 1798807115
   },
-  "RT-MAP-BLIND": {
-    "branch": "claude/project-thread-xilti4",
-    "checkout": "c304a20848d84838aaf3c341b5bc9c4f",
-    "created": 1798807755,
-    "expires": 1798822155,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/features_series.rs",
-      "crates/mzlab-cli/src/flow_run_lines.rs",
-      "crates/mzlab-cli/tests/features_rt_ref_cli.rs",
-      "crates/mzlab-feat/src/famalign.rs",
-      "crates/mzlab-feat/src/lib.rs",
-      "crates/mzlab-feat/src/rtfar.rs",
-      "crates/mzlab-feat/src/rtfar/tests.rs",
-      "crates/mzlab-feat/src/rtmap.rs",
-      "crates/mzlab-feat/src/slabs.rs",
-      "crates/mzlab-feat/tests/align_wide_drift.rs",
-      "crates/mzlab-ops/src/run/feat/run_meta.rs",
-      "docs/agenti/mzfeat-broad.md",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1798807755
-  },
   "TIMS-WIDTH-DAMAGED": {
     "branch": "claude/project-thread-6mka31",
     "checkout": "7733834a55c14e1d93ffb2e2a8b8d3ed",
