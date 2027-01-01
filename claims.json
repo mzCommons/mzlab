@@ -36,6 +36,18 @@
     ],
     "seen": 1798780484
   },
+  "MZML-DRIFT-BINS": {
+    "branch": "claude/project-thread-mww7d7",
+    "created": 1798783066,
+    "expires": 1798797466,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzml_bins.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs"
+    ],
+    "seen": 1798783066
+  },
   "MZPEAK-CHROM-COLUMNS": {
     "branch": "claude/mzml-dad-cli-10458",
     "checkout": "4a52aa867861452582c823f342a0981e",
