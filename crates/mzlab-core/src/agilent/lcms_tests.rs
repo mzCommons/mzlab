@@ -155,6 +155,21 @@ fn a_calibration_record_with_damaged_bytes_gives_no_mass() {
         let kept: Vec<bool> = (0..5).map(|k| has(&cal, k)).collect();
         assert_eq!(kept, [true, true, false, true, true], "{bad:?}");
     }
+    // two records damaged alike: the default calibration says which terms are right
+    let terms: String = good[2..]
+        .iter()
+        .enumerate()
+        .map(|(k, v)| format!("<Value Number=\"{}\">{v:e}</Value>", k + 1))
+        .collect();
+    let named = xml.replacen("</Step>", &format!("</Step><Step Number=\"2\"><CalibrationFormula>Polynomial</CalibrationFormula><ValueUseFlags>0</ValueUseFlags><Values>{terms}</Values></Step>"), 1);
+    let mut cal = file(&[(6, 0.0)]);
+    let (two, three) = (MASS_CAL_HEAD + 84, MASS_CAL_HEAD + 2 * 84);
+    cal.copy_within(three..three + 84, two);
+    let c = Calibration::parse(Some(&cal), Some(named.as_bytes()));
+    let kept: Vec<bool> = (0..5)
+        .map(|k| c.law(Some(1), Some(k), true).is_ok())
+        .collect();
+    assert_eq!(kept, [true, false, false, true, true]);
     // a hole in the default calibration is a part lost, as a cut is
     let holed = xml.replacen("0.5", "0\0\0", 1);
     assert!(Calibration::parse(None, Some(holed.as_bytes())).cut);

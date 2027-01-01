@@ -34,7 +34,7 @@ impl Calibration {
             })
             .unwrap_or_default();
         drop_part(&mut scans);
-        drop_odd(&mut scans);
+        drop_odd(&mut scans, &defaults);
         Calibration {
             defaults,
             scans,
@@ -120,9 +120,27 @@ fn drop_part(scans: &mut [Option<[f64; 10]>]) {
 }
 
 /// The records of one calibration differ only in the slope and the offset of the time axis, and by little: the range and the terms of the polynomial are the
-/// same in each. A record with its own range or terms while three or more others share theirs, or with a slope or an offset far from theirs, has damaged
-/// bytes. It is emptied, so its scan is counted and gets no mass instead of a wrong one.
-fn drop_odd(scans: &mut [Option<[f64; 10]>]) {
+/// same in each, those of a default calibration. A record with its own range or terms has damaged bytes: when most records have those of a default, also
+/// when several are damaged alike; else when it is alone while three or more others share theirs. A slope or an offset far from those of three or more
+/// others is damage too. Such a record is emptied, so its scan is counted and gets no mass instead of a wrong one.
+fn drop_odd(scans: &mut [Option<[f64; 10]>], defaults: &[DefaultCal]) {
+    let same = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
+    let named = |r: &[f64; 10]| {
+        defaults.iter().any(|d| {
+            let terms = d.c.iter().copied().chain(std::iter::repeat(0.0));
+            let own = [d.tmin, d.tmax].into_iter().chain(terms);
+            r[2..].iter().zip(own).all(|(&x, y)| same(x, y))
+        })
+    };
+    let total = scans.iter().flatten().count();
+    let by_default = 2 * scans.iter().flatten().filter(|r| named(r)).count() >= total;
+    if by_default {
+        for place in scans.iter_mut() {
+            if place.as_ref().is_some_and(|r| !named(r)) {
+                *place = None;
+            }
+        }
+    }
     let tail = |r: &[f64; 10]| -> [u64; 8] { std::array::from_fn(|k| r[k + 2].to_bits()) };
     let mut groups: HashMap<[u64; 8], Vec<[f64; 2]>> = HashMap::new();
     for r in scans.iter().flatten() {
@@ -133,17 +151,17 @@ fn drop_odd(scans: &mut [Option<[f64; 10]>]) {
     }
     let median = |g: &[[f64; 2]], k: usize| {
         let mut v: Vec<f64> = g.iter().map(|p| p[k]).collect();
-        v.sort_unstable_by(f64::total_cmp);
+        crate::sortc::slice_by(&mut v, f64::total_cmp);
         v[v.len() / 2]
     };
+    // a small group says nothing about which of its records is right: they stay, unless it is a lone one whose terms no default names
     let usual: HashMap<[u64; 8], Option<(f64, f64)>> = groups
         .iter()
-        .filter(|(_, g)| g.len() != 2)
+        .filter(|(_, g)| g.len() >= 3 || (g.len() == 1 && !by_default))
         .map(|(k, g)| (*k, (g.len() >= 3).then(|| (median(g, 0), median(g, 1)))))
         .collect();
     for place in scans.iter_mut() {
         let Some(r) = place else { continue };
-        // a group of two says nothing about which of them is right: both stay
         let fits = usual.get(&tail(r)).is_none_or(|u| {
             u.is_some_and(|(a, t0)| {
                 (r[0] - a).abs() <= 5e-3 * a.abs() && (r[1] - t0).abs() <= 0.1 * t0.abs() + 1.0
