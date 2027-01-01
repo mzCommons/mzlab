@@ -129,7 +129,7 @@ pub(crate) fn early_then_open(
     }
     let mut l = open()?;
     if early.is_none() {
-        let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(c)?);
+        let (rt, tic) = mzlab_core::readers::early_tic(&mut *l, c)?;
         p.early(&rt, &tic);
     }
     Ok(l)

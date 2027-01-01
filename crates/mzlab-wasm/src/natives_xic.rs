@@ -62,7 +62,7 @@ impl NativeScans {
 pub(crate) fn one(l: &mut dyn Reader, c: usize, k: i32, rt: f64) -> Result<Vec<u8>, JsValue> {
     let k = match usize::try_from(k) {
         Ok(k) => k,
-        Err(_) => early_scan::nearest(l.index(c).map_err(|e| error_json(&e))?, rt)
+        Err(_) => early_scan::nearest(l.index_rows(c).map_err(|e| error_json(&e))?, rt)
             .ok_or_else(|| error_json(&mzlab_core::Error::new("err.scan.outside")))?,
     };
     early_scan::bytes(l, c, k).map_err(|e| error_json(&e))

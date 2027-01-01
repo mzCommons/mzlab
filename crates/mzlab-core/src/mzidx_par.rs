@@ -43,10 +43,16 @@ pub fn decoders_for(threads: usize) -> usize {
 }
 
 /// True for the formats whose reader gives the same scan whatever it decoded before (no state a scan changes but the damaged ones, which
-/// `losses` shows): the Thermo `.raw`, the Agilent `.d` and the SCIEX `.wiff`, whose reader takes the base peak of a scan decoded elsewhere
-/// (`Reader::decoded_elsewhere`) for its BPC. Others keep the serial build.
+/// `losses` shows): the Thermo `.raw`, the Agilent `.d`, the SCIEX `.wiff` and the Bruker timsTOF `.d`. The last two readers take the base peak of a
+/// scan decoded elsewhere (`Reader::decoded_elsewhere`) for their BPC, Bruker its TIC too. Others keep the serial build.
 pub fn decodes_alone(f: Format) -> bool {
-    matches!(f, Format::ThermoRaw | Format::AgilentD | Format::SciexWiff)
+    matches!(
+        f,
+        Format::ThermoRaw
+            | Format::AgilentD
+            | Format::SciexWiff
+            | Format::Altro("bruker-tdf" | "bruker-tsf")
+    )
 }
 
 /// A reader asked for centroids (`centroid`) estimates its parameters by itself, and one estimate per worker would keep many full profile spectra
@@ -101,9 +107,18 @@ pub fn fit_readers(
         return Ok(None);
     };
     let slot = acquire_slot(stop)?;
-    let scans = reader.index(sample)?.len();
-    p.decoders = fitting(p.decoders, scans, peaks, cap, reader.worker_cache_bytes());
+    let scans = reader.index_rows(sample)?.len();
+    p.decoders = match too_many_short(reader.format(), scans) {
+        true => 0,
+        false => fitting(p.decoders, scans, peaks, cap, reader.worker_cache_bytes()),
+    };
     Ok(Some(slot))
+}
+
+/// A Synchro-PASEF run has a million spectra of a few points: each decoder would list them all again, which costs more time and memory than the
+/// decoding it saves (measured, `docs/agenti/bruker.md`).
+fn too_many_short(f: Format, scans: usize) -> bool {
+    matches!(f, Format::Altro("bruker-tdf")) && scans > 500_000
 }
 
 // Limit the point buffers a worker can send. Larger scans are decoded by the caller.

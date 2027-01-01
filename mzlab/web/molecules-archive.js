@@ -25,7 +25,7 @@ let readFailed = false;
 /** One route of the engine: the answer as text (the CSV of `to_csv` is not JSON). */
 async function text(/** @type {string} */ op, /** @type {any} */ body) {
   const r = await fetch("api/molecules/" + op, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
-  if (!r.ok) throw new Error(`api/molecules/${op}: ${r.status}`);
+  if (!r.ok || r.status === 206) throw new Error(`api/molecules/${op}: ${r.status}`);
   return r.text();
 }
 
@@ -140,7 +140,10 @@ export async function importFile(/** @type {string} */ name, /** @type {string} 
 export async function exportAs(/** @type {"csv" | "json"} */ format) {
   await ready();
   const doc = await text("to_json", { schema: SCHEMA, molecules: mine });
-  return format === "csv"
-    ? { name: "mzlab-molecules.csv", text: await text("to_csv", doc), type: "text/csv;charset=utf-8" }
-    : { name: "mzlab-molecules.json", text: doc, type: "application/json;charset=utf-8" };
+  const archive = JSON.parse(doc);
+  if (archive?.schema !== SCHEMA || !Array.isArray(archive.molecules) || hasErrors(archive)) throw new Error("Invalid molecule archive");
+  if (format === "json") return { name: "mzlab-molecules.json", text: doc, type: "application/json;charset=utf-8" };
+  const csv = await text("to_csv", doc);
+  if (!csv.startsWith("id;name;synonyms;molecular_formula")) throw new Error("Invalid molecule CSV");
+  return { name: "mzlab-molecules.csv", text: csv, type: "text/csv;charset=utf-8" };
 }

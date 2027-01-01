@@ -207,7 +207,13 @@ fn parse_ms(xml: &str, m: &mut LcMethod) {
     let mut cells: Vec<BTreeMap<(usize, usize), Option<String>>> = Vec::new();
     for b in blocks(xml, "SectionInfo") {
         let name = tag(b, "Name");
-        match tag(b, "SectionType").as_deref() {
+        let kind = tag(b, "SectionType");
+        // the report lists the headers of all the segments before their tables: the repeaters of a block say where it stands, the headers only when it has none
+        let own = kind
+            .as_deref()
+            .filter(|k| *k != "Column")
+            .and_then(|_| segment_of(b));
+        match kind.as_deref() {
             Some("Repeater" | "Section") => {
                 cur = None;
                 if let Some(n) = name {
@@ -218,14 +224,14 @@ fn parse_ms(xml: &str, m: &mut LcMethod) {
                         seg = k;
                     }
                     if let Some(mode) = n.strip_prefix("Acquisition Mode ") {
-                        m.modes.push((seg, mode.trim().to_string()));
+                        m.modes.push((own.unwrap_or(seg), mode.trim().to_string()));
                     }
                     ctx = n;
                 }
             }
             Some("Table") => {
                 m.tables.push(MsTable {
-                    seg,
+                    seg: own.unwrap_or(seg),
                     name: name.unwrap_or_default(),
                     ..Default::default()
                 });
@@ -254,7 +260,7 @@ fn parse_ms(xml: &str, m: &mut LcMethod) {
                 cells[t].insert((row, col), tag(b, "Value"));
             }
             Some("Parameter") => m.ms.push(MsParam {
-                seg,
+                seg: own.unwrap_or(seg),
                 section: ctx.clone(),
                 name: name.unwrap_or_default(),
                 value: tag(b, "Value"),
@@ -269,6 +275,61 @@ fn parse_ms(xml: &str, m: &mut LcMethod) {
             t.rows[r][k] = v;
         }
     }
+    join_pages(m);
+}
+
+/// The time segment a block stands in, by its repeaters (`QQQ_1_TimeSegment_2`, `RepeaterTimeSegment_2`).
+fn segment_of(block: &str) -> Option<u32> {
+    (1..=4)
+        .filter_map(|k| tag(block, &format!("RepeaterId{k}")))
+        .find_map(|id| id.rsplit_once("TimeSegment_")?.1.parse().ok())
+}
+
+/// A long transition list (a dynamic MRM of more than 200 rows) is written in pages, each as one more "time segment" that starts when the one before does:
+/// the pages are one segment, their rows one table and what each repeats is listed once.
+fn join_pages(m: &mut LcMethod) {
+    let Some(times) = m.tables.iter().find(|t| t.name == "Time Segments") else {
+        return;
+    };
+    let (mut head, mut before) = (0, None);
+    let first: Vec<u32> = (0..times.rows.len())
+        .map(|k| {
+            let start = times.cell(k, "Start Time (min)");
+            if start.is_none() || start != before {
+                (head, before) = (k as u32 + 1, start);
+            }
+            head
+        })
+        .collect();
+    if first.iter().zip(1..).all(|(s, k)| *s == k) {
+        return;
+    }
+    let of = |s: u32| {
+        let k = s.checked_sub(1);
+        k.and_then(|k| first.get(k as usize)).copied().unwrap_or(s)
+    };
+    for p in &mut m.ms {
+        p.seg = of(p.seg);
+    }
+    for mode in &mut m.modes {
+        mode.0 = of(mode.0);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    m.ms.retain(|p| seen.insert((p.seg, p.section.clone(), p.name.clone(), p.value.clone())));
+    m.modes.dedup();
+    let mut joined: Vec<MsTable> = Vec::new();
+    for mut t in std::mem::take(&mut m.tables) {
+        t.seg = of(t.seg);
+        match joined
+            .iter_mut()
+            .find(|u| u.seg == t.seg && u.name == t.name && u.columns == t.columns)
+        {
+            Some(u) if t.name == "Scan Segments" => u.rows.append(&mut t.rows),
+            Some(u) if *u == t => {}
+            _ => joined.push(t),
+        }
+    }
+    m.tables = joined;
 }
 
 #[cfg(test)]

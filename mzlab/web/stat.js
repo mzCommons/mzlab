@@ -11,7 +11,19 @@ const STAT = (() => {
   const add = s => { if (!secs.some(x => x.id === s.id)) secs.push(s); };
   // sections the user closed: they stay closed while the panel is painted again
   const open = {};
+  // Tab may leave most of a field clipped in the table or drawer. Let native
+  // navigation choose the target first, without moving a field during a tap.
+  function revealTab(/** @type {KeyboardEvent} */ e) {
+    if (e.key !== "Tab") return;
+    const panel = e.currentTarget;
+    FRAME.next(() => {
+      const field = document.activeElement;
+      if (field && panel instanceof HTMLElement && panel.contains(field))
+        field.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }
   function mount(box) {
+    box.addEventListener("keydown", revealTab);
     const live = secs.filter(s => (!s.hr || isHr()) && (!s.visible || s.visible()));
     box.innerHTML = live.map(s => `<details class="stat-sec" data-s="${s.id}"${open[s.id] === false ? "" : " open"}><summary>${t(s.title)}</summary><div id="stat-${s.id}"></div></details>`).join("");
     const late = live.map(s => s.mount(box.querySelector("#stat-" + s.id))).filter(p => p?.then);

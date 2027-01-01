@@ -43,4 +43,6 @@ case " $* " in *" -p mzlab-lettori-wasm "*"--features agilent"*) set -- --config
 # same); import, identity and analogs take the same time (tools/bench_lazy.py). NOT for the others: `hr` detect and align take 10 % longer, `tp_link_interp` of
 # `interp` too, and the sorts with equal keys of `hr` and the engine could leave another order than the native build. It needs the `rust-src` of rust-toolchain.toml.
 case " $* " in *" -p mzlab-lib-wasm "*) set -- -Zbuild-std=std,panic_abort -Zbuild-std-features=optimize_for_size "$@" ;; esac
+# `raw`: quick-xml at "s" takes 10 kB off, with the same bytes and the same time (within 4 %) on a 1.4 GB mzML (wasm-caps-log.d/WASM-RAW-XML.md).
+case " $* " in *" -p mzlab-raw-wasm "*) set -- --config 'profile.release.package.quick-xml.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

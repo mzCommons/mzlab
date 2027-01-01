@@ -36,6 +36,8 @@ def flagged():
     pt("Fe_t20.mzML").update(area=None, value=0, state="absent")
     next(f for f in d["files"] if f["file"] == "Fe_t30.mzML")["uv_off"] = True
     pt("Cu_t5.mzML").update(value=None, used=False, reason="no_uv_peak")
+    pt("Cu_t10.mzML").update(area=None, value=None, used=False, reason="not_measured")
+    d["fits"].append({"id": "unknown", "series": "", "n": 0, "error": "not_in_areas"})
     d["fits"].append({"id": "prod", "series": "Fe", "n": 7, "n_forced": 0, "n_missing": 0, "model": "formation_decay", "k1": 0.04, "k1_source": "parent:parent", "s": 5e5, "k2": 0.01,
                       "k2_ci": [0.009, 0.011], "t_max": 46.2, "sse": 1, "r2": 0.99, "spearman_time": 0.1, "reliable": True, "parent_half_life": 17.33, "tmax_over_half_life": 2.6659, "still_rising": True})
     d["products"] = [{"id": "prod", "n_series": 2, "tmax_over_half_life": {"n": 2, "n_still_rising": 1, "median": 1.8, "min": 0.9, "max": 2.6659, "at_least": ["median", "max"]}}, {"id": "none", "n_series": 1, "tmax_over_half_life": None}]
@@ -93,6 +95,9 @@ try:
             assert fe["tips"][2].endswith("(forced integration)") and fe["tips"][3].endswith("(no peak, taken as zero)") and fe["tips"][4].endswith("(UV factor off)"), fe["tips"]
             assert fe["off"] == 1 and fe["uv"] == 6, fe
             assert cu["kinds"][1] == "skipped" and cu["tips"][1] == "Cu_t5.mzML, 5.0 min: not used, no UV peak to normalize by", cu["tips"]
+            assert cu["tips"][2].endswith("not used, ion window not measured"), cu["tips"]
+            assert got[-2]["cap"] == "unknown: not fitted (ID missing from the areas table)", got[-2]
+            assert "Unmeasured points are always excluded" in pg.locator("[data-kin=warnings]").inner_text()
             assert (prod["id"], prod["curve"], prod["band"]) == ("prod", 1, 1) and prod["cap"].startswith("prod, series Fe: formation-decay, k1 = 0.04000 1/min (parent:parent), k2 = 0.01000 1/min (95 % interval 0.009000 to 0.01100)"), prod
             assert "still rising at the last time, 2.67 half-lives of the parent" in prod["cap"], prod["cap"]
             made = pg.locator(".flx-res table", has_text="half-life of the parent").locator("tbody tr").evaluate_all("l => l.map(r => [...r.cells].map(c => c.textContent.trim()))")

@@ -445,6 +445,8 @@ impl AgilentD {
             |b: &[u8]| -> String { Sha1::digest(b).iter().map(|x| format!("{x:02x}")).collect() };
         self.data_file = data_file;
         self.devices_all = devices.map(super::info::devices).unwrap_or_default();
+        let named = self.device.iter_mut().chain(self.devices_all.first_mut());
+        super::info::tuned_model(extras, named);
         let mut listed: Vec<(&str, &[u8])> = extras.to_vec();
         if let Some((file, b)) = method {
             let text = super::method::decode(b);

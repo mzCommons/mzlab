@@ -142,7 +142,8 @@ fn a_total_trace_of_another_program_stays() {
     let list = listed(&mut m);
     assert_eq!(list.len(), 1);
     assert_eq!(m.chromatogram(&list[0]).unwrap().1, vec![3000.0, 4000.0]);
-    assert_eq!(m.chromatogram_unit(&list[0]).unwrap(), "absorbance unit");
+    // msconvert calls the mAU of a SCIEX TWC "absorbance unit": the numbers stay, the name is corrected
+    assert_eq!(m.chromatogram_unit(&list[0]).unwrap(), "mAU");
 }
 
 #[test]
@@ -219,4 +220,77 @@ fn a_unit_without_a_name_is_read_from_its_accession() {
     let c = m.chromatograms(0).unwrap().remove(0);
     let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
     assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], ""));
+}
+
+const MICROLITRE_PER_MINUTE: &str = "UO:0000271";
+const AGILENT: &str = "MS:1001509";
+const SCIEX: &str = "MS:1000562";
+
+#[test]
+fn the_uv_counts_of_a_masshunter_run_through_msconvert_are_mau() {
+    for (software, format, unknown) in [
+        (PWIZ, AGILENT, false),
+        (PWIZ, SCIEX, true),
+        ("MS:1000799", AGILENT, true),
+    ] {
+        let mut m = mz(file(software, format, COUNTS, "", &[]));
+        let list = listed(&mut m);
+        assert_eq!(
+            m.uv_counts(&list[0]).unwrap(),
+            unknown,
+            "{software} {format}"
+        );
+    }
+}
+
+#[test]
+fn the_pump_flow_of_msconvert_is_ml_per_minute_again() {
+    let flow = [trace(
+        "QuatPump1 B: Flow",
+        "MS:1003020",
+        (MICROLITRE_PER_MINUTE, "microliters per minute"),
+    )];
+    let mut m = mz(file(PWIZ, AGILENT, COUNTS, "", &flow));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram(&c).unwrap().1, vec![3e9, 4e9]);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "mL/min");
+    // another vendor or writer: as the file says
+    for (software, format) in [(PWIZ, WATERS), ("MS:1000799", AGILENT)] {
+        let mut m = mz(file(software, format, COUNTS, "", &flow));
+        let c = m.chromatograms(0).unwrap().remove(0);
+        let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+        assert_eq!(
+            (y, unit.as_str()),
+            (vec![3000.0, 4000.0], "microliters per minute")
+        );
+    }
+}
+
+#[test]
+fn the_twc_of_a_sciex_run_through_msconvert_is_mau() {
+    let twc = [trace("TWC", "MS:1000813", (ABSORBANCE, "absorbance unit"))];
+    let mut m = mz(file(PWIZ, SCIEX, COUNTS, "", &twc));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], "mAU"));
+    let mut m = mz(file(PWIZ, WATERS, COUNTS, "", &twc));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "absorbance unit");
+}
+
+#[test]
+fn the_dad_signals_of_a_masshunter_run_through_msconvert_are_mau() {
+    let signal = [trace(
+        "DAD1 A: Sig=254,4 Ref=off",
+        "MS:1000812",
+        (ABSORBANCE, "absorbance unit"),
+    )];
+    let mut m = mz(file(PWIZ, AGILENT, COUNTS, "", &signal));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    let (_, y, unit) = m.chromatogram_with_unit(&c).unwrap();
+    assert_eq!((y, unit.as_str()), (vec![3000.0, 4000.0], "mAU"));
+    // SCIEX is only known for its TWC
+    let mut m = mz(file(PWIZ, SCIEX, COUNTS, "", &signal));
+    let c = m.chromatograms(0).unwrap().remove(0);
+    assert_eq!(m.chromatogram_unit(&c).unwrap(), "absorbance unit");
 }

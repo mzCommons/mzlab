@@ -57,6 +57,12 @@ impl Sessions {
         Ok(encode_index(self.reader(h)?.index(c)?))
     }
 
+    /// `index` as `Reader::index_rows` gives it.
+    #[cfg(feature = "bruker")]
+    pub fn index_rows(&mut self, h: u32, c: usize) -> Result<Vec<u8>> {
+        Ok(encode_index(self.reader(h)?.index_rows(c)?))
+    }
+
     /// Scan `k` of sample `c` as one block of bytes: a fixed head, the m/z, the intensities (`transport.rs`). The id and the filter are those of the index.
     pub fn scan(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         Ok(encode_scan(&self.reader(h)?.scan_data(c, k)?))
@@ -81,6 +87,16 @@ impl Sessions {
     /// reader gives it: the one `scan_parts` just handed over when it is that scan, else read again.
     pub fn scan_extra(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         self.extra_of(h, c, k, false)
+    }
+
+    /// `Reader::decoded_elsewhere` of scan `k`, of which only the intensities are given.
+    #[cfg(feature = "bruker")]
+    pub fn decoded_elsewhere(&mut self, h: u32, c: usize, k: usize, y: Vec<f64>) -> Result<()> {
+        let s = Spectrum {
+            wide: Some(y),
+            ..Default::default()
+        };
+        self.reader(h)?.decoded_elsewhere(c, k, &s)
     }
 
     /// `scan_extra` less what no row of the index reads (`Reader::row_extra`): what the engine builds the `.mzidx` from.

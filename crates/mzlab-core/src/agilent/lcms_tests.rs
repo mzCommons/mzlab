@@ -308,3 +308,35 @@ fn a_qqq_profile_block_is_a_profile_but_one_point_keeps_the_q_tof_centroid_readi
     (r.points, r.bytes) = (5, 5 * 12);
     assert!(!AgilentD::is_linear_profile(&r));
 }
+
+#[test]
+fn a_wide_qqq_profile_reads_its_double_start_and_step_and_ends_on_the_measured_range() {
+    let mut raw = Vec::new();
+    raw.extend(100.0f64.to_le_bytes());
+    raw.extend(0.25f64.to_le_bytes());
+    raw.extend([1.5f32, 0.0, 3.0, 4.0, 5.5].map(f32::to_le_bytes).concat());
+    let (x, y) = super::wide_axis(&raw, 5, Some(102.0));
+    assert_eq!(x, vec![100.0, 100.5, 101.0, 101.5, 102.0]);
+    assert_eq!(y, vec![1.5, 0.0, 3.0, 4.0, 5.5]);
+    // no measured range: the step of the block
+    assert_eq!(super::wide_axis(&raw, 5, None).0[4], 101.0);
+}
+
+#[test]
+fn a_wide_qqq_profile_is_told_from_q_tof_points_and_may_add_up_in_single_precision() {
+    use crate::agilent::points_check::to_the_count;
+    use crate::agilent::AgilentD;
+    let mut r = visit(0.0, 1, 1.0);
+    r.format = 2;
+    (r.points, r.bytes) = (4, 16 + 4 * 4);
+    assert!(AgilentD::is_linear_profile(&r));
+    // 2^24 and three ones: the single precision sum stays 2^24, the exact one is 3 higher
+    let y = [16_777_216.0, 1.0, 1.0, 1.0];
+    r.tic = 16_777_216.0;
+    assert!(to_the_count(&r, &y));
+    (r.points, r.bytes) = (4, 8 + 4 * 4);
+    assert!(!to_the_count(&r, &y));
+    // two points are 24 bytes, as two Q-TOF centroids are
+    (r.points, r.bytes) = (2, 24);
+    assert!(!AgilentD::is_linear_profile(&r));
+}

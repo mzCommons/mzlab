@@ -234,7 +234,7 @@ class Item:
             return ("DIA", "mse_whole_range") if mse else None
         width = float(np.median([hi - lo for lo, hi in wins])); uniq = sorted({round((lo + hi) / 2, 1) for lo, hi in wins})
         per = len(wins) / max(len(uniq), 1)
-        tiled = len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:]))
+        tiled = len(uniq) >= 8 and max(d := np.diff(uniq)) <= 1.5 * max(width, 0.1) and bool((m := np.median(d)) >= 0.25 * width or m >= 0.5 and np.all(np.abs(d - m) <= 0.15))    # `tiles` of acquisition.rs
         linked = survey and all(s.parent is not None for s in sc2)
         # wide picks that come and go with the ions of the sample are DDA: the centres of a DIA method last the whole run
         cycle = per >= 3 and not (linked and not over_the_run([(sum(s.iso) / 2, s.rt) for s in sc2 if s.iso]))

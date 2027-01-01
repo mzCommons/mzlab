@@ -22,7 +22,7 @@ use mzlab_core::flow::apply_sets;
 
 pub(crate) const HELP: &str = "mzlab-cli flow run: runs a whole mzflow/2 plan (the plan of the Flow page) on files.
 
-usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--dry-run] [--fresh]
+usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] (--out FOLDER | --dry-run [--out FOLDER]) [--set INSTANCE.NAME=VALUE...] [--workers N] [--budget-mb N] [--fresh]
                           [--max-runtime TIME]
                           [--json] [--progress text|jsonl] [--events]
 

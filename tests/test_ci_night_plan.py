@@ -63,6 +63,14 @@ def test_red_unit_tests_run_by_file():
     assert p["pytest"] == [{"os": "windows-latest", "python": "3.11", "part": "1/1", "tests": "tests/test_a.py tests/test_b.py"}]
 
 
+def test_the_readers_are_compared_every_whole_night_and_again_after_a_red():
+    assert c.full()["compare"] and "compare" not in c.named("e2e_a")
+    assert plan([job("readers against the last version")])["compare"]
+    assert "compare" not in plan([job("readers against the last version", "success"), job("completa (1/5)")])
+    text = (ROOT / ".github/workflows/notte.yml").read_text(encoding="utf-8")
+    assert f"name: {c.COMPARE}\n" in text and "release_compare.py run" in text
+
+
 def test_the_outputs_and_the_refusals(tmp_path, monkeypatch):
     out = tmp_path / "o"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))

@@ -31,6 +31,12 @@ def main(argv) -> int:
         for c in run.chromatograms():
             t, y = run.chromatogram(c["index"])
             chroms.append({**c, "t": t.tolist(), "y": y.tolist(), "unit": run.chromatogram_unit(c["index"])})
+        # msconvert calls the mAU of a SCIEX TWC "absorbance unit"; the engine corrects the name (crates/mzlab-core/src/mzmlhead/uvunit.rs)
+        head = f.read_bytes().partition(b"<run ")[0]
+        if b'accession="MS:1000615"' in head and b'accession="MS:1000562"' in head:
+            for c in chroms:
+                if c["id"] == "TWC" and c["unit"] == "absorbance unit":
+                    c["unit"] = "mAU"
         md = run.metadata()
         (out / (f.stem + ".head.json")).write_text(json.dumps({"chroms": chroms, "metadata": md, "header_polarity": it._header_polarity(), "nce": bool(run.nce),
                                                                 "analyzers": sorted(run._ic.items())}), encoding="utf-8")
