@@ -185,6 +185,45 @@ fn members(dir: &Path, acc: &mut (u64, u64, u64)) {
     }
 }
 
+/// A named acquisition selected directly in the folder picker, not a parent of several runs.
+pub fn picked_kind(root: &Path) -> Option<&'static str> {
+    let name = root.file_name()?.to_str()?;
+    let lower = name.to_lowercase();
+    if !root.is_dir() || !(lower.ends_with(".d") || lower.ends_with(".raw")) {
+        return None;
+    }
+    bundle_of(name, root)
+}
+
+/// The picker can select the run itself. Its relative path never needs to mention the parent.
+pub fn picked_item(root: &Path) -> Option<Item> {
+    let kind = picked_kind(root)?;
+    let mut item = bundle_item(
+        root,
+        root.file_name()?.to_str()?,
+        "",
+        &fs::metadata(root).ok()?,
+        kind,
+    );
+    item.path = ".".to_owned();
+    Some(item)
+}
+
+fn bundle_item(dir: &Path, name: &str, rel: &str, meta: &fs::Metadata, b: &'static str) -> Item {
+    let mut acc = (0, 0, mtime_ms(meta));
+    members(dir, &mut acc);
+    Item {
+        path: format!("{rel}{name}"),
+        name: name.to_owned(),
+        dir: rel.to_string(),
+        kind: "data",
+        bundle: Some(b),
+        members: Some(acc.0),
+        size: acc.1,
+        mtime: acc.2,
+    }
+}
+
 fn walk(
     root: &Path,
     rel: &str,
@@ -218,18 +257,7 @@ fn walk(
         }
         if meta.is_dir() {
             if let Some(b) = bundle_of(&name, &e.path()) {
-                let mut acc = (0, 0, mtime_ms(&meta));
-                members(&e.path(), &mut acc);
-                out.push(Item {
-                    path: format!("{rel}{name}"),
-                    name,
-                    dir: rel.to_string(),
-                    kind: "data",
-                    bundle: Some(b),
-                    members: Some(acc.0),
-                    size: acc.1,
-                    mtime: acc.2,
-                });
+                out.push(bundle_item(&e.path(), &name, rel, &meta, b));
             } else if depth < MAX_DEPTH {
                 walk(root, &format!("{rel}{name}/"), depth + 1, out, logs);
             }
@@ -251,8 +279,12 @@ fn walk(
     }
 }
 
-/// Path order, except for sibling runs ordered by an Agilent batch log.
+/// Path order, except for sibling runs ordered by an Agilent batch log. A folder that is itself a run is that one run (`picked_item`),
+/// for `file list` and for the app.
 pub fn list(root: &Path) -> Vec<Item> {
+    if let Some(run) = picked_item(root) {
+        return vec![run];
+    }
     let mut out = Vec::new();
     let mut logs = Vec::new();
     walk(root, "", 0, &mut out, &mut logs);
