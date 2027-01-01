@@ -1,18 +1,4 @@
 {
-  "10791": {
-    "branch": "claude/project-thread-9rq2i9",
-    "checkout": "703346cec9ed44f5945b509808aa3a09",
-    "created": 1798821661,
-    "expires": 1798836061,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
-      "crates/mzlab-core/src/peakq_lrauto_test.rs"
-    ],
-    "seen": 1798821661
-  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-com6k2",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
