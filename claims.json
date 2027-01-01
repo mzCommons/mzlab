@@ -12,6 +12,23 @@
     ],
     "seen": 1798808901
   },
+  "C-UI-10580-10520": {
+    "branch": "codex/ion-polarity-10580-10520",
+    "created": 1798810511,
+    "expires": 1798824911,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/ms2-annotations.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/xic-nomi.js",
+      "tests_e2e/e2e_ms2_details.py",
+      "tests_e2e/e2e_xic_polarity.py"
+    ],
+    "seen": 1798810511
+  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
