@@ -1,6 +1,7 @@
 {
   "B10630": {
     "branch": "codex/b-10630-window",
+    "checkout": "c50bb3b51007485c8e581a17743f1bdb",
     "created": 1798792555,
     "expires": 1798806955,
     "lease": 14400,
