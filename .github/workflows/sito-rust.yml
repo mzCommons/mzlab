@@ -296,11 +296,46 @@ jobs:
         with:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: ${{ steps.cache2.outputs.cache-primary-key }}
+  # The native programs `sito-e2e` starts (mzlab-cli, the mzidx and mzFinder examples), built while the .wasm jobs run: built after them they took about 12 of the 20 minutes
+  # of `sito-e2e`. Pull requests only: on main `sito-e2e` builds them and saves their cache. NOT a required check: without its files `sito-e2e` compiles them itself.
+  sito-native:
+    needs: sito-changes
+    if: needs.sito-changes.outputs.run == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MZLAB_CACHE_JOB: native-e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: python3 tools/ci_toolchain.py
+      - id: rcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
+          restore-keys: |
+            pages-e2e-${{ runner.os }}-
+            sito-v2-e2e-${{ runner.os }}-
+      - name: Reuse the compiled crates of the cache
+        run: python3 tools/ci_cargo_mtime.py restore
+      - name: Build
+        run: python3 tools/ci_prebuilt.py build e2e "$RUNNER_TEMP/prebuilt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prebuilt-e2e
+          path: ${{ runner.temp }}/prebuilt
+          retention-days: 1
+
   # starts after the three .wasm jobs (`needs`): it used to start with them and poll until they ended, a runner idle 6.1 min per run,
   # 35 runner-hours in two days (stat-ci, 5-6 Dec 2026); a site change now ends about 4-5 min later (owner's choice, CI-SITE-E2E-WAIT). A failed .wasm job skips it and `sito` is red.
   sito-e2e:
-    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]
-    if: needs.sito-changes.outputs.run == 'true'
+    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b, sito-native]
+    # `sito-native` is skipped outside pull requests and may fail: neither stops the e2e
+    if: ${{ !cancelled() && needs.sito-changes.outputs.run == 'true' && needs.sito-wasm-core.result == 'success' && needs.sito-wasm-feat-a.result == 'success' && needs.sito-wasm-feat-b.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -379,6 +414,18 @@ jobs:
           PY
       - name: Build the site
         run: python tools/build_site.py
+      - name: The native programs of `sito-native`
+        if: needs.sito-native.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prebuilt-e2e
+          path: ${{ runner.temp }}/prebuilt
+      # from here `cargo build --release` of one of them copies the file and `cargo run` starts it (as `completa` of notte.yml)
+      - name: cargo starts them instead of compiling (tools/ci_cargo/cargo)
+        if: needs.sito-native.result == 'success'
+        run: |
+          echo "MZLAB_PREBUILT=$RUNNER_TEMP/prebuilt" >> "$GITHUB_ENV"
+          echo "$PWD/tools/ci_cargo" >> "$GITHUB_PATH"
       # the same commands the two slow e2e run (`cargo run` then only finds them built): e2e_indice_parallelo (mzidx example) and e2e_flow_msn (mzlab-cli)
       - name: Native release builds of the slow e2e
         run: |
