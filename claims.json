@@ -1,6 +1,7 @@
 {
   "SAMPLE-EXPORT-APOSTROPHE": {
     "branch": "claude/project-thread-lhk7n2",
+    "checkout": "102270818d1a488eb34ded4dd4653602",
     "created": 1798767703,
     "expires": 1798782103,
     "lease": 14400,
