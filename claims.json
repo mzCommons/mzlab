@@ -1,4 +1,18 @@
 {
+  "C-UI-10787": {
+    "branch": "codex/pick-folder-10787",
+    "created": 1798817045,
+    "expires": 1798831445,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-desktop/src/folder.rs",
+      "mzlab/web/cartella-puntata.js",
+      "tests/test_cartella_puntata_d.py"
+    ],
+    "seen": 1798817045
+  },
   "CASCADE-SVG-RESPONSE": {
     "branch": "codex/cascade-svg-10790",
     "checkout": "ed6d21a118d0455ebcd9efd0192e3e7f",
