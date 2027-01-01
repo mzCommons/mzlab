@@ -110,6 +110,20 @@
     ],
     "seen": 1798781882
   },
+  "MEM-FEAT-PROFILE": {
+    "branch": "claude/features-swath-memory",
+    "created": 1798789830,
+    "expires": 1798804230,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/idxwalk.rs",
+      "docs/agenti/wiff-index-size.md"
+    ],
+    "seen": 1798789830
+  },
   "PHONE-FIXED-BARS": {
     "branch": "codex/phone-bars-10590",
     "checkout": "d2c1fc20cb66489f8ab539da72286fb7",
