@@ -276,9 +276,10 @@ fn align_lineage(r: &FileRunner, job: &Job) -> Result<Lineage> {
     Ok(lin)
 }
 
-/// `features.align` (the table of the series without gap filling) and `features.gapfill` (the table of `features.align` with its gaps filled: the stored
-/// table is not filled after the fact, alignment and filling run again on the peaks of that table, which gives the bytes of the page's single call).
-/// Each index is opened once: the check of the kind, the recipe, the facts of the files and the filling read copies of it (`flow_indexes`).
+/// `features.align` (the table of the series without gap filling) and `features.gapfill` (the table of `features.align` with its gaps filled and its drifted
+/// rows joined, so the two can differ in rows: the stored table is not filled after the fact, alignment and filling run again on the peaks of that table,
+/// which gives the bytes of the page's single call). Each index is opened once: the check of the kind, the recipe, the facts of the files and the filling
+/// read copies of it (`flow_indexes`).
 pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let lin = align_lineage(r, job)?;
     let mut indexes = Indexes::open(&lin.index)?;

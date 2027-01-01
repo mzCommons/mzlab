@@ -83,9 +83,11 @@ impl Pending {
             let f = FillParams {
                 mz_shift: r.screen.offsets.get(k),
                 floor: r.screen.fill_floor(k, r.fill.floor),
+                join_gap: r.align.ion.join_gap.unwrap_or(0.0),
+                join_ppm: r.align.ion.ppm,
                 ..r.fill
             };
-            for v in [f.floor, f.ppm, f.rt_tol, f.mz_shift] {
+            for v in [f.floor, f.ppm, f.rt_tol, f.mz_shift, f.join_gap, f.join_ppm] {
                 w.u64(v.to_bits());
             }
             for v in [f.min_points, f.max_gap, f.long_trace] {
@@ -109,6 +111,7 @@ impl Pending {
             None => w.u64(0),
         }
         w.f64s(&t.mz);
+        w.f64s(&t.rt);
         w.u64s(t.apex_rt.iter().map(|v| u64::from(v.to_bits())));
         w.u64s(t.width.iter().map(|v| u64::from(v.to_bits())));
         w.u64s(t.state.iter().map(|&v| u64::from(v)));
@@ -162,7 +165,7 @@ pub fn fill_cells<R: ReadAt>(context: &[u8], k: usize, index: &mut Index<R>) -> 
     };
     let mut mine = None;
     for j in 0..n {
-        let floats = [c.f64()?, c.f64()?, c.f64()?, c.f64()?];
+        let floats = [c.f64()?, c.f64()?, c.f64()?, c.f64()?, c.f64()?, c.f64()?];
         let counts = [c.u64()?, c.u64()?, c.u64()?].map(|v| v as usize);
         let (flags, centroid) = (c.u64()?, c.u64()?);
         if j == k {
@@ -171,6 +174,8 @@ pub fn fill_cells<R: ReadAt>(context: &[u8], k: usize, index: &mut Index<R>) -> 
                 ppm: floats[1],
                 rt_tol: floats[2],
                 mz_shift: floats[3],
+                join_gap: floats[4],
+                join_ppm: floats[5],
                 min_points: counts[0],
                 max_gap: counts[1],
                 long_trace: counts[2],
@@ -198,6 +203,7 @@ pub fn fill_cells<R: ReadAt>(context: &[u8], k: usize, index: &mut Index<R>) -> 
     let table = Aligned {
         n_files: n,
         mz: c.f64s()?,
+        rt: c.f64s()?,
         apex_rt: c.u64s(|v| f32::from_bits(v as u32))?,
         width: c.u64s(|v| f32::from_bits(v as u32))?,
         state: c.u64s(|v| v as u8)?,

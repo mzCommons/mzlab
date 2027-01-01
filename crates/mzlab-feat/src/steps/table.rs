@@ -49,6 +49,25 @@ pub(super) fn tol_da() -> Param {
         .advanced()
 }
 
+/// Where `features.align` cuts a row of close isomers and joins the halves of a drifted one.
+fn gap_params() -> [Param; 2] {
+    [
+        Param::number("split_gap", "Split gap")
+            .min(0.0)
+            .default_num(0.03)
+            .unit("min")
+            .doc("A row with two features of one file (close isomers) is cut at the RT gaps above this")
+            .advanced(),
+        Param::number("join_gap", "Join gap")
+            .min(0.0)
+            .default_num(0.3)
+            .unit("min")
+            .doc("Rows of one m/z that no file has both are joined when this close in RT: one compound whose RT drifted between files (0: never; high resolution only; never where a trace shows two apexes)")
+            .tip("High resolution with gap filling: joins close rows of one m/z that share no file.")
+            .advanced(),
+    ]
+}
+
 /// `features.align`: joins the features of the files into the rows of the table (`famalign::align_families`, `align::align`).
 pub(super) fn align() -> Step {
     let mut params = vec![
@@ -86,13 +105,8 @@ pub(super) fn align() -> Step {
             .doc("Keep the start of the window every detected cell was integrated over (with its width, the window): row/2 and row_traces/2 then give rt_lo and rt_hi per file. Off: every byte stays")
             .tip("Keeps the RT window each area was integrated over, to draw it on the chromatogram.")
             .advanced(),
-        Param::number("split_gap", "Split gap")
-            .min(0.0)
-            .default_num(0.03)
-            .unit("min")
-            .doc("A row with two features of one file (close isomers) is cut at the RT gaps above this")
-            .advanced(),
     ];
+    params.extend(gap_params());
     params.extend(super::table_algo::warp_params());
     params.push(
         Param::integer("weak_files", "Weak tier files")

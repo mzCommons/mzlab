@@ -36,6 +36,7 @@ pub mod contaminant;
 pub mod detect_route;
 pub mod dia;
 pub mod drift;
+mod driftjoin;
 pub mod estimate_opt;
 pub mod evid;
 pub mod export;

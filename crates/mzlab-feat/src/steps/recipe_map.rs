@@ -311,6 +311,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
             set_cell_column(r, k, v.bool().ok_or_else(|| bad(step, k, v))?)
         }
         ("features.align", "split_gap") => r.align.ion.split_gap = Some(num()?),
+        ("features.align", "join_gap") => r.align.ion.join_gap = Some(num()?).filter(|&x| x > 0.0),
         ("features.align", "rt_warp" | "rt_coarse_gap" | "rt_span" | "rt_inlier" | "rt_seed") => {
             set_warp(r, step, k, v)?
         }
@@ -393,6 +394,7 @@ fn align_values(r: &Recipe) -> Vec<(&'static str, Value)> {
         ("rt_gap", n(r.align.ion.rt_gap)),
         ("drop_artefacts", Value::Bool(r.align.ion.drop_artefacts)),
         ("split_gap", r.align.ion.split_gap.map_or(Value::Null, n)),
+        ("join_gap", r.align.ion.join_gap.map_or(Value::Null, n)),
         ("rt_warp", Value::Str(r.align.warp.method.name().into())),
         ("rt_coarse_gap", n(r.align.warp.coarse_gap)),
         ("rt_span", n(r.align.warp.span)),
