@@ -150,6 +150,18 @@
     ],
     "seen": 1798781882
   },
+  "PHONE-HEADER-MOTION": {
+    "branch": "codex/phone-motion-10615",
+    "created": 1798790710,
+    "expires": 1798805110,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-phone.css",
+      "tests_e2e/e2e_telefono.py"
+    ],
+    "seen": 1798790710
+  },
   "SETTINGS-KEYBOARD-RETENTION": {
     "branch": "codex/settings-keyboard-retention",
     "checkout": "a479dc89abfc4f70af6b646bb3144612",
