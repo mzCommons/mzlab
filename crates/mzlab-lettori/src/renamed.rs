@@ -21,6 +21,17 @@ fn bruker(head: &[u8], end: &str) -> Option<&'static str> {
     }
 }
 
+/// Is `path` the data file of a Bruker run kept alone (`S1.yep`, `S1.baf`)? It opens as the run `S1.d`, told by its first bytes.
+pub fn is_lone_bruker(path: &std::path::Path) -> bool {
+    use std::io::Read;
+    let Some(end) = path.extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    let mut head = Vec::new();
+    let read = std::fs::File::open(path).and_then(|f| f.take(16).read_to_end(&mut head));
+    read.is_ok() && bruker(&head, end).is_some()
+}
+
 /// The reader for the only file of `fs`, renamed after what it holds; `None` (and the name as it was) when its start is of no open format or no reader takes it.
 pub(crate) fn by_content(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
     let [only] = fs.members.as_slice() else {

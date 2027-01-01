@@ -15,6 +15,11 @@ globalThis.CONV = { meta: new Map([
   ["np.mzML", { members: [{ name: "np.mzML" }], c: 0, id: 1 }]]) };
 const { planText } = await import(process.argv[1]);
 const F = { exportText: p => JSON.stringify(p) };
+for (const [part, file] of [["one.mzML#MS1", "one.raw"], ["after.mzML#MS1", "Series.wiff@2"], ["plain.mzML#MS1", "plain.mzML"]]) {
+  const text = await planText({ exportText: p => JSON.stringify(p) }, { inputs: [{ name: part, type: "mzml" }], steps: [{ id: "a", in: { source: "file:" + part } }] });
+  const got = JSON.parse(text);
+  assert.deepEqual([got.inputs[0].name, got.steps[0].in.source], [file, "file:" + file], "a part of a data-dependent file is the file on disk");
+}
 const names = ["blank.mzML", "after.mzML", "one.mzML", "run.mzML", "np.mzML", "plain.mzML", "gone.mzML"];
 const plan = { inputs: [...names.map(name => ({ name, sha256: "", type: "mzml" })), { name: "marked.csv", sha256: "ab", type: "table" }],
   steps: [{ id: "cen", in: { source: names.map(n => "file:" + n) } }, { id: "one", in: { source: "file:after.mzML", list: "file:marked.csv" } }, { id: "det", in: { index: ["cen.mzml"] } }] };

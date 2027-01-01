@@ -75,7 +75,8 @@ pub(super) fn preview(reader: &mut dyn Reader, c: usize, phase: &Function) -> Op
     if reader.format() == Format::ThermoRaw {
         return None;
     }
-    let rows = reader.index(c).ok()?;
+    // the survey trace and its apex: no TIC of a product scan is read
+    let rows = reader.index_rows(c).ok()?;
     let (rt, tic) = trace(rows)?;
     let _ = phase.call3(
         &JsValue::NULL,

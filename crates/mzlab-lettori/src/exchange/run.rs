@@ -226,11 +226,12 @@ impl One {
         {
             let made = |(id, kind, y): (&str, ChromKind, fn(&Scan) -> f64)| {
                 // Missing times give no point on the time axis. A recorded zero is valid.
-                let (time, intensity) = self
-                    .scans
-                    .iter()
+                let mut points: Vec<(f64, f64)> = (self.scans.iter())
                     .filter_map(|s| s.time.map(|t| (t, y(s))))
-                    .unzip();
+                    .collect();
+                // a text sorted by precursor m/z lists its spectra out of time; a trace goes with time
+                mzlab_core::sortc::slice_by(&mut points, |a, b| a.0.total_cmp(&b.0));
+                let (time, intensity) = points.into_iter().unzip();
                 Chromatogram {
                     index: 0,
                     id: id.into(),

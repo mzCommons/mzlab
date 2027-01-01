@@ -445,7 +445,7 @@ fn index_both(
 /// The first MS1 scan of sample `c` is profile (false when it cannot be told: no MS1, a scan that does not decode).
 fn first_ms1_is_profile(l: &mut dyn Reader, c: usize) -> bool {
     let k = l
-        .index(c)
+        .index_rows(c)
         .ok()
         .and_then(|v| v.iter().position(|e| e.livello == 1));
     k.is_some_and(|k| l.scan(c, k).is_ok_and(|s| s.profile))
@@ -486,10 +486,7 @@ pub fn native_to_mzml(
 ) -> Result<(), JsValue> {
     // the profile is written whatever its size
     let mut l = Members::new(names, sizes, read)?.open_as(centroid, false)?;
-    let mut out = BlockWriter {
-        sink,
-        buf: Vec::new(),
-    };
+    let mut open = |again| BlockWriter::start(&sink, again);
     let mut tell = |done: usize, total: usize| {
         let _ = progress.call2(
             &JsValue::NULL,
@@ -503,7 +500,8 @@ pub fn native_to_mzml(
         steps: Some(&[]),
         ..Default::default()
     };
-    conv.write(&mut *l, c as usize, &mut out, &mut tell)
+    let (mut out, _) = conv
+        .write_whole(&mut *l, c as usize, &mut open, &mut tell)
         .map_err(|e| error_json(&e))?;
     std::io::Write::flush(&mut out)
         .map_err(|_| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))

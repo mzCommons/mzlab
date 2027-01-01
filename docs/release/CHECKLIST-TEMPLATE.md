@@ -22,5 +22,5 @@ Copy to `CHECKLIST-vX.Y.Z.md` (same folder), tick every box with `[x]`: `tools/g
 - [ ] `python3 tools/versione.py` is green (Cargo.toml, tauri.conf.json, CITATION.cff, `.zenodo.json`)
 
 ## Release notes (checked by the gate)
-- [ ] `CHANGELOG.md` has the section `## [X.Y.Z]` in English, with no leftover «Unreleased»
+- [ ] `CHANGELOG.md` has the section `## [X.Y.Z]` in English, with no leftover «Unreleased», and `docs/release/changelog.d` holds only its README
 - [ ] `python3 tools/versione.py --note vX.Y.Z` prints the notes (many PRs: write the short text for users in `docs/release/NOTES-v<X.Y.Z>.md`)

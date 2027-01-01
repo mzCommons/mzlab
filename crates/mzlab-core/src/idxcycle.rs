@@ -2,6 +2,7 @@
 //! scan its trace is a saw. A run that scans one mass range after the other (two SIM scans with their own windows, a survey in two halves) is the same case:
 //! an ion is in one of them only (`by_range`). The features and the traces read the scans of one cycle as one survey (`survey_of`), at the mean of their
 //! times, with the intensities added. What belongs to a single scan (the purity of an MS2) reads `own_of`, where each scan has its place.
+//! The MS2 traces of a DIA run over all precursors are the same again: a fragment comes from one isolation window of the cycle (`by_window`).
 
 use std::sync::Arc;
 
@@ -94,6 +95,41 @@ fn by_range(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
     }
     if n * 3 > scans.len() * 2 {
         return ((0..scans.len() as u32).collect(), scans.len());
+    }
+    (of, n)
+}
+
+/// The isolation window and collision energy of a scan, as close as two scans of a method repeat them; `None` for a scan without a window.
+type Window = Option<(i64, i64, i64)>;
+
+fn window_of(s: &Scan) -> Window {
+    let at = |v: f64| (v * 100.0).round() as i64;
+    s.iso
+        .map(|(lo, hi)| (at(lo), at(hi), at(s.collision_energy.unwrap_or(0.0))))
+}
+
+/// The cycles of the product-ion scans of a DIA run, from the window and the polarity of each: a cycle ends at a window it already has (at another energy it
+/// stays when it follows itself: stepped energies), at another polarity and around a scan with no window. Every scan alone when the run has one window.
+fn by_window(scans: &[(Window, i8)]) -> (Vec<u32>, usize) {
+    let mz = |w: Window| w.map(|w| (w.0, w.1));
+    let first = scans.first().and_then(|s| mz(s.0));
+    if scans.iter().all(|s| mz(s.0) == first) {
+        return ((0..scans.len() as u32).collect(), scans.len());
+    }
+    let (mut of, mut n, mut from) = (Vec::with_capacity(scans.len()), 0usize, 0usize);
+    for (k, &(w, pol)) in scans.iter().enumerate() {
+        let joins = k > from && w.is_some() && {
+            let (last, cycle) = (scans[k - 1], &scans[from..k]);
+            last.1 == pol
+                && last.0.is_some()
+                && !cycle.iter().any(|s| s.0 == w)
+                && (mz(last.0) == mz(w) || !cycle.iter().any(|s| mz(s.0) == mz(w)))
+        };
+        if !joins {
+            from = k;
+            n += 1;
+        }
+        of.push(n as u32 - 1);
     }
     (of, n)
 }
@@ -253,19 +289,24 @@ impl<R: ReadAt> Index<R> {
         Some(self.part_of(own, &t, Turn::Full))
     }
 
-    /// The section a trace of the level is drawn from: `trace_section`, with the surveys of each cycle of voltages as one, as the features read them. A run
-    /// that also takes full and SIM scans in turn keeps a point for every scan, because each trace chooses its type first (`scanturn`).
+    /// The section a trace of the level is drawn from: `trace_section`, with the surveys of each cycle of voltages as one, as the features read them, and the
+    /// MS2 scans of each cycle of a DIA run as one. A run that also takes full and SIM scans in turn keeps a point for every scan, because each trace
+    /// chooses its type first (`scanturn`).
     pub fn trace_cycles(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
         let si = self.trace_section(level, pol)?;
-        if level != 1 {
+        if level > 2 {
             return Some(si);
         }
         if let Some(t) = self.traced.iter().find(|t| t.0 == si) {
             return Some(t.1);
         }
+        let to = if level == 2 {
+            self.window_joined(si, pol).unwrap_or(si)
         // the view of one type of scan (`Index::only`) belongs to a run that takes turns
-        let whole = self.only.is_none() && self.own_of(1, pol) == Some(si);
-        let to = if whole && self.full_scans(si, pol).is_none() {
+        } else if self.only.is_none()
+            && self.own_of(1, pol) == Some(si)
+            && self.full_scans(si, pol).is_none()
+        {
             self.survey_of(pol).unwrap_or(si)
         } else {
             si
@@ -278,15 +319,62 @@ impl<R: ReadAt> Index<R> {
     pub(crate) fn trace_joins(&mut self, level: u8, pol: Option<i8>) -> Option<Cycles> {
         let si = self.trace_cycles(level, pol)?;
         let n = self.sections.get(si).filter(|s| s.joins())?.n_scans;
-        Some((self.survey_places(pol)?, n))
+        let own = self.trace_section(level, pol)?;
+        Some((self.places(own, si)?, n))
     }
 
-    /// What scans a trace of the level adds up (`joined_scans`); empty when it adds none.
+    /// What scans a trace of the level adds up (`joined_scans`, or the number of isolation windows); empty when it adds none.
     pub fn trace_adds(&mut self, level: u8, pol: Option<i8>) -> String {
         if self.trace_joins(level, pol).is_none() {
             return String::new();
         }
-        joined_scans(self.survey_scans(pol).map(|s| s.filter.as_str()))
+        if level == 1 {
+            return joined_scans(self.survey_scans(pol).map(|s| s.filter.as_str()));
+        }
+        let windows = crate::acquisition::distinct(
+            (self.level_scans(level, pol))
+                .filter_map(|s| s.iso)
+                .map(|(lo, hi)| ((lo + hi) * 50.0).round()),
+        );
+        format!(",\"isolation_windows\":{}", windows.len())
+    }
+
+    /// The MS2 section `own` of a DIA run with the scans of each cycle as one; `None` in any other run.
+    fn window_joined(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {
+        let phys = |two: bool| -> Vec<&Scan> {
+            self.scans
+                .iter()
+                .filter(|s| (s.level >= 2) == two)
+                .collect()
+        };
+        let (kind, _) = crate::acquisition::of_file(&phys(false), &phys(true));
+        if !matches!(kind, Some(("DIA", _))) {
+            return None;
+        }
+        let whole = self.sections.get(own)?;
+        let all: Vec<&Scan> = self.level_scans(2, pol).collect();
+        let place = |k: usize| whole.view.as_deref().map_or(k as u32, |v| v[k]);
+        // the scans of a QTRAP trap filled for different times are weighed one by one (`ionfill`); a SCIEX Q-TOF names its MS2 scans EPI too
+        let trap = || {
+            all.iter()
+                .any(|s| matches!(s.scan_type(), Some("EMS" | "EPI")))
+        };
+        let filled = || all.windows(2).any(|w| w[0].fill_ms() != w[1].fill_ms());
+        if all.len() != whole.stored() || trap() && filled() {
+            return None;
+        }
+        let kept: Vec<(Window, i8)> = (all.iter().enumerate())
+            .filter(|(k, _)| place(*k) != OUT)
+            .map(|(_, s)| (window_of(s), s.polarity))
+            .collect();
+        let (of, n) = by_window(&kept);
+        if n == kept.len() {
+            return None;
+        }
+        let view = (0..all.len())
+            .map(|k| of.get(place(k) as usize).copied().unwrap_or(OUT))
+            .collect();
+        Some(self.push_view(own, n, view, true))
     }
 
     fn joined(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {
@@ -313,6 +401,11 @@ impl<R: ReadAt> Index<R> {
     /// For each scan of `own_of(1, pol)` its place in `survey_of(pol)`, for a scan left out there that of the one before it; `None` when they are the same.
     pub fn survey_places(&mut self, pol: Option<i8>) -> Option<Vec<u32>> {
         let (own, to) = (self.own_of(1, pol)?, self.survey_of(pol)?);
+        self.places(own, to)
+    }
+
+    /// For each scan of the section `own` its place in the joined view `to` of it; `None` when they are one section.
+    fn places(&self, own: usize, to: usize) -> Option<Vec<u32>> {
         if own == to {
             return None;
         }

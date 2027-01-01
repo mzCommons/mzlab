@@ -101,6 +101,14 @@ impl Module for JsModule {
     fn index(&mut self, c: usize) -> Result<Vec<u8>> {
         self.byte("index", &[(c as f64).into()])
     }
+    fn index_rows(&mut self, c: usize) -> Result<Vec<u8>> {
+        let there = Reflect::get(&self.session, &JsValue::from_str("index_rows"))
+            .is_ok_and(|f| f.is_function());
+        match there {
+            true => self.byte("index_rows", &[(c as f64).into()]),
+            false => self.index(c),
+        }
+    }
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
         self.byte("scan", &[(c as f64).into(), (k as f64).into()])
     }

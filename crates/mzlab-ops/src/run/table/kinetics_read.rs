@@ -193,7 +193,7 @@ pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
             .num(cell(f, Some(area)))
             .map_err(|_| row_err("areas", *n, "area"))?;
         out.push(Area {
-            area: a.filter(|_| st != "absent"),
+            area: a.filter(|_| !matches!(st.as_str(), "absent" | "na")),
             stem: s,
             id: i,
             state: st,

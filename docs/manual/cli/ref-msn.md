@@ -139,6 +139,18 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 | `--formula` | string | formula |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
+| `--activation` | string | only the spectra of this activation (cid, hcd, ...) |
+| `--smiles` | string | structure of the molecule, kept with the entry |
+| `--molfile` | path | its 2D structure (a molfile), kept with the entry |
+| `--precursor-tol` | string | nom\|Da\|Nppm |
+| `--merge-energies` | bool | join energies |
+| `--isotopes` | bool | keep the isotope peaks |
+| `--pick` | set | fix the formula of one ion of the tree |
+| `--ppm-formula` | string | window of the sub-formulas, ppm (10) |
+| `--interpret` | bool | the entry also holds the neutral loss of each arc |
+| `--rules` | bool | rules |
+| `--breaks` | bool | the entry also holds the bonds of --smiles that give each node |
+| `--loss-groups` | bool | the entry also holds the functional groups that may give each loss |
 
 Output: JSON, schema `msn-lib-op/1`.
 

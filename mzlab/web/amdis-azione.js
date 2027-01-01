@@ -68,7 +68,7 @@ if (typeof AZIONI !== "undefined") {
   // the time of the highest point of the trace inside the window of the integration (the apex the peak list reports)
   /** @param {Bag} p @param {Bag} it */
   function apexOf(p, it) {
-    const s = ((p._a && p._a.sr) || []).find((/** @type {Bag} */ q) => q.k === it.k), y = s && (s.ym || s.ys);
+    const s = ((p._a && p._a.sr) || []).find((/** @type {Bag} */ q) => q.k === it.k && q.key === it.key), y = s && (s.ym || s.ys);
     if (!s || !y) return null;
     const lo = Math.min(it.a, it.b), hi = Math.max(it.a, it.b);
     let best = -1;
@@ -79,13 +79,23 @@ if (typeof AZIONI !== "undefined") {
   /** @param {Bag} c */
   async function run(c) {
     const p = c.p, spectra = [];
+    // Different ions can point to the same scan. Keep coincident scans from different files.
+    const scans = new Set(), names = new Set();
     for (const it of peaksOf(p)) {
       const rt = apexOf(p, it), f = E.files[it.k];
       if (rt == null || !f) continue;
+      const scan = `${it.k}:${rt}`;
+      if (scans.has(scan)) continue;
+      scans.add(scan);
       const s = await getSpec(it.k, rt - half, rt + half, 1, "");
       if (!s || !s.mz || !s.mz.length) continue;
       const lab = String(it.name || "").trim();
-      spectra.push({ mz: s.mz, it: s.y, rt, sid: String(spectra.length + 1), file: f.label || f.file, name: lab || `${f.label || f.file} RT ${rt.toFixed(3)}`, polarity: 1 });
+      const timed = `${lab || f.label || f.file} RT ${rt.toFixed(4)}`;
+      let name = lab || timed;
+      if (names.has(name)) name = timed;
+      for (let i = 2; names.has(name); i++) name = `${timed} (${i})`;
+      names.add(name);
+      spectra.push({ mz: s.mz, it: s.y, rt, sid: String(spectra.length + 1), file: f.label || f.file, name, polarity: 1 });
     }
     const doc = await W.WORKFLOW.engineExport("amdis", {}, spectra);
     const say = (/** @type {Bag} */ x) => I18N.t(x.key, x.params);
@@ -95,6 +105,6 @@ if (typeof AZIONI !== "undefined") {
     if (W.WORKFLOW) W.WORKFLOW.logOp("export_amdis", { file: f0.file, n: spectra.length });
     if (doc.warnings && doc.warnings.length && typeof nearMsg === "function") nearMsg(doc.warnings.map(say).join(" "));
   }
-  AZIONI.register({ id: "chrom.exportAmdis", group: "lib", order: 4, views: ["chrom"], download: true, iconKey: "save",
+  AZIONI.register({ id: "chrom.exportAmdis", group: "lib", order: 4, views: ["chrom", "xic"], download: true, iconKey: "save",
     name: () => I18N.t("ctx.chrom.exportAmdis"), tip: () => I18N.t("ctx.chrom.exportAmdis.tip"), needs: need, run });
 }
