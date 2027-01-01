@@ -80,6 +80,21 @@
     ],
     "seen": 1798804258
   },
+  "FEAT-STRONG-ROW-2": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798804558,
+    "expires": 1798818958,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "TP_Mine/js/33_pipeline_view.js",
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/tests/famalign.rs",
+      "docs/agenti/mzfeat.md",
+      "tests/test_pipeline_view.py"
+    ],
+    "seen": 1798804558
+  },
   "LR-META-ROLES": {
     "branch": "claude/project-thread-0samwa",
     "checkout": "875ad507020a45bc853919401d59d56f",
