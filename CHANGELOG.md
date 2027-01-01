@@ -6,6 +6,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
 ### Added
 - **The sample table as a file** is read and written the same way in the site, the app and `mzlab-cli` (new `sample export`). Missing values (`NA`, `n.d.`), new columns and dates are kept, with a preview before anything changes. An empty cell now keeps the old value: write `NA` to clear one. Two headers for one value are refused.
 - **Compare values** on the Flow page (site and app): choose a parameter, for example the noise floor, and write its values. mzLab runs Flow once for each value and one table says what changed: features, products, names and MS2. Open the results of any run from the table, or save the comparison as CSV. Steps the runs share are computed once (#10256).
