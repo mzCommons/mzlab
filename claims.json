@@ -78,6 +78,24 @@
     ],
     "seen": 1798837225
   },
+  "RAW-MZML-OUT": {
+    "branch": "claude/raw-mzml-out-ly8a",
+    "created": 1798837282,
+    "expires": 1798851682,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mobility_frames.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-raw-wasm/src/mobility.rs",
+      "crates/mzlab-wasm/src/scans.rs",
+      "docs/agenti/mobility-map.md",
+      "mzlab/web/rust-mobility.js",
+      "mzlab/web/rust-worker.js",
+      "tests/rotte_wasm_node.js"
+    ],
+    "seen": 1798837282
+  },
   "XIC-POLARITY-HINT": {
     "branch": "codex/xic-hint-10719",
     "checkout": "a8536e8816a646279b3255c855283223",
