@@ -1,6 +1,7 @@
 {
   "MRM-POL-10528": {
     "branch": "claude/project-thread-j7mqzp",
+    "checkout": "fbcd396db17c477781a20ad8713731f8",
     "created": 1798811370,
     "expires": 1798818570,
     "lease": 7200,
