@@ -1,4 +1,20 @@
 {
+  "10891": {
+    "branch": "claude/project-thread-m8dl4e",
+    "created": 1798831114,
+    "expires": 1798838314,
+    "lease": 7200,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/entry_heap.rs",
+      "crates/mzlab-cli/src/entry_heap_tests.rs",
+      "crates/mzlab-desktop/src/early.rs",
+      "crates/mzlab-desktop/src/early_tests.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "docs/agenti/memory.md"
+    ],
+    "seen": 1798831114
+  },
   "AGILENT-GC-ESI2": {
     "branch": "claude/agilent-gc-method-10815",
     "checkout": "6b3c345613844edcb013a9c0bc40b5da",
