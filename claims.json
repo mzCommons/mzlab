@@ -76,6 +76,7 @@
   },
   "RELEASE-COMPARE-UNITS": {
     "branch": "claude/project-thread-7rt0oi",
+    "checkout": "dc22a3eb31ff45faae18f2fe04fa0cbe",
     "created": 1798813481,
     "expires": 1798842281,
     "lease": 28800,
