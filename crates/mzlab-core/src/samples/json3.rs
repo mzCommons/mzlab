@@ -45,6 +45,12 @@ fn optional_id(j: &mut Out, key: &str, value: &str) {
     }
 }
 
+fn optional_map(j: &mut Out, key: &str, m: &super::Marks) {
+    if !m.is_empty() {
+        j.raw(",").str(key).raw(":").raw(&super::marks::object(m));
+    }
+}
+
 /// One file, keys in alphabetical order.
 fn one(c: &Sample) -> String {
     let mut j = Out::default();
@@ -93,6 +99,7 @@ fn one(c: &Sample) -> String {
         .raw(if c.istd { "true" } else { "false" });
     j.raw(",\"kind\":").str(&c.kind);
     j.raw(",\"matrix\":").str(&c.matrix);
+    optional_map(&mut j, "missing", &c.missing);
     j.raw(",\"note\":").str(&c.note);
     if !c.phase.is_empty() {
         optional_id(&mut j, "phase", &c.phase);
@@ -101,6 +108,7 @@ fn one(c: &Sample) -> String {
     }
     optional_id(&mut j, "phase_id", &c.phase_id);
     j.raw(",\"polarity\":").opt(c.polarity.map(f64::from));
+    optional_map(&mut j, "provenance", &c.provenance);
     optional_id(&mut j, "reactor_id", &c.reactor_id);
     j.raw(",\"reinjection\":")
         .raw(if c.reinjection { "true" } else { "false" });
@@ -117,7 +125,7 @@ fn one(c: &Sample) -> String {
     j.0
 }
 
-fn column(j: &mut Out, c: &Column) {
+pub(super) fn column(j: &mut Out, c: &Column) {
     j.raw("{\"kind\":").str(c.kind.name());
     j.raw(",\"name\":").str(&c.name);
     if c.required {
@@ -226,10 +234,12 @@ pub(super) fn read_new(v: &Value, c: &mut Sample) -> Result<()> {
                 .unwrap_or(false),
         });
     }
+    c.missing = super::marks::read(v, "missing")?;
+    c.provenance = super::marks::read(v, "provenance")?;
     Ok(())
 }
 
-fn read_column(v: &Value) -> Result<Column> {
+pub(super) fn read_column(v: &Value) -> Result<Column> {
     let kind = ColumnType::from_name(&text(v, "kind")?).ok_or_else(bad)?;
     let mut c = Column::new(&text(v, "name")?, kind);
     c.required = v.get("required").and_then(|x| x.bool()).unwrap_or(false);

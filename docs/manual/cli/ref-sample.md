@@ -135,6 +135,7 @@ mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
 |---|---|---|
 | `--dry-run` | bool | check only |
 | `--samples` | path | samples/1 file |
+| `--add-columns` | bool | make a free column of each unknown header (number when every value is one, else text) in place of ignoring it |
 | `--out` | path | output |
 
 Output: JSON, schema `sample-import/1`.
@@ -142,6 +143,27 @@ Output: JSON, schema `sample-import/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.dig_lr`.
+
+## `sample export`
+
+Metadata table.
+
+```
+mzlab-cli sample export S.json [--csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `S.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--csv` | bool | CSV, not TSV |
+| `--out` | path | output |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 ## `sample pair`
 

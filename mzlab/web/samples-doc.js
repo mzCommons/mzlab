@@ -9,7 +9,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   const BASE = /** @type {Record<string, string>} */ ({ sample: "sample", blank: "blank", dark: "sample", infusion: "sample", std: "standard", calibration: "standard", qc: "sample" });
   // QA/QC vocabulary -> samples/1
   const QROLE = /** @type {Record<string, string>} */ ({ sample: "sample", blank: "blank", qc: "qc", standard: "std", dark: "dark" });
-  // the roles the Data view writes; `t0` (a sample at 0 minutes) is also a role of samples/1 (the engine proposes it, a Flow table can say it), read as a sample at 0; the Data view does not edit `blank_kind`
+  // the roles the Data view writes; `t0` (a sample at 0 minutes) is also a role of samples/1 (the engine proposes it, a Flow table can say it), read as a sample at 0; the Data view keeps `blank_kind` and does not edit it
   const KINDS = ["sample", "blank", "dark", "infusion", "std", "calibration", "qc"];
   const known = (/** @type {string} */ k) => k === "t0" || KINDS.includes(k);
   const TIMED = new Set(["sample", "dark"]);
@@ -19,7 +19,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   // Carry only identity fields supplied by samples/1. Never infer an ID from the file or its position.
   function identity(/** @type {any} */ e) {
     const /** @type {Record<string, unknown>} */ ids = {};
-    for (const key of ["sample_id", "experiment_id", "condition_id", "reactor_id", "phase_id", "injection_id", "channel_id", "sub_sample", "polarity"]) {
+    for (const key of ["sample_id", "experiment_id", "condition_id", "reactor_id", "phase_id", "injection_id", "channel_id", "sub_sample", "polarity", "group", "missing", "provenance"]) {
       if (e[key] != null) ids[key] = e[key];
     }
     return ids;
@@ -37,7 +37,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     // Keep a saved measurement only while it still describes the exact minutes used by the engine.
     const original = t != null && x.sourceTime != null && x.sourceTime * TIME_UNITS[/** @type {keyof typeof TIME_UNITS} */ (x.sourceUnit)] === t;
     return { ...identity(x), compound: x.compound || "", concentration: f.conc ?? null, file: f.file, istd: !!x.istd, note: x.note || "", injection_order: i + 1, matrix: x.matrix || "", replicate: 1, series: x.series || "", sha256: f.sha256 || "",
-      time: original ? x.sourceTime : t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
+      time: original ? x.sourceTime : t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: k === "blank" ? x.blank_kind || null : null,
       concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: original ? x.sourceUnit : "min", rep: f.rep || undefined, nrep: x.nrep, oldId: f.oldId, ...x.phaseInfo };
   }
   /** the replicates numbered as the Rust does (`number_replicates_keeping`): a number written in the name (`nrep`, read by `propose_explained`) stays, and the other files
@@ -66,7 +66,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   const doc = (/** @type {any[]} */ files) => ({ schema: "samples/1", samples: session(files).map(({ rep, nrep, oldId, ...e }) => e) });
   /** the fields of E.files an entry gives */
   function fields(/** @type {any} */ e) {
-    // `t0` = a sample at 0 minutes; `blank_kind` is not edited here and is not read
+    // `t0` = a sample at 0 minutes; a blank subtype (wash, solvent) is kept only when a table stated the role: an older project drops it
     const k = e.kind === "calibration" ? "std" : e.kind === "t0" ? "sample" : e.kind;
     const tm = e.kind === "t0" ? 0 : TIMED.has(k) ? e.time_min ?? null : null;
     const c = concRead(e.concentration, e.concentration_unit);
@@ -80,7 +80,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const source = tm != null && typeof e.time === "number" && e.time_unit !== "min" && Object.hasOwn(TIME_UNITS, e.time_unit)
       ? { sourceTime: k === "dark" ? darkTime(e.time) : e.time, sourceUnit: e.time_unit, phaseInfo } : { phaseInfo };
     return { role: k, type: BASE[k] || "sample", time: k === "dark" ? darkTime(tm) : tm, tconf: tm == null || e.kind === "t0" || e.time_confirmed !== false,
-      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { ...identity(e), istd: e.istd, note: e.note, compound: e.compound, series: e.series, matrix: e.matrix, nrep: e.nrep, ...source } };
+      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { ...identity(e), blank_kind: e.provenance?.kind ? e.blank_kind || undefined : undefined, istd: e.istd, note: e.note, compound: e.compound, series: e.series, matrix: e.matrix, nrep: e.nrep, ...source } };
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }

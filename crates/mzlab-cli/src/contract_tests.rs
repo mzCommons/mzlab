@@ -139,6 +139,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["dad", "spectrum", "/nonexistent/x.mzML", "--rt", "1"],
     &["sample", "removal", "/nonexistent/reactor.json"],
+    &["sample", "export", "/nonexistent/s.json"],
     &["sample", "roles", "--names", "/nonexistent/n.txt"],
     &["sample", "preview", "--names", "/nonexistent/n.txt"],
     &["sample", "list", "/nonexistent/x.mzML"],

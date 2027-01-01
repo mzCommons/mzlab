@@ -20,7 +20,8 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates] [--json]
        mzlab-cli sample preview (NAME... | --names FILE|-) [--json]
-       mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
+       mzlab-cli sample import META.csv (FILE|DIR)... [--add-columns] [--dry-run] [--json]   (sample import --help)
+       mzlab-cli sample export SAMPLES.json [--csv] [--out PATH] [--json]   (sample export --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample check SAMPLES.json [FILE...] [--json]   (sample check --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
@@ -447,7 +448,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     let (op, body) = match sub {
         Some("vars") => return samples_vars::run(it.collect()),
         Some("table") => return crate::samples_table::run(it.collect()),
-        Some(w @ ("import" | "pair" | "check")) => {
+        Some(w @ ("import" | "export" | "pair" | "check")) => {
             return crate::samples_pair::route(w, it.collect())
         }
         Some("roles") => (

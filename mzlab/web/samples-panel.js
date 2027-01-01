@@ -11,7 +11,7 @@ document.addEventListener("toggle", e => {
   samplesWordsOpen = d.open;
   if (d.open) (window.SWORDS ? Promise.resolve() : loadScript("m:samples-words.js")).then(() => { const b = d.querySelector("#cmp-w-body"); if (b && !b.firstChild) b.innerHTML = SWORDS.html(); });
 }, true);
-const { files, apply, kindOf, shownRep, importTsv, gradientLegend, toTsv, rows } = SAMPLES;
+const { files, kindOf, shownRep, gradientLegend } = SAMPLES;
 const t = (k, p) => I18N.t(k, p);
 const eh = s => EH(s == null ? "" : s);
 const T_UNITS = ["min", "h", "d"];
@@ -27,10 +27,11 @@ function paint(box) {
   if (!fs.length) { box.innerHTML = none; return; }
   const body = fs.map((f, k) => {
     const r = RUOLI.shown(f), id = `data-f="${eh(f.file)}"`, lab = t("meta.of", { f: f.label || f.file });
-    return `<tr><td><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}${f.ugrp ? ` <span class="ftag">${eh(f.ugrp)}</span>` : ""}</td>
+    const none = key => (f.cx?.missing?.[key] ? ` placeholder="${eh(f.cx.missing[key])}"` : ""), origin = Object.entries(f.cx?.provenance || {}).map(([key, from]) => `${key}: ${from}`).join("\n");
+    return `<tr><td${origin ? ` title="${eh(origin)}"` : ""}><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}${f.ugrp ? ` <span class="ftag">${eh(f.ugrp)}</span>` : ""}</td>
 <td><select ${id} data-m="type" aria-label="${eh(lab)} · ${eh(t("qaqc.col.type"))}">${RUOLI.MENU.map(x => `<option value="${x}"${x === r ? " selected" : ""}>${eh(RUOLI.label(x))}</option>`).join("")}</select></td>
-<td class="num"><input ${id} data-m="time" inputmode="decimal" size="5" value="${eh(timeShown(f.time, u) ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.time"))}"></td>
-<td class="num"><input ${id} data-m="conc" inputmode="decimal" size="6" value="${eh(f.conc ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.conc"))}"><select ${id} data-m="cunit" aria-label="${eh(lab)} · ${eh(t("meta.cunit"))}">${unitsOf(f.cunit).map(x => `<option${x === (f.cunit || "mg/L") ? " selected" : ""}>${eh(x)}</option>`).join("")}</select></td>
+<td class="num"><input ${id} data-m="time" inputmode="decimal" size="5"${none("time")} value="${eh(timeShown(f.time, u) ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.time"))}"></td>
+<td class="num"><input ${id} data-m="conc" inputmode="decimal" size="6"${none("concentration")} value="${eh(f.conc ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.conc"))}"><select ${id} data-m="cunit" aria-label="${eh(lab)} · ${eh(t("meta.cunit"))}">${unitsOf(f.cunit).map(x => `<option${x === (f.cunit || "mg/L") ? " selected" : ""}>${eh(x)}</option>`).join("")}</select></td>
 <td><input ${id} data-m="rep" size="8" value="${eh(f.rep || "")}" placeholder="${eh(shownRep(f))}" aria-label="${eh(lab)} · ${eh(t("meta.rep"))}"></td></tr>`;
   }).join("");
   const html = `<p class="sm">${t("meta.intro")}</p>
@@ -42,18 +43,65 @@ function paint(box) {
   box.innerHTML = html;
 }
 function msg(box, text, bad) { const m = box.querySelector("#cmp-msg"); if (m) { m.textContent = text; m.classList.toggle("bad", !!bad); } }
-function tsvText() { const x = toTsv(rows(), tunitGet()); return window.COLS ? COLS.tsv(x) : x; }
 let live = null;
 document.addEventListener("filelist", () => { if (live && live.isConnected && !live.contains(document.activeElement)) paint(live); });
+/** why the engine refused a table: nothing of it was written */
+function refusal(e) {
+  const p = e.params || {};
+  if (e.error_key === "error.badCsv") return p.column ? t("meta.import.bad", { row: p.row, column: p.column }) : t("meta.import.width", { row: p.row });
+  return I18N.t(e.error_key || e.key || "workflow.err.invalidFormat", p);
+}
+const listed = (tag, texts, values) => {
+  const list = document.createElement(tag), shown = texts.slice(0, 200);
+  if (shown.length > 8) list.tabIndex = 0;      // a list that scrolls is reached by the keyboard
+  shown.forEach((text, i) => {
+    const item = document.createElement("li");
+    if (values) item.value = values[i];
+    item.textContent = text;
+    list.append(item);
+  });
+  if (texts.length > shown.length) { const more = document.createElement("li"); more.textContent = t("meta.preview.more", { n: texts.length - shown.length }); list.append(more); }
+  return list;
+};
+const WHY = { "no file": "meta.unmatched", ambiguous: "meta.preview.ambiguous", "identity conflict": "meta.preview.conflict" };
+/** what a table would do, for reading before it is applied: columns, changes and every row that is left out with its remedy */
+function findings(r, plan) {
+  const out = [], add = (tag, value) => { const node = document.createElement(tag); node.textContent = value; out.push(node); return node; };
+  add("p", t("meta.preview.sum", { m: r.matched, n: r.rows, c: plan.entries.length }));
+  add("p", t("meta.preview.cols", { list: r.columns.map(c => c.usage === "ignored" ? t("meta.preview.ignored", { name: c.header }) : c.target === c.header ? c.header : `${c.header} → ${c.target}`).join(", ") }));
+  const changed = r.choices.filter(c => c.what !== "ignored_column" && !c.what.startsWith("match:") && c.what !== "duplicate_first" && c.what !== "bare_concentration" && c.what !== "time_confirmed");
+  if (changed.length) out.push(listed("ul", changed.map(c => `${c.file}: ${c.what.replace("extra:", "")} ${c.from ? `${c.from} → ` : ""}${c.to || "—"}`)));
+  if (r.unmatched_rows.length) {
+    out.push(listed("ol", r.unmatched_rows.map(u => `${u.file || "—"} → ${t(WHY[u.why] || "meta.unmatched")}`), r.unmatched_rows.map(u => +u.row - 1)));      // data records exclude the header
+    add("p", t("meta.matchHelp"));
+  }
+  const problems = [...r.duplicates.map(d => t(d.conflict === "true" ? "meta.preview.dup.differ" : "meta.preview.dup", { file: d.file, rows: d.rows.join(", "), kept: d.kept })),
+    ...r.unknown_roles.map(u => t("meta.preview.role", { row: u.row, value: u.value }))];
+  if (problems.length) out.push(listed("ul", problems));
+  return out;
+}
+/** A concentration in a unit the page does not convert is left as it was and named. */
+function knownUnits(plan, open) {
+  const skip = [];
+  for (const e of plan.entries) {
+    if (e.conc == null || !e.cunit || concFactor(e.cunit) != null || molarFactor(e.cunit) != null) continue;
+    const f = open.find(x => x.file === e.file);
+    if (f && f.cunit === e.cunit) continue;
+    skip.push(`${e.file}: ${e.conc} ${e.cunit}`);
+    delete e.conc; delete e.cunit;
+    if (e.cx?.provenance) delete e.cx.provenance.concentration;
+  }
+  return skip;
+}
 // Previewing and cancelling must not add an undo entry.
-async function reviewImport(say, alive, text) {
-  const r = SAMPLES.parseTsv(text);
+async function reviewImport(say, alive, text, name) {
+  await loadScript("samples-io.js");
   const open = files(), names = open.map(f => f.file);
-  const { matches, ambiguous } = matchTableFiles(names, r.rows.map(row => row.filename));
-  if (r.headerError) return say(t("meta.import.header", { columns: r.headerError }), true);
-  if (r.widthError) return say(t("meta.import.width", { row: r.widthError }), true);
-  if (ambiguous.length) return say(t("err.file.ambiguousTable", { list: ambiguous.join(", ") }), true);
-  if (!r.rows.length) return say(t("meta.imported.none"), true);
+  const read = add => SAMPLE_IO.plan(text, name, add, open);
+  let plan = await read(true);
+  const r = plan.report;
+  if (!r.rows) { say(t("meta.imported.none"), true); return null; }
+  let skipped = knownUnits(plan, open);
   const dialog = document.createElement("dialog");
   dialog.id = "cmp-preview";
   dialog.setAttribute("aria-labelledby", "cmp-preview-title");
@@ -64,19 +112,19 @@ async function reviewImport(say, alive, text) {
     return node;
   };
   add("h2", t("meta.preview")).id = "cmp-preview-title";
-  add("p", r.cols.filter(c => SAMPLES.COLS.includes(c)).join(", "));
-  const ignored = r.cols.filter(c => !SAMPLES.COLS.includes(c));
-  if (ignored.length) add("p", t("meta.ignored") + " " + ignored.join(", "));
-  if (r.warnings.length) add("p", t("meta.imported.skip", { list: r.warnings.join(", ") }));
-  if (matches.some(i => i < 0)) add("p", t("meta.matchHelp"));
-  const list = add("ol", "");
-  r.rows.forEach((row, i) => {
-    const item = document.createElement("li");
-    item.value = row.line - 1; // Data records exclude the header and can have gaps.
-    item.textContent = row.filename + " → " + (names[matches[i]] ?? t("meta.unmatched"));
-    list.append(item);
-  });
-  const cancel = add("button", t("meta.cancel"));
+  dialog.append(...findings(r, plan));
+  if (skipped.length) add("p", t("meta.imported.skip", { list: skipped.join(", ") }));
+  let extra = null;
+  if (plan.added.length) {
+    const label = add("label", "");
+    extra = document.createElement("input");
+    extra.type = "checkbox"; extra.checked = true;
+    label.append(extra, " " + t("meta.preview.add", { list: plan.added.join(", ") }));
+  }
+  const row = add("div", ""), button = key => row.appendChild(Object.assign(document.createElement("button"), { textContent: t(key) }));
+  row.className = "row";
+  const cancel = button("meta.cancel");
+  cancel.type = "button";
   cancel.autofocus = true;
   cancel.onclick = () => dialog.close();
   dialog.addEventListener("keydown", event => {
@@ -85,30 +133,39 @@ async function reviewImport(say, alive, text) {
     event.stopPropagation();
     dialog.close();
   });
-  const confirm = add("button", t("meta.confirm"));
-  confirm.disabled = !matches.some(i => i >= 0);
+  const confirm = button("meta.confirm");
+  confirm.type = "button";
+  confirm.disabled = !plan.entries.length && !plan.added.length;
   confirm.onclick = () => dialog.close("apply");
   document.body.append(dialog);
   const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
   dialog.showModal();
   await closed;
   dialog.remove();
-  if (dialog.returnValue !== "apply") return false;
+  if (dialog.returnValue !== "apply") return null;
   const current = files();
-  if (!alive() || current.length !== open.length || current.some((f, i) => f !== open[i] || f.file !== names[i]))
-    return say(t("meta.stale"), true);
-  return true;
+  if (!alive() || current.length !== open.length || current.some((f, i) => f !== open[i] || f.file !== names[i])) {
+    say(t("meta.stale"), true);
+    return null;
+  }
+  if (extra && !extra.checked) { plan = await read(false); skipped = knownUnits(plan, open); }
+  return { plan, skipped };
 }
 /** The import of a chosen CSV or TSV file, from the section or from the loading table: preview, one undo step, then what happened.
  *  `say(text, bad)` shows it; `alive` says the place that asked is still there; `done` repaints it. */
 function importFile(file, say, alive, done) {
+  const fail = e => say(refusal(e), true);
   FILESICURI.readText(file).then(async tx => {
-    if (!alive() || !await reviewImport(say, alive, tx)) return;
-    const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
+    if (!alive()) return;
+    const got = await reviewImport(say, alive, tx, file.name);
+    if (!got) return;
+    const { plan, skipped } = got, r = plan.report;
+    COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => SAMPLE_IO.apply(plan));
     done();
-    const more = [r.unknown.length && t("meta.unknown", { list: r.unknown.join(", ") }), r.warnings.length && t("meta.imported.skip", { list: r.warnings.join(", ") }), r.bare.length && t("meta.imported.bare", { unit: r.bare.join(", ") })];
-    say(r.changed ? [t("meta.imported", { n: r.changed }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !r.changed || r.warnings.length > 0);
-  }, x => say(I18N.t(x.key || "workflow.err.invalidFormat", x.params), true));
+    const unknown = r.unmatched_rows.map(u => u.file).filter(Boolean);
+    const more = [unknown.length && t("meta.unknown", { list: unknown.join(", ") }), skipped.length && t("meta.imported.skip", { list: skipped.join(", ") }), plan.bare.length && t("meta.imported.bare", { unit: plan.bare.join(", ") })];
+    say(plan.entries.length || plan.added.length ? [t("meta.imported", { n: plan.entries.length }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !plan.entries.length || skipped.length > 0);
+  }, fail).catch(fail);
 }
 function mount(box) {
   paint(live = box);
@@ -142,14 +199,15 @@ function mount(box) {
     const v = parseDecimal(el.value, isDark(el.dataset.f));
     if (v != null && !Number.isNaN(v)) { samplesEdit([{ file: el.dataset.f, time: timeStored(v, tunitGet()), tconf: true }]); paint(box); }
   };
-  box.onclick = e => {
-    const template = e.target.id === "cmp-template";
-    if (template || e.target.id === "cmp-exp") {
-      const text = template ? toTsv(rows(), tunitGet()) : tsvText();
-      dl(template ? "sample-template.tsv" : "metadata.tsv", text, "text/tab-separated-values", { table: "metadata" });
-    } else if (e.target.id === "cmp-copy") {
-      clipboardCopy({ "text/plain": PROV.tsv(tsvText(), { table: "metadata" }) }).then(() => msg(box, t("meta.copied")), () => msg(box, t("meta.copy.fail"), true));
-    }
+  box.onclick = async e => {
+    const id = e.target.id, template = id === "cmp-template";
+    if (!template && id !== "cmp-exp" && id !== "cmp-copy") return;
+    try {
+      await loadScript("samples-io.js");
+      const text = await (template ? SAMPLE_IO.template(files()) : SAMPLE_IO.text(files()));
+      if (id !== "cmp-copy") return dl(template ? "sample-template.tsv" : "metadata.tsv", text, "text/tab-separated-values", { table: "metadata" });
+      await clipboardCopy({ "text/plain": PROV.tsv(text, { table: "metadata" }) }).then(() => msg(box, t("meta.copied")), () => msg(box, t("meta.copy.fail"), true));
+    } catch (x) { msg(box, refusal(x), true); }
   };
 }
 

@@ -12,6 +12,11 @@
       "type": "object",
       "required": ["status", "rows", "matched", "unmatched_rows", "unmatched_files", "duplicates", "unknown_roles", "shared_names", "choices"],
       "properties": {
+        "added_columns": {
+         "description": "The free columns made of unknown headers, only with `add_columns` and when some were made.",
+         "type": "array",
+         "items": {"type": "string"}
+        },
         "columns": {
           "description": "One entry per input column in header order. An ignored column has an empty target. Custom columns report their declared type.",
           "type": "array",
@@ -77,7 +82,7 @@
         },
         "choices": {
           "type": "array",
-          "description": "Every automatic choice, in the order made: `match:case`, `match:stem`, `match:stem-case` (a row matched without an exact name), `duplicate_first`, `sample_name`, `role` and `group` (the value before and after), `ignored_column`.",
+          "description": "Every automatic choice, in the order made: `match:case`, `match:stem`, `match:stem-case` (a row matched without an exact name), `duplicate_first`, `sample_name`, `role` and `group` (the value before and after), `bare_concentration` (a concentration written without a unit; `to` is the unit it was read in), `ignored_column`.",
           "items": {
             "type": "object",
             "required": ["what", "row", "file", "from", "to"],

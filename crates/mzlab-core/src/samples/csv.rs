@@ -8,11 +8,17 @@ use std::borrow::Cow;
 use super::columns::infer;
 use super::csv_fields::{records, Cells};
 use super::json::role_alias;
+use super::marks::{self, is_missing};
 use super::{
     number_replicates, table_from_value, table_to_json, Cell, Column, ColumnType, Sample, Table,
 };
 use crate::error::{Error, Result};
 use crate::json::{parse, Out};
+
+#[path = "csv_table.rs"]
+mod table;
+pub use table::write;
+pub(super) use table::{fixed, free_cell, provenance_cell, quote};
 
 /// The fixed columns, in the order written.
 const FIXED: [&str; 23] = [
@@ -56,21 +62,29 @@ fn lower(v: &str) -> Cow<'_, str> {
     }
 }
 
+/// A header as the fields are named: lower case, a run of spaces or hyphens is one underscore.
+pub(super) fn header_key(h: &str) -> String {
+    let words = h.split(|c: char| c.is_whitespace() || c == '-');
+    let words: Vec<&str> = words.filter(|w| !w.is_empty()).collect();
+    words.join("_").to_lowercase()
+}
+
 /// The field a header names (the fixed name, or a synonym), None for a free column.
 pub(super) fn field_of(h: &str) -> Option<&'static str> {
-    let l = h.trim().to_lowercase();
+    let l = header_key(h);
     if let Some(f) = FIXED.iter().find(|f| **f == l) {
         return Some(f);
     }
     Some(match l.as_str() {
-        "name" | "filename" | "file_name" | "file name" => "file",
-        "sample_id" | "sample" | "sample_name" | "sample name" => "sample_id",
+        "name" | "filename" | "file_name" => "file",
+        "sample_id" | "sample" | "sample_name" => "sample_id",
         "polarity" => "polarity",
         "matrix" => "matrix",
         "batch" => "batch",
         "acquired" => "acquired",
         "group" => "group",
-        "role" | "type" => "kind",
+        "role" | "type" | "sample_type" => "kind",
+        "provenance" => "provenance",
         "condition" => "series",
         "replicate" => "replicate",
         "injection_order" => "injection_order",
@@ -138,7 +152,7 @@ fn dose(v: &str) -> Option<(f64, Option<String>)> {
 }
 
 /// Gives `c` the value of one fixed column; false when the value is not one the column takes.
-fn put(c: &mut Sample, f: &str, v: &str) -> bool {
+pub(super) fn put(c: &mut Sample, f: &str, v: &str) -> bool {
     let pol = |p: &str| match lower(p).as_ref() {
         "1" | "+1" | "+" | "pos" | "positive" => Some(1),
         "-1" | "-" | "neg" | "negative" => Some(-1),
@@ -172,7 +186,11 @@ fn put(c: &mut Sample, f: &str, v: &str) -> bool {
         "reinjection" => return v.is_empty() || flag(v).map(|b| c.reinjection = b).is_some(),
         "replicate" => return v.is_empty() || whole(v).map(|n| c.replicate = n).is_some(),
         "injection_order" => return v.is_empty() || whole(v).map(|n| c.order = n).is_some(),
+        "concentration" if is_missing(v) => c.mark_missing("concentration", v),
         "concentration" => return v.is_empty() || num(v).map(|x| c.conc = Some(x)).is_some(),
+        "provenance" => {
+            return v.is_empty() || marks::from_cell(v).map(|m| c.provenance = m).is_ok()
+        }
         "dose" => {
             return v.is_empty()
                 || dose(v)
@@ -212,7 +230,10 @@ fn time_of<'a>(
         (None, Some(t)) => (Some(t), "min", "time_min"),
         _ => (None, unit, "time"),
     };
-    let t = t.map(|t| num(t).ok_or_else(|| bad(row, col))).transpose()?;
+    let word = t.filter(|t| is_missing(t));
+    let t = (t.filter(|t| !is_missing(t)))
+        .map(|t| num(t).ok_or_else(|| bad(row, col)))
+        .transpose()?;
     c.set_time(t, u);
     if c.kind == "t0" && t.is_none() {
         c.time_min = Some(0.0);
@@ -221,6 +242,9 @@ fn time_of<'a>(
         Some(v) => flag(v).ok_or_else(|| bad(row, "time_confirmed"))?,
         None => t.is_some(),
     };
+    if let Some(word) = word {
+        c.mark_missing("time", word);
+    }
     Ok(())
 }
 
@@ -342,6 +366,10 @@ fn place_free(
         };
         for (c, v) in cs.iter_mut().zip(values) {
             if let Some(v) = v {
+                if matches!(col.kind, ColumnType::Number | ColumnType::Date) && is_missing(v) {
+                    c.mark_missing(name, v);
+                    continue;
+                }
                 let cell = match (col.kind, num(v)) {
                     (ColumnType::Number, Some(x)) => Cell::Number(x),
                     _ => Cell::Text((*v).to_string()),
@@ -351,105 +379,6 @@ fn place_free(
         }
     }
     columns
-}
-
-fn quote(s: &str, sep: char, force: bool) -> String {
-    let t = s.trim();
-    if force || s.contains([sep, '"', '\n', '\r']) || t.len() != s.len() {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
-fn fixed(c: &Sample, f: &str) -> String {
-    let n = |x: Option<f64>| x.map(|v| format!("{v}")).unwrap_or_default();
-    match f {
-        "file" => c.file.clone(),
-        "sha256" => c.sha256.clone(),
-        "sub_sample" => c.sub.clone(),
-        "sample_id" => c.sample_id.clone(),
-        "polarity" => c.polarity.map(|p| p.to_string()).unwrap_or_default(),
-        "matrix" => c.matrix.clone(),
-        "batch" => c.batch.clone(),
-        "acquired" => c.acquired.clone().unwrap_or_default(),
-        "group" => c.group.clone(),
-        "kind" => c.kind.clone(),
-        "blank_kind" => c.blank_kind.clone().unwrap_or_default(),
-        "time" => n(c.time),
-        "time_unit" => c.time_unit.clone(),
-        "time_confirmed" => c.time_confirmed.to_string(),
-        "series" => c.series.clone(),
-        "reinjection" => c.reinjection.to_string(),
-        "replicate" => c.replicate.to_string(),
-        "concentration" => n(c.conc),
-        "concentration_unit" => c.unit.clone().unwrap_or_default(),
-        "injection_order" if c.order == 0 => String::new(),
-        "injection_order" => c.order.to_string(),
-        "istd" => c.istd.to_string(),
-        "note" => c.note.clone(),
-        _ => c.compound.clone(),
-    }
-}
-
-/// The table as CSV, the files in the order given, the free columns sorted by name after the fixed ones; `\n` ends every line.
-pub fn write(t: &Table, sep: char) -> String {
-    let mut names: Vec<&str> = t.columns.iter().map(|c| c.name.as_str()).collect();
-    names.extend(
-        t.samples
-            .iter()
-            .flat_map(|c| c.extra.iter().map(|(k, _)| k.as_str())),
-    );
-    crate::sortc::slice_ord(&mut names);
-    names.dedup();
-    let sep_s = sep.to_string();
-    let head: Vec<String> = FIXED
-        .iter()
-        .chain(names.iter())
-        .map(|h| quote(h, sep, false))
-        .collect();
-    let mut out = head.join(&sep_s);
-    for c in &t.samples {
-        let mut cells: Vec<String> = FIXED
-            .iter()
-            .map(|f| {
-                let v = fixed(c, f);
-                let text = matches!(
-                    *f,
-                    "file"
-                        | "sub_sample"
-                        | "sample_id"
-                        | "matrix"
-                        | "batch"
-                        | "group"
-                        | "series"
-                        | "concentration_unit"
-                        | "note"
-                        | "compound"
-                );
-                quote(
-                    &if text {
-                        crate::csv_safe::text_cell(&v).into_owned()
-                    } else {
-                        v
-                    },
-                    sep,
-                    false,
-                )
-            })
-            .collect();
-        for n in &names {
-            cells.push(match c.extra_of(n) {
-                None => String::new(),
-                Some(Cell::Number(x)) => format!("{x}"),
-                Some(Cell::Text(s)) => quote(&crate::csv_safe::text_cell(s), sep, s.is_empty()),
-            });
-        }
-        out.push('\n');
-        out.push_str(&cells.join(&sep_s));
-    }
-    out.push('\n');
-    out
 }
 
 pub(super) fn sep_of(v: &crate::json::Value) -> Result<Option<char>> {

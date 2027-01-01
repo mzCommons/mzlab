@@ -33,28 +33,10 @@ def run(code):
     subprocess.run(["node", "-e", SETUP + code], cwd=WEB, check=True)
 
 
-def test_literal_first_and_atomic_on_ambiguity():
+def test_an_edit_of_two_files_with_one_name_changes_nothing():
+    """How a table row finds its file is the engine's (crates/mzlab-core/src/samples/table_tests.rs); here the writer of the page."""
     run(r"""
-    const open = names => E.files = names.map(file => ({file, type:"sample"}));
-    const table = text => samples.importTsv("filename\tsample_type\n" + text);
-    for (const pair of [["A.raw","A.mzML"], ["A.raw","a.raw"], [" A.raw","A.raw"], ["A.raw#1","A.raw#2"]]) {
-      for (const names of [pair, [...pair].reverse()]) {
-        open(names);
-        assert.equal(table(names[0] + "\tblank").changed, 1);
-        assert.deepEqual(E.files.map(f => f.type), ["blank","sample"]);
-        open(["other.raw", ...names]);
-        const before = writes;
-        const result = table("other.raw\tblank\nA\tblank");
-        assert.equal(result.changed, 0);
-        for (const name of names) assert.ok(result.ambiguous.includes(name));
-        assert.ok(E.files.every(f => f.type === "sample"));
-        assert.equal(writes, before);
-      }
-    }
-    open(["one.raw","two.mzML"]);
-    assert.equal(table("one\tblank\ntwo.mzML\tqc").changed, 2);
-    assert.deepEqual(E.files.map(f => f.role), ["blank","qc"]);
-    open(["ok.raw","same.raw","same.raw"]);
+    E.files = ["ok.raw","same.raw","same.raw"].map(file => ({file, type:"sample"}));
     assert.equal(samples.apply([{file:"ok.raw",role:"blank"},{file:"same.raw",role:"qc"}]), 0);
     assert.match(alert.textContent, /same\.raw/);
     assert.ok(E.files.every(f => f.type === "sample"));
@@ -183,12 +165,7 @@ def test_a_saved_role_finds_its_file_under_another_name():
 def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     run(r"""
     const at = i => [E.files[i].conc ?? null, E.files[i].cunit ?? null];
-    E.files = ["a.mzML","b.mzML","c.mzML","d.mzML"].map(file => ({file, type:"standard"}));
-    Object.assign(E.files[1], {conc:7, cunit:"µg/L"});
-    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnmol/g\nc\t10\t\nd\t\tnM\n");
-    assert.deepEqual([at(0), at(1), at(2), at(3)], [[10,"µg/L"], [7,"µg/L"], [10,"mg/L"], [null,null]]);
-    assert.deepEqual([...r.warnings], ["b.mzML: 10 nmol/g".replace(".mzML","")]);
-    assert.deepEqual([...r.bare], ["mg/L"]);
+    E.files = ["a.mzML"].map(file => ({file, type:"standard"}));
     // a saved table: the units of the engine in the units of the menu, one that is not known as written
     const saved = u => { const x = SAMPLES_DOC.fields({kind:"std", concentration:10, concentration_unit:u}); return [x.conc, x.cunit]; };
     assert.deepEqual([saved("ngml"), saved("nM"), saved("µg/L"), saved(null)], [[10,"µg/L"], [10,"nM"], [10,"µg/L"], [10,null]]);
@@ -210,16 +187,16 @@ def test_document_replicates_distinguish_concentration_units():
     """)
 
 
-def test_unknown_time_unit_preserves_time_and_confirmation_during_import():
+def test_a_value_typed_by_hand_drops_what_a_table_said_of_it():
     run(r"""
-    E.files = ["a", "b", "c", "d", "e"].map(file => ({file, type:"sample", time:17, tconf:false}));
-    Object.assign(E.files[1], {time:0, tconf:true});
-    const result = samples.importTsv("filename,time,time_unit,replicate\n" +
-      "a,0,weeks,R1\nb,8,constructor,R2\nc,2,h,R3\nd,,min,R4\ne,0,,R5\n");
-    assert.deepEqual(E.files.map(f => [f.time, f.tconf, f.rep]), [
-      [17,false,"R1"], [0,true,"R2"], [120,true,"R3"], [null,true,"R4"], [0,true,"R5"]
-    ]);
-    assert.deepEqual([...result.warnings], ["a: weeks", "b: constructor"]);
+    E.files = [{file:"a.mzML", type:"sample", time:null, conc:null}];
+    samples.apply([{file:"a.mzML", time:5, cx:{missing:{concentration:"NA"}, provenance:{time:"t row 2", kind:"t row 2"}}}]);
+    assert.deepEqual(E.files[0].cx.provenance, {time:"t row 2", kind:"t row 2"});
+    const entry = SAMPLES_DOC.entry(E.files[0], 0);
+    assert.deepEqual([entry.missing, entry.provenance], [{concentration:"NA"}, {time:"t row 2", kind:"t row 2"}]);
+    assert.deepEqual(SAMPLES_DOC.fields(entry).cx.missing, {concentration:"NA"});
+    samples.apply([{file:"a.mzML", time:7, conc:2}]);
+    assert.deepEqual([E.files[0].cx.missing, E.files[0].cx.provenance], [undefined, {kind:"t row 2"}]);
     """)
 
 

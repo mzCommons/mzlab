@@ -115,6 +115,7 @@ fn set(s: &mut Sample, r: &Sample, f: &str) {
         "istd" => s.istd = r.istd,
         "note" => s.note.clone_from(&r.note),
         "compound" => s.compound.clone_from(&r.compound),
+        "provenance" => s.provenance.clone_from(&r.provenance),
         "time" | "time_min" => {
             s.time = r.time;
             s.time_unit.clone_from(&r.time_unit);

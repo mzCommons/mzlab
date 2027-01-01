@@ -7,6 +7,12 @@ lib.AUTO_TIMES = False
 from lib import *
 import synth
 step = steps = Steps()
+
+def table_of(pg):
+    """The sample table as the page exports it: the header and the rows by file name."""
+    text = pg.evaluate("loadScript('samples-io.js').then(() => SAMPLE_IO.text(SAMPLES.files()))")
+    lines = [l.split("\t") for l in text.split("\n") if l and not l.startswith("#")]
+    return lines[0], {r[0]: dict(zip(lines[0], r)) for r in lines[1:]}
 NAMES = ["X_t000min", "X_t005min"]
 tmp = Path(tempfile.mkdtemp(prefix="cols_"))
 paths = []
@@ -57,12 +63,9 @@ try:
             assert pg.evaluate("Object.values(NB.sampleEx['X_t000min.mzML']).join('|')") == "10|2.5"
         step("values are typed and checked", fill)
         def export():
-            tx = pg.evaluate("COLS.tsv(SAMPLES.toTsv(SAMPLES.rows(), 'min'))")
-            lines = [l for l in tx.split("\n") if l]
-            dil = pg.evaluate("I18N.t('load.cols.p.dil')")
-            assert lines[0].endswith(f"\t{dil}\tPump (bar)"), lines[0]
-            row = [l for l in lines if l.startswith("X_t000min.mzML")][0]
-            assert row.endswith("\t10\t2.5"), row
+            head, rows = table_of(pg)
+            assert "dilution" in head and "Pump (bar)" in head, head
+            assert (rows["X_t000min.mzML"]["dilution"], rows["X_t000min.mzML"]["Pump (bar)"]) == ("10", "2.5"), rows
         step("the TSV carries the columns", export)
         def imported():
             csv = tmp / "meta.csv"; csv.write_text("filename,sample_type,time\nX_t000min.mzML,Blank,\nX_t005min.mzML,Sample,5\nother.mzML,Sample,9\n", encoding="utf-8")
