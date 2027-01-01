@@ -11,5 +11,17 @@
       "crates/mzlab-cli/src/flow_auto_tp_tests.rs"
     ],
     "seen": 1798774462
+  },
+  "C-UI-10430": {
+    "branch": "codex/drop-errors-10430",
+    "created": 1798774568,
+    "expires": 1798788968,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/tests/e2e_shim.py"
+    ],
+    "seen": 1798774568
   }
 }
