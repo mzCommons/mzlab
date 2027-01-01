@@ -69,6 +69,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_disegno_esporta": {"wasm"},
     "e2e_disegno_evidenza": {"wasm"},
     "e2e_disegno_fukui": {"wasm"},  # the Reactivity tab of the whole site: molkit and chem
+    "e2e_disegno_molte_proprieta": {"wasm"},  # the three routes go through `open/1` of molkit
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e_disegno_sottostruttura": {"wasm"},
     "e2e_disegno_storage": {"wasm"},  # the formula under the drawing comes from molkit

@@ -2,7 +2,9 @@
 //! parsed. These changes to the text are made, each reported in `changes`: UTF-16 and 8-bit text is decoded as its byte-order mark or XML
 //! declaration says, and the attributes with an empty value are dropped from the start tags of a CDXML text (RDKit writes `BondLength=""` on
 //! the root and Indigo then draws nothing, without an error). Binary CDX (starts with `VjCD`) is passed on as base64, unchanged. Same bytes in
-//! the molkit `.wasm`, the app (`feat/grafo`, `kind: "open"`) and `mzlab-cli mol open`.
+//! the molkit `.wasm`, the app (`feat/grafo`, `kind: "open"`) and `mzlab-cli mol open`. One more edit is not listed: the several `M  CHG`, `M  ISO`,
+//! `M  RAD`... lines of a V2000 record become one line each (`structure_props.rs`), because the editor reads only the first and a molecule with
+//! more than 8 charges or labelled atoms would lose the rest; the molecule is the same.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out};
@@ -11,6 +13,9 @@ use std::collections::BTreeSet;
 #[path = "structure_charset.rs"]
 mod charset;
 use charset::{declare_utf8, decode};
+#[path = "structure_props.rs"]
+mod props;
+use props::join_property_lines;
 
 const CDX_MAGIC: &[u8] = b"VjCD";
 
@@ -315,6 +320,8 @@ pub fn open_bytes(bytes: &[u8]) -> Result<Opened> {
     } else {
         text
     };
+    // lossless, so not listed in `changes`: the editor reads only the first line of a property (charge, isotope, radical...)
+    let text = join_property_lines(&text);
     Ok(Opened { text, changes })
 }
 

@@ -83,7 +83,8 @@ fn hydrogen(c: &Ctx, p: usize) -> Ty {
     }
     if s == "O" && !c.ar[p] {
         let Some(&j) = c.singles(p).first().or(c.arom_nb(p).first()) else {
-            return HS;
+            // water and hydronium: RDKit gives the H of a bare O the alcohol type; the H of hydroxide keeps the general one
+            return if c.chg(p) < 0 { HS } else { H2 };
         };
         if (c.is_c(j) && c.x(j) == 4) || (c.ar[j] && c.sym(j) == "C") {
             return H2;

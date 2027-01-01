@@ -129,6 +129,20 @@ fn known_molecules() {
     }
 }
 
+/// The H of an O with no heavy neighbour: water and hydronium take the alcohol H type, hydroxide keeps the general one (RDKit `MolLogP`, `MolMR`).
+#[test]
+fn water_hydronium_and_hydroxide_take_the_hydrogen_type_of_rdkit() {
+    for (smi, lp, mr) in [
+        ("O", -0.8247, 3.614),
+        ("[OH3+]", -0.9219, 4.8715),
+        ("[OH-]", -0.1768, 1.936),
+    ] {
+        let d = Mol::from_smiles(smi).unwrap().descriptors();
+        assert!((d.logp - lp).abs() < 0.0006, "{smi} logP {}", d.logp);
+        assert!((d.mr - mr).abs() < 0.001, "{smi} MR {}", d.mr);
+    }
+}
+
 /// An explicit [H] atom counts like an implicit hydrogen on the same atom.
 #[test]
 fn explicit_hydrogens_equal_implicit() {

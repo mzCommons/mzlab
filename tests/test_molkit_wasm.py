@@ -243,6 +243,13 @@ def test_draw_edit_patches_through_wasm_equal_the_cli_and_the_app_fixture(pkg, t
     assert big and exits.count(1) == len(big) and set(exits) == {1, 2}
 
 
+def _props_molfile():
+    """A V2000 molfile of ten carbons, all 13C, two of them charged, as a writer with eight entries to a line gives it (two `M  ISO` lines)."""
+    atoms = "".join("    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n" for _ in range(10))
+    iso = "M  ISO  8" + "".join(f" {i:>3} 13" for i in range(1, 9)) + "\nM  ISO  2   9  13  10  13\n"
+    return "\n  props\n\n 10  0  0  0  0  0  0  0  0  0999 V2000\n" + atoms + iso + "M  CHG  2   1   1   2  -1\nM  END\n"
+
+
 def test_open_through_wasm_equals_the_cli_for_every_fixture_and_feeding_variant(pkg, tmp_path):
     """`open/1` of a structure file: the `.wasm` and `mzlab-cli mol open` give the same bytes for the CDXML files of tests/dati/cdxml and for the variants
     of one of them (byte-order mark, UTF-16 both ways, 8-bit text, CRLF, no declaration, binary CDX, text that is not XML)."""
@@ -261,6 +268,7 @@ def test_open_through_wasm_equals_the_cli_for_every_fixture_and_feeding_variant(
         "cdx": b"VjCD0100\x03\x04\x02\x01" + bytes(range(0, 250)),
         "text": b"this is not a structure\n",
         "empty": b"",
+        "props": _props_molfile().encode(),
     }
     files = {p.name: p.read_bytes() for p in sorted((ROOT / "tests" / "dati" / "cdxml").glob("*.cdxml"))} | {f"{k}.bin": v for k, v in variants.items()}
     for name, data in files.items():
@@ -285,6 +293,9 @@ def test_open_through_wasm_equals_the_cli_for_every_fixture_and_feeding_variant(
     cdx = json.loads(run("node", "tests/molkit_wasm_node.js", str(pkg), str(tmp_path / "cdx.bin"), "open"))
     assert cdx["changes"] == [] and base64.b64decode(cdx["text"]) == variants["cdx"]
     assert json.loads(run("node", "tests/molkit_wasm_node.js", str(pkg), str(tmp_path / "empty.bin"), "open")) == {"schema": "open/1", "text": "", "changes": []}
+    # the lines of one property are joined (Ketcher reads only the first) and nothing is reported: the molecule is the same
+    props = json.loads(run("node", "tests/molkit_wasm_node.js", str(pkg), str(tmp_path / "props.bin"), "open"))
+    assert props["changes"] == [] and props["text"].count("M  ISO") == 1 and props["text"].count("M  CHG") == 1 and "M  ISO 10" in props["text"]
 
 
 def test_open_refuses_a_file_over_the_limit_the_same_way_in_the_wasm_and_the_cli(pkg, tmp_path):
