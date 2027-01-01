@@ -1,1 +1,10 @@
 list_id;entry_ref;cas;inchikey;reason
+US_SDWA_MCL;40 CFR 141.61, no. 102;1071-53-6;XDDAORKBJWWYJS-UHFFFAOYSA-N;glyphosate: the act prints the number with a typo (1071-83-6)
+US_SDWA_MCL;40 CFR 141.61, no. 55;77-47-3;VUNCWTMEJYMOOR-UHFFFAOYSA-N;hexachlorocyclopentadiene: the act prints the number with a typo (77-47-4)
+US_SDWA_MCL;40 CFR 141.61, no. 79;1646-87-4;YRRKLBAKDXSTNC-WEVVVXLNSA-N;aldicarb sulfone: the act prints the number with a typo (1646-88-4)
+EPA_CCL6_DRAFT;CCL 6 draft, no. 68;2302-17-5;MWBPRDONLNQCFV-UHFFFAOYSA-N;tri-allate: the list prints the number with a typo (2303-17-5)
+US_CERCLA;40 CFR 302.4, no. 996;7746-08-4;JPJALAQPGMAKDF-UHFFFAOYSA-N;selenium dioxide: the act prints the number with a typo (7446-08-4)
+US_CERCLA;40 CFR 302.4, no. 997;7746-08-4;JPJALAQPGMAKDF-UHFFFAOYSA-N;selenium oxide: the act prints the number with a typo (7446-08-4)
+EU_PPP;substance 517;244-16-8;ULDHMXUKGWMISQ-VIFPVBQESA-N;carvone: the database drops a digit of the number (2244-16-8)
+EU_PPP;substance 586;205-02-1;GGWHBJGBERXSLL-UHFFFAOYSA-N;cycloxydim: the database drops digits of the number (101205-02-1)
+EU_PPP;substance 754;878-19-1;UYJUZNLFJAWNEZ-UHFFFAOYSA-N;fuberidazole: the database drops a digit of the number (3878-19-1)

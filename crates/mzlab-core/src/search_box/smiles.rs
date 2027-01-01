@@ -102,10 +102,11 @@ fn counted(atoms: &[Atom]) -> String {
         let h = match a.bracket_h {
             Some(h) => h,
             None => {
-                // an aromatic atom has one more bond (its double bond), but not O, S nor a three-neighbour N or P (pyrrole type)
+                // an aromatic atom has one more bond (its double bond), but not O, S nor a three-neighbour N or P (pyrrole type);
+                // with four (`n(=O)`, an N-oxide) the N has it, on the ring
                 let more = a.aromatic
                     && !matches!(a.el.as_str(), "O" | "S")
-                    && !(matches!(a.el.as_str(), "N" | "P") && a.bonds >= 3);
+                    && !(matches!(a.el.as_str(), "N" | "P") && a.bonds == 3);
                 let used = a.bonds + u32::from(more);
                 valences(&a.el)
                     .iter()

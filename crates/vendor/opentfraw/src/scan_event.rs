@@ -275,7 +275,7 @@ impl ScanEventPreamble {
             .and_then(|&b| crate::ScanType::from_byte(b))
     }
 
-    /// The segment and the number of the event, bytes 28 to 31, when the event carries them (an ISQ and the first Exactive do, the others write -1): Xcalibur writes them after the analyzer.
+    /// The segment and the number of the event, bytes 30 to 31 and 28 to 29, when the event carries them (an ISQ and the first Exactive do, the others write -1): Xcalibur writes them after the analyzer.
     pub fn method_place(&self) -> Option<(i16, i16)> {
         let at = |k: usize| {
             Some(i16::from_le_bytes([
@@ -283,7 +283,7 @@ impl ScanEventPreamble {
                 *self.bytes.get(k + 1)?,
             ]))
         };
-        let place = (at(28)?, at(30)?);
+        let place = (at(30)?, at(28)?);
         // the short preamble of the first LCQ files has something else there
         (self.bytes.len() >= 80 && place.0 >= 0 && place.1 >= 0).then_some(place)
     }
@@ -473,10 +473,19 @@ impl ScanEvent {
         }
     }
 
-    /// Is reaction `i` the collision added to the one before it? A Fusion lists it as a second reaction of the same precursor.
+    /// Is reaction `i` the collision added to the one before it? A Fusion or Lumos lists it as a second reaction of the same precursor, with `sa`
+    /// or, in an MS2 whose filter is only `@etd… @hcd…`, without: the same ion after an electron transfer is not a second precursor.
     pub fn is_supplemental(&self, i: usize) -> bool {
+        use crate::Activation::{CID, ETD, HCD};
         let mz = |k: usize| self.reactions.get(k).map(|r| r.precursor_mz);
-        self.preamble.supplemental_activation() && i > 0 && mz(i) > Some(0.0) && mz(i) == mz(i - 1)
+        if i == 0 || mz(i) <= Some(0.0) || mz(i) != mz(i - 1) {
+            return false;
+        }
+        let act = |k: usize| self.reactions.get(k).and_then(|r| r.activation());
+        self.preamble.supplemental_activation()
+            || (self.preamble.ms_power() == Some(crate::MsPower::Ms2)
+                && act(i - 1) == Some(ETD)
+                && matches!(act(i), Some(CID | HCD)))
     }
 
     /// The reactions that isolate a precursor, with their place: not a collision added to the one before.

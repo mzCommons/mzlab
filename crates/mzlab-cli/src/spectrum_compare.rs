@@ -12,7 +12,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum compare: the cosine of two MS2 spectra at nominal mass, with the matched ions (spectrum-compare/1).
 
-usage: mzlab-cli spectrum compare A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset DA|auto:MZ[@RT]] [--b-mz-offset DA|auto:MZ[@RT]] [--a-sample ID] [--b-sample ID] [--ms-level N] [--set tol=DA,ce_tol=EV] [--out PATH]
+usage: mzlab-cli spectrum compare A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset DA|auto:MZ[@RT]] [--b-mz-offset DA|auto:MZ[@RT]] [--a-sample ID] [--b-sample ID] [--ms-level N] [--polarity +|-] [--set tol=DA,ce_tol=EV] [--out PATH]
 
   A [B]        the files of the two spectra (B defaults to A: two selections of one file); unit-resolution data, each spectrum cut into nominal bins
   --a-rt       the scan nearest to MIN (minutes), or the mean of the scans between A and B; --a-scan: the scan with that number
@@ -21,6 +21,7 @@ usage: mzlab-cli spectrum compare A [B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt M
                A sample and a standard measured with different calibrations then land in the same bins; each side's offset and how `auto` found it are in
                its block of the document and on stderr
   --ms-level N the level of both (default 2)
+  --polarity +|-  the scans of that polarity only: needed for a window of a run with both polarities in turn
   --set        tol (Da between two bin centers, default 0 = the same bin) and ce_tol (eV, default 0.5: the collision energies that differ by more give
                a warning); the parameters and the defaults used are in the document
   --out PATH   write there instead of the standard output
@@ -148,6 +149,7 @@ fn scans_of(s: &Sample, lo: f64, hi: f64, level: u8, want: Option<f64>) -> (Vec<
         c.level == level
             && c.rt >= lo
             && c.rt <= hi
+            && super::pol::reads(s, c.polarity)
             && want.is_none_or(|p| (c.prec(-100.0) - p).abs() <= 0.6)
     }) {
         let pr = c.prec(-100.0);
@@ -252,6 +254,7 @@ pub(super) fn two(
             "--b-mz-offset",
             "--ms-level",
             "--set",
+            "--polarity",
             "--out",
         ];
         let Some(p) = extract::parse(args, &valued, &[])? else {
@@ -270,9 +273,10 @@ pub(super) fn two(
             level,
             set_json(&p)?,
             p.out(),
+            super::pol::option(&p)?,
         )))
     };
-    let (a, b, level, set, out) = match go() {
+    let (a, b, level, set, out, polarity) = match go() {
         Ok(Ok(x)) => x,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -282,6 +286,7 @@ pub(super) fn two(
         for (pk, option) in [(&a, "--a-sample"), (&b, "--b-sample")] {
             let mut s = extract::open_sample(&pk.file, pk.sample, tmp)?;
             n += &s.note.replace("--sample", option);
+            s.routes.pol = polarity;
             sides.push(side(&mut s, pk, level)?);
         }
         let text = engine(&set, &format!("{{\"a\":{},\"b\":{}}}", sides[0], sides[1]))?;

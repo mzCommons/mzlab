@@ -107,6 +107,27 @@ def write_lockmass(root: Path, name: str = "lock.raw", n: int = 6) -> Path:
     return d
 
 
+def write_temperature(root: Path, name: str = "warm.raw", n: int = 6, cal: bool = True) -> Path:
+    """Function 1 continuum scans whose `.STS` asks for the temperature correction (tube 4 degrees above the calibration, 25 ppm per degree); every other scan does not ask. `cal` False: the header gives no calibration temperature."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    dat, idx = bytearray(), bytearray()
+    columns = ((0x67, 0, 0, b"Use temp correction"), (0x68, 3, 1, b"Temperature correction"), (0x69, 3, 5, b"Temperature coefficient"))
+    sts = bytearray(struct.pack("<HHHH", 32 + 48 * len(columns), 0, 9, len(columns)) + bytes(24))
+    for code, kind, offset, label in columns:
+        sts += struct.pack("<HHH", code, kind, offset) + label.ljust(42, b"\0")
+    for k in range(n):
+        rt = 0.5 + 2.0 * k / max(1, n - 1)
+        idx += struct.pack("<IIff", len(dat), 0x18000000 | 1, 900.0, rt) + bytes(6)
+        dat += struct.pack("<II", word_int(900), word_mz(300.0 + k))
+        sts += struct.pack("<Bff", 1 - k % 2, 34.0, 25.0)
+    head = "$$ Acquired Name: WARM_001\r\n$$ Cal Function 1: 0,1,T1\r\n" + ("$$ Cal Temperature: 30.0\r\n" if cal else "")
+    inf = func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)])
+    for f, x in (("_FUNCTNS.INF", inf), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx), ("_FUNC001.STS", sts), ("_HEADER.TXT", head.encode("latin-1"))):
+        (d / f).write_bytes(bytes(x))
+    return d
+
+
 def write_sir(root: Path, name: str = "sir.raw", n: int = 8) -> Path:
     """One SIR function (type 1): a channel of one mass, m/z 163, with 2-byte records (13-bit mantissa above a 3-bit power of 4)."""
     d = root / name

@@ -109,6 +109,43 @@ fn an_exported_table_rebuilds_the_values_on_files_that_hold_nothing() {
 }
 
 #[test]
+fn out_is_the_table_itself_also_with_json() {
+    let samples = temp("export-out.json", &canonical(DOC));
+    for format in [&["--csv"][..], &[]] {
+        let mut args = vec!["sample", "export", &samples];
+        args.extend(format);
+        let table = call(&args).stdout;
+        let file = temp("export-out.tsv", "");
+        std::fs::remove_file(&file).unwrap();
+        args.extend(["--json", "--out", &file]);
+        assert_eq!(call(&args).code, 0);
+        assert_eq!(std::fs::read(&file).unwrap(), table);
+    }
+}
+
+#[test]
+fn a_literal_apostrophe_survives_the_table() {
+    let table_of = |note: &str, format: &[&str]| {
+        let doc = canonical(&DOC.replace(r#"=first, \"quoted\""#, note));
+        let samples = temp("export-note.json", &doc);
+        let mut args = vec!["sample", "export", &samples];
+        args.extend(format);
+        let table = String::from_utf8(call(&args).stdout).unwrap();
+        let file = temp("export-note.tsv", &table);
+        let back = call(&["sample", "import", &file, "--samples", &samples, "--json"]);
+        let v = parse(&back.stdout).unwrap();
+        let mut o = mzlab_core::json::Out::default();
+        mzlab_core::json::write_value(&mut o, v.get("samples").unwrap());
+        assert_eq!(canonical(&o.0), doc, "{table}");
+        table
+    };
+    for format in [&["--csv"][..], &[]] {
+        assert_ne!(table_of("=literal", format), table_of("'=literal", format));
+        table_of("''-literal", format);
+    }
+}
+
+#[test]
 fn a_bad_document_an_input_as_output_and_a_missing_file_have_their_exit_codes() {
     let bad = temp("export-bad.json", "{\"schema\":\"other\"}");
     assert_eq!(call(&["sample", "export", &bad]).code, 3);

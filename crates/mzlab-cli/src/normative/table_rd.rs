@@ -3,7 +3,7 @@
 
 use mzlab_core::json::Value;
 
-use super::entry::Entry;
+use super::entry::{cas_tokens, Entry};
 use super::markup::{self, Item, Node, Row};
 
 impl Cfg {
@@ -123,7 +123,14 @@ fn header_cols(row: &Row, cfg: &Cfg) -> Option<Cols> {
     let mut attr = Vec::new();
     for (pat, label) in &cfg.attr {
         for (i, c) in row.iter().enumerate() {
-            if header_matches(&c.text(), pat) {
+            // a column belongs to the longest pattern it matches: "SML [mg/kg]" also matches the "SML(T) [mg/kg]" column
+            let text = c.text();
+            if header_matches(&text, pat)
+                && !cfg
+                    .attr
+                    .iter()
+                    .any(|(other, _)| other.len() > pat.len() && header_matches(&text, other))
+            {
                 attr.push((pos[i], label.clone()));
             }
         }
@@ -144,11 +151,39 @@ fn text_at(row: &Row, pos: Option<usize>) -> String {
         .unwrap_or_default()
 }
 
-/// The `label=value` pairs of the attribute columns of a row.
-fn attr_text(row: &Row, cols: &Cols) -> String {
+/// A line of a limit that is only a figure, so that it says nothing about which of several lines applies.
+fn bare_value(line: &str) -> bool {
+    let line = line.replace("(*)", "").replace("not applicable", "0");
+    !line.trim().is_empty()
+        && line
+            .chars()
+            .all(|c| c.is_ascii_digit() || " ,.×⁻⁰¹²³⁴⁵⁶⁷⁸⁹".contains(c))
+}
+
+/// The value of one attribute cell for the `i`-th of the row's `n` CAS numbers. Several figures on several lines are one per CAS number, in the same
+/// order, when there are as many; otherwise they are alternatives the footnotes of the act tell apart, and none may be glued to the next.
+fn value_of(label: &str, lines: &[String], i: usize, n: usize) -> String {
+    // the numbers of group restrictions all apply
+    if label.contains("group restriction") {
+        return lines.join(", ");
+    }
+    if lines.len() > 1 && lines.iter().all(|l| bare_value(l)) {
+        if lines.len() == n {
+            return lines[i].clone();
+        }
+        return format!("{} (see the act)", lines.join(" or "));
+    }
+    lines.join(" ")
+}
+
+/// The `label=value` pairs of the attribute columns of a row, for the `i`-th of its `n` CAS numbers.
+fn attr_text(row: &Row, cols: &Cols, i: usize, n: usize) -> String {
     cols.attr
         .iter()
-        .filter_map(|(p, l)| Some((l, text_at(row, Some(*p)))).filter(|(_, v)| !v.is_empty()))
+        .filter_map(|(p, l)| {
+            let lines = &cell_at(row, *p)?.lines;
+            Some((l, value_of(l, lines, i, n))).filter(|(_, v)| !v.is_empty())
+        })
         .map(|(l, v)| format!("{l}={v}"))
         .collect::<Vec<_>>()
         .join(" ; ")
@@ -217,7 +252,12 @@ fn read_one(rows: &[Row], cfg: &Cfg, heading: &str, counter: &mut usize) -> Vec<
         let mut e = Entry::new(&entry_ref, &name, &cas_text);
         e.ec = text_at(row, cols.ec);
         e.dtxsid = text_at(row, cols.dtxsid);
-        e.attr = attr_text(row, &cols);
+        let n = cas_tokens(&e.cas).len();
+        e.attr = attr_text(row, &cols, 0, n);
+        let each: Vec<String> = (0..n).map(|i| attr_text(row, &cols, i, n)).collect();
+        if each.iter().any(|v| *v != e.attr) {
+            e.attr_by_cas = each;
+        }
         // rows under a numbered row that spans them are its members: "(28) PAH" then its five PAHs
         if carried
             && let Some(head) = out
@@ -284,3 +324,7 @@ pub fn read(root: &Node, cfg: &Cfg) -> Vec<Entry> {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "table_rd_tests.rs"]
+mod tests;

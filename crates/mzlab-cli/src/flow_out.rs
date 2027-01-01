@@ -116,6 +116,7 @@ pub(crate) fn write_run_kept(
             return (fail(&e, &e.to_string(), hint), None);
         }
     };
+    crate::flow_convert_notes::say_reused(&run);
     if let Err(e) = whole(&out.join("prov.json"), prov.as_bytes()) {
         return (unwritten(&out.join("prov.json"), e), Some(run));
     }

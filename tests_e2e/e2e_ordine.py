@@ -38,6 +38,17 @@ try:
             pg.select_option("#tunit", "d"); v = pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=time]')).map(i=>i.value)")
             assert v[3] == "1", v
         step("choosing h or d converts the shown values and is saved", unit)
+        def overflow():
+            pg.select_option("#tunit", "h")
+            field = pg.locator("#flist input[data-k=time]").nth(2)
+            # One value overflows on input, the other only when hours become minutes.
+            for digits in (500, 308):
+                field.fill("9" * digits); field.press("Tab")
+                assert field.get_attribute("aria-invalid") == "true", digits
+                assert field.evaluate("x => ST.files[+x.dataset.i].time") == 120
+                field.fill("2"); field.press("Tab")
+                wait_for_js(pg, "!document.querySelector('#flist input[aria-invalid=true]')")
+        step("out-of-range hours preserve the last valid sample time", overflow)
         def typed():
             pg.select_option("#tunit", "h")
             i = pg.locator("#flist input[data-k=time]").nth(0); i.fill("0,5"); i.press("Tab")

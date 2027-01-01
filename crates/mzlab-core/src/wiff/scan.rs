@@ -385,8 +385,9 @@ fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
     let mut scale = first[3];
     for (m, c) in mz.iter().zip(counts) {
         if let Some((next, rest)) = later.split_first()
-            // the mass as its decimal digits say, so that one float step of the sum does not move a point across a boundary
-            && (*m * 1e6).round() / 1e6 > next[0]
+            // the mass as its decimal digits say, so that one float step of the sum does not move a point across a boundary; the start is
+            // cut like the first one
+            && (*m * 1e6).round() / 1e6 > truncate_milli(next[0])
         {
             (scale, later) = (next[3], rest);
         }
@@ -394,7 +395,7 @@ fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
     }
 }
 
-/// The start mass cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
+/// A window start (the first one gives the masses) cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
 /// 49.99999 or 49.99999999999999, gives 49.999, not 50.000.
 fn truncate_milli(x: f64) -> f64 {
     if !x.is_finite() {

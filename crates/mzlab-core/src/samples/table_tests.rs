@@ -1,6 +1,6 @@
 //! The metadata table as spreadsheets and older versions write it, read by `import`, and the columns `export` writes. Invented values only.
 
-use super::{route_all, table_from_value, table_to_json, Sample, Table};
+use super::{route_all, table_from_value, table_to_json, Cell, Column, ColumnType, Sample, Table};
 use crate::error::Error;
 use crate::json::{parse, Out, Value};
 
@@ -163,4 +163,230 @@ fn a_provenance_line_of_an_export_is_skipped() {
     )
     .unwrap();
     assert_eq!(table(&doc).samples[0].kind, "qc");
+}
+
+/// One file with a value of `temp` in K and the source of it.
+fn heated(unit: &str, value: f64, source: &str) -> Table {
+    let mut sample = Sample::new("a.mzML", "", 1);
+    sample.set_extra("temp", Cell::Number(value));
+    sample.provenance = vec![("temp".into(), source.into())];
+    let mut column = Column::new("temp", ColumnType::Number);
+    column.unit = Some(unit.into());
+    Table {
+        samples: vec![sample],
+        columns: vec![column],
+    }
+}
+
+fn exported(t: &Table) -> String {
+    let mut input = Out::default();
+    input.raw(r#"{"samples":"#).raw(&table_to_json(t)).raw("}");
+    let out = parse(route_all("export", &input.0).unwrap().as_bytes()).unwrap();
+    out.get("text").and_then(Value::str).unwrap().to_string()
+}
+
+#[test]
+fn two_headers_of_one_field_are_refused() {
+    let start = table_to_json(&heated("K", 1.0, "by hand"));
+    for head in [
+        "filename,temp,temp (K)",
+        "filename,temp (K),temp",
+        "filename,concentration,dose",
+        "filename,replicate,replicate_group",
+    ] {
+        let row = match head.ends_with("group") {
+            true => "a.mzML,A,B",
+            false => "a.mzML,3,4",
+        };
+        let e = import(&start, &format!("{head}\n{row}\n")).unwrap_err();
+        assert_eq!(e.key, "error.badCsv", "{head}");
+    }
+}
+
+#[test]
+fn a_column_that_is_not_used_keeps_the_source_of_the_value() {
+    let table_in_k = exported(&heated("K", 3.0, "src.csv row 2"));
+    let kept = heated("V", 99.0, "keep");
+    let done = import(&table_to_json(&kept), &table_in_k).unwrap();
+    let sample = &table(&done).samples[0];
+    assert_eq!(sample.extra_of("temp"), Some(&Cell::Number(99.0)));
+    assert!(sample.provenance.contains(&("temp".into(), "keep".into())));
+    // a value typed by hand has no source, and an ignored column gives it none
+    let mut bare = kept.clone();
+    bare.samples[0].provenance.clear();
+    let done = import(&table_to_json(&bare), &table_in_k).unwrap();
+    assert!(table(&done).samples[0]
+        .provenance
+        .iter()
+        .all(|(k, _)| k != "temp"));
+    // an empty cell keeps the value and its source
+    let emptied = table_in_k.replace(",3,", ",,").replace("\t3\t", "\t\t");
+    let done = import(&table_to_json(&heated("K", 99.0, "keep")), &emptied).unwrap();
+    let sample = &table(&done).samples[0];
+    assert!(sample.provenance.contains(&("temp".into(), "keep".into())));
+}
+
+/// The file of the target: the fields a free column must never be taken for all hold something.
+fn filled() -> Sample {
+    let mut sample = Sample::new("a.mzML", "", 1);
+    (sample.group, sample.note) = ("g1".into(), "n1".into());
+    (sample.reactor_id, sample.channel_id) = ("R1".into(), "c1".into());
+    (sample.adsorption_time, sample.adsorption_time_unit) = (Some(5.0), "min".into());
+    sample.set_time(Some(3.0), "min");
+    (sample.conc, sample.unit) = (Some(2.0), Some("mg/L".into()));
+    sample
+}
+
+/// Exports `filled()` with the free columns `columns` and imports the table back into `filled()`: every value lands where it was.
+fn reads_back(columns: &[(String, Option<&str>)]) {
+    let mut sample = filled();
+    let mut declared = Vec::new();
+    for (n, (name, unit)) in columns.iter().enumerate() {
+        let mut column = Column::new(name, ColumnType::Number);
+        column.unit = unit.map(String::from);
+        declared.push(column);
+        sample.set_extra(name, Cell::Number(10.0 + n as f64));
+    }
+    let t = Table {
+        samples: vec![sample],
+        columns: declared,
+    };
+    let target = Table {
+        samples: vec![filled()],
+        columns: Vec::new(),
+    };
+    // comma and tab, as JSON writes them
+    for sep in [",", "\\t"] {
+        let mut input = Out::default();
+        input.raw(r#"{"samples":"#).raw(&table_to_json(&t));
+        input.raw(r#","separator":""#).raw(sep).raw(r#""}"#);
+        let out = parse(route_all("export", &input.0).unwrap().as_bytes()).unwrap();
+        let text = out.get("text").and_then(Value::str).unwrap().to_string();
+        let mut done = table(&import(&table_to_json(&target), &text).unwrap());
+        done.samples[0].provenance.clear();
+        let mut want = t.clone();
+        for table in [&mut done, &mut want] {
+            table.samples[0].extra.sort_by(|a, b| a.0.cmp(&b.0));
+            table.columns.sort_by(|a, b| a.name.cmp(&b.name));
+        }
+        assert_eq!(done, want, "{columns:?}\n{text}");
+    }
+}
+
+#[test]
+fn a_free_column_is_never_read_as_a_field_or_as_another_column() {
+    let one = |n: &str, u: Option<&'static str>| (n.to_string(), u);
+    reads_back(&[one("temp", Some("K")), one("temp (K)", Some("x"))]);
+    reads_back(&[one("group", Some("s")), one("group (s)", None)]);
+    reads_back(&[
+        one("group", None),
+        one("extra:group", Some("m")),
+        one("group (m)", None),
+    ]);
+    reads_back(&[one("dose", None), one("concentration", None)]);
+    reads_back(&[one("irradiation_time", Some("s")), one("Time Min", None)]);
+    // names made of the words the readers look for, at random (xorshift, so a failure repeats)
+    const WORDS: [&str; 20] = [
+        "group",
+        "time",
+        "time_min",
+        "dose",
+        "Concentration",
+        "reactor",
+        "adsorption_min",
+        "phase",
+        "note",
+        "sample",
+        "temp",
+        "extra:",
+        " ",
+        " (s)",
+        "(m)",
+        "_",
+        "unit",
+        "\"",
+        ",",
+        "=",
+    ];
+    const UNITS: [Option<&str>; 6] = [
+        None,
+        Some("s"),
+        Some("m"),
+        Some("K"),
+        Some("min"),
+        Some("s) (m"),
+    ];
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    let mut pick = |n: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % n as u64) as usize
+    };
+    for _ in 0..1500 {
+        let mut columns: Vec<(String, Option<&str>)> = Vec::new();
+        while columns.len() < 2 + pick(3) {
+            let name: String = (0..=pick(3)).map(|_| WORDS[pick(WORDS.len())]).collect();
+            let name = name.trim().to_string();
+            if !name.is_empty() && columns.iter().all(|(n, _)| *n != name) {
+                columns.push((name, UNITS[pick(UNITS.len())]));
+            }
+        }
+        reads_back(&columns);
+    }
+}
+
+#[test]
+fn an_emptied_or_dropped_column_gives_no_source_to_the_value_kept() {
+    let told = [("channel_id", "c1"), ("reactor_id", "R1")];
+    let mut written = Sample::new("a.mzML", "", 1);
+    (written.channel_id, written.reactor_id) = ("c1".into(), "R1".into());
+    (written.adsorption_time, written.adsorption_time_unit) = (Some(5.0), "min".into());
+    written.provenance = (told.iter().map(|(k, _)| (*k, "old.csv row 2")))
+        .chain([("adsorption_time", "old.csv row 2")])
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    written.provenance.sort();
+    let mut typed = Sample::new("a.mzML", "", 1);
+    (typed.channel_id, typed.reactor_id) = ("c2".into(), "R2".into());
+    (typed.adsorption_time, typed.adsorption_time_unit) = (Some(9.0), "min".into());
+    let (written, typed) = (
+        Table {
+            samples: vec![written],
+            columns: Vec::new(),
+        },
+        Table {
+            samples: vec![typed],
+            columns: Vec::new(),
+        },
+    );
+    let text = exported(&written);
+    // the same table with the three columns emptied, then without them
+    let head: Vec<&str> = text.lines().next().unwrap().split('\t').collect();
+    let cleared = |h: &str| {
+        h.starts_with("channel") || h.starts_with("reactor") || h.starts_with("adsorption")
+    };
+    let rewrite = |drop: bool| {
+        let lines = text.lines().enumerate().map(|(n, line)| {
+            let cells = line.split('\t').zip(&head);
+            let cells = cells.filter(|(_, h)| !(drop && cleared(h)));
+            let cells: Vec<&str> = cells
+                .map(|(c, h)| if n > 0 && cleared(h) { "" } else { c })
+                .collect();
+            cells.join("\t") + "\n"
+        });
+        lines.collect::<String>()
+    };
+    for drop in [false, true] {
+        let table_text = rewrite(drop);
+        let done = import(&table_to_json(&typed), &table_text).unwrap();
+        let sample = &table(&done).samples[0];
+        assert_eq!(sample.channel_id, "c2", "{table_text}");
+        for key in ["channel_id", "reactor_id", "adsorption_time"] {
+            assert!(
+                sample.provenance.iter().all(|(k, _)| k != key),
+                "{key}: {table_text}"
+            );
+        }
+    }
 }

@@ -35,8 +35,11 @@ export const GROUPS = [
 
 const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}
 [class*="LeftToolbar-module_root"]{overflow:visible!important}
+[class*="LeftToolbar-module_root"][data-tp-cols]{flex-direction:row!important;align-items:flex-start!important;width:auto!important}
+[class*="LeftToolbar-module_root"][data-tp-cols]>[class*="LeftToolbar-module_buttons"]{flex:none!important}
 #tp-bar{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;width:36px;margin-top:6px;align-self:flex-start;box-sizing:border-box;position:relative;z-index:5;background:var(--tpb-bg);border-radius:4px;box-shadow:0 2px 5px rgba(103,104,132,.15)}   /* the same box as Ketcher's own groups (padding, radius, shadow, 28 px buttons) so the columns line up */
 #tp-bar[hidden],#tp-bar .tpb-g[hidden]{display:none}
+#tp-bar[data-tp-two]:not([hidden]){display:grid;grid-template-columns:auto auto;align-content:start;justify-items:center;width:auto}
 #tp-bar .tpb-g{position:relative}
 #tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
 #tp-bar button:hover{background:var(--k-tint,#ecedf0);color:var(--k-acc,#4a4f5a)}
@@ -44,7 +47,7 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 #tp-bar button:focus-visible{outline:2px solid var(--tpb-focus);outline-offset:1px}
 #tp-bar button svg{width:24px;height:24px;flex:none}
 #tp-bar .tpb-caret{position:absolute;right:1px;bottom:1px;width:7px!important;height:7px!important}   /* the corner triangle of Ketcher's own menus */
-#tp-bar [role=menu]{position:absolute;left:100%;top:0;margin-left:4px;display:grid;gap:2px;padding:4px;background:var(--tpb-bg);border:1px solid var(--tpb-line);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#tp-bar [role=menu]{position:absolute;z-index:1;left:100%;top:0;margin-left:4px;display:grid;gap:2px;padding:4px;background:var(--tpb-bg);border:1px solid var(--tpb-line);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #tp-bar [role=menu][hidden]{display:none}
 @media (pointer:coarse){#tp-bar button{min-width:calc(40px / var(--ksz,1));min-height:calc(40px / var(--ksz,1))}}
 @media (prefers-reduced-motion:no-preference){#tp-bar button{transition:background .1s}}
@@ -93,6 +96,21 @@ function createBar(d, usable, t) {
   style.textContent = CSS + usable.flatMap(g => g.hide).join(",") + "{display:none!important}";
   const bar = d.createElement("div"); bar.id = "tp-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", t("draw.bar.label"));
   return {style, bar};
+}
+
+/** In a short frame (phone, split view, low window) ours squeezes Ketcher's column until its tools are clipped and covered: then the two stand side by
+ * side, and ours takes two columns when even alone it is too tall. @param {HTMLElement} root @param {HTMLElement} bar */
+function watchRoom(root, bar) {
+  const native = /** @type {HTMLElement | null} */ (root.querySelector('[class*="LeftToolbar-module_buttons"]'));
+  const Observer = /** @type {any} */ (root.ownerDocument.defaultView)?.ResizeObserver;
+  if (!native || !Observer) return;
+  const seen = new Observer(() => {
+    bar.removeAttribute("data-tp-two");                                  // measured as one column, whatever the layout is now
+    const own = bar.offsetHeight + 6;
+    root.toggleAttribute("data-tp-cols", native.scrollHeight + own > root.clientHeight);
+    bar.toggleAttribute("data-tp-two", own > root.clientHeight);
+  });
+  for (const e of [root, bar, ...native.children, ...bar.children]) seen.observe(e);
 }
 
 /** @param {HTMLElement} bar @param {{menu:HTMLElement, box:HTMLElement}[]} views @param {()=>void} closeAll */
@@ -197,7 +215,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
   const obs = new MutationObserver(sync), gone = new MutationObserver(() => { if (!bar.isConnected) destroy(); });
   function destroy() { unwatch(); unmountPalette(); obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
 
-  d.head.appendChild(style); root.appendChild(bar);
+  d.head.appendChild(style); root.appendChild(bar); watchRoom(/** @type {HTMLElement} */ (root), bar);
   const app = d.querySelector('[class*="App-module_app"]') || d.body;
   obs.observe(app, { subtree: true, attributes: true, attributeFilter: ["class"] }); gone.observe(root, { childList: true });
   d.documentElement.dataset.tpBar = "menu"; sync();

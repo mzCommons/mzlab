@@ -21,6 +21,8 @@ pub struct Desc {
     pub load: Option<i64>,
     /// Selected ion m/z (monoisotopic when the file says it) or the isolation target.
     pub mz_prec: Option<f64>,
+    /// Fragments of everything (broadband or in-source CID): the window is the whole scan range and no ion is selected.
+    pub all_ions: bool,
 }
 
 impl Desc {
@@ -76,6 +78,9 @@ fn whole_scans(d: &Data, f: usize) -> Vec<(u32, u32)> {
 /// A frame as one spectrum: MS1, or MS2 when the frame table says it has an isolation.
 fn whole_frame(d: &Data, fi: usize, info: Option<&InfoFrame>) -> Desc {
     let f = &d.frames[fi];
+    if let Some(s) = info.and_then(|i| all_ions(d, fi, i)) {
+        return s;
+    }
     let ms2 = info.is_some() || f.kind != 0;
     Desc {
         frame: fi,
@@ -97,7 +102,41 @@ fn whole_frame(d: &Data, fi: usize, info: Option<&InfoFrame>) -> Desc {
         precursor: None,
         load: info.and_then(|i| i.charge),
         mz_prec: info.map(|i| i.mz),
+        all_ions: false,
     }
+}
+
+/// A frame whose row isolates nothing (width 0, its mass is a placeholder): an all-ions spectrum, as a BAF run has it. `None` for a frame with a window,
+/// and for a run that does not say its scan range.
+fn all_ions(d: &Data, fi: usize, info: &InfoFrame) -> Option<Desc> {
+    if info.larghezza > 0.0 {
+        return None;
+    }
+    let num = |k: &str| d.meta.get(k).and_then(|v| v.parse::<f64>().ok());
+    let (lo, hi) = num("MzAcqRangeLower").zip(num("MzAcqRangeUpper"))?;
+    let f = &d.frames[fi];
+    // scan mode 3 is in-source CID
+    let kind = if f.mode == 3 { "isCID" } else { "bbCID" };
+    let centre = (lo + hi) / 2.0;
+    (hi > lo).then(|| Desc {
+        frame: fi,
+        scan: whole_scans(d, fi),
+        livello: 2,
+        names: Some(Box::new((
+            format!("frame={}", f.id),
+            format!("TOF {kind} MS2 @{}", info.ce),
+        ))),
+        iso: Some(Window {
+            scan: (0, 0),
+            mz: centre,
+            width: hi - lo,
+            ce: info.ce,
+        }),
+        precursor: None,
+        load: None,
+        mz_prec: Some(centre),
+        all_ions: true,
+    })
 }
 
 /// A MS2 spectrum of one isolation window of a frame.
@@ -114,6 +153,7 @@ fn ms2(fi: usize, id: String, kind: &str, w: Window) -> Desc {
         precursor: None,
         load: None,
         mz_prec: Some(w.mz),
+        all_ions: false,
     }
 }
 

@@ -5,7 +5,7 @@
 
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{num, opt, text, Obj};
-use mzlab_core::kinetics::{at_slowest, fit_consecutive, tmax};
+use mzlab_core::kinetics::{at_fastest, at_slowest, fit_consecutive, tmax, FORMATION_GRID};
 use mzlab_core::stats::wspearman;
 
 use super::kinetics::{Choice, File, Pt};
@@ -101,6 +101,10 @@ pub(super) fn formation_json(
     for (k, v) in f.entries() {
         o.set(k, v.clone());
     }
+    let fast = get("k2").is_some_and(|k2| at_fastest(&d.t, k2, FORMATION_GRID));
+    if fast {
+        o = o.put("note", text("too_fast"));
+    }
     let o = o
         .n("parent_half_life", half)
         .put("tmax_over_half_life", opt(r.map(|r| r.value)))
@@ -112,6 +116,7 @@ pub(super) fn formation_json(
     let flags = [
         (!reliable, "fewPoints"),
         (o.get("t_zero").is_some(), "lateStart"),
+        (fast, "tooFast"),
     ];
     (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
 }
@@ -126,7 +131,7 @@ pub(super) fn products_json(set: &Set, fits: &[Value]) -> Vec<Value> {
     };
     let mut ids: Vec<&String> = Vec::new();
     for p in &set.products {
-        if !ids.contains(&p) {
+        if !ids.contains(&p) && !set.absent.contains(p) {
             ids.push(p);
         }
     }

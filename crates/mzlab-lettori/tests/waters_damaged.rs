@@ -69,8 +69,8 @@ fn is_part(part: &Read, whole: &Read) {
 fn a_damaged_record_leaves_out_its_scan_only() {
     let whole = read(flags_folder(0x4C));
     let mut f = flags_folder(0x4C);
-    // scan 2 of function 1 (24-byte scans): an intensity word without its leading bit
-    bytes(&mut f, "_FUNC001.DAT")[24..28].copy_from_slice(&1u32.to_le_bytes());
+    // scan 2 of function 1 (24-byte scans): an intensity word with an exponent and without its leading bit
+    bytes(&mut f, "_FUNC001.DAT")[24..28].copy_from_slice(&((1u32 << 22) | 1).to_le_bytes());
     let r = read(f);
     let n = whole.scans.len();
     assert_eq!(r.losses, Losses::of(n, n - 1, WATERS_DAMAGED));

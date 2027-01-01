@@ -45,8 +45,7 @@ pub fn read_id(id: &str) -> Option<Reading> {
 /// `uv:twc` and one `an:<i>` per analog trace of the file (a file without a PDA has no `uv:`); roots, the derived `uv:<nm>±<bw>` is never listed.
 pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
     if facts.single_uv.is_none()
-        && let (Some(c), Some((t0, t1, n))) =
-            (chroms.iter().find(|c| c.kind == "pda"), facts.pda_rt)
+        && let (Some(c), Some((t0, t1, n))) = (Chrom::first_pda(chroms), facts.pda_rt)
     {
         v.push(Channel {
             id: "uv:twc".into(),
@@ -55,7 +54,12 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
             livello: 0,
             pol: 0,
             sigla: Some("TWC"),
-            label: "UV TWC".into(),
+            // counts of an unknown scale: the numbers are shown as they are, not as absorbance
+            label: if facts.uv_counts {
+                "UV TWC (counts, unit unknown)".into()
+            } else {
+                "UV TWC".into()
+            },
             group: "uv|twc".into(),
             n: n.max(0) as u32,
             rt: (t0, t1),

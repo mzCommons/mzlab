@@ -245,8 +245,10 @@ def pad_zeros(mz, y, step: float):
 
 # One ion, one line: the reference of `crates/mzlab-core/src/linejoin.rs`. The mean of high-resolution scans is summed on cells of 3 ppm; the cells that
 # hold the pieces of one ion are joined from the strongest down: a line joins the ion of a stronger one within the tolerance (and within two of its top line),
-# unless at least half of the scans of the rarer line show both.
+# unless at least half of the scans of the rarer line show both. A line that touches two ions makes them one when it does not fall under a tenth of the
+# smaller one, from a thousandth of the strongest line up and with tops within three tolerances.
 REACH = 7       # lines looked at on each side
+VALLEY, FLOOR = 0.1, 1e-3
 
 
 def join_lines(line, scan, mz, y, ppm: float) -> tuple:
@@ -261,16 +263,41 @@ def join_lines(line, scan, mz, y, ppm: float) -> tuple:
     for k, s in zip(line.tolist(), scan.tolist()):
         of[k].append(s)
 
+    def apart(a: int, b: int) -> bool:
+        return 2 * sum((a, s) in has for s in of[b]) >= min(count[a], count[b])
+
     def near(a: int, b: int, tol: float) -> bool:
-        return abs(mz[a] - mz[b]) <= mz[b] * tol * 1e-6 and 2 * sum((a, s) in has for s in of[b]) < min(count[a], count[b])
+        return abs(mz[a] - mz[b]) <= mz[b] * tol * 1e-6 and not apart(a, b)
 
     ion: dict[int, int] = {}
-    sums: dict[int, list[float]] = {}
-    for k in sorted(range(n), key=lambda i: (-y[i], i)):
-        got = [(abs(mz[j] - mz[k]), j) for j in range(max(0, k - REACH), min(n, k + REACH + 1))
-               if j in ion and abs(ion[j] - k) <= REACH and near(k, j, ppm) and near(k, ion[j], 2 * ppm)]
+    members: dict[int, list[int]] = {}   # the lines of each ion still standing, by its top
+    owner: dict[int, int] = {}           # a top made one with another
+
+    def root(i: int) -> int:
+        while i in owner:
+            i = owner[i]
+        return i
+
+    order = sorted(range(n), key=lambda i: (-y[i], i))
+    floor = float(y[order[0]]) * FLOOR
+    for k in order:
+        touched = [j for j in range(max(0, k - REACH), min(n, k + REACH + 1)) if j in ion and near(k, j, ppm)]
+        got = [(abs(mz[j] - mz[k]), j) for j in touched if abs(ion[j] - k) <= REACH and near(k, ion[j], 2 * ppm)]
         top = ion[k] = ion[min(got)[1]] if got else k
-        at = sums.setdefault(top, [0.0, 0.0])
+        members.setdefault(root(top), []).append(k)
+        if top == k:
+            continue
+        for j in touched:
+            a, b = root(top), root(ion[j])
+            if (y[b], a) > (y[a], b):
+                a, b = b, a
+            if (a != b and y[b] >= floor and y[k] >= VALLEY * y[b] and abs(mz[a] - mz[b]) <= mz[b] * 3 * ppm * 1e-6
+                    and not any(abs(i - o) <= REACH and apart(i, o) for i in members[a] for o in members[b])):
+                owner[b] = a
+                members[a] += members.pop(b)
+    sums: dict[int, list[float]] = {}
+    for k in order:
+        at = sums.setdefault(root(ion[k]), [0.0, 0.0])
         at[0] += float(y[k])
         at[1] += float(y[k] * mz[k])
     out = [(float(mz[k]) if t == float(y[k]) else m / t, t) for k, (t, m) in sums.items()]
