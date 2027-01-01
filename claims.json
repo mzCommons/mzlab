@@ -55,6 +55,25 @@
     ],
     "seen": 1798819923
   },
+  "PROV-INTEGRATIONS-FILE": {
+    "branch": "claude/project-thread-racj5g",
+    "created": 1798820253,
+    "expires": 1798834653,
+    "lease": 14400,
+    "owner": "claude-prova150",
+    "paths": [
+      "docs/manual/data/integration.md",
+      "docs/manual/guides/export.md",
+      "docs/manual/start/load.md",
+      "docs/manual/start/open.md",
+      "docs/manual/start/workspace.md",
+      "mzlab/web/integrazioni-campione.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/panel-names.js",
+      "tests_e2e/e2e_manint_csv.py"
+    ],
+    "seen": 1798820253
+  },
   "UI-DISABLED-KEYS": {
     "branch": "codex/disabled-keys-10803",
     "checkout": "38edcef62ed443548429f122b49ac67d",
