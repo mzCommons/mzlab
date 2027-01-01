@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use super::export_cmd::{precursor_of, scan_at, spectrum_of};
+use super::export_cmd::{narrowing_of, scan_at, spectrum_of};
 use super::At;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
@@ -374,13 +374,9 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Ok(a) => a,
                 Err(o) => return o,
             };
-            let precursor = match precursor_of(&p, &at) {
+            let only = match narrowing_of(&p, &at) {
                 Ok(v) => v,
                 Err(o) => return o,
-            };
-            let polarity = match super::pol::option(&p) {
-                Ok(v) => v,
-                Err(e) => return Outcome::fail(&e),
             };
             let level = match p.get("--ms-level") {
                 None => 2,
@@ -397,8 +393,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             from = Some((file.clone(), sample));
             extract::with_tmp("spectrum-match", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
-                s.precursor = precursor;
-                s.routes.pol = polarity;
+                (s.precursor, s.routes.pol) = only;
                 spectrum_of(&mut s, &at, level)
             })
         }
@@ -411,8 +406,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     match doc {
         Err(e) => crate::sample_select::fail(&e),
         Ok(t) => {
-            let n = note(&t);
-            let mut o = crate::emit(t, &p.out());
+            let (n, mut o) = (note(&t), crate::emit(t, &p.out()));
             if o.code == 0 {
                 o.stderr = format!("{warn}{n}");
             }

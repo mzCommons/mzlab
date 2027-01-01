@@ -1,7 +1,6 @@
 //! `mzlab-cli spectrum get|list`: one mass spectrum (at a retention time, a window or a scan) as `spectrum/1` or an `mz,intensity` CSV, and the scan list as `scanlist/1`
 //! or CSV. Both are the answers of the page's `api/spectrum`, `api/nearest_scan` and `api/scanlist`; the number tokens are the route's own.
 
-
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, write_value, Out, Value};
 use mzlab_core::routes::Query;
@@ -377,89 +376,6 @@ fn profile_of(p: &Parsed, at: &At, other_mode: bool) -> std::result::Result<bool
     Ok(on)
 }
 
-pub fn get(args: Vec<String>) -> Outcome {
-    let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
-        else {
-            return Ok(Err(HELP_GET));
-        };
-        let file = one_file(&p, "spectrum get")?;
-        let at = at_of(&p)?;
-        let level = p.get("--ms-level").map(|_| p.level()).transpose()?;
-        if p.flag("--deconvolve") {
-            return Ok(Ok(Err((p, file, at, level))));
-        }
-        let blank = minus::blank_of(&p, &file)?;
-        if blank.is_some() && p.get("--id").is_some() {
-            return Err("--minus is not for --id (the blank is read at the same level)".into());
-        }
-        let flags = (blank.is_some(), p.get("--id").is_some());
-        let (peak, sum) = peak::modes(&p, &at, flags)?;
-        let bin = bins::options(&p, peak.is_some())?;
-        let profile = profile_of(
-            &p,
-            &at,
-            blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some(),
-        )?;
-        Ok(Ok(Ok((
-            p.sample(&file)?,
-            p.csv()?,
-            p.out(),
-            file,
-            at,
-            level,
-            p.get("--id").map(String::from),
-            blank,
-            (sum, peak),
-            bin,
-            profile,
-            p.num("--precursor")?,
-            pol::option(&p)?,
-        ))))
-    };
-    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, prec, polarity) =
-        match go() {
-            Ok(Ok(Ok(a))) => a,
-            Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
-            Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
-            Err(e) => return Outcome::fail(&e),
-        };
-    finish(
-        extract::with_tmp("spectrum", |tmp| {
-            let mut s = extract::open_sample(&file, sample, tmp)?;
-            s.precursor = prec;
-            s.routes.pol = polarity;
-            let mut m = match &blank {
-                Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
-                None => None,
-            };
-            if let Some(b) = &bin {
-                let (doc, notes) = bins::get(
-                    &mut s,
-                    &at,
-                    level,
-                    chan.as_deref(),
-                    csv,
-                    b,
-                    (&mut m, &modes.0),
-                )?;
-                return Ok((doc, s.note.clone() + &notes));
-            }
-            let (doc, notes) = get_one(
-                &mut s,
-                &at,
-                level,
-                chan.as_deref(),
-                csv,
-                &mut m,
-                (&modes.0, &modes.1, profile),
-            )?;
-            Ok((doc, s.note.clone() + &notes))
-        }),
-        &out,
-    )
-}
-
 #[cfg(test)]
 #[path = "spectrum_bins_hr_tests.rs"]
 mod bins_hr_tests;
@@ -504,3 +420,83 @@ mod tic_tests;
 #[cfg(test)]
 #[path = "spectrum_unread_tests.rs"]
 mod unread_tests;
+
+pub fn get(args: Vec<String>) -> Outcome {
+    let go = || -> std::result::Result<_, String> {
+        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
+        else {
+            return Ok(Err(HELP_GET));
+        };
+        let file = one_file(&p, "spectrum get")?;
+        let at = at_of(&p)?;
+        let level = p.get("--ms-level").map(|_| p.level()).transpose()?;
+        if p.flag("--deconvolve") {
+            return Ok(Ok(Err((p, file, at, level))));
+        }
+        let blank = minus::blank_of(&p, &file)?;
+        if blank.is_some() && p.get("--id").is_some() {
+            return Err("--minus is not for --id (the blank is read at the same level)".into());
+        }
+        let flags = (blank.is_some(), p.get("--id").is_some());
+        let (peak, sum) = peak::modes(&p, &at, flags)?;
+        let bin = bins::options(&p, peak.is_some())?;
+        let profile = profile_of(
+            &p,
+            &at,
+            blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some(),
+        )?;
+        Ok(Ok(Ok((
+            p.sample(&file)?,
+            p.csv()?,
+            p.out(),
+            file,
+            at,
+            level,
+            p.get("--id").map(String::from),
+            blank,
+            (sum, peak),
+            bin,
+            profile,
+            (p.num("--precursor")?, pol::option(&p)?),
+        ))))
+    };
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, only) = match go() {
+        Ok(Ok(Ok(a))) => a,
+        Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
+        Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    finish(
+        extract::with_tmp("spectrum", |tmp| {
+            let mut s = extract::open_sample(&file, sample, tmp)?;
+            (s.precursor, s.routes.pol) = only;
+            let mut m = match &blank {
+                Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
+                None => None,
+            };
+            if let Some(b) = &bin {
+                let (doc, notes) = bins::get(
+                    &mut s,
+                    &at,
+                    level,
+                    chan.as_deref(),
+                    csv,
+                    b,
+                    (&mut m, &modes.0),
+                )?;
+                return Ok((doc, s.note.clone() + &notes));
+            }
+            let (doc, notes) = get_one(
+                &mut s,
+                &at,
+                level,
+                chan.as_deref(),
+                csv,
+                &mut m,
+                (&modes.0, &modes.1, profile),
+            )?;
+            Ok((doc, s.note.clone() + &notes))
+        }),
+        &out,
+    )
+}

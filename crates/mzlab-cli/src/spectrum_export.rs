@@ -187,15 +187,19 @@ fn notes(doc: &Value) -> String {
     s
 }
 
-/// `--precursor MZ`, which only a window takes; a usage error is the outcome to return.
-pub(super) fn precursor_of(p: &Parsed, at: &At) -> std::result::Result<Option<f64>, Outcome> {
+/// `--precursor MZ`, which only a window takes, and `--polarity`; a usage error is the outcome to return.
+pub(super) fn narrowing_of(
+    p: &Parsed,
+    at: &At,
+) -> std::result::Result<(Option<f64>, Option<i8>), Outcome> {
     let v = p.num("--precursor").map_err(|e| Outcome::fail(&e))?;
     if v.is_some() && !matches!(at, At::Window(..)) {
         return Err(Outcome::fail(
             "--precursor picks the scans of a window: give --rt A,B",
         ));
     }
-    Ok(v)
+    let polarity = super::pol::option(p).map_err(|e| Outcome::fail(&e))?;
+    Ok((v, polarity))
 }
 
 /// Where the scan is: `--rt MIN` (nearest), `--rt A,B` (the mean of the window) or `--scan NO`; a usage error is the outcome to return.
@@ -222,8 +226,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
             .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
         (None, [file]) => {
             let at = scan_at(p)?;
-            let precursor = precursor_of(p, &at)?;
-            let polarity = super::pol::option(p).map_err(|e| Outcome::fail(&e))?;
+            let only = narrowing_of(p, &at)?;
             let level = match p.get("--ms-level") {
                 None => 2,
                 Some(_) => p.level().map_err(|e| Outcome::fail(&e))?,
@@ -234,8 +237,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
                 .map_err(|e| Outcome::fail(&e))?;
             extract::with_tmp("spectrum-export", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
-                s.precursor = precursor;
-                s.routes.pol = polarity;
+                (s.precursor, s.routes.pol) = only;
                 spectrum_of(&mut s, &at, level)
             })
         }
