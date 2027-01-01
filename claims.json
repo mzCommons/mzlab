@@ -1,17 +1,4 @@
 {
-  "B10375": {
-    "branch": "codex/b-10375-step-download",
-    "checkout": "290a562898004345938b943caa6ce79a",
-    "created": 1798770982,
-    "expires": 1798785382,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-export.js",
-      "tests_e2e/e2e_flow_group_downloads.py"
-    ],
-    "seen": 1798770982
-  },
   "CDF-NC4-FILTERS": {
     "branch": "claude/project-thread-vtqc5z",
     "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
