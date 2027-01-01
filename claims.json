@@ -85,6 +85,19 @@
     ],
     "seen": 1798773188
   },
+  "MZML-CONTROLLER-UV-2": {
+    "branch": "claude/mzml-controller-uv-10434",
+    "created": 1798776601,
+    "expires": 1798805401,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/spechead/lookup.rs",
+      "crates/mzlab-lettori/tests/mzml_controller_uv.rs"
+    ],
+    "seen": 1798776601
+  },
   "PANEL-STAT-FILES": {
     "branch": "claude/project-thread-8728w1",
     "checkout": "cbb73f057eb54e46bf4ea4a811b10cd1",
