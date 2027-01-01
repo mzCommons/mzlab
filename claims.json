@@ -18,22 +18,6 @@
     ],
     "seen": 1798821980
   },
-  "QCAL-SPIKE-TYPING": {
-    "branch": "claude/calibration-dialog-typing",
-    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
-    "created": 1798822758,
-    "expires": 1798833558,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/campi.js",
-      "mzlab/web/quancurve.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_quancurve.py",
-      "tests_e2e/e2e_table_typing.py"
-    ],
-    "seen": 1798822758
-  },
   "SIR-TRACES": {
     "branch": "claude/waters-sir-ions",
     "created": 1798820893,
