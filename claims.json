@@ -177,5 +177,18 @@
       "crates/vendor/opentfraw/src/scan_filter.rs"
     ],
     "seen": 1798799211
+  },
+  "WATERS-CAL-LINE-BROKEN-SILENT": {
+    "branch": "claude/waters-sonar-window",
+    "created": 1798799709,
+    "expires": 1798814109,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/tests/waters_header.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798799709
   }
 }
