@@ -27,6 +27,8 @@ pub(super) struct Set {
     pub(super) products: Vec<String>,
     pub(super) parent: String,
     pub(super) k1: f64,
+    /// The ids of `ids` or `products` that no row of the areas has (`resolve`).
+    pub(super) absent: Vec<String>,
 }
 
 fn bad_param(name: &str, v: &Value) -> Error {
@@ -56,20 +58,50 @@ fn choice(params: &[(String, Value)], name: &str, allowed: [&str; 2]) -> Result<
     }
 }
 
+fn pieces(list: &str, at: char) -> Vec<String> {
+    list.split(at)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+impl Set {
+    /// `ids` and `products` against the ids of the areas: a name with commas (`2,4-D`) is one id when a row has it, else the
+    /// commas separate ids as the semicolons do. The ids asked for that no row has go to `absent`.
+    pub(super) fn resolve(&mut self, areas: &[Area]) -> Result<()> {
+        let known: BTreeSet<&str> = areas.iter().map(|a| a.id.as_str()).collect();
+        let mut missing: Vec<String> = Vec::new();
+        for list in [&mut self.ids, &mut self.products] {
+            let mut out = Vec::new();
+            for piece in std::mem::take(list) {
+                match known.contains(piece.as_str()) {
+                    true => out.push(piece),
+                    false => out.extend(pieces(&piece, ',')),
+                }
+            }
+            for id in &out {
+                if !known.contains(id.as_str()) && !missing.contains(id) {
+                    missing.push(id.clone());
+                }
+            }
+            *list = out;
+        }
+        if self.products.contains(&self.parent) {
+            return Err(bad_param("parent", &Value::Null));
+        }
+        self.absent = missing;
+        Ok(())
+    }
+}
+
 pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
     let use_t0 = match param(params, "use_t0") {
         None | Some(Value::Null) => true,
         Some(v) => v.bool().ok_or_else(|| bad_param("use_t0", v))?,
     };
     let list = |name: &str| -> Vec<String> {
-        param(params, name)
-            .and_then(Value::str)
-            .unwrap_or("")
-            .split([';', ','])
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(String::from)
-            .collect()
+        pieces(param(params, name).and_then(Value::str).unwrap_or(""), ';')
     };
     let (ids, products) = (list("ids"), list("products"));
     let parent = param(params, "parent")
@@ -95,6 +127,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         products,
         parent,
         k1,
+        absent: Vec::new(),
     })
 }
 
