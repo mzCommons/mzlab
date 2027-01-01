@@ -35,7 +35,7 @@ function legPlace(/** @type {any} */ p, /** @type {HTMLElement} */ el) {
   let best = cand[0];
   for (const c of cand) if (c[2] < best[2]) best = c;
   set(best[0], best[1]);
-  if (ESP.mrm(p)) legClearBars(p);
+  if (ESP.mrm(p)) scheduleLegendPlacement();
   if (best[2] <= LEGENDE_INK || p._legPad) return false;
   // no free corner: room above the data, once per view
   p._legPad = Math.min(0.4, (h + 12) / Math.max(60, H - M.t - M.b));
@@ -48,22 +48,25 @@ function legClearBars(/** @type {any} */ p) {
   const rect = cv.getBoundingClientRect();
   if (rect.bottom <= 0 || rect.top >= innerHeight) return;
   const top = el.offsetTop - cv.offsetTop;
-  const edge = Math.max(p.el.querySelector(".hd")?.getBoundingClientRect().bottom || 0,
-    document.getElementById("pbar")?.getBoundingClientRect().bottom || 0);
+  const hd = p.el.querySelector(".hd"), bar = document.getElementById("pbar");
+  // The manual results card can make the header sticky just after the plot is painted.
+  const edge = Math.max(hd?.getBoundingClientRect().bottom || 0,
+    (bar?.getBoundingClientRect().bottom || 0) + (hd?.offsetHeight || 0));
   const y = Math.ceil(edge - rect.top + 5), h = el.offsetHeight, w = el.offsetWidth;
   const move = y > top && y + h <= cv.offsetHeight - M.b - 5 &&
     legInk(p, el.offsetLeft - cv.offsetLeft, y, w, h) <= LEGENDE_INK;
   el.style.translate = move ? "0 " + (y - top) + "px" : "";
 }
 let legScrollPending = false;
-document.addEventListener("scroll", () => {
+function scheduleLegendPlacement() {
   if (legScrollPending || !E.panels.some(ESP.mrm)) return;
   legScrollPending = true;
   FRAME.next(() => {
     legScrollPending = false;
-    for (const p of E.panels) if (ESP.mrm(p)) legClearBars(p);
+    for (const p of E.panels) if (ESP.mrm(p)) scheduleLegendPlacement();
   });
-}, { passive: true });
+}
+document.addEventListener("scroll", scheduleLegendPlacement, { passive: true });
 
 /** The list `lst` of the chip of legend `L` opens on the side that has room inside the PLOT AREA of the canvas (never over the header, the axis labels or the readout), is as tall and as wide as that room and scrolls. */
 function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {HTMLElement} */ lst) {
