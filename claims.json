@@ -110,6 +110,7 @@
   },
   "LOAD-TABLE-LONG-PR": {
     "branch": "claude/sample-table-chunks",
+    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
     "created": 1798827776,
     "expires": 1798834976,
     "lease": 7200,
