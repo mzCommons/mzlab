@@ -132,7 +132,9 @@
 
   /** A saved result: its own attribution table is shown, nothing is computed again. @param {any} F @param {File} file */
   async function open(F, file) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); }
+    catch (cause) { throw Object.assign(Error("flow.package.failed"), { cause }); }
     const have = await F.batch.fromData().then((/** @type {any} */ q) => q.files.map((/** @type {any} */ f) => f.sha256).filter(Boolean), () => []);
     const got = await ask({ op: "open", body: bytes.slice(), have }), info = JSON.parse(got.info), members = unpack(got.bytes);
     const text = (/** @type {string} */ path) => { const b = members.get(path); return b ? dec.decode(b) : null; };
