@@ -196,6 +196,7 @@
   },
   "SPEC-RULER-FLAG": {
     "branch": "codex/spec-ruler-flag-10701",
+    "checkout": "7f8a913bd9094291866aabd0873c7f70",
     "created": 1798809139,
     "expires": 1798823539,
     "lease": 14400,
