@@ -154,28 +154,6 @@
     ],
     "seen": 1798771912
   },
-  "SAMPLE-IMPORT-STALE-TABLE": {
-    "branch": "claude/sample-table-stale-10363",
-    "checkout": "102270818d1a488eb34ded4dd4653602",
-    "created": 1798772437,
-    "expires": 1798786837,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/samples/csv.rs",
-      "crates/mzlab-core/src/samples/export.rs",
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/src/samples/import_apply.rs",
-      "crates/mzlab-core/src/samples/import_header.rs",
-      "crates/mzlab-core/src/samples/table_tests.rs",
-      "docs/agenti/sample-table.md",
-      "mzlab/web/open-now.js",
-      "mzlab/web/samples-io.js",
-      "tests_e2e/e2e_import_table_rows.py"
-    ],
-    "seen": 1798772437
-  },
   "WATERS-TEMP-CORRECTION": {
     "branch": "claude/project-thread-y7g24y",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
