@@ -11,21 +11,6 @@
     ],
     "seen": 1798801405
   },
-  "CACHE-TWO-WRITERS": {
-    "branch": "claude/cache-two-writers",
-    "checkout": "a8d29adb9770401e82e62713b585dbc1",
-    "created": 1798799998,
-    "expires": 1798810798,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/idx_cache_tests.rs",
-      "crates/mzlab-cli/src/idx_lock.rs",
-      "crates/mzlab-cli/src/idx_lock_tests.rs"
-    ],
-    "seen": 1798799998
-  },
   "CDF-NC4-FILTERS": {
     "branch": "claude/project-thread-vtqc5z",
     "checkout": "31c33b3aa7744bb39ed2140bc5a8a042",
