@@ -267,12 +267,12 @@ fn the_loss_of_13co2_is_enough_without_the_unlabelled_compound() {
     assert_eq!(labelled(&[(light, 80.0)]), (false, true));
 }
 
-/// An invented chlorinated acid ([M-H]- C8ClF14O2) with its 37Cl line in the two MS1 scans of the peak; `m2` is the M+2 as a fraction of M.
+/// An invented chlorinated acid ([M-H]- C8ClF14O2) with its 37Cl line in the three MS1 scans of the peak; `m2` is the M+2 as a fraction of M.
 fn chlorinated(m2: f64) -> (f64, Vec<u8>) {
     let mz = 8.0 * 12.0 + 34.968_852_68 + 14.0 * F + 2.0 * 15.994_914_62 + E;
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
-    w.open_spectra(2).unwrap();
-    for (i, (rt, y)) in [(4.98, 6e5), (5.0, 1e6)].into_iter().enumerate() {
+    w.open_spectra(3).unwrap();
+    for (i, (rt, y)) in [(4.98, 6e5), (5.0, 1e6), (5.02, 7e5)].into_iter().enumerate() {
         let peaks = [(mz, y as f32), (mz + 1.997_05, (y * m2) as f32)];
         w.spectrum(&spec(i, 1, rt, None, &peaks)).unwrap();
     }

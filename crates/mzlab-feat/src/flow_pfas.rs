@@ -296,7 +296,7 @@ pub fn pfas_ms2_rows(
         .into_iter()
         .map(|n| {
             let (_, mz, rt) = feature(&t, n);
-            let tol = mz * 2.0 * p.tol_ppm * 1e-6;
+            let tol = mz * p.tol_ppm * 4.0 / 3.0 * 1e-6;
             Target { mz, rt, tol }
         })
         .collect();
@@ -376,7 +376,7 @@ pub fn pfas_join(
     o.raw(",\"choices\":[\"formula: among the candidates with at least min_f fluorines and one carbon, the smallest (3 ppm / tol_ppm)^2 + rings and double bonds (the first on a tie)\",");
     o.raw("\"labelled: an ion within 0.1 min of an ion with a formula, 2 to 14 times 13C - 12C heavier within tol_ppm and over 5 times its natural isotope in a sample, or an ion that loses more 13CO2 than CO2 in the MS2, is a possible labelled standard; its unlabelled formula is in instead_of, not in formula\",");
     o.raw("\"scan: among the MS2 scans of each file that selected the ion within prec_tol (a window over 5 m/z, as in DIA: that holds it) and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
-    o.raw("\"chlorine: when the MS1 scans within 0.1 min of a feature (the file where its ion is strongest) show an M+2 of 0.25-0.46 or 0.57-0.78 of the ion, one or two chlorines, the formula is searched again with them (default elements only); the one replaced is in chlorine.instead_of\",");
+    o.raw("\"chlorine: when the MS1 scans within 0.1 min of a feature (the file where its ion is strongest) show an M+2 of 0.25-0.46 or 0.57-0.78 of the ion, the same along the peak, one or two chlorines, the formula is searched again with them (default elements only); the one replaced is in chlorine.instead_of\",");
     o.raw("\"features: a table with more than max_features rows keeps those with the largest area in any sample (the first rows when it has no area)\",");
     o.raw(
         "\"evidence: fragments + losses + 1 when there is a CF2 ladder; hints, never a label\"],",

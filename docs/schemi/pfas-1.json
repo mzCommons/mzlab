@@ -48,7 +48,7 @@
             "required": ["atoms", "m2_ratio", "applied", "instead_of"],
             "properties": {
               "atoms": {"enum": [1, 2]},
-              "m2_ratio": {"type": "number", "description": "M+2 (m/z + 1.99705) over M in the MS1 scans at the top of the peak."},
+              "m2_ratio": {"type": "number", "description": "M+2 (m/z + 1.99705) over M in the MS1 scans at the top of the peak, where it stays the same from scan to scan."},
               "applied": {"type": "boolean", "description": "True when `formula` is the one searched with that many chlorines; false with elements of your own or when no such formula passes."},
               "instead_of": {"type": ["string", "null"], "description": "The formula without chlorine that `formula` replaces."}
             }
