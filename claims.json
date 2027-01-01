@@ -118,6 +118,20 @@
     ],
     "seen": 1798790710
   },
+  "SMALL-SCREEN-CUT-SILENT": {
+    "branch": "claude/project-thread-vzntsv",
+    "created": 1798791133,
+    "expires": 1798805533,
+    "lease": 14400,
+    "owner": "claude-tablet",
+    "paths": [
+      "mzlab/web/app-cards.css",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "tests_e2e/e2e_cut_notice_small.py"
+    ],
+    "seen": 1798791133
+  },
   "SPECTRUM-BG-TAKEN-TWICE": {
     "branch": "claude/bg-taken-once",
     "checkout": "6c6fe19ca3a04fe291d2dea53f5d0d34",
