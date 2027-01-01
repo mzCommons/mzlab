@@ -118,5 +118,18 @@
       "tests_e2e/e2e_wiff.py"
     ],
     "seen": 1798800607
+  },
+  "ZEROED-BLOCK-IN-SCAN-DATA-SILENT": {
+    "branch": "claude/zeroed-block-2",
+    "created": 1798806214,
+    "expires": 1798820614,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/thermo_zeroed_block.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "crates/vendor/opentfraw/src/reader.rs"
+    ],
+    "seen": 1798806214
   }
 }
