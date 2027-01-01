@@ -244,3 +244,23 @@ def test_preview_moves_off_cancelled_and_failed_files_before_late_scans_arrive()
       console.log(JSON.stringify(shown));
     """)
     assert got == ["b", "c"]
+
+
+def test_desktop_save_distinguishes_failed_write_missing_bridge_and_cancel():
+    got = run("""
+      const notes = [], file = { held: () => ({ mzlabId: 1 }), syncNames: async () => {}, nameOf: () => "sample.mzML" };
+      global.window = { MZLAB_DESKTOP: true };
+      global.document = { getElementById: () => ({ appendChild: d => notes.push(d.textContent) }),
+                          createElement: () => ({ setAttribute() {} }) };
+      global.I18N = { t: key => key };
+      global.setTimeout = () => {};
+      (async () => {
+        const results = [];
+        for (const save of [async () => { throw Error("private path"); }, undefined, async () => false, async () => true]) {
+          window.MZLAB_SAVE_MZML = save;
+          results.push([await c.CONV.fetchOne.call(file, "sample"), notes.splice(0)]);
+        }
+        console.log(JSON.stringify(results));
+      })();
+    """)
+    assert got == [[False, ["conv.dl.saveFailed"]], [False, ["conv.dl.needsApp"]], [False, []], [True, []]]

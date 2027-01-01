@@ -127,9 +127,20 @@ const CONV = {
     await this.syncNames();
     const out = this.nameOf(name);
     if (window.MZLAB_DESKTOP) {
-      if (blob.mzlabId == null || !/** @type {any} */ (window).MZLAB_SAVE_MZML) return false;
-      try { const ok = !!(await /** @type {any} */ (window).MZLAB_SAVE_MZML(blob.mzlabId, out)); return ok; }
-      catch (e) { const n = document.getElementById("up"); if (n) { const d = document.createElement("div"); d.className = "note"; d.textContent = I18N.t("conv.dl.needsApp"); n.appendChild(d); setTimeout(() => d.remove(), 12000); } return false; }
+      if (blob.mzlabId == null) return false;
+      const save = /** @type {any} */ (window).MZLAB_SAVE_MZML;
+      if (save) {
+        try { return !!(await save(blob.mzlabId, out)); }
+        catch { /* Keep native errors, which may contain paths, out of the notice. */ }
+      }
+      const panel = document.getElementById("up");
+      if (panel) {
+        const note = document.createElement("div");
+        note.className = "note"; note.setAttribute("role", "alert");
+        note.textContent = save ? I18N.t("conv.dl.saveFailed") : I18N.t("conv.dl.needsApp");
+        panel.appendChild(note); setTimeout(() => note.remove(), 12000);
+      }
+      return false;
     }
     saveBlob(blob, out, 60000);
     return true;
