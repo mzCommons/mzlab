@@ -1,4 +1,17 @@
 {
+  "APP-SAVE-MODE": {
+    "branch": "claude/project-thread-8zoprz",
+    "created": 1798839010,
+    "expires": 1798846210,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/conv_save.rs",
+      "crates/mzlab-desktop/src/conv_save_tests.rs",
+      "docs/release/changelog.d/claude-project-thread-8zoprz-2.md"
+    ],
+    "seen": 1798839010
+  },
   "DRAW-MENU-FOCUS": {
     "branch": "claude/draw-menu-focus-179883815814354",
     "checkout": "ba5d5f89c96f4ac696bd590d4b53f926",
