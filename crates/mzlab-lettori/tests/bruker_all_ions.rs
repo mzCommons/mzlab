@@ -51,7 +51,10 @@ fn open(mode: i64, width: f64) -> Box<dyn Reader> {
         data: Box::new(b),
         sha1: None,
     };
-    let members = vec![m("analysis.tdf", db_rows(&tables)), m("analysis.tdf_bin", bin)];
+    let members = vec![
+        m("analysis.tdf", db_rows(&tables)),
+        m("analysis.tdf_bin", bin),
+    ];
     mzlab_lettori::open(FileSet { members }, &Limits::desktop()).unwrap()
 }
 
