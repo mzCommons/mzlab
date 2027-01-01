@@ -103,6 +103,7 @@
   },
   "EI-GET-EXPORT": {
     "branch": "claude/project-thread-5i7qzx",
+    "checkout": "9b13964bc06b4805af3da0e8044c257d",
     "created": 1798774947,
     "expires": 1798789347,
     "lease": 14400,
