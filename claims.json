@@ -46,6 +46,7 @@
   },
   "FLOW-LAST-FIGURE": {
     "branch": "claude/flow-last-files-10843",
+    "checkout": "21fbd669f43b48f48eccf0d9d4fe1eee",
     "created": 1798835662,
     "expires": 1798850062,
     "lease": 14400,
