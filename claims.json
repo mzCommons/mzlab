@@ -120,31 +120,6 @@
     ],
     "seen": 1798770240
   },
-  "QUANT-VERIFY": {
-    "branch": "claude/project-thread-pmnghq",
-    "checkout": "3d654762df2a44308e57c73f823f2275",
-    "created": 1798770770,
-    "expires": 1798788770,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_kinetics_tests.rs",
-      "crates/mzlab-core/src/kinetics.rs",
-      "crates/mzlab-core/src/kinetics/probe.rs",
-      "crates/mzlab-core/src/peakq.rs",
-      "crates/mzlab-core/src/peakq_reach_test.rs",
-      "crates/mzlab-core/src/peakq_tests.rs",
-      "crates/mzlab-ops/src/run/table/kinetics.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_fits.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_formation.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_formation_tests.rs",
-      "docs/agenti/kinetics-series.md",
-      "flow/lazy/flow-views-kinetics.js",
-      "mzlab/web/lang/en/errors-flow.js",
-      "mzlab/web/lang/en/flow-kin.js"
-    ],
-    "seen": 1798770770
-  },
   "UI-INTEGRATION-MENU": {
     "branch": "codex/integration-menu-10380",
     "checkout": "b8110f0b234f462789ad47c35e093690",
