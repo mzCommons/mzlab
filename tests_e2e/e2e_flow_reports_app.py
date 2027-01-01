@@ -23,6 +23,19 @@ ENGINE = """() => {
 }"""
 
 
+def cancel_during_import(page, dialog, held):
+    cancel = dialog.get_by_role("button", name="Cancel", exact=True)
+    expect(cancel).to_be_visible()
+    cancel.click()
+    assert held and not page.evaluate("window.sent")
+    for route in held:
+        route.fallback()
+    page.wait_for_function("window.sent.some(([route]) => route.endsWith('?op=ready'))")
+    assert page.evaluate("window.sent.map(([route]) => route)") == ["flow/reports?op=ready"]
+    expect(dialog).to_contain_text("Report run cancelled")
+    dialog.get_by_role("button", name="Run selected reports", exact=True).click()
+
+
 def run(browser, cold_cancel=False):
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors, requests, unexpected = [], [], []
@@ -44,16 +57,7 @@ def run(browser, cold_cancel=False):
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
     if cold_cancel:
-        cancel = dialog.get_by_role("button", name="Cancel", exact=True)
-        expect(cancel).to_be_visible()
-        cancel.click()
-        assert held and not page.evaluate("window.sent")
-        for route in held:
-            route.fallback()
-        page.wait_for_function("window.sent.some(([route]) => route.endsWith('?op=ready'))")
-        assert page.evaluate("window.sent.map(([route]) => route)") == ["flow/reports?op=ready"]
-        expect(dialog).to_contain_text("Report run cancelled")
-        dialog.get_by_role("button", name="Run selected reports", exact=True).click()
+        cancel_during_import(page, dialog, held)
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
     expect(dialog).to_contain_text("Batch quality: Report unavailable")
     dialog.get_by_text("Results and methods").click()

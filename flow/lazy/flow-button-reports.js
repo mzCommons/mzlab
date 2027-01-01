@@ -108,10 +108,7 @@
       worker?.terminate();
       worker = null;
     }
-    function abort(/** @type {string} */ message) {
-      stop();
-      finish(message);
-    }
+    function abort(/** @type {string} */ message) { stop(); finish(message); }
     function finish(/** @type {string} */ message) {
       if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
