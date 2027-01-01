@@ -11,26 +11,6 @@
     ],
     "seen": 1798828014
   },
-  "CENTROID-WIDTH-SAMPLE": {
-    "branch": "claude/centroid-route-parity-10822",
-    "checkout": "8be126acc26f403eb06e3732d940b05d",
-    "created": 1798829873,
-    "expires": 1798840673,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/centroids/convert.rs",
-      "crates/mzlab-core/src/centroids/head.rs",
-      "crates/mzlab-core/src/centroids/index.rs",
-      "crates/mzlab-core/src/centroids/mod.rs",
-      "crates/mzlab-core/src/centroids/params.rs",
-      "crates/mzlab-core/src/centroids/tests_high.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "docs/agenti/cli-passi.md",
-      "docs/agenti/wiff.md"
-    ],
-    "seen": 1798829873
-  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "checkout": "d94c7072b450498689b1aa31218e5a27",
