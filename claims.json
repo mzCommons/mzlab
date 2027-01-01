@@ -146,6 +146,29 @@
     ],
     "seen": 1798801629
   },
+  "RT-MAP-BLIND": {
+    "branch": "claude/project-thread-xilti4",
+    "created": 1798802151,
+    "expires": 1798816551,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/features_series.rs",
+      "crates/mzlab-cli/src/flow_run_lines.rs",
+      "crates/mzlab-cli/tests/features_rt_ref_cli.rs",
+      "crates/mzlab-feat/src/famalign.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/rtfar.rs",
+      "crates/mzlab-feat/src/rtfar/tests.rs",
+      "crates/mzlab-feat/src/rtmap.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/tests/align_wide_drift.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/mzfeat-broad.md",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1798802151
+  },
   "SPECTRUM-SCAN-LOCK-EMPTY": {
     "branch": "claude/waters-spectrum-scan",
     "checkout": "830d4f08e990473da61b8b39efbcfbbf",
