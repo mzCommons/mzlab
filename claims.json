@@ -36,6 +36,7 @@
   },
   "CLI-ERROR-ONE-LINE": {
     "branch": "claude/project-thread-r6ow4d",
+    "checkout": "a8d29adb9770401e82e62713b585dbc1",
     "created": 1798816228,
     "expires": 1798827028,
     "lease": 10800,
