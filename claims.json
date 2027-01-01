@@ -1,37 +1,4 @@
 {
-  "10499": {
-    "branch": "claude/uv-unit-unknown-cad",
-    "checkout": "3b119a31bb8b457188dec347cc52a5b0",
-    "created": 1798781528,
-    "expires": 1798795928,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_cmd.rs",
-      "crates/mzlab-cli/src/dad_tests.rs",
-      "crates/mzlab-cli/src/said.rs",
-      "crates/mzlab-cli/src/trace_cmd.rs",
-      "crates/mzlab-core/src/channels_uv.rs",
-      "crates/mzlab-core/src/iteminfo/facts.rs",
-      "crates/mzlab-core/src/itemroutes.rs",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzml_dad.rs",
-      "crates/mzlab-core/src/mzml_dad_tests.rs",
-      "crates/mzlab-core/src/mzmlhead.rs",
-      "crates/mzlab-core/src/mzmlhead/reading.rs",
-      "crates/mzlab-core/src/mzmlhead/uvtrace.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit.rs",
-      "crates/mzlab-core/src/mzmlhead/uvunit_tests.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/spechead/lookup.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/src/open/mzml_uv.rs",
-      "crates/mzlab-lettori/tests/mzml_controller_uv.rs",
-      "docs/agenti/dad.md"
-    ],
-    "seen": 1798781528
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
