@@ -132,3 +132,31 @@ fn a_colon_in_a_name_is_refused_only_on_windows() {
     }
     assert!(clean("a.mzML").is_ok());
 }
+
+/// A name close to the 255 bytes of a file system (APP-INDEX-LONG-NAME): its index and every file written on the way fit, and the list of the
+/// indexes still answers with the name.
+#[test]
+fn a_name_near_the_limit_of_the_file_system_is_indexed() {
+    let d = tempfile::tempdir().unwrap();
+    let b = IdxBuilder::with_threads(d.path().to_path_buf(), 1).unwrap();
+    let long = format!("{} β名.mzML", "Z".repeat(236));
+    assert_eq!(long.len(), 247);
+    for name in [long.clone(), format!("{long}.cen")] {
+        b.write(&name, |out, _, _| {
+            out.write_all(b"index").unwrap();
+            Ok(Stats::default())
+        })
+        .unwrap();
+        assert_eq!(b.size(&name), Some(5));
+    }
+    let mut listed: Vec<String> = crate::rpc::index_list(&b)
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
+    listed.sort();
+    assert_eq!(listed, [long.clone(), format!("{long}.cen")]);
+    b.remove_all(&long);
+    assert!(crate::rpc::index_list(&b).is_empty());
+    // an ordinary name keeps its own
+    assert!(b.path("a.mzML").unwrap().ends_with("a.mzML.mzidx"));
+}

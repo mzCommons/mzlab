@@ -48,14 +48,17 @@ def data(home: Path) -> Path:
 
 def fail_engine(app: Path, env: dict, folder: Path, steps: Path) -> list[str]:
     try:
-        code = subprocess.run([str(app)], env=dict(env, MZLAB_SMOKE_PANIC="1"), stdin=subprocess.DEVNULL, capture_output=True, timeout=120).returncode
+        ran = subprocess.run([str(app)], env=dict(env, MZLAB_SMOKE_PANIC="1"), stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
     except subprocess.TimeoutExpired:
         return ["the app goes on after its engine failed"]
+    code, said = ran.returncode, ran.stderr.decode("utf-8", "replace")
     note = (folder / "crash.txt").read_text(encoding="utf-8").splitlines()[-1]
     if not code or "the engine stopped at crates/mzlab-desktop/src/smoke_quit.rs:" not in note:
         return [f"the engine failed (exit code {code}) and the last note is: {note}"]
     if str(steps) in note or steps.name in note:
         return [f"the note holds a path: {note}"]
+    if str(steps) in said or steps.name in said:
+        return ["the error output holds a path"]
     return ["the end is still open for the next start"] if (folder / "running").exists() else []
 
 

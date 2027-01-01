@@ -115,10 +115,12 @@ pub fn last() -> Vec<String> {
     HERE.get().map(Notes::last).unwrap_or_default()
 }
 
-/// The note of a panic. The program ends right after: `running` goes, or the next start would tell the same end twice.
-pub fn panicked(payload: &(dyn Any + Send), at: Option<&Location>) {
-    add(&panic_text(payload, at));
+/// The note of a panic, and its text. The program ends right after: `running` goes, or the next start would tell the same end twice.
+pub fn panicked(payload: &(dyn Any + Send), at: Option<&Location>) -> String {
+    let text = panic_text(payload, at);
+    add(&text);
     closed();
+    text
 }
 
 fn panic_text(payload: &(dyn Any + Send), at: Option<&Location>) -> String {

@@ -243,7 +243,12 @@ impl IdxBuilder {
     }
 
     pub fn path(&self, name: &str) -> Result<PathBuf, Error> {
-        Ok(self.dir.join(format!("{}.mzidx", clean(name)?)))
+        Ok(self.dir.join(format!("{}.mzidx", names::stem(&self.dir, clean(name)?))))
+    }
+
+    /// The name of the mzML whose index file is `<stem>.mzidx` (`names.rs`).
+    pub(crate) fn name_of(&self, stem: &str) -> String {
+        names::full(&self.dir, stem)
     }
 
     /// `len` bytes of the index from `off`.
@@ -398,8 +403,8 @@ impl IdxBuilder {
         // a suffix per build: two builds of one name must not truncate each other's files
         static BUILD_SEQ: AtomicU64 = AtomicU64::new(0);
         let n = BUILD_SEQ.fetch_add(1, Ordering::Relaxed);
-        let part = self.dir.join(format!("{}.mzidx.{n}.part", clean(name)?));
-        let sp = self.dir.join(format!("{}.mzidx.{n}.sp.part", clean(name)?));
+        let part = dest.with_extension(format!("mzidx.{n}.part"));
+        let sp = dest.with_extension(format!("mzidx.{n}.sp.part"));
         let r = self.pool.install(|| -> Result<Stats, Error> {
             if stopped() {
                 return Err(cancelled()); // cancelled while it waited for a thread of the pool
@@ -439,6 +444,9 @@ impl IdxBuilder {
         }
     }
 }
+
+#[path = "idxbuild_names.rs"]
+mod names;
 
 #[cfg(test)]
 #[path = "idxbuild_tests.rs"]

@@ -1,0 +1,1 @@
+Fixed: on Linux, changing theme or tint no longer closes the desktop app when WEBKIT_DISABLE_DMABUF_RENDERER=1 is set. The desktop app now indexes files whose names are close to the 255-byte limit, and its error output no longer prints messages that can hold a path.
