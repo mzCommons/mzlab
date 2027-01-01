@@ -1,17 +1,4 @@
 {
-  "10902": {
-    "branch": "claude/project-thread-9rq2i9",
-    "checkout": "703346cec9ed44f5945b509808aa3a09",
-    "created": 1798838797,
-    "expires": 1798853197,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/integra-tutti.js",
-      "tests/test_integra_originale.py"
-    ],
-    "seen": 1798838797
-  },
   "DRAW-MENU-FOCUS": {
     "branch": "claude/draw-menu-focus-179883815814354",
     "checkout": "ba5d5f89c96f4ac696bd590d4b53f926",
