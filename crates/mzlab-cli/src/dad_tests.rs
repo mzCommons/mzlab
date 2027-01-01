@@ -439,7 +439,8 @@ fn a_numpress_or_zstd_mzml_has_its_whole_dad_matrix() {
         "accession=\"MS:1000617\"",
         "accession=\"MS:1000515\" unitAccession=\"MS:1000131\"",
     );
-    let nm = [200.0, 201.0, 202.0];
+    // wavelengths that Numpress cannot give back bit for bit: the coded row is still on the grid of the plain one
+    let nm = [200.1234567, 201.3, 202.6000001];
     let y = [500.0, 600.0, 700.0];
     for coding in ["numpress", "zstd", "mixed"] {
         let spectrum = |k: usize| {
@@ -467,12 +468,27 @@ fn a_numpress_or_zstd_mzml_has_its_whole_dad_matrix() {
                 k + 1,
             )
         };
+        // one MS scan first, coded as msconvert codes them: `ms-at` reads it through the same reader
+        let (mz, on) = if coding == "zstd" {
+            (
+                array("MS:1003780", "accession=\"MS:1000514\"", zstd_raw(&nm)),
+                array("MS:1003780", counts_kind, zstd_raw(&y)),
+            )
+        } else {
+            let x = numpress::encode_linear(&nm, numpress::linear_fixed_point(&nm));
+            let v = numpress::encode_slof(&y, numpress::slof_fixed_point(&y));
+            (
+                array("MS:1002312", "accession=\"MS:1000514\"", x),
+                array("MS:1002314", counts_kind, v),
+            )
+        };
+        let ms = format!("<spectrum index=\"0\" id=\"scan=9\" defaultArrayLength=\"3\"><cvParam accession=\"MS:1000511\" value=\"1\"/><scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" value=\"0\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{mz}{on}</binaryDataArrayList></spectrum>");
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("uv.mzML");
         std::fs::write(
             &file,
             format!(
-                "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"2\">{}{}</spectrumList></run></mzML>",
+                "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"3\">{ms}{}{}</spectrumList></run></mzML>",
                 spectrum(0),
                 spectrum(1)
             ),
@@ -485,5 +501,7 @@ fn a_numpress_or_zstd_mzml_has_its_whole_dad_matrix() {
             "{coding}"
         );
         assert!(counts, "{coding}");
+        let o = dad(&["ms-at", &file.to_string_lossy(), "--rt", "0", "--json"]);
+        assert_eq!(o.code, 0, "{coding}: {}", o.stderr);
     }
 }
