@@ -1,5 +1,7 @@
 //! UV numbers of converted mzML: micro-AU from msconvert and ThermoRawFileParser become mAU, every other file reads as it is. Invented values.
 
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
 use super::super::{find, find_tag};
 use super::*;
 use crate::itemroutes::{pda_spectrum, pda_trace};
