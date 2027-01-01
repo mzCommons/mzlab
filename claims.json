@@ -52,6 +52,7 @@
   },
   "QUANT-VERIFY": {
     "branch": "claude/project-thread-pmnghq",
+    "checkout": "3d654762df2a44308e57c73f823f2275",
     "created": 1798770770,
     "expires": 1798788770,
     "lease": 18000,
