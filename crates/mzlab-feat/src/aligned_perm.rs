@@ -77,6 +77,7 @@ impl Aligned {
         permute(&mut self.mz, order, 1, &mut seen);
         permute(&mut self.rt, order, 1, &mut seen);
         permute(&mut self.q3, order, 1, &mut seen);
+        permute(&mut self.transition_polarity, order, 1, &mut seen);
         permute(&mut self.area, order, nf, &mut seen);
         permute(&mut self.height, order, nf, &mut seen);
         permute(&mut self.apex_rt, order, nf, &mut seen);
@@ -111,6 +112,7 @@ impl Aligned {
         compact(&mut self.mz, keep, 1);
         compact(&mut self.rt, keep, 1);
         compact(&mut self.q3, keep, 1);
+        compact(&mut self.transition_polarity, keep, 1);
         compact(&mut self.area, keep, nf);
         compact(&mut self.height, keep, nf);
         compact(&mut self.apex_rt, keep, nf);

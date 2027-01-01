@@ -105,6 +105,16 @@ fn adduct_and_polarity<'a>(
         .copied()
         .filter(|&i| i > 0)
         .map(|i| adduct_names()[usize::from(i) - 1]);
+    if let Some(sign) = t.transition_polarity.get(r) {
+        return (
+            adduct,
+            match sign {
+                1 => "positive",
+                -1 => "negative",
+                _ => "",
+            },
+        );
+    }
     let pol = match (who.polarity.as_str(), adduct) {
         ("", Some(a)) if a.ends_with('+') => "positive",
         ("", Some(a)) if a.ends_with('-') => "negative",
