@@ -1,6 +1,7 @@
 """Confidence levels (mzlab/web/livelli.js + the data file livelli-1.js): synthetic cases for every level, the evidence lines, the chemist's decision
 (2b is never assigned by the program), the thresholds (storage, workflow file) and the hidden «attributio» profile."""
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -244,7 +245,11 @@ def test_lipid_rivals_preserve_resolution_in_both_orders():
           [L.groupOf(cands).length, L.assess({cands, nScans:3}).proposed]);
       });
     """)
-    assert result == [[([1, "2a"] if same else [2, "3a"])] * 2 for *_, same in cases]
+    # one compound with no key and no lipid name states no structure: 3a, not 2a (#10608)
+    def level(a, x, y, same):
+        return "2a" if same and (x or y or re.match(r"(?i)(PC|PE|FA|Cer)[ (]", a)) else "3a"
+
+    assert result == [[[1 if same else 2, level(a, x, y, same)]] * 2 for a, _, x, y, same in cases]
 
 
 def test_worker_retains_lipid_alternatives_before_confidence_assessment():

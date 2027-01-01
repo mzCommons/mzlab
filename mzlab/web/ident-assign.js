@@ -20,7 +20,7 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || res.whole || !LV()) return null;      // a whole DIA window gives a similarity, no level
   const rows = res.results.filter((/** @type {any} */ x) => !x.zoff);      // a spectrum of another charge stays in the list and cannot win, as in «What is it?»
-  const cands = rows.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
+  const cands = rows.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, smiles: x.smiles, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   // the analogue mode compares a shifted precursor: the best one proposes a class (L3b), never its own identity
   const an = res.mode === "analog" ? cands.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, mcos: x.cos, matched: x.shared, delta: rows[i].dm })).sort((/** @type {any} */ x, /** @type {any} */ y) => y.mcos - x.mcos) : null;
   const a = LV().assess({ cands: an ? [] : cands, analogs: an || [], nScans: 1, std: null, formulaUnique: false }), best = an ? an[0] : a.best;

@@ -56,7 +56,7 @@ try:
             }
             for want, (prec, z, lib, adduct, entry, peaks) in cases.items():
                 pg.evaluate("async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', {id: l.id}); }")
-                text = f"Name: Case\nPrecursorMZ: {lib}\nIon_mode: Positive\nPrecursor_type: {adduct}\nNum Peaks: {len(entry)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in entry) + "\n\n"
+                text = f"Name: Case\nPrecursorMZ: {lib}\nIon_mode: Positive\nPrecursor_type: {adduct}\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: {len(entry)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in entry) + "\n\n"
                 pg.evaluate("async t => { await LIB.call('add', {file: new File([t], 'case.msp')}); }", text)
                 pg.evaluate("([peaks, prec, charge]) => { LIB.queryOf = () => ({peaks, prec, charge, pol: 1, f: E.files[E.cur], rt: 5.25}); }", [peaks, prec, z])
                 pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#idn-go[aria-disabled=false]", timeout=15000)

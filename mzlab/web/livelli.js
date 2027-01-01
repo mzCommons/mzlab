@@ -28,6 +28,8 @@ const sameConfidenceHit = (a, b) => {
   const left = confidenceLipid(a), right = confidenceLipid(b);
   if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
   const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+// L2a proposes a structure: the best compound (any of its spectra) states one as a key, a SMILES or a lipid shorthand name (#10608).
+const statesStructure = (best, list) => !!confidenceLipid(best) || list.some(c => (c.ik || c.smiles) && (c === best || sameConfidenceHit(best, c)));
 const LIVELLI = (() => {
   const D = (typeof window !== "undefined" ? window : globalThis).LIVELLI_DATI;
   const KEY = NOMI.KEY("lib.thresholds"), ORDER = D.levels;
@@ -82,7 +84,7 @@ const LIVELLI = (() => {
     return o ? list[0][field] - o[field] : Infinity;
   }
 
-  /** input: { cands: [{name, ik, ent, cos, shared, dprec (ppm), nlib, lib, q}], analogs: [{name, mcos, matched, delta}], nScans, std: {drt, ent, cos, dprec, name} | null, suspect: {name, matched} | null, formulaUnique } → { proposed, decided: null, why, best, gates, lines, decisive, std } */
+  /** input: { cands: [{name, ik, smiles, ent, cos, shared, dprec (ppm), nlib, lib, q}], analogs: [{name, mcos, matched, delta}], nScans, std: {drt, ent, cos, dprec, name} | null, suspect: {name, matched} | null, formulaUnique } → { proposed, decided: null, why, best, gates, lines, decisive, std } */
   function assess(input, name, T) {
     const P = profile(name), TT = T || thresholds(name), inp = input || {};
     const sf = (P.gates.find(g => g.id === "score") || { field: "ent" }).field, list = ranked(inp.cands, sf), best = list[0] || null;
@@ -99,7 +101,7 @@ const LIVELLI = (() => {
       res.gates = P.gates.map(g => evalGate(g, vals, TT)); res.lines = res.gates.map(g => g.txt);
       if (best.q != null && isFinite(best.q)) res.lines.push(t("lv.decoyq", { q: num(best.q, 2) }));  // target-decoy q, always with its lower-bound note
       const bad = res.gates.filter(g => !g.ok), srcBad = bad.filter(g => g.role === "source"), conf = bad.filter(g => g.role === "confirm"), fl = g => g.map(x => x.txt).join("; ");
-      if (!bad.length) return P.cap ? fin(P.cap, "tetto", t("lv.dec.tetto", { name: nm(best), lib: lb(best), lv: tag(P.cap) })) : fin("2a", "2a", t("lv.dec.2a", { name: nm(best), lib: lb(best) }));
+      if (!bad.length) return P.cap ? fin(P.cap, "tetto", t("lv.dec.tetto", { name: nm(best), lib: lb(best), lv: tag(P.cap) })) : statesStructure(best, list) ? fin("2a", "2a", t("lv.dec.2a", { name: nm(best), lib: lb(best) })) : fin("3a", "no_structure", t("lv.dec.3nostr", { name: nm(best), lib: lb(best) }));
       if (!srcBad.length) return fin("3a", "confirm", t("lv.dec.3conf", { name: nm(best), lib: lb(best), gates: fl(conf) }));
       if (P.provisional && best[P.provisional.field] >= TT[P.provisional.threshold]) return fin("3a", "provvisorio", t("lv.dec.3prov", { name: nm(best), lib: lb(best), gates: fl(srcBad) })); if (fewPeaks(best, TT)) return fin("3a", "few_peaks", t("lv.dec.3few", { name: nm(best), lib: lb(best), n: best.shared, of: best.nlib, pct: Math.round(best.explained * 100) })); if (noisyMatch(best, srcBad, TT)) return fin("3a", "noisy", t("lv.dec.3noise", { name: nm(best), lib: lb(best), ent: num(best.ent, 2), clean: num(best.entDn, 2) }));
     }
