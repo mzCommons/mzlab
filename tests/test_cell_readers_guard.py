@@ -20,6 +20,7 @@ CHECKED = {
     FEAT + "tabcheck/cells.rs": 2, FEAT + "tablediff/mod.rs": 3, FEAT + "tp/tmax.rs": 1, FEAT + "untargeted/ident.rs": 2, FEAT + "value_state.rs": 1,
     "crates/mzlab-ops/src/run/table/quant.rs": 1,
     # a list of peaks, ions or groups, not the aligned table
+    FEAT + "align_join.rs": 1,
     "crates/mzlab-cli/src/flow_compare_feats.rs": 2, "crates/mzlab-core/src/isogroup.rs": 4, FEAT + "attributio/export/schymanski.rs": 1, FEAT + "attributio/export/schymanski_rows.rs": 1,
     FEAT + "quality.rs": 1, FEAT + "resolve.rs": 1, FEAT + "rowmeta.rs": 6, FEAT + "target.rs": 1, FEAT + "untargeted/pipeline.rs": 1,
 }

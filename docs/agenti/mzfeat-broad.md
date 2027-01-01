@@ -32,6 +32,8 @@ Off by default: tables and `to_bytes()` identical. The rest of `target` is in `d
 
 ## RT correction and alignment (`rtmap.rs`, `rtwarp.rs`)
 
+- `align` `join_gap` (`align_join.rs`; HR, 0.3 min; `None` at unit resolution): after `split_duplicates`, neighbouring groups of one slab that no file holds twice are joined, closest first, when the median areas are within 20× and the group stays no larger than the number of files: one compound whose RT drifted past `rt_gap`.
+- `famalign::apart`: two ions whose apexes differ by more than `APART_RT` (0.05 min) in most of the files that hold both are not linked: two compounds that coincide in one file stay two rows.
 - `rtmap.rs`: `build(&Aligned, &RtParams) -> RtMap` (port of `rtalign.build`): anchors = strong rows (median height ≥ 10 × `min_height`), isolated (no other row within 5 ppm and 0.5 min), with a deviation between files ≤ 0.5 min, seen in all files (or in 75 %); piecewise linear curve per file between the medians of groups of anchors; `at`, `expected`, `reference`, `rms` per file. Without at least 3 anchors the map is empty (`ok()` false, deviations 0).
 - `rtwarp.rs`: RT correction between files (`WarpParams`, `Method` off|piecewise|loess|ransac; recipe `align.warp`, step `features.align` `rt_warp`, `rt_coarse_gap`, `rt_span`, `rt_inlier`, `rt_seed`).
 - `rtwarp::warp_map`: coarse alignment (`coarse`: `rt_gap` ≥ `coarse_gap`, no isomer splitting), anchors from `rtmap`, per file the curve (apex − reference RT) at 33 nodes: block medians (`rtmap::build`), local linear tricube LOESS with 2 robust passes (≤400 anchors) or a RANSAC line (200 samples, fixed seed).

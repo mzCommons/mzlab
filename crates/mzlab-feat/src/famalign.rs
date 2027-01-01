@@ -218,9 +218,31 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
         {
             continue;
         }
+        if apart(ions, g, best.1) {
+            continue;
+        }
         sets.join(g, best.1, p.max_span);
     }
     (sets, votes)
+}
+
+/// Apex distance (minutes) above which two ions of one file do not elute together (`coelution_min` of the family rules).
+const APART_RT: f32 = 0.05;
+
+/// Whether most files that show both ions show them eluting apart: the ions of one compound elute together in every file, so a single file
+/// where two compounds happen to cross must not fold one of them into the other.
+fn apart(ions: &Aligned, a: u32, b: u32) -> bool {
+    let nf = ions.n_files;
+    let cell = |g: u32, k: usize| g as usize * nf + k;
+    let both = (0..nf).filter(|&k| {
+        ions.state[cell(a, k)] == CELL_DETECTED && ions.state[cell(b, k)] == CELL_DETECTED
+    });
+    let (mut n, mut off) = (0, 0);
+    for k in both {
+        n += 1;
+        off += usize::from((ions.apex_rt[cell(a, k)] - ions.apex_rt[cell(b, k)]).abs() > APART_RT);
+    }
+    2 * off > n
 }
 
 /// Whether the link of `g` with its root (files, root) is there in fewer than half of the files that show both ions.

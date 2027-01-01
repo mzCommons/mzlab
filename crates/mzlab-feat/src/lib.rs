@@ -7,6 +7,7 @@
 pub mod adap_peak;
 pub mod adducts;
 pub mod align;
+mod align_join;
 pub mod align_mzmine;
 mod aligned;
 mod aligned_members;

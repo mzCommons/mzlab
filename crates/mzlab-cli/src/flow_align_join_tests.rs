@@ -125,8 +125,11 @@ fn rows(t: &Aligned, mz: f64) -> Vec<usize> {
 
 #[test]
 fn the_join_keeps_the_drifting_ion_in_fewer_rows_than_the_rt_gaps() {
+    let (gaps, _) = table(&run("gaps", &["ali.join_gap=0"]), "ali.mzfeat");
+    assert_eq!(rows(&gaps, DRIFT).len(), 3);
+    // the default joins the neighbouring rows that no file holds twice
     let (groups, _) = table(&run("groups", &[]), "ali.mzfeat");
-    assert_eq!(rows(&groups, DRIFT).len(), 3);
+    assert_eq!(rows(&groups, DRIFT).len(), 1);
     let (join, _) = table(&run("join", &["ali.algorithm=join"]), "ali.mzfeat");
     let r = rows(&join, DRIFT);
     assert_eq!(r.len(), 2);
