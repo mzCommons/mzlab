@@ -11,11 +11,15 @@ pub struct Mismatch {
     pub delta: f64,
 }
 
-/// Words that follow a number in a name when it is an amount, a time or a count and not a mass.
-const UNITS: [&str; 21] = [
+/// Words that follow a number in a name when it is an amount, a time or a count and not a mass (`spd` = samples per day).
+const UNITS: &[&str] = &[
     "ng", "ug", "mg", "pg", "g", "ppb", "ppm", "ppt", "um", "nm", "mm", "pm", "ul", "ml", "l",
-    "min", "h", "s", "v", "ev", "da",
+    "min", "h", "s", "v", "ev", "da", "spd", "sec", "mins", "hr", "hrs", "hz", "nl", "cm", "fmol",
+    "pmol", "nmol", "amol", "umol", "cells",
 ];
+
+/// Units only when written against the number: apart, `ms` and `m` are words of their own (`Analyte_237.1_MS2`).
+const ATTACHED_UNITS: &[&str] = &["ms", "m"];
 
 /// The name without its file extension and the part tag of an item (`x.wiff#MS2`), a decimal point is not an extension.
 fn stem(name: &str) -> &str {
@@ -26,10 +30,36 @@ fn stem(name: &str) -> &str {
     }
 }
 
+/// The name of a Bruker run without the run number HyStar and timsControl add to it: `<sample>_<vial>_<injection>_<number>.d`.
+fn without_run_number(name: &str) -> &str {
+    let file = name.split('#').next().unwrap_or(name);
+    let bruker = file
+        .rsplit_once('.')
+        .is_some_and(|(_, e)| e.eq_ignore_ascii_case("d") || e.eq_ignore_ascii_case("yep"));
+    let stem = stem(name);
+    let mut parts = stem.rsplitn(4, '_');
+    let (Some(run), Some(injection), Some(vial)) = (parts.next(), parts.next(), parts.next())
+    else {
+        return stem;
+    };
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    // `RA8`, `S1-B12`, `1-A,8` or a plain vial number; never a word such as `rep2`
+    let position = vial.len() <= 6
+        && vial.ends_with(|c: char| c.is_ascii_digit())
+        && vial
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-' || b == b',');
+    if bruker && digits(run) && digits(injection) && injection.len() <= 3 && position {
+        &stem[..stem.len() - run.len()]
+    } else {
+        stem
+    }
+}
+
 /// The masses a name carries, in the order they appear: decimals with 1 to 4 digits in 50..=2500, and integers of 3 or 4 digits in 100..=2500 (not
 /// 1990..=2100, years), each alone between separators or right after `mz`, never in front of a unit (`100_ng`, `5ppb`).
 pub fn mz_in_name(name: &str) -> Vec<f64> {
-    let s: Vec<char> = stem(name).chars().collect();
+    let s: Vec<char> = without_run_number(name).chars().collect();
     let (mut out, mut i) = (Vec::new(), 0);
     while i < s.len() {
         if !s[i].is_ascii_digit() {
@@ -54,9 +84,9 @@ pub fn mz_in_name(name: &str) -> Vec<f64> {
             .take_while(|c| !matches!(c, '_' | '-' | ' '))
             .collect::<String>()
             .to_lowercase();
+        let word = after.trim_end_matches(|c: char| c.is_ascii_digit());
         let unit = !after.is_empty()
-            && (after.starts_with('%')
-                || UNITS.contains(&after.trim_end_matches(|c: char| c.is_ascii_digit())));
+            && (after.starts_with('%') || UNITS.contains(&word) || ATTACHED_UNITS.contains(&word));
         let next_word: String = s[i..]
             .iter()
             .skip_while(|c| matches!(c, '_' | '-' | ' '))
@@ -124,6 +154,23 @@ mod tests {
             vec![237.1],
             "the extension is not a decimal part"
         );
+    }
+
+    #[test]
+    fn bruker_run_numbers_and_acquisition_settings_are_not_masses() {
+        let none = Vec::<f64>::new();
+        assert_eq!(mz_in_name("Blank_BD5_1_642.d"), none);
+        assert_eq!(mz_in_name("Mix_1-A,1_01_642.d#MS2"), none);
+        assert_eq!(mz_in_name("Mix_S1-B12_1_1481.d"), none);
+        assert_eq!(mz_in_name("Mix_4_1_2412.yep"), none);
+        assert_eq!(mz_in_name("Std_237.1_RA8_01_642.d"), vec![237.1]);
+        // without the vial and injection, or outside a Bruker name, the last number still counts
+        assert_eq!(mz_in_name("Std_rep2_1_237.d"), vec![237.0]);
+        assert_eq!(mz_in_name("Std_237.d"), vec![237.0]);
+        assert_eq!(mz_in_name("Std_BD5_1_237.wiff"), vec![237.0]);
+        assert_eq!(mz_in_name("HeLa_100SPD_120m_100ms_200cells"), none);
+        assert_eq!(mz_in_name("Digest_100_SPD_250_fmol"), none);
+        assert_eq!(mz_in_name("Analyte_237.1_MS2"), vec![237.1]);
     }
 
     #[test]
