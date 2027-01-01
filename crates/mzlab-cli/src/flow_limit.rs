@@ -9,6 +9,7 @@ use std::time::Instant;
 use mzlab_core::error::Error;
 use mzlab_core::flow::Run;
 
+use crate::flow::FileRunner;
 use crate::Outcome;
 
 pub(crate) const KEY: &str = "err.cli.timeout";
@@ -24,6 +25,17 @@ pub(crate) fn wall() -> Clock {
     }
     let t0 = Instant::now();
     Arc::new(move || t0.elapsed().as_secs_f64())
+}
+
+impl FileRunner {
+    /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget) and the time limit of the run.
+    pub(crate) fn armed(mut self, mb: Option<f64>, limit: Option<Limit>) -> FileRunner {
+        if let Some(mb) = mb {
+            self.budget = crate::flow_out::Budget::given(mb);
+        }
+        self.limit = limit;
+        self
+    }
 }
 
 /// A limit in seconds on a clock, counted from the moment it was made.

@@ -142,7 +142,7 @@ pub(crate) fn job_with(
         return recorded(r, job, a, name, used, None);
     }
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    let lost = crate::flow_convert_notes::said_cut(read.lost, cut, &name);
+    let lost = crate::flow_convert_notes::said_cut(read.lost, cut, &name, &r.told);
     let mut made = made(r, job, target, name, used, lost)?;
     if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
         let n = |x: usize| Value::Num(x as f64);

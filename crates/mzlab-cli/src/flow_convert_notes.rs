@@ -59,16 +59,28 @@ pub(crate) fn note_losses(made: &mut Made, lost: &Losses) {
 }
 
 /// The loss `spectra.centroid` records: that of the reader that made its mzML copy (`read`), else that of the mzML it centroided (`cut`). The
-/// centroids of a cut mzML are a whole file, so no later step has anything to say: its line is said here.
-pub(crate) fn said_cut(read: Option<Losses>, cut: Losses, name: &str) -> Option<Losses> {
-    if let Some(t) = cut.partial().then(|| cut.report(Path::new(name))).flatten() {
+/// centroids of a cut mzML are a whole file, so no later step has anything to say: its line is said here, unless the command has said it before the run (`told`).
+pub(crate) fn said_cut(
+    read: Option<Losses>,
+    cut: Losses,
+    name: &str,
+    told: &[String],
+) -> Option<Losses> {
+    if let Some(t) = cut
+        .partial()
+        .then(|| cut.report(Path::new(name)))
+        .flatten()
+        .filter(|t| !told.contains(t))
+    {
         crate::said::say(&t);
     }
     read.or(Some(cut))
 }
 
-/// A reused step reads nothing, so it says nothing: each file its record has as read in part is said again, once, in the words of the read.
+/// A reused step reads nothing, so it says nothing: each file its record has as read in part is said again, once, in the words of the read, unless the
+/// command has said it already.
 pub(crate) fn say_reused(run: &Run) {
+    let told = crate::partial_read::said_lines();
     let mut said: Vec<&str> = Vec::new();
     for (name, note) in run
         .activities
@@ -80,6 +92,10 @@ pub(crate) fn say_reused(run: &Run) {
         let note = note.get("lost").unwrap_or(note);
         if let Some(p) = crate::partial_read::from_note(note)
             && !said.contains(&name.as_str())
+            && !p
+                .losses
+                .report(Path::new(name))
+                .is_some_and(|t| told.contains(&t))
         {
             said.push(name);
             crate::partial_read::restore(p, name, true);
