@@ -63,6 +63,7 @@
   },
   "SITE-STUB-64K": {
     "branch": "claude/project-thread-6mxgsu",
+    "checkout": "edfaa838973d48a3a127b7709d394f6a",
     "created": 1798830177,
     "expires": 1798844577,
     "lease": 14400,
