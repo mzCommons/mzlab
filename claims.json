@@ -219,6 +219,7 @@
   },
   "WATERS-CAL-LINE-BROKEN-SILENT": {
     "branch": "claude/waters-cal-line-broken",
+    "checkout": "830d4f08e990473da61b8b39efbcfbbf",
     "created": 1798793422,
     "expires": 1798807822,
     "lease": 14400,
