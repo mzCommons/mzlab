@@ -495,8 +495,8 @@ fn peaks_of(t: &Trace, apex: &[usize], p: LrAutoParams) -> Vec<LrAutoPeak> {
         .zip(apex)
         .filter(|(((lo, _, hi, _), _), _)| hi + 1 >= lo + p.min_pts.max(2))
         .map(|((ends, base), &a)| measure((t.rt, t.y), *ends, *base, a))
-        // under its line from end to end (the shared line of a group on a curved baseline): nothing to report
-        .filter(|k| k.height > 0.0)
+        // more under its line than above it (the shared line of a group on a curved baseline), all of it at worst: no peak, its signed area would be negative
+        .filter(|k| k.area > k.below)
         .collect()
 }
 

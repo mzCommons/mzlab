@@ -394,7 +394,7 @@ fn the_waves_of_a_trace_smoothed_by_the_instrument_are_no_peaks() {
 }
 
 /// Small peaks on a curved baseline: one group of touching peaks shares a line that runs above a stretch of the trace. A stretch that never rises above
-/// its line is no peak.
+/// its line is no peak, nor is one that sits mostly under it (its signed area, the one the site shows, would be negative).
 #[test]
 fn a_stretch_under_its_baseline_is_no_peak() {
     let mut s: u64 = 138;
@@ -428,7 +428,7 @@ fn a_stretch_under_its_baseline_is_no_peak() {
     assert!(out.peaks.len() > 1);
     for k in &out.peaks {
         assert!(
-            k.height > 0.0 && k.area > 0.0 && k.sn > 0.0,
+            k.height > 0.0 && k.area > k.below,
             "{} to {}: {k:?}",
             rt[k.lo],
             rt[k.hi]
