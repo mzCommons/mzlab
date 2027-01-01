@@ -225,5 +225,8 @@ pub(crate) fn serve(
         };
         let Some(answer) = answer else { continue };
         writeln!(out, "{answer}").and_then(|_| out.flush())?;
+        // the server waits for the next request: what this one freed goes back to the system (a whole run left hundreds of MB)
+        drop(answer);
+        crate::entry::heap::give_back();
     }
 }
