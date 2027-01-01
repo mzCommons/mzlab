@@ -98,6 +98,18 @@
     ],
     "seen": 1798808042
   },
+  "KMD-SERIES-FOCUS": {
+    "branch": "codex/kmd-focus-10726",
+    "created": 1798810038,
+    "expires": 1798824438,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/kmd.js",
+      "tests_e2e/e2e_kmd.py"
+    ],
+    "seen": 1798810038
+  },
   "LARGE-FILES-SPEED": {
     "branch": "claude/project-thread-idtd4q",
     "checkout": "1a9b115243d14e868b7940e4896fe16a",
