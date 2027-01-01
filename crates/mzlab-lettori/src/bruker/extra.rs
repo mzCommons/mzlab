@@ -8,6 +8,17 @@ use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Frame, Precursore, SpectrumExtra};
 
 impl BrukerReader {
+    /// The file does not word the dissociation. A timsTOF has a collision cell and msconvert writes CID; the timsOmni also
+    /// fragments with electrons, so nothing is said for it.
+    fn activation(&self) -> Vec<(String, String)> {
+        let omni = self
+            .data
+            .meta
+            .get("InstrumentName")
+            .is_some_and(|m| m.contains("Omni"));
+        (!omni).then(cid).into_iter().collect()
+    }
+
     /// What the header of spectrum `s` says beyond its points.
     pub(super) fn header_extra(&self, s: &Spectrum) -> SpectrumExtra {
         let num = |k: &str| self.data.meta.get(k).and_then(|v| v.parse::<f64>().ok());
@@ -31,7 +42,7 @@ impl BrukerReader {
                     w.width.to_string(),
                 ));
                 params.push(("mzLab collision energy (eV)".to_string(), w.ce.to_string()));
-                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied; the dissociation method is not said in the file
+                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied
                 let meta = w.width / 2.0;
                 let charge = d
                     .load
@@ -44,6 +55,7 @@ impl BrukerReader {
                     iso_lower: Some(meta),
                     iso_upper: Some(meta),
                     energy: (w.ce > 0.0).then(|| ("MS:1000045".to_string(), w.ce)),
+                    activation: self.activation(),
                     ..Precursore::default()
                 }));
             }
@@ -125,4 +137,8 @@ impl BrukerReader {
         files.extend(beside);
         (files, hashes)
     }
+}
+
+fn cid() -> (String, String) {
+    ("MS:1000133".into(), "collision-induced dissociation".into())
 }

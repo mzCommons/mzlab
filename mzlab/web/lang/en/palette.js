@@ -42,6 +42,7 @@ I18N.add("en", {
   "pal.calc.mdf": "Mass defect {md} · m/z {mz}",
   "pal.calc.mdfplot": "Draw the filtered chromatogram",
   "pal.mdf.trace": "MDF {md}",
+  "pal.mdf.lost": "MDF {md}: mass defect range was not saved, set it again",
   "pal.calc.mdf.rule": "Mass defect = m/z minus the integer below it · chromatogram of the peaks in the window: mzlab-cli raw mdf FILE --md {md}",
   "pal.calc.kmdplot": "Open the KMD panel",
   "pal.k.xic": "XIC",

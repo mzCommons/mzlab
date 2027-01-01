@@ -67,6 +67,21 @@ try:
             pg.wait_for_function("!!window.__UP", timeout=10000)
             up = pg.evaluate("window.__UP"); assert up[0] == ["menu.mzML"] and up[1] == "data" and "id=9" in up[2][0], up
         step("an entry chosen in File > Open Recent reaches the page like a drop", from_menu)
+        def shortcut():
+            pg.evaluate("""() => {
+                window.__UP = null;
+                window.__PICKS = 0;
+                Object.defineProperty(window, "__PICK", { get() { window.__PICKS++; return window.__RECENT_FILES; } });
+            }""")
+            html = []
+            pg.on("filechooser", lambda chooser: html.append(chooser))
+            pg.focus("body")
+            pg.keyboard.press("Control+o")
+            assert not html, "Ctrl+O opened the HTML file chooser"
+            pg.wait_for_function("!!window.__UP", timeout=5000)
+            up = pg.evaluate("window.__UP")
+            assert pg.evaluate("window.__PICKS") == 1 and up[1] == "data" and "id=7" in up[2][0], up
+        step("Ctrl+O registers files through the desktop picker once", shortcut)
         def moved():                                       # an opening while the menu is open moves every entry down by one: the choice still opens the entry it names
             rows = menu()
             pg.evaluate("() => { window.__RECENT = [{ i: 0, name: 'newer.mzML', n: 1, parent: 'data', kind: 'file', opened: 1766000000, missing: false }, ...window.__RECENT.map(r => ({ ...r, i: r.i + 1 }))]; window.__UP = null; }")

@@ -123,6 +123,9 @@ impl Listing {
                 (v(4), v(0))
             });
             let number = |id| acquisition.number(&s.values, id);
+            let ft = calibration.as_ref().is_some_and(calib::Calibration::is_ft);
+            // an older Q-TOF does not record the dissociation mode: it has only its collision cell
+            let cell_only = !ft && ids.fragmentation.is_none() && !s.precursors.is_empty();
             let mut row = Row {
                 at,
                 profile,
@@ -135,12 +138,12 @@ impl Listing {
                 charge: number(ids.charge).map_or(0, |z| z as i32).max(0),
                 fragmentation: ids
                     .fragmentation
-                    .and_then(|id| Some(acquisition.definitions.get(&id)?.word(number(Some(id))?))),
+                    .and_then(|id| Some(acquisition.definitions.get(&id)?.word(number(Some(id))?)))
+                    .or_else(|| cell_only.then(|| "CID".to_string())),
                 window: ids.window(acquisition, segments, &s),
                 precursors: s.precursors,
                 base,
             };
-            let ft = calibration.as_ref().is_some_and(calib::Calibration::is_ft);
             if out.first.0.is_none() {
                 out.first = (calibration, s.values);
             }

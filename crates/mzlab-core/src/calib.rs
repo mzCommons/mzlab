@@ -232,6 +232,11 @@ pub fn fit(x: &[f64], y: &[f64], w: &[f64], model: Model, zero: bool) -> Result<
     for (&e, b) in powers.iter().zip(&beta) {
         coef[e as usize] = b / pow(xs, e);
     }
+    // Equal responses have no slope: the solver would leave one of rounding noise, and concentrations would be read from it.
+    let flat = y.iter().all(|v| *v == y[0]);
+    if flat && !zero {
+        coef = [y[0], 0.0, 0.0];
+    }
     let mut f = Fit {
         a: coef[0],
         b: coef[1],
@@ -248,7 +253,7 @@ pub fn fit(x: &[f64], y: &[f64], w: &[f64], model: Model, zero: bool) -> Result<
     let mean = dot(w, y) / sum_w;
     let sst: f64 = (0..n).map(|i| w[i] * (y[i] - mean) * (y[i] - mean)).sum();
     let ssr_w: f64 = (0..n).map(|i| w[i] * r[i] * r[i]).sum();
-    if sst > 0.0 {
+    if sst > 0.0 && !flat {
         f.r2 = Some(1.0 - ssr_w / sst);
     }
     if n > p {
