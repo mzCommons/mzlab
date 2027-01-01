@@ -128,6 +128,19 @@
     ],
     "seen": 1798781381
   },
+  "MZML-REWRITE-LATIN-COMMENT": {
+    "branch": "claude/project-thread-jhkg25",
+    "created": 1798781608,
+    "expires": 1798803208,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/src/mzml_rewrite/tags.rs",
+      "crates/mzlab-lettori/tests/mzml_rewrite_latin.rs"
+    ],
+    "seen": 1798781608
+  },
   "NORM-LIST-VALUES": {
     "branch": "claude/project-thread-bergis",
     "checkout": "37068b960dae42c398c205fb2b061414",
