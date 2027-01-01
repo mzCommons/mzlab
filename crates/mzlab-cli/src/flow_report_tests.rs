@@ -247,7 +247,10 @@ fn a_previous_step_in_the_same_folder_does_not_add_rows() {
     std::fs::write(&old, annot).unwrap();
     std::fs::write(path.join("current.json"), annot).unwrap();
     std::fs::write(path.join("prov.json"), br#"{"schema":"prov/1","entity":{"file:old.json":{"label":"old.json"},"current.annot":{"label":"current.json"}},"activity":{"current":{"step":"annot.level@1","generated":["current.annot"]}}}"#).unwrap();
+    let table = r#"{"schema":"report/2","rows":3}"#;
+    std::fs::write(path.join("report.json"), table).unwrap();
     let report = crate::flow_report::report(path).unwrap();
+    assert!(report.contains(&format!(r#""report":{table}"#)));
     assert!(report.contains(r#""levels":{"files":1,"rows":1,"#));
     assert_eq!(std::fs::read(old).unwrap(), annot);
 }
