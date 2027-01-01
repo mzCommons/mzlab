@@ -1,6 +1,7 @@
 {
   "BACK-WORK-FOCUS": {
     "branch": "codex/back-work-focus",
+    "checkout": "d60902c35f8d4273a6ece3a90138c735",
     "created": 1798786522,
     "expires": 1798800922,
     "lease": 14400,
