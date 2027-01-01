@@ -13,6 +13,42 @@ use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
+fn selector_error(parent: Option<&Parent>, opts: &Options) -> Option<String> {
+    let reason = match parent? {
+        Parent::Ambiguous(_) => "matches multiple molecules. Choose a specific record",
+        Parent::Impossible(_) => "is not a valid molecular formula. Check the formula",
+        Parent::Unknown => "is not a recognized molecule. Check the name, formula or SMILES",
+        Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_) => return None,
+    };
+    let query = &opts.tp.as_ref()?.query;
+    Some(format!("--tp '{query}' {reason}."))
+}
+
+#[test]
+fn unresolved_tp_names_the_selector_in_text_and_json() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let args = vec![
+        file.to_string_lossy().into_owned(),
+        "--tp".into(),
+        "x".into(),
+        "--dry-run".into(),
+    ];
+    let text = run(args.clone());
+    assert_eq!(text.code, crate::exit::SELECTOR);
+    assert!(text
+        .stderr
+        .contains("--tp 'x' is not a recognized molecule"));
+    let mut json = vec!["flow".into(), "auto".into()];
+    json.extend(args);
+    json.push("--json".into());
+    let result = crate::execute(&json);
+    assert_eq!(result.code, crate::exit::SELECTOR);
+    let body = String::from_utf8(result.stdout).unwrap();
+    assert!(body.contains("err.run.selector"));
+    assert!(body.contains("\"message\":\"--tp 'x' is not a recognized molecule"));
+}
+
 #[cfg(test)]
 #[path = "flow_auto_apart_tests.rs"]
 mod apart_tests;
@@ -258,16 +294,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
         o.stderr = none_planned(&auto);
-    } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_)))
-    {
+    } else if let Some(message) = selector_error(auto.tp.as_ref(), &a.opts) {
         o.code = crate::exit::SELECTOR;
-        let query = a.opts.tp.as_ref().map_or("", |tp| tp.query.as_str());
-        let reason = match &auto.tp {
-            Some(Parent::Ambiguous(_)) => "matches multiple molecules. Choose a specific record",
-            Some(Parent::Impossible(_)) => "is not a valid molecular formula. Check the formula",
-            _ => "is not a recognized molecule. Check the name, formula or SMILES",
-        };
-        o.stderr = format!("--tp '{query}' {reason}.");
+        o.stderr = message;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
         o = crate::flow_json::refused(o, auto.groups.iter(), &crate::flow::steps());
     }
