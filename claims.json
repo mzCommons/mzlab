@@ -113,20 +113,6 @@
     ],
     "seen": 1798820806
   },
-  "XIC-LAYOUT-POLARITY": {
-    "branch": "codex/xic-layout-10720",
-    "checkout": "1744b92893c540189b4c30b40e5abefc",
-    "created": 1798821132,
-    "expires": 1798835532,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/view-layout.js",
-      "tests_e2e/e2e_panel_settings_stay.py",
-      "tests_e2e/e2e_view_layout.py"
-    ],
-    "seen": 1798821132
-  },
   "YEP-LONE-FILE": {
     "branch": "claude/project-thread-6mxgsu",
     "checkout": "edfaa838973d48a3a127b7709d394f6a",
