@@ -6,6 +6,7 @@
 use crate::error::Result;
 use crate::hrscans::bin_cells;
 use crate::idxread::{ReadAt, Scan};
+use crate::nominalbin::cut;
 use crate::hrpeaks::{hr_peaks, hr_zeros, Made};
 use crate::hrstep::Own;
 use crate::iteminfo::{hr_profile, HrProfile};
@@ -156,8 +157,7 @@ impl<R: ReadAt> Routes<R> {
     /// `/api/spectrum` on a window of a profile file.
     pub(crate) fn profile_spectrum(&mut self, q: &Query, level: u8, (lo, hi): (f64, f64), step: f64, rebin: Option<&crate::nominalbin::Rebin>) -> Result<String> {
         let grid = rint(step);
-        let cut = |m: f64| rebin.map_or_else(|| grid(m), |rb| rb.key(grid(m), m));
-        let b = self.binned_cells(level, lo, hi, (q.num("precursor")?, 0.6), q.some("filt"), cut)?;
+        let b = self.binned_cells(level, lo, hi, (q.num("precursor")?, 0.6), q.some("filt"), |m| cut(rebin, grid(m), m))?;
         // `rebin`: the points summed on the grid are summed again per nominal bin, instead of the peak list
         if let Some(rb) = rebin {
             return Ok(crate::nominalbin::bins_json(&b.unwrap_or_else(crate::spectrum::Binned::none), rb));

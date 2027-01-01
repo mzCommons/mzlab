@@ -95,12 +95,10 @@ pub(crate) struct Rebin {
     pub off: Offset,
 }
 
-impl Rebin {
-    /// The key of the summing cell `fine` of a point at `m`, cut at the edges of the bins: a cell of the mean that straddles an edge would move
-    /// all its points to the bin of its own centre (with `0.1` every cell straddles one). Keys keep the order of m/z.
-    pub(crate) fn key(&self, fine: i64, m: f64) -> i64 {
-        fine * (1 << 24) + (cell(m - self.off.da, self.rule.width()) & 0xFF_FFFF)
-    }
+/// The key of the summing cell `fine` of a point at `m`; with bins asked, cut at their edges too: a cell of the mean that straddles an edge would
+/// move all its points to the bin of its own centre (with `0.1` every cell straddles one). Keys keep the order of m/z.
+pub(crate) fn cut(rb: Option<&Rebin>, fine: i64, m: f64) -> i64 {
+    rb.map_or(fine, |rb| fine * (1 << 24) + (cell(m - rb.off.da, rb.rule.width()) & 0xFF_FFFF))
 }
 
 impl<R: ReadAt> Routes<R> {

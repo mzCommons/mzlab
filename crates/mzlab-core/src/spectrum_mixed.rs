@@ -2,6 +2,7 @@
 //! run). The profile scans are summed on their own grid and their peaks found (`profile_peaks`), then these peaks and the centroids make one mean of
 //! all the scans. The answer is a list of centroids and says how many scans of each kind it holds (`mixed`).
 
+use crate::nominalbin::cut;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::HrProfile;
@@ -72,7 +73,7 @@ impl<R: ReadAt> Routes<R> {
             } else {
                 (m / l.bin).floor() as i64
             };
-            rebin.map_or(c, |rb| rb.key(c, m))
+            cut(rebin, c, m)
         };
         let Some((_, step)) = self.level_step(level)? else {
             return Ok(None);
@@ -81,9 +82,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let grid = rint(step);
-        let cut = |m: f64| rebin.map_or_else(|| grid(m), |rb| rb.key(grid(m), m));
-        let mut p = self.of_kind(true, |r| r.binned_cells(level, lo, hi, prec, filt, cut))?;
-        // bins take the points themselves, not the peaks read on them
+        let mut p = self.of_kind(true, |r| r.binned_cells(level, lo, hi, prec, filt, |m| cut(rebin, grid(m), m)))?;
         if rebin.is_none() {
             (p.mz, p.y) = profile_side(&p, step, l.hr, self.msn.opts.sum);
         }

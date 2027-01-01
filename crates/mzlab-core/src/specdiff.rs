@@ -10,7 +10,7 @@ use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::Out;
 use crate::linejoin::Together;
-use crate::nominalbin::{self, Rebin, Rule};
+use crate::nominalbin::{self, cut, Rebin, Rule};
 use crate::profspec::{rint, window_tail};
 use crate::routes::{Query, Routes};
 use crate::specpeaks::{merge_unit, nominal};
@@ -147,7 +147,7 @@ impl<R: ReadAt> Routes<R> {
             _ => None,
         };
         let rb = self.rebin_of_diff(r)?;
-        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| key(cell, rb.as_ref(), m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
+        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cut(rb.as_ref(), cell.of(m), m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
     }
 
     /// The bins of a request with `rebin`, the offset read on this file.
@@ -208,10 +208,6 @@ impl Cell {
     }
 }
 
-/// The cell of a point; with `rebin` cut at the edges of the bins too.
-fn key(cell: Cell, rb: Option<&Rebin>, m: f64) -> i64 {
-    rb.map_or_else(|| cell.of(m), |rb| rb.key(cell.of(m), m))
-}
 /// Two mean spectra of the same cells as the mean of all their scans: each cell's sum is `y * n` on each side, its m/z the intensity-weighted mean
 /// (the plain mean when the sum is not positive), as one window over both would give.
 fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell, rb: Option<&Rebin>) -> Option<Binned> {
@@ -226,7 +222,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell, rb: Option<&Rebin>) -
     let mut cells: BTreeMap<i64, (crate::analysis::Acc, [bool; 2])> = BTreeMap::new();
     for (i, side) in [&a, &b].into_iter().enumerate() {
         for (&m, &v) in side.mz.iter().zip(&side.y) {
-            let c = cells.entry(key(cell, rb, m)).or_default();
+            let c = cells.entry(cut(rb, cell.of(m), m)).or_default();
             c.0.add(v * side.n as f64, m);
             c.1[i] = true;
         }
