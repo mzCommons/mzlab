@@ -37,7 +37,12 @@ try:
         pg = opened(p, ["HRMS-0min.mzML", "HRMS-10min.mzML"])
         SPEC = "E.panels.find(q => q.type === 'spec' && q.link != null)"
         def scans():
-            pg.evaluate("uiSave(true)"); ready(pg); pg.reload(); ready(pg); wait_for_js(pg, f"{SPEC}?._a"); ready(pg)
+            # The first chart can paint before the async apex lookup has selected a scan.
+            wait_for_js(pg, f"{SPEC}?.r0 != null && !{SPEC}._pre")
+            pg.evaluate("uiSave(true)"); ready(pg)
+            pg.wait_for_function("""async () => (await (await fetch('api/notebook')).json()).ui?.panels?.some(
+                q => q.type === 'spec' && q.link >= 0 && q.r0 != null)""")
+            pg.reload(); ready(pg); wait_for_js(pg, f"{SPEC}?._a"); ready(pg)
             assert pg.evaluate(f"{SPEC}.r0 != null && E.panels.find(q => q.id === {SPEC}.link).cur == null"), "a spectrum and no cursor yet"
             was = pg.evaluate(f"({{ cur: E.cur, rt: {SPEC}.r0 }})"); pg.locator(f".pnl.spec canvas").first.click(position={"x": 400, "y": 60}); pg.keyboard.press("ArrowRight")
             wait_for_js(pg, f"{SPEC}.r0 > {was['rt']}"); assert pg.evaluate("E.cur") == was["cur"], "the file is the same"
