@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import html
 import json
 import re
 import shutil
@@ -106,7 +107,7 @@ def parse(mzml: bytes) -> dict[str, dict]:
         if len(x) == len(y):
             x = x[y != 0]
         y = y[y != 0]
-        name = re.search(rb' id="([^"]*)"', head)[1].decode(errors="replace")
+        name = html.unescape(re.search(rb' id="([^"]*)"', head)[1].decode(errors="replace"))      # a letter or its &#x...; is the same id
         r = {"x": x, "y": y}
         if spectrum:
             r["level"], r["time"], r["precursor"] = term(head, b"MS:1000511"), minutes(head), term(head, b"MS:1000744")

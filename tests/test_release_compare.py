@@ -91,6 +91,7 @@ def test_a_moved_precursor_and_a_lost_scan():
 def test_a_new_id_is_the_same_scan_and_a_new_scan_is_only_told():
     new = read(spectrum(name="function=1 scan=1"), spectrum(7, mz=(5.0,), y=(1.0,)))
     assert rc.compare(read(spectrum()), new) == ({}, 0, 1)
+    assert list(read(spectrum(name="trace &#xB5;"))) == ["trace µ"]
 
 
 def test_an_expected_change_counts_for_one_version_only():
