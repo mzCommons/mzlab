@@ -43,28 +43,6 @@
     ],
     "seen": 1798825935
   },
-  "CONV-PARTIAL-REOPEN": {
-    "branch": "claude/conv-partial-reopen",
-    "checkout": "787c67b37f2b4ae8b184949f04781abe",
-    "created": 1798826131,
-    "expires": 1798833331,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzml/events.rs",
-      "crates/mzlab-core/src/mzml/help.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-core/src/readers/recorded.rs",
-      "crates/mzlab-core/src/readers/recorded_tests.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/head_read.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "mzlab/web/lang/en/errors-file.js",
-      "tests/test_lettori_parita_mbi.py"
-    ],
-    "seen": 1798826131
-  },
   "DIA-CHANNEL-LABEL": {
     "branch": "claude/dia-channel-label",
     "checkout": "6d6d4803bc2942b7a3c1ac488cc1c1de",
