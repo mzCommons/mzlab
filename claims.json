@@ -1,6 +1,7 @@
 {
   "FTAB-NEG-POL": {
     "branch": "claude/project-thread-95unum",
+    "checkout": "041df341d1464968b68ef5bf1cd53ab9",
     "created": 1798833854,
     "expires": 1798848254,
     "lease": 14400,
