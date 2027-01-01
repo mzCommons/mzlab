@@ -39,7 +39,7 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
                    selected that precursor (+-0.5 Da), whatever ms_level says, so two compounds with one product stay apart
   INPUT            mzML files, maker's files or folders (.d, .raw, .wiff), folders holding them, or .mzidx indexes; every file
                    name must be new (two files of one name are refused), and a .mzidx beside its source file is skipped
-  --da D           half-window of every XIC, Da, 0.001 to 5 (default 0.5)
+  --da D           half-window of every XIC, Da, 0.001 to 5 (default 0.5; without it a high-resolution file is read at 5 ppm of each target, or at the width of its peaks on a profile)
   --min-sn N       lowest S/N of a detected peak (default 3)
   --offset         m/z offset (observed - true): 0 (default), a number of Da (|D| <= 0.6), auto (measured per file and polarity on the first
                    standard/parent row; none: 0, logged) or auto:MZ[@RT] (measured on that ion)

@@ -241,6 +241,9 @@ fn rt_json(o: &mut Out, r: &RtShift) {
 fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
     o.raw(",\"blank\":")
         .raw(if f.blank { "true" } else { "false" });
+    if let Some(q) = f.window_ppm {
+        o.raw(",\"window_ppm\":").num(q);
+    }
     o.raw(",\"offsets\":[");
     for (j, g) in f.offsets.iter().enumerate() {
         o.raw(if j > 0 { "," } else { "" })

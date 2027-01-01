@@ -226,7 +226,7 @@ wire! {
     Factor { kind, seconds, source, field, data_seconds, missing, fill_ref_ms }
     Exposure { rt, weight }
     FileScale { factor, kind, named, exposure }
-    FileLog { name, blank, offsets, detected, forced, min_sn, min_half, rt, scales }
+    FileLog { name, blank, offsets, detected, forced, min_sn, min_half, rt, scales, window_ppm }
     FilePass { rows, log }
 }
 

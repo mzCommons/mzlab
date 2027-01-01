@@ -9,7 +9,7 @@ const XIC_LEVEL = 1;
 /** @param {any} f @param {number} mz */
 function eic(f, mz) {
   const q = HR.prof(E.files[f.k] || f, XIC_LEVEL);
-  return q.hr ? { tol: mz * q.tol * 1e-6, mz: mz.toFixed(q.dec), txt: `${q.tol} ppm` } : { tol: 0.5, mz: mz.toFixed(2), txt: "0.5" };
+  return q.hr ? { tol: mz * q.xic * 1e-6, mz: mz.toFixed(q.dec), txt: `${q.xic} ppm` } : { tol: 0.5, mz: mz.toFixed(2), txt: "0.5" };
 }
 /** A failed read: the strip shows the reason (a lang key) instead of waiting for ever. */
 const fail = (/** @type {string} */ err) => ({ err });

@@ -162,7 +162,7 @@ const BANCO = (() => {
           jobs.push(subData(f, r).then(d => { if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: [], w: fwidth(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) }); }).catch(() => null));
           return;
         }
-        const q = HR.prof(f, lv), w = r.kind === "xic" ? r.mz * (r.ppm ?? q.tol) * 1e-6 : null;
+        const q = HR.prof(f, lv), w = r.kind === "xic" ? r.mz * (r.ppm ?? q.xic) * 1e-6 : null;
         jobs.push(getChrom(f.k, r.kind === "xic" ? "tic" : r.kind, lv, w != null ? r.mz - w : null, w != null ? r.mz + w : null, r.prec ?? null, r.filt || null).then(d => {
           if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: [], w: fwidth(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) });
         }));
@@ -178,7 +178,7 @@ const BANCO = (() => {
     const opt = g => `<option value="${EH(g.key)}" data-lv="${g.level}">${EH(g.key)} \u00d7${nfmt(g.n)}</option>`;
     big(I18N.t("bn.add.title"), `<div class="muted sm" style="margin-bottom:6px">${I18N.t("bn.add.note")}</div>
       <div class="cmp-grid"><label>${I18N.t("bn.add.kind")} <select id="br-kind"><option value="tic">${I18N.t("bn.add.tic")}</option><option value="bpc">${I18N.t("bn.add.bpc")}</option><option value="xic">${I18N.t("bn.add.xic")}</option></select></label>
-      <label id="br-ionw" hidden>${I18N.t("bn.add.ion")} <input id="br-ion" placeholder="${I18N.t("bn.add.ionPh")}" style="width:200px"> <select id="br-ad"><option>[M+H]+</option><option>[M+Na]+</option><option>[M+NH4]+</option><option>[M+K]+</option><option>[M-H]-</option></select> \u00b1 <input id="br-ppm" data-num=">0" value="${HR.prof(f0, 1).tol}" style="width:46px"> ppm</label>
+      <label id="br-ionw" hidden>${I18N.t("bn.add.ion")} <input id="br-ion" placeholder="${I18N.t("bn.add.ionPh")}" style="width:200px"> <select id="br-ad"><option>[M+H]+</option><option>[M+Na]+</option><option>[M+NH4]+</option><option>[M+K]+</option><option>[M-H]-</option></select> \u00b1 <input id="br-ppm" data-num=">0" value="${HR.prof(f0, 1).xic}" style="width:46px"> ppm</label>
       <label>${I18N.t("bn.scanType")} <select id="br-filt"><option value="" data-lv="1">${I18N.t("bn.allMs1")}</option>${groups.map(opt).join("")}</select></label></div>
       <div style="margin-top:8px"><button id="br-ok" type="button" class="go">${I18N.t("lst.lab.add")}</button> <span id="br-err" class="fail"></span></div>`, () => {
       const $ = x => Q(x), sync = () => { $("#br-ionw").hidden = $("#br-kind").value !== "xic"; };
@@ -188,7 +188,7 @@ const BANCO = (() => {
         if (kind === "xic") {
           const t = $("#br-ion").value.trim().replace(",", "."); let mz = parseFloat(t);
           if (!(mz > 0) || /[A-Za-z]/.test(t)) { try { const j = await getFormula(t.split(/\s+/)[0], $("#br-ad").value); mz = j.mz5 ?? j.mz; } catch (e) { $("#br-err").textContent = I18N.t("bn.add.invalid"); return; } }
-          r.mz = +(+mz).toFixed(5); r.ppm = numIt($("#br-ppm").value) || HR.prof(f0, 1).tol;
+          r.mz = +(+mz).toFixed(5); r.ppm = numIt($("#br-ppm").value) || HR.prof(f0, 1).xic;
           r.label = `XIC ${r.mz.toFixed(HR.prof(f0, 1).dec)} \u00b1${+r.ppm.toFixed(1)} ppm` + (filt ? " · " + filt : "");
         }
         p.ranges = [...(p.ranges || []), r]; if (p.ranges.length > 1) p.mode = "stk";

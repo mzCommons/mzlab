@@ -2,9 +2,12 @@
 //! browser sends: one reader for the three, so a value means the same everywhere. A value out of its range is refused, never clamped.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::json::Value;
 use mzlab_core::mzcal::Spec;
+
+use super::targets::Target;
 
 /// How the m/z offset (observed - true) of each file is taken.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -32,6 +35,10 @@ pub enum RtRef {
 pub struct Params {
     /// Half-window of every XIC, Da.
     pub da: f64,
+    /// No `da` was given: a high-resolution file is read in ppm, as on the site. `ppm` = the half window of (survey, product ions) of the file
+    /// being read, `None` at unit resolution.
+    pub da_auto: bool,
+    pub ppm: (Option<f64>, Option<f64>),
     /// Lowest S/N of a detected peak.
     pub min_sn: f64,
     /// Fewest points and lowest Gaussian correlation (`peakq::quality`) of an acceptable shape.
@@ -68,10 +75,51 @@ pub struct Params {
     pub replicate_groups: String,
 }
 
+impl Params {
+    /// These parameters with the windows of one file: 5 ppm on centroids, the width of the peaks on a profile, where no `da` was given.
+    pub fn for_file<R: ReadAt>(&self, idx: &mut Index<R>) -> Result<Params> {
+        let mut window = |level: u8| -> Result<Option<f64>> {
+            Ok(if self.da_auto {
+                mzlab_core::peakwidth::file_ppm(idx, level)?
+            } else {
+                None
+            })
+        };
+        Ok(Params {
+            ppm: (window(1)?, window(2)?),
+            ..self.clone()
+        })
+    }
+
+    /// Half window of the XIC at `mz`, Da: `da`, or the ppm of the file when no `da` was given and those scans are high resolution.
+    pub fn half(&self, mz: f64, product: bool) -> f64 {
+        self.window_ppm(product).map_or(self.da, |q| mz * q * 1e-6)
+    }
+
+    /// The widest ppm window the targets are read with, for the log of the file.
+    pub fn widest(&self, targets: &[Target]) -> Option<f64> {
+        (targets.iter())
+            .filter_map(|t| self.window_ppm(t.precursor.is_some()))
+            .reduce(f64::max)
+    }
+
+    /// The ppm window of the scans read (`product`: those of a precursor); `None`: `da`.
+    pub fn window_ppm(&self, product: bool) -> Option<f64> {
+        let ppm = if product || self.ms_level > 1 {
+            self.ppm.1
+        } else {
+            self.ppm.0
+        };
+        ppm.filter(|_| self.da_auto)
+    }
+}
+
 impl Default for Params {
     fn default() -> Self {
         Params {
             da: 0.5,
+            da_auto: true,
+            ppm: (None, None),
             min_sn: 3.0,
             min_points: 5,
             min_shape: 0.5,
@@ -184,6 +232,7 @@ impl Params {
             let count = |min: f64| num().filter(|x| *x >= min && x.fract() == 0.0);
             match k.as_str() {
                 "da" => {
+                    p.da_auto = false;
                     p.da = num()
                         .filter(|x| (0.001..=5.0).contains(x))
                         .ok_or_else(|| bad(k, &t))?

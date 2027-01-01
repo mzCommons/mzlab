@@ -14,7 +14,7 @@ An XIC is the chromatogram of one m/z: it shows when that ion leaves the column.
 
 ## The window
 
-At unit resolution the window is about one m/z unit wide (n − 0.2 to n + 0.8 by default, the same unit cell that makes the peak in the spectrum), because that is what the instrument resolves. For high-resolution files the window is set in ppm, in Settings.
+At unit resolution the window is about one m/z unit wide (n − 0.2 to n + 0.8 by default, the same unit cell that makes the peak in the spectrum), because that is what the instrument resolves. For high-resolution files the window is set in ppm, in Settings. At the default value (5) it follows the data: 5 ppm each side on centroid files, and the width of the peaks of the file on profile files (often 30 to 50 ppm on a time-of-flight instrument). A narrower window on a profile file cuts part of each peak.
 
 ## Several ions
 

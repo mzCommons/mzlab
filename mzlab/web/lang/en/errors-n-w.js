@@ -334,6 +334,7 @@ I18N.add("en", {
   "err.publink.whole": "{host} sends only whole files. Take the whole archive.",
   "err.publink.notZip": "{name} is not a .zip. Only a .zip can be looked into.",
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
+  "warn.quant.targets.hrWindow": "No half window (da) was given and the file is high resolution: its XICs are in ppm of each target m/z, as on the site (5 ppm on centroids; on a profile the width of its peaks). files[].window_ppm of the log says the value; give da to set it.",
   "warn.quant.targets.saturated": "The detector reached its limit in one or more peaks (flag saturated): their areas are too small. Dilute the sample.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
   "warn.quant.targets.replicatesNoBlank": "Replicate rule on: no file name matches the blank pattern, so no peak is kept (the rule needs a blank or a control to compare with).",

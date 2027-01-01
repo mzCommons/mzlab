@@ -11,7 +11,7 @@ function xicTolText(traces, p) {
   const drawn = imageFiles(p), files = drawn.length ? drawn : [undefined];
   return [...new Set(traces.flatMap(t => files.map(/** @param {any} f */ f => {
     const q = t.ion && t.wda == null && f && window.HR ? HR.prof(f, f.lv) : null;
-    if (q && q.hr) return `±${+(+(t.ppm ?? q.tol)).toFixed(3)} ppm`;
+    if (q && q.hr) return `±${+(+(t.ppm ?? q.xic)).toFixed(3)} ppm`;
     return `±${+(+(f && window.HR ? HR.xicArgs(f, t, p)[1] : t.wda ?? t.w ?? p.tol)).toFixed(5)} Da`;
   })))].join(", ");
 }

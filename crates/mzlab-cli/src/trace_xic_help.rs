@@ -8,7 +8,8 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
 
   --mz LIST   the ions' m/z, one or several separated by commas; one gives trace/1, several give trace-set/1 (a trace/1 per ion, in the order given)
   --sweep S   LO:HI:STEP, the centers LO+i*STEP (at most 20000): the bytes of --mz with that list, in one call; --tol defaults to STEP/2 da
-  --ppm P     half-window in ppm of each m/z; --da D half-window in Da; --tol P ppm or D da (a suffix ppm or da is required); one of the three (required with --mz)
+  --ppm P     half-window in ppm of each m/z; --da D half-window in Da; --tol P ppm or D da (a suffix ppm or da is required); at most one of the three. With --mz and none, the window comes from the file, as on the site: at high
+              resolution 5 ppm on centroids and the width of the peaks on a profile, else 0.5 Da; stderr and evidence.tolerance_ppm say it (--dry-run: null)
   --smooth K  smooth every trace with the engine's filter before the window is cut: 3 (1-2-1) or 5 (1-4-6-4-1); the evidence names it
   --rt A,B    keep the points with A <= rt <= B (minutes)
   --n N       at most about 2N points per trace: the lowest and the highest of N equal intervals, after --rt (trace chrom's reduction); evidence.thinning

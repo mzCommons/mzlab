@@ -300,6 +300,7 @@ mod peakq_reach_test;
 mod peakq_auto_test;
 pub use mzlab_picchi::peaks;
 pub mod peakext;
+pub mod peakwidth;
 pub mod peak_labels;
 pub use mzlab_picchi::signal;
 pub use mzlab_picchi::sortc;

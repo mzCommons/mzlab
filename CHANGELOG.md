@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- The default XIC window of a high-resolution file follows the data, in the site, the app, the command line and for AI agents: ±5 ppm on centroids, the width of the peaks on a profile (#10561). On a time-of-flight profile 5 ppm kept about a quarter of the signal. `quant targets` without `--da` uses the same window instead of ±0.5 Da, and says so (#10550). A window you set yourself is kept.
 - `spectrum match` on a file (CLI, MCP) takes its default tolerances from the resolution of the file, as the site does, and says them. On an ion trap it searched with 10 ppm and found nothing (#10548).
 - `ion formula` (CLI, MCP) searches the same default element ranges as the site (C 0-60, H 0-120, O 0-12). It used wider ones, so its candidate list could differ from the one of the site for the same m/z (#10514).
 - **The sample table as a file** is read and written the same way in the site, the app and `mzlab-cli` (new `sample export`). Missing values (`NA`, `n.d.`), new columns and dates are kept, with a preview before anything changes. An empty cell now keeps the old value: write `NA` to clear one. Two headers for one value are refused.

@@ -8,7 +8,7 @@ use mzlab_core::quant_ions::FileScale;
 use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
 
-use super::filelog::FileLog;
+use super::filelog::{notes, FileLog};
 use super::gates;
 use super::ions::{self, RowIons};
 use super::offsets::{groups, groups_in, offsets, reference, GroupOffset};
@@ -221,7 +221,8 @@ fn one_file<R: ReadAt>(
             let centres: Vec<f64> = chunk.iter().map(|&i| targets[i].mz).collect();
             // the memo of the previous chunk is dropped first, so one matrix at a time is held
             routes.forget_sweep();
-            let m = routes.sweep_by_type(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
+            let halves: Vec<f64> = (centres.iter().map(|&mz| p.half(mz, false))).collect();
+            let m = routes.sweep_by_type(&centres, &halves, p.ms_level, None)?;
             // in the order of the m/z: the same trace comes in a row
             let mut by_mz: Vec<usize> = (0..chunk.len()).collect();
             crate::sortc::by(&mut by_mz, |&a, &b| {
@@ -389,12 +390,13 @@ impl Job {
         let both =
             self.targets.iter().any(|t| t.polarity.is_none()) && idx.switches(self.p.ms_level)?;
         let groups = groups_in(&self.targets, both);
-        let offs = offsets(&mut idx, &self.targets, groups, &self.p)?;
+        let p = &self.p.for_file(&mut idx)?;
+        let offs = offsets(&mut idx, &self.targets, groups, p)?;
         let (rows, rt, scales) = one_file(
             idx,
             k,
             &self.targets,
-            &self.p,
+            p,
             &offs,
             self.workers,
             (self.rt_ref.map(|(i, e)| (i, e, self.blank[k])), both),
@@ -409,6 +411,7 @@ impl Job {
             min_half: None,
             rt,
             scales,
+            window_ppm: p.widest(&self.targets),
         };
         Ok(FilePass { rows, log })
     }
@@ -450,12 +453,7 @@ impl Job {
                 in_blank[r.target] = true;
             }
         }
-        if rows.iter().any(|r| r.state() == "forced") {
-            warn("warn.quant.targets.forced", &mut warnings);
-        }
-        if rows.iter().any(|r| r.flags.contains(&"saturated")) {
-            warn("warn.quant.targets.saturated", &mut warnings);
-        }
+        notes(&rows, &files, &mut warnings);
         for r in rows.iter_mut() {
             if in_blank[r.target] && !blank[r.file] && r.hit.is_some() {
                 r.flags.push("in_blank");
