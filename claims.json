@@ -250,5 +250,24 @@
       "docs/agenti/bruker-baf.md"
     ],
     "seen": 1798780259
+  },
+  "WATERS-UNIFI-WEAK-POINTS": {
+    "branch": "claude/project-thread-y7g24y",
+    "created": 1798780300,
+    "expires": 1798794700,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/src/waters/temperature.rs",
+      "crates/mzlab-lettori/tests/robustness_waters.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "crates/mzlab-lettori/tests/waters_temperature.rs",
+      "docs/agenti/waters.md",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1798780300
   }
 }
