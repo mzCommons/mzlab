@@ -22,7 +22,7 @@ struct Counting {
 
 impl Counting {
     fn new(mut l: Box<dyn Reader>, step: Function, c: usize, apex: Option<Apex>) -> Counting {
-        let n = l.index(c).map_or(0, |v| v.len() as u32);
+        let n = l.index_rows(c).map_or(0, |v| v.len() as u32);
         drop(step.call2(&JsValue::NULL, &0.into(), &n.into()));
         Counting {
             l,
@@ -75,6 +75,7 @@ impl Reader for Counting {
     fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
     fn index(&mut self, c: usize) -> mzlab_core::Result<&[readers::ScanEntry]> { self.l.index(c) }
     fn index_without_tic(&mut self, c: usize) -> mzlab_core::Result<&[readers::ScanEntry]> { self.l.index_without_tic(c) }
+    fn index_rows(&mut self, c: usize) -> mzlab_core::Result<&[readers::ScanEntry]> { self.l.index_rows(c) }
     fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { self.first(c); let s = self.l.scan(c, k); self.count(c); s }
     fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { self.first(c); let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_header(&mut self, c: usize, k: usize) -> mzlab_core::Result<Vec<readers::Field>> { self.l.scan_header(c, k) }

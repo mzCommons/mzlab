@@ -57,6 +57,12 @@ impl Sessions {
         Ok(encode_index(self.reader(h)?.index(c)?))
     }
 
+    /// `index` as `Reader::index_rows` gives it.
+    #[cfg(feature = "bruker")]
+    pub fn index_rows(&mut self, h: u32, c: usize) -> Result<Vec<u8>> {
+        Ok(encode_index(self.reader(h)?.index_rows(c)?))
+    }
+
     /// Scan `k` of sample `c` as one block of bytes: a fixed head, the m/z, the intensities (`transport.rs`). The id and the filter are those of the index.
     pub fn scan(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         Ok(encode_scan(&self.reader(h)?.scan_data(c, k)?))

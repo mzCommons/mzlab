@@ -410,3 +410,54 @@ fn the_type_of_a_precursor_ion_or_neutral_loss_scan_reaches_the_index() {
         "{text}"
     );
 }
+
+#[test]
+fn a_timstof_module_is_not_asked_the_whole_index_before_its_scans() {
+    use std::{cell::Cell, rc::Rc};
+    struct Tims(Fake, Rc<Cell<usize>>);
+    impl Module for Tims {
+        fn protocol(&mut self) -> Result<u32> {
+            Ok(PROTOCOLLO)
+        }
+        fn samples(&mut self) -> Result<String> {
+            Ok(self.0.samples()?.replace("thermo-raw", "bruker-tdf"))
+        }
+        fn index(&mut self, c: usize) -> Result<Vec<u8>> {
+            self.1.set(self.1.get() + 1);
+            self.0.index(c)
+        }
+        fn index_rows(&mut self, c: usize) -> Result<Vec<u8>> {
+            self.0.index(c)
+        }
+        fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+            self.0.scan(c, k)
+        }
+        fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+            self.0.scan_extra(c, k)
+        }
+        fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
+            self.0.scan_header(c, k)
+        }
+        fn chromatograms(&mut self, c: usize) -> Result<String> {
+            self.0.chromatograms(c)
+        }
+        fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> {
+            self.0.chromatogram(c, id)
+        }
+        fn method(&mut self, c: usize) -> Result<String> {
+            self.0.method(c)
+        }
+        fn file_header(&mut self, c: usize) -> Result<String> {
+            self.0.file_header(c)
+        }
+    }
+    let asked = Rc::new(Cell::new(0));
+    let mut reader = ExternalReader::new(Tims(Fake, asked.clone())).unwrap();
+    let rows = reader.index_rows(0).unwrap().len();
+    assert_eq!(reader.index_without_tic(0).unwrap().len(), rows);
+    assert_eq!(reader.scan_data(0, 0).unwrap().id, "scan=1");
+    assert_eq!(asked.get(), 0, "no frame decoded for a sum yet");
+    assert_eq!(reader.index(0).unwrap().len(), rows);
+    assert_eq!(reader.index_rows(0).unwrap().len(), rows);
+    assert_eq!(asked.get(), 1);
+}

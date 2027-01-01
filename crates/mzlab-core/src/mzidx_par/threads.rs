@@ -40,7 +40,7 @@ pub(crate) fn rows_before<'a>(
 ) -> Result<(Table, First<'a>)> {
     let mut before = First::new(budget, spill);
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let t = par.decoders.clamp(1, n.div_ceil(RUN).max(1));
     let mut skips = Skips::default();
     std::thread::scope(|sc| -> Result<()> {
