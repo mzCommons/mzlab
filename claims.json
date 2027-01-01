@@ -1,4 +1,16 @@
 {
+  "FEAT-DIMER-2PLUS": {
+    "branch": "claude/project-thread-1qloze",
+    "created": 1798783276,
+    "expires": 1798797676,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/family/roles.rs",
+      "crates/mzlab-feat/src/family/roles_tests.rs"
+    ],
+    "seen": 1798783276
+  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
