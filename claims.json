@@ -1,21 +1,4 @@
 {
-  "FORMULA-F-RICH": {
-    "branch": "claude/project-thread-8i6rnj",
-    "checkout": "3cbbe9f23dbb414db1f43406af59da77",
-    "created": 1798820707,
-    "expires": 1798827907,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/ion_composition_cmd.rs",
-      "crates/mzlab-core/src/composition/plausibility_tests.rs",
-      "crates/mzlab-core/src/composition/score.rs",
-      "docs/schemi/composition-1.json",
-      "mzlab/chem/composition.py",
-      "tests/golden/ref/composizione.json"
-    ],
-    "seen": 1798820707
-  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-com6k2",
     "checkout": "8be126acc26f403eb06e3732d940b05d",
