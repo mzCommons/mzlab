@@ -11,6 +11,7 @@ Pull requests do not add lines here: see `docs/release/changelog.d/README.md`. B
 - **The parent ions in every MS2 scan, several files together**: with two files or more, the document of `tp.fragscan` and `raw ms2 parent` also puts the groups of the files together (a product seen in several files, with the same count for the moved ions beside it), on the site, in the app and in the command (#10356).
 
 ### Fixed
+- A Waters mobility run that keeps turned copies of its functions no longer adds them to the data: the copies are left out with a note, and two functions of an mzML with drift bins are never summed into one scan.
 - Bruker: the MS2 spectra of a timsTOF and of the older Q-TOF that record no dissociation mode now say collision-induced dissociation in the mzML, as msconvert writes them, instead of an unnamed method.
 - A XIC keeps the window chosen by hand (ppm or Da), and a mass defect filter, when the work is opened again. Works saved up to 1.4.3 take the window named in the title of the trace; a mass defect trace of theirs is not drawn and asks to be set again (#10643).
 

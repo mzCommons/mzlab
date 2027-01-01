@@ -201,3 +201,74 @@ fn a_sonar_scan_states_the_range_of_its_quadrupole() {
         .unwrap();
     assert_eq!(range.valore, "100-900, peak width 15");
 }
+
+/// `drift_folder` with a function 3 of one peak at each of the 60 times `time(k)`, with no title in `_extern.inf`.
+fn with_third(time: impl Fn(usize) -> f32) -> Files {
+    let mut f = drift_folder(false, false);
+    let functions = f.iter_mut().find(|x| x.0 == "_FUNCTNS.INF").unwrap();
+    let record = function_record(0x12, 0x25, 1.0, &[(100.0, 1000.0, 0.0)]);
+    functions.1.extend(record);
+    let (mut dat, mut idx) = (Vec::new(), Vec::new());
+    for k in 0..60 {
+        idx.extend(idx_row(dat.len() as u32, 1, 500.0, time(k)));
+        dat.extend(word_int(500).to_le_bytes());
+        dat.extend(word_mz(250.0).to_le_bytes());
+    }
+    f.push(("_FUNC003.DAT".into(), dat));
+    f.push(("_FUNC003.IDX".into(), idx));
+    f
+}
+
+#[test]
+fn a_function_turned_over_the_drift_times_is_left_out_with_a_note() {
+    // 60 scans at the drift times of the 60 bins of 0.0625 ms of function 1
+    let mut l = open(with_third(|k| k as f32 * 0.0625));
+    assert_eq!(l.index(0).unwrap().len(), 3);
+    assert!(notices(&mut *l)
+        .iter()
+        .any(|n| n.starts_with("function 3: a copy")));
+    // as many scans at times of their own are a function like any other
+    let mut l = open(with_third(|k| 0.02 + k as f32 * 0.03));
+    assert_eq!(l.index(0).unwrap().len(), 63);
+}
+
+/// An MSConvert-like mzML with one spectrum per drift bin: `frames` as `(function, time, bins)`, the bins 0.0625 ms wide.
+fn binned(frames: &[(u8, String, usize)]) -> Files {
+    let cv = |a: &str, v: &str| format!("<cvParam cvRef=\"MS\" accession=\"{a}\" value=\"{v}\"/>");
+    let (mut spectra, mut k) = (String::new(), 0);
+    let mut seen = [0usize; 8];
+    for (function, time, bins) in frames {
+        for bin in 0..*bins {
+            seen[usize::from(*function)] += 1;
+            spectra += &format!(
+                "<spectrum index=\"{k}\" id=\"function={function} process=0 scan={}\" defaultArrayLength=\"0\">{}{}<scanList count=\"1\"><scan>{}{}</scan></scanList><binaryDataArrayList count=\"0\"/></spectrum>\n",
+                seen[usize::from(*function)],
+                cv("MS:1000511", "1"),
+                cv("MS:1000130", ""),
+                cv("MS:1000016", time),
+                cv("MS:1002476", &(bin as f64 * 0.062_499_2).to_string()),
+            );
+            k += 1;
+        }
+    }
+    let text = format!(
+        "<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"{k}\">\n{spectra}</spectrumList></run></mzML>"
+    );
+    vec![("run.mzML".into(), text.into_bytes())]
+}
+
+#[test]
+fn two_waters_functions_of_an_mzml_are_never_one_scan_and_a_turned_copy_is_left_out() {
+    // function 1 the sample, function 2 another one at the same times, function 3 function 1 turned over (times rounded, as written)
+    let mut frames = Vec::new();
+    for time in ["0.5", "1.0", "1.5"] {
+        frames.push((1, time.to_string(), 60));
+        frames.push((2, time.to_string(), 60));
+    }
+    frames.extend((0..60).map(|j| (3, format!("{:.4}", j as f64 * 0.0625), 2)));
+    let mut l = open(binned(&frames));
+    assert_eq!(l.index(0).unwrap().len(), 6);
+    assert!(notices(&mut *l)
+        .iter()
+        .any(|n| n.starts_with("function 3: a copy")));
+}

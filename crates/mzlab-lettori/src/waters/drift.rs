@@ -20,6 +20,9 @@ const CHUNK: u64 = 1 << 20;
 /// The widest range of channels of a frame: a flight time counted at some GHz for 0.1 ms has less than a million.
 const CHANNELS_MAX: u32 = 1 << 22;
 
+/// A turned copy has one scan for each drift bin; no fewer scans than this make the match telling.
+const TURNED_LEAST: usize = 50;
+
 /// The two files of a function.
 #[derive(Clone, Copy)]
 struct Files {
@@ -360,6 +363,56 @@ pub(super) fn step(funs: &[Fun], f: &Fun, ext: &Extern) -> Option<f64> {
     let hz = hertz(f).or_else(|| funs.iter().find_map(hertz))?;
     let pushes = ext.pushes.unwrap_or(1.0);
     Some(pushes * 1000.0 / hz)
+}
+
+/// The functions that are another one turned over (`open/mzml_bins.rs` says the same of an mzML): the method has no title for them and their scan times
+/// (min) are, one for one, the drift times (ms) of the bins of another function.
+fn turned(c: &mut Folder, funs: &[Fun], ext: &Extern) -> Vec<usize> {
+    let mut axes = Vec::new();
+    for (i, f) in funs.iter().enumerate() {
+        let ind = c.search(&format!("_func{:03}.ind", f.f.indice));
+        let head = ind.and_then(|k| c.read_from(k, 0, HEAD as u64).ok());
+        let bins = head.map(|h| u32_at(&h, 4) as usize);
+        if let Some((bins, step)) = bins.zip(step(funs, f, ext)) {
+            axes.push((i, bins, step));
+        }
+    }
+    let on = |f: &Fun, bins: usize, step: f64| {
+        f.righe.len() == bins
+            && f.righe
+                .iter()
+                .enumerate()
+                .all(|(k, r)| (f64::from(r.rt) - k as f64 * step).abs() < 0.1 * step)
+    };
+    let untitled = |f: &Fun| f.f.scanning() && !ext.funzioni.contains_key(&f.f.indice);
+    (0..funs.len())
+        .filter(|&i| {
+            let f = &funs[i];
+            untitled(f)
+                && f.righe.len() >= TURNED_LEAST
+                && axes
+                    .iter()
+                    .any(|&(j, bins, step)| j != i && on(f, bins, step))
+        })
+        .collect()
+}
+
+/// Leaves out the turned copies, which would count their points twice on a false time axis, and says so.
+pub(super) fn leave_turned(
+    c: &mut Folder,
+    funs: &mut [Fun],
+    ext: &Extern,
+    warnings: &mut Vec<(String, String)>,
+) {
+    for i in turned(c, funs, ext) {
+        let Some(f) = funs.get_mut(i) else {
+            continue;
+        };
+        let why = format!("function {}: a copy of another function turned over (its scan times are drift times), {} scans left out", f.f.indice, f.righe.len());
+        super::reader::note(warnings, &c.name, why);
+        f.righe.clear();
+        (f.dat, f.cut) = (None, 0);
+    }
 }
 
 #[cfg(test)]

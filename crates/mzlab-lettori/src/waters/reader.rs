@@ -479,6 +479,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     }
     let header = has_header.then_some(&testata);
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, header));
+    super::drift::leave_turned(&mut c, &mut funs, &ext, &mut warnings);
     let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);
