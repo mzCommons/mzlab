@@ -148,6 +148,19 @@
     ],
     "seen": 1798804789
   },
+  "MYLAB-EXPORT": {
+    "branch": "claude/mylab-export",
+    "created": 1798804833,
+    "expires": 1798819233,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-editor.js",
+      "tests_e2e/e2e_msp_editor.py"
+    ],
+    "seen": 1798804833
+  },
   "PFAS-MS2-EVIDENCE": {
     "branch": "claude/project-thread-9zx1y0",
     "checkout": "30af168e591940a79c426057a3761680",
