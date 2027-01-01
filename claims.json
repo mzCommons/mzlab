@@ -136,22 +136,6 @@
     ],
     "seen": 1798802013
   },
-  "KMD-WINDOW-10644": {
-    "branch": "claude/kmd-window-10644",
-    "checkout": "e9e0633887ca468cac3194bc799a1ecb",
-    "created": 1798801629,
-    "expires": 1798816029,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/kendrick.rs",
-      "crates/mzlab-core/src/kendrick/runs.rs",
-      "crates/mzlab-core/src/kendrick/units.rs",
-      "crates/mzlab-core/tests/kendrick_parity.rs",
-      "docs/manual/hr/series.md"
-    ],
-    "seen": 1798801629
-  },
   "MSN-JUNK-VALUES": {
     "branch": "claude/msn-junk-values",
     "checkout": "1c594ecee7f34916b1f4026defb4690c",
