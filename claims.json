@@ -1,4 +1,17 @@
 {
+  "10791": {
+    "branch": "claude/project-thread-9rq2i9",
+    "created": 1798821661,
+    "expires": 1798836061,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs"
+    ],
+    "seen": 1798821661
+  },
   "AGILENT-GC-METHOD": {
     "branch": "claude/agilent-gc-method-10815",
     "checkout": "6b3c345613844edcb013a9c0bc40b5da",
