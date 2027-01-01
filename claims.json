@@ -111,23 +111,6 @@
     ],
     "seen": 1798830291
   },
-  "FTAB-NEG-POL": {
-    "branch": "claude/project-thread-95unum",
-    "checkout": "041df341d1464968b68ef5bf1cd53ab9",
-    "created": 1798830228,
-    "expires": 1798844628,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_row_axis_tests.rs",
-      "crates/mzlab-ops/src/run/table/core.rs",
-      "crates/mzlab-ops/src/run/table/iso.rs",
-      "crates/mzlab-ops/src/run/table/pol.rs",
-      "flow/lazy/flow-views-features.js",
-      "tests/flow_feat_view.js"
-    ],
-    "seen": 1798830228
-  },
   "SITE-STUB-64K": {
     "branch": "claude/project-thread-6mxgsu",
     "checkout": "edfaa838973d48a3a127b7709d394f6a",
