@@ -382,3 +382,84 @@ fn a_spent_request_budget_leaves_the_later_peaks_truncated() {
     let none = annotate_within(&ion, &peaks, &o, 0);
     assert!(none.iter().all(|p| p.truncated && p.cands.is_empty()));
 }
+
+/// A precursor C20H30N4O2 [M+2H]2+ with one fragment of each charge; [C7H7]+ has the m/z of [C14H14]2+.
+fn doubly(peaks: &[f64], extra: &str) -> Value {
+    let p: Vec<String> = peaks.iter().map(|m| format!("[{m},100]")).collect();
+    doc(&format!(
+        r#"{{"formula":"C20H30N4O2","adduct":"[M+2H]2+","peaks":[{}]{extra}}}"#,
+        p.join(",")
+    ))
+}
+
+#[test]
+fn a_fragment_of_a_doubly_charged_ion_can_carry_one_charge() {
+    let whole = mass(&parse_formula("C20H32N4O2").unwrap()) / 2.0 - ELECTRON;
+    let d = doubly(&[mz("C7H7"), whole], "");
+    let cands = d.get("peaks").unwrap().at(0).unwrap().get("cands").unwrap();
+    let read: Vec<(String, f64)> = (0..2)
+        .map(|k| {
+            let c = cands.at(k).unwrap();
+            let z = c.get("charge").unwrap().f64().unwrap();
+            (c.get("formula").unwrap().str().unwrap().to_string(), z)
+        })
+        .collect();
+    assert_eq!(read, [("C7H7".into(), 1.0), ("C14H14".into(), 2.0)]);
+    // the two readings differ in charge, so there is no one mass difference and only the 2+ reading has a neutral loss
+    let first = d.get("peaks").unwrap().at(0).unwrap();
+    assert!(first.get("delta").unwrap().is_null());
+    assert!(cands.at(0).unwrap().get("loss").unwrap().is_null());
+    assert!(!cands.at(1).unwrap().get("loss").unwrap().is_null());
+    assert_eq!(cand(&d, 1).get("charge").unwrap().f64(), Some(2.0));
+}
+
+#[test]
+fn losses_against_a_singly_charged_peak_are_between_singly_charged_ions() {
+    for extra in [
+        r#","ref":{"index":0},"elements":"C:0-8""#,
+        r#","ref":{"index":0},"ref_formula":"C8H11""#,
+    ] {
+        let d = doubly(&[mz("C8H11"), mz("C6H5")], extra);
+        let second = d.get("peaks").unwrap().at(1).unwrap();
+        let c = second.get("cands").unwrap().at(0).unwrap();
+        assert_eq!(c.get("formula").unwrap().str(), Some("C6H5"));
+        let loss = c.get("loss").unwrap().get("formula").unwrap().str();
+        assert_eq!(loss, Some("C2H6"), "{extra}");
+    }
+}
+
+#[test]
+fn a_singly_charged_precursor_says_no_charge_per_candidate() {
+    let d = doc(&request(&[("C8H10N", 100.0)], ""));
+    assert!(cand(&d, 0).get("charge").is_none());
+}
+
+fn precursor(adduct: &str) -> Result<(String, f64), String> {
+    let r = format!(r#"{{"formula":"C9H11NO2","adduct":"{adduct}","peaks":[]}}"#);
+    let d = parse(route(&r).map_err(|e| e.key.to_string())?.as_bytes()).unwrap();
+    let p = d.get("precursor").unwrap();
+    Ok((
+        p.get("ion").unwrap().str().unwrap().to_string(),
+        p.get("mz").unwrap().f64().unwrap(),
+    ))
+}
+
+#[test]
+fn an_adduct_outside_the_catalogue_is_read_by_its_terms() {
+    for (adduct, ion) in [
+        ("[M+FA-H]-", "C10H12NO4"),
+        ("[M+H-2H2O]+", "C9H8N"),
+        ("[M-H2O+H]+", "C9H10NO"),
+        ("[M+2Na]2+", "C9H11NNa2O2"),
+        ("[2M+NH4]+", "C18H26N3O4"),
+        ("[M-CH3]-", "C8H8NO2"),
+    ] {
+        assert_eq!(precursor(adduct).unwrap().0, ion, "{adduct}");
+    }
+    // the same ion as the catalogue name
+    assert_eq!(precursor("[M+FA-H]-"), precursor("[M+HCOO]-"));
+    // a radical anion by the notation, formate for some programs: not guessed
+    for adduct in ["[M+FA]-", "[M+XYZ]+", "M+H", "[M-C20]+"] {
+        assert!(precursor(adduct).is_err(), "{adduct}");
+    }
+}

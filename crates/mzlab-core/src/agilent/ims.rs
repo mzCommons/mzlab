@@ -18,6 +18,9 @@ use crate::mzmlwrite::{Frame, DRIFT_ARRAY};
 #[path = "ims_block.rs"]
 mod block;
 use block::{agree, Block};
+#[path = "ims_method.rs"]
+mod method;
+use method::{methods, Method};
 #[path = "ims_row.rs"]
 mod row;
 use row::{start, Row, HEAD};
@@ -44,40 +47,6 @@ const EXTRA: [&str; 9] = [
     "ImsTrapTime",
     "NumTransients",
 ];
-
-/// What a method of `IMSFrameMeth.xml` says of its frames.
-#[derive(Clone, Default)]
-struct Method {
-    /// Milliseconds of a drift bin.
-    period: f64,
-    polarity: Option<i32>,
-    calibration: f64,
-    energy: Option<f64>,
-    /// The gate opened many times in a frame and nothing took the packets apart: a bin is not a drift time.
-    multiplexed: bool,
-}
-
-fn methods(xml: &str) -> HashMap<i64, Method> {
-    let clean = strip_comments(xml);
-    let parts = clean.split("<FrameMethod ").skip(1);
-    let of = |part: &str| {
-        let id = part.split('"').nth(1)?.trim().parse().ok()?;
-        let num = |tag: &str| -> Option<f64> {
-            let v = part.split_once(&format!("<{tag}>"))?.1;
-            v.split('<').next()?.trim().parse().ok()
-        };
-        let m = Method {
-            period: num("FrameDtPeriod").filter(|v| v.is_finite() && *v > 0.0)?,
-            polarity: num("IonPolarity").map(|v| v as i32),
-            calibration: num("DefMassCalId").unwrap_or(1.0),
-            // a ramp of energies over the drift time has no single value
-            multiplexed: num("ImsGateMode") == Some(2.0) && num("ImsMuxProcessing") == Some(1.0),
-            energy: num("FragEnergy").filter(|_| num("FragEnergyMode") != Some(2.0)),
-        };
-        Some((id, m))
-    };
-    parts.filter_map(of).collect()
-}
 
 /// The records of a frame in `MSScan.bin`.
 #[derive(Clone, Copy)]
@@ -113,6 +82,8 @@ struct Kept {
     period: Option<f64>,
     /// Half of the isolation window of a frame with a precursor.
     half: Option<f64>,
+    /// `Method::span` of a frame of fragments with no isolated ion.
+    open: Option<(f64, f64)>,
 }
 
 /// The files of the frames, read whole.
@@ -258,6 +229,22 @@ impl Ims {
         }))
     }
 
+    /// The m/z range of the All Ions frames: the one their method records, through the calibration of the run.
+    pub(super) fn all_ions(&self, d: &AgilentD) -> Option<(f64, f64)> {
+        let (mut seen, mut range) = (BTreeSet::new(), None::<(f64, f64)>);
+        for (k, p) in self.places.iter().enumerate() {
+            let r = &d.records[k];
+            let Some((a, b)) = p.open.filter(|_| seen.insert(r.method_id)) else {
+                continue;
+            };
+            // a run without calibration is an error of its own, told when a frame is read
+            let mz = d.to_mz(r, &[a, b]).ok()?;
+            let (lo, hi) = range.unwrap_or((mz[0], mz[1]));
+            range = Some((lo.min(mz[0]), hi.max(mz[1])));
+        }
+        range.filter(|&(lo, hi)| lo > 0.0 && hi > lo && hi.is_finite())
+    }
+
     /// Half of the isolation window of frame `k`.
     pub(super) fn half(&self, k: usize) -> Option<f64> {
         self.places[k].half
@@ -374,8 +361,12 @@ fn join(
         if !place.exact {
             rec.tic = place.tic;
         }
+        let open = (rec.level == 2 && rec.mz_of_interest <= 0.0)
+            .then_some(m.span)
+            .flatten();
         records.push(rec);
         places.push(Kept {
+            open,
             place,
             period: (!m.multiplexed).then_some(m.period),
             half: of
@@ -433,7 +424,9 @@ fn record(
         polarity: m.polarity.unwrap_or(-1),
         fragmentor: 0.0,
         collision_energy: own("FragEnergy").filter(|v| *v > 0.0).or(m.energy),
-        mz_of_interest: own("IsolationMz").filter(|_| fragments).unwrap_or(0.0),
+        mz_of_interest: own("IsolationMz")
+            .filter(|&v| fragments && v > 0.0)
+            .unwrap_or(0.0),
         format: 1,
         offset,
         bytes,

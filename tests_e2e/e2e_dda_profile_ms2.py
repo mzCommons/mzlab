@@ -1,6 +1,7 @@
 """A DDA file saved as PROFILE (survey scans and MS2): the MS2 panel holds the peaks and draws the line apart, its MGF is the one `mzlab-cli spectrum export` writes
-of the same scan, its library query has the peaks of the scan, and «Identify all» reads the file. The points of the profile once stood for peaks."""
-# covers: mzlab/web/dda.js, mzlab/web/libreria-finestra.js, crates/mzlab-core/src/hrscans.rs
+of the same scan, its library query has the peaks of the scan, and «Identify all» reads the file. The points of the profile once stood for peaks.
+And the neutral loss of a spectrum panel is measured from the precursor of the scan, not from the rounded one of its menu."""
+# covers: mzlab/web/dda.js, mzlab/web/peak-info.js, mzlab/web/workflow-files.js, mzlab/web/libreria-finestra.js, crates/mzlab-core/src/hrscans.rs
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json, subprocess
 from lib import *
@@ -39,6 +40,17 @@ try:
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
             assert "Invented entry" in pg.inner_text("#li-body"), pg.inner_text("#li-body")[:300]
         step("«Identify all» reads a file saved as profile", identify)
+        def exact_precursor():
+            # the menu of a spectrum panel keeps one decimal of the precursor: the neutral loss and the library query take the one the scan states
+            pg.evaluate("""(async()=>{const D=await DDA.get(E.panels.find(p=>p.duo!=null).k),p=E.panels.find(p=>p.type==='spec'&&p.dda==null);
+              window._want={prec:D.prec[20],menu:Math.round(D.prec[20]*10)/10,id:p.id};
+              Object.assign(p,{level:2,prec:_want.menu,r0:D.rt[20]-0.001,r1:D.rt[20]+0.001,si:null,sid:null,avg:null,all:false,zoom:null});await draw(p)})()""")
+            one = "E.panels.find(p=>p.id===_want.id)"
+            wait_for_js(pg, f"(()=>{{const p={one};return !!(p._a&&p._a.data[0].d.mz.length&&p._a.data[0].d.scans===1&&p._a.data[0].prec===_want.menu)}})()", 60000); ready(pg)
+            w = pg.evaluate(f"(()=>{{const p={one},r=TABPICCHI.indexedRows(p);return {{..._want,q:LIB.queryOf(p).prec,rows:r.body.map(b=>[+b[0],+b[4]])}}}})()")
+            assert w["prec"] != w["menu"] and w["q"] == w["prec"], w
+            assert w["rows"] and all(abs(w["prec"] - m - loss) < 2e-4 for m, loss in w["rows"]), w
+        step("the neutral loss and the library query take the precursor of the scan, not the rounded one of the menu", exact_precursor)
 finally:
     r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))

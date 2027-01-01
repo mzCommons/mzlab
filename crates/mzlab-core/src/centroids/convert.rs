@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::mzml::{self, Item};
 use crate::mzmlsrm::ChromTerms;
 use crate::mzmlwrite::{Header, MzmlWriter, Options, SpectrumExtra};
+use crate::readers::Losses;
 use crate::scantable::Sharp;
 
 /// The f32 copy of a value written as f64 (`Spectrum::intensity` next to `wide`).
@@ -108,16 +109,28 @@ pub fn mzml_to_centroids<R: Read, W: Write>(
 /// `mzml_to_centroids` with `over` applied to the estimated parameters; returns the estimate with the parameters used (`peaks` 0: the width is the
 /// fallback, not measured), `None` when the file has no profile spectrum.
 pub fn mzml_to_centroids_with<R: Read, W: Write>(
-    mut open: impl FnMut() -> Result<R>,
+    open: impl FnMut() -> Result<R>,
     out: W,
     name: &str,
     over: Over,
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<Option<Estimate>> {
+    mzml_to_centroids_read(open, out, name, over, progress).map(|(e, _)| e)
+}
+
+/// `mzml_to_centroids_with` that also says what the read of the input lost: the file written is whole even when the input is cut, so its caller
+/// has to tell. A file with no profile scan is not read through here and loses nothing of its own.
+pub fn mzml_to_centroids_read<R: Read, W: Write>(
+    mut open: impl FnMut() -> Result<R>,
+    out: W,
+    name: &str,
+    over: Over,
+    progress: &mut dyn FnMut(usize, usize),
+) -> Result<(Option<Estimate>, Losses)> {
     let original = header_of(&head_text(open()?)?, name);
     let (e, count) = params_of(open()?, &original.header)?;
     let Some(mut e) = e else {
-        return Ok(None);
+        return Ok((None, Losses::complete(0)));
     };
     over.apply(&mut e.params);
     let p = &e.params;
@@ -135,7 +148,7 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     }
     let mut extras = Vec::new();
     let mut said = SpectrumExtra::default();
-    mzml::parse_whole(open()?, |item| {
+    let lost = mzml::parse_whole(open()?, |item| {
         if failed.is_some() {
             return;
         }
@@ -178,11 +191,12 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     }
     w.chromatogram_list(&chroms)?;
     w.finish()?;
-    Ok(Some(Estimate {
+    let e = Estimate {
         merged: flagged.0,
         saturated: flagged.1,
         ..e
-    }))
+    };
+    Ok((Some(e), lost))
 }
 
 /// Profile scan `s` as its centroids, adding to `flagged` its centroids flagged (merged, saturated).

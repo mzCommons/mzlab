@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use super::label::Reporter;
 use super::mixture::Shares;
+use crate::centroids::{centroids, estimate, Buf, HR_FALLBACK_FWHM};
 use crate::elements::C13_STEP;
 use crate::error::Result;
 use crate::idxread::{ReadAt, Scan};
@@ -19,6 +20,13 @@ const CLOSE: [f64; 2] = [0.003, 0.0025];
 const APART: [f64; 2] = [0.02, 0.01];
 /// 13C peaks of the peptide that count as its own in the isolated window, beyond the first.
 const OWN_ISOTOPES: i32 = 6;
+/// Read beyond each side of a window of a profile survey scan, so that a peak on the edge keeps its shape, in Da.
+const FLANK: f64 = 1.0;
+/// Profile windows the peak width is measured on.
+const PROBES: usize = 64;
+
+/// The m/z and the intensities of the points read from one profile survey scan.
+type Points = (Vec<f64>, Vec<f64>);
 
 /// What one matched spectrum says of the samples.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -166,45 +174,45 @@ impl<R: ReadAt> Routes<R> {
             return Ok(out);
         };
         let (arrays, scans) = self.idx.arrays_scans(si)?;
-        // the survey scans by scan number, those of each voltage of a FAIMS run apart
-        let voltage = |s: &Scan| {
-            let at = s.filter.find("cv=")?;
-            s.filter[at..].split_whitespace().next().map(String::from)
-        };
-        let mut surveys: BTreeMap<Option<String>, Vec<(usize, usize)>> = BTreeMap::new();
-        for (pos, id) in arrays.scan_ids.iter().enumerate() {
-            let id = usize::try_from(*id).unwrap_or(usize::MAX);
-            if let Some(s) = scans.get(id) {
-                surveys.entry(voltage(s)).or_default().push((id, pos));
-            }
-        }
-        surveys
-            .values_mut()
-            .for_each(|v| crate::sortc::slice_ord(v));
-        // for each survey scan, the windows to add up in it, by where they start
-        let mut windows: Vec<Vec<(f64, f64, usize)>> = vec![vec![]; arrays.scan_ids.len()];
-        for (i, m) in matched.iter().enumerate() {
-            let s = &scans[m.scan];
-            let Some(((a, b), all)) = s.iso.filter(|(a, b)| b > a).zip(surveys.get(&voltage(s)))
-            else {
-                continue;
-            };
-            let before = all.partition_point(|(id, _)| *id < m.scan);
-            if let Some((_, pos)) = before.checked_sub(1).and_then(|k| all.get(k)) {
-                windows[*pos].push((a, b, i));
-            }
-        }
-        for w in &mut windows {
-            crate::sortc::slice_by(w, |a, b| a.0.total_cmp(&b.0));
-        }
+        let windows = windows(matched, scans, &arrays.scan_ids);
         let mut sums = vec![[0.0f64; 2]; matched.len()];
+        let mut add = |i: usize, mz: f64, y: f64| {
+            let m = &matched[i];
+            let step = C13_STEP / f64::from(m.charge.max(1));
+            let k = ((mz - m.mz) / step).round();
+            let own = (0.0..=f64::from(OWN_ISOTOPES)).contains(&k)
+                && (mz - m.mz - k * step).abs() <= within.at(mz);
+            sums[i][0] += y;
+            sums[i][1] += if own { y } else { 0.0 };
+        };
         let mut open: Vec<Vec<(f64, usize)>> = vec![vec![]; windows.len()];
         let mut next = vec![0; windows.len()];
+        // the windows of a profile scan wait for its points: they are added up peak by peak
+        let mut profile: Vec<Option<Points>> = arrays
+            .scan_ids
+            .iter()
+            .zip(&windows)
+            .map(|(id, w)| {
+                let id = usize::try_from(*id).unwrap_or(usize::MAX);
+                (!w.is_empty() && scans.get(id).is_some_and(|s| s.profile)).then(Points::default)
+            })
+            .collect();
+        let width = match crate::iteminfo::level_is_hr(scans, 1) {
+            true => HR_FALLBACK_FWHM,
+            false => 0.7,
+        };
         let n = self.idx.sections[si].n_peaks;
         self.idx.each_peak(si, 0, n, |pos, mz, y| {
             let (Some(all), Some(open)) = (windows.get(pos), open.get_mut(pos)) else {
                 return;
             };
+            if let Some(Some((x, v))) = profile.get_mut(pos) {
+                if all.iter().any(|w| mz >= w.0 - FLANK && mz <= w.1 + FLANK) {
+                    x.push(mz);
+                    v.push(y);
+                }
+                return;
+            }
             while let Some((from, to, i)) = all.get(next[pos]).filter(|w| w.0 <= mz) {
                 debug_assert!(from <= to);
                 open.push((*to, *i));
@@ -212,18 +220,80 @@ impl<R: ReadAt> Routes<R> {
             }
             open.retain(|w| w.0 >= mz);
             for (_, i) in open.iter() {
-                let m = &matched[*i];
-                let step = C13_STEP / f64::from(m.charge.max(1));
-                let k = ((mz - m.mz) / step).round();
-                let own = (0.0..=f64::from(OWN_ISOTOPES)).contains(&k)
-                    && (mz - m.mz - k * step).abs() <= within.at(mz);
-                sums[*i][0] += y;
-                sums[*i][1] += if own { y } else { 0.0 };
+                add(*i, mz, y);
             }
         })?;
+        add_profile(&profile, &windows, width, add);
         for (o, [all, own]) in out.iter_mut().zip(sums) {
             *o = (all > 0.0).then(|| own / all);
         }
         Ok(out)
+    }
+}
+
+/// For each survey scan, by its place in the section: the windows to add up in it (from, to, matched spectrum), by where they start. A spectrum is isolated
+/// from the survey scan before it, of its own voltage in a FAIMS run.
+fn windows(matched: &[Matched], scans: &[Scan], ids: &[i64]) -> Vec<Vec<(f64, f64, usize)>> {
+    let voltage = |s: &Scan| {
+        let at = s.filter.find("cv=")?;
+        s.filter[at..].split_whitespace().next().map(String::from)
+    };
+    let mut surveys: BTreeMap<Option<String>, Vec<(usize, usize)>> = BTreeMap::new();
+    for (pos, id) in ids.iter().enumerate() {
+        let id = usize::try_from(*id).unwrap_or(usize::MAX);
+        if let Some(s) = scans.get(id) {
+            surveys.entry(voltage(s)).or_default().push((id, pos));
+        }
+    }
+    surveys
+        .values_mut()
+        .for_each(|v| crate::sortc::slice_ord(v));
+    let mut windows: Vec<Vec<(f64, f64, usize)>> = vec![vec![]; ids.len()];
+    for (i, m) in matched.iter().enumerate() {
+        let s = &scans[m.scan];
+        let Some(((a, b), all)) = s.iso.filter(|(a, b)| b > a).zip(surveys.get(&voltage(s))) else {
+            continue;
+        };
+        let before = all.partition_point(|(id, _)| *id < m.scan);
+        if let Some((_, pos)) = before.checked_sub(1).and_then(|k| all.get(k)) {
+            windows[*pos].push((a, b, i));
+        }
+    }
+    for w in &mut windows {
+        crate::sortc::slice_by(w, |a, b| a.0.total_cmp(&b.0));
+    }
+    windows
+}
+
+/// The windows of the profile survey scans, added up peak by peak: the flanks of a peak are the same ion, not another one.
+fn add_profile(
+    points: &[Option<Points>],
+    windows: &[Vec<(f64, f64, usize)>],
+    width: f64,
+    mut add: impl FnMut(usize, f64, f64),
+) {
+    let full: Vec<(usize, &Points)> = points
+        .iter()
+        .enumerate()
+        .filter_map(|(pos, p)| Some((pos, p.as_ref().filter(|p| !p.0.is_empty())?)))
+        .collect();
+    if full.is_empty() {
+        return;
+    }
+    let probes: Vec<(&[f64], &[f64])> = full
+        .iter()
+        .step_by(full.len().div_ceil(PROBES))
+        .map(|(_, p)| (p.0.as_slice(), p.1.as_slice()))
+        .collect();
+    let params = estimate(&probes, width).params;
+    let mut buf = Buf::default();
+    for (pos, (mz, y)) in full {
+        for c in centroids(mz, y, &params, &mut buf) {
+            for &(from, to, i) in &windows[pos] {
+                if (from..=to).contains(&c.mz) {
+                    add(i, c.mz, c.value);
+                }
+            }
+        }
     }
 }

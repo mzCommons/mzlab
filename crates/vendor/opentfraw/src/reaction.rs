@@ -147,9 +147,9 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 multiple,
                 ..info(rx)
             };
-            if sa && rx.activation().is_some_and(Activation::energy_is_time) {
-                // the collision is a reaction of its own (Fusion); an older trap does not list it, and has only collisions in the trap
-                let added = rs.get(i + 1).filter(|_| event.is_supplemental(i + 1));
+            // the collision is a reaction of its own (Fusion); an older trap does not list it, and has only collisions in the trap
+            let added = rs.get(i + 1).filter(|_| event.is_supplemental(i + 1));
+            if (sa || added.is_some()) && rx.activation().is_some_and(Activation::energy_is_time) {
                 out.supplemental = added.map_or(Some(Activation::CID), Reaction::activation);
                 out.supplemental_energy = added.map(|r| r.energy).filter(|&e| e > 0.0);
             }
@@ -383,8 +383,16 @@ mod tests {
             (c[0].supplemental, c[0].supplemental_energy),
             (Some(Activation::CID), None)
         );
-        // without the mark of the event they are two windows, and so are two precursors with it
-        assert_eq!(chain(&event(2, 4, 1, two()), &fin(28.0, true)).len(), 2);
+        // a Lumos also writes it without the mark (`ms2 @etd… @hcd…`): the same ion twice is still one precursor
+        let c = chain(&event(2, 4, 1, two()), &fin(28.0, true));
+        assert_eq!(c.len(), 1);
+        assert_eq!(
+            (c[0].supplemental, c[0].supplemental_energy),
+            (Some(Activation::HCD), Some(15.0))
+        );
+        // two collisions of one m/z without the mark are left as two, and two precursors are two with it
+        let two_hcd = vec![rx(649.1, 20.0, 11), rx(649.1, 15.0, 11)];
+        assert_eq!(chain(&event(2, 4, 1, two_hcd), &fin(28.0, true)).len(), 2);
         let c = chain(
             &sa(vec![rx(649.1, 20.0, 9), rx(700.2, 15.0, 11)]),
             &fin(28.0, true),

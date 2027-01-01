@@ -34,7 +34,7 @@ export function rows(text, keep = false) {
       if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
       else if (c === '"') q = true; else if (c === ",") { cells.push(cur); cur = ""; } else cur += c;
     }
-    cells.push(cur); out.push(keep ? cells : cells.map(v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v));
+    cells.push(cur); out.push(keep ? cells : cells.map(v => /^'+[=+\-@\t\r]/.test(v) ? v.slice(1) : v));
   }
   return out;
 }

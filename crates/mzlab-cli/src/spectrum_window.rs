@@ -28,6 +28,7 @@ fn scans(s: &Sample, level: u8, (lo, hi): (f64, f64)) -> Vec<(usize, &Scan)> {
         .map_or(0.6, |p| precursor_tol(p, hr.ppm));
     let all = s.routes.idx.scans.iter().enumerate();
     all.filter(|(_, c)| c.level == level && c.rt >= lo && c.rt <= hi)
+        .filter(|(_, c)| super::pol::reads(s, c.polarity))
         .filter(|(_, c)| match s.precursor {
             Some(p) if level > 1 => c.precursor.is_some_and(|x| (x - p).abs() <= tol),
             _ => true,

@@ -193,8 +193,9 @@ impl Default for ProminenceParams {
     }
 }
 
-/// For every point, the lowest value from it to the nearest strictly higher point on its left (`rev` = false) or right, ends included; one pass
-/// with a stack, the same minima as walking out from each point.
+/// For every point, the lowest value from it to the nearest higher point on its left (`rev` = false; an equal one counts, so that of two tops of
+/// the same height only the first stands on the baseline) or the nearest strictly higher one on its right, ends included; one pass with a stack,
+/// the same minima as walking out from each point.
 pub(crate) fn reach_min(ys: &[f64], rev: bool) -> Vec<f64> {
     let n = ys.len();
     let mut out = vec![0.0; n];
@@ -203,7 +204,7 @@ pub(crate) fn reach_min(ys: &[f64], rev: bool) -> Vec<f64> {
         let i = if rev { n - 1 - t } else { t };
         let mut m = ys[i];
         while let Some(&(v, vm)) = stack.last() {
-            if v > ys[i] {
+            if v > ys[i] || (!rev && v == ys[i]) {
                 break;
             }
             m = m.min(vm);

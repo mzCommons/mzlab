@@ -111,7 +111,7 @@ const RIFERIMENTO_CORPO = (() => {
   function paint(box) {
     const tb = TABELLA.table;
     box.innerHTML = `<p class="sm">${t("ref.intro")}</p>
-${tb ? `<div id="ref-chooser">${chooser()}</div>` : `<p class="sm">${t("blank.err.table")}</p>`}
+${tb ? `${TABELLA.leftOutHtml()}<div id="ref-chooser">${chooser()}</div>` : `<p class="sm">${t("blank.err.table")}</p>`}
 <form id="ref-form" class="qq-form"><label>${t("ref.factor")} <input id="ref-f" data-num="0:" value="${st.factor}" inputmode="decimal" size="4"></label>
 <label>${t("blank.level")} <select id="ref-s"><option value="max"${st.stat === "max" ? " selected" : ""}>${t("blank.stat.max")}</option><option value="mean"${st.stat === "mean" ? " selected" : ""}>${t("blank.stat.mean")}</option></select></label>
 <label>${t("blank.min")} <input id="ref-n" data-num="1: i" value="${st.min}" inputmode="numeric" size="3"></label>

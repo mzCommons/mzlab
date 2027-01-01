@@ -447,9 +447,10 @@ fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Re
         }
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
-    let mut chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
+    let mut m = crate::mzmlhead::Mzml::new(&mut *src.r, size);
+    let (mut chroms, writer) = (m.chromatograms(last_end)?, m.writer()?);
     let (n, odd) = (chroms.len(), rows.odd_rows());
-    chroms.extend(rows.uv_total(&chroms));
+    chroms.extend(rows.uv_total(&chroms, writer));
     let (table, damaged) = finished(rows.finish(n, Some(chroms)));
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {

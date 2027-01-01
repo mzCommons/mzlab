@@ -195,6 +195,16 @@ pub fn at_slowest(t: &[f64], k: f64) -> bool {
     k * (last - earliest(t)) <= SLOWEST * (1.0 + 1e-6)
 }
 
+/// Constants of the grid of a first-order fit and of a formation-decay fit.
+pub const DECAY_GRID: usize = 160;
+pub const FORMATION_GRID: usize = 500;
+
+/// Does the constant `k` sit at the fast end of the grid of `n` constants on the times `t`? The decay is then over before the second time and
+/// `k` is only a lower limit: the number follows the grid, not the data.
+pub fn at_fastest(t: &[f64], k: f64, n: usize) -> bool {
+    rate_grid(t, n).last().is_some_and(|end| k >= end * (1.0 - 1e-6))
+}
+
 /// The falls `k dt` over the shortest interval between two times that the grids must reach: under 1 % is left after it.
 const FASTEST: f64 = 5.0;
 
@@ -222,7 +232,7 @@ fn decay_shape(t: &[f64], k: f64, e: &mut Vec<f64>) {
 
 fn decay_grid(t: &[f64]) -> Grid {
     let mut ks = vec![0.0];
-    ks.extend(rate_grid(t, 160));
+    ks.extend(rate_grid(t, DECAY_GRID));
     Grid::new(ks, &|k, e| decay_shape(t, k, e))
 }
 
@@ -332,7 +342,7 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
     let zero = zero_of(earliest(t), k1);
     let from_zero: Vec<f64> = t.iter().map(|x| x - zero).collect();
     let t = from_zero.as_slice();
-    let k2s = Grid::new(rate_grid(t, 500), &|k2, e| consecutive_shape(t, k1, k2, e));
+    let k2s = Grid::new(rate_grid(t, FORMATION_GRID), &|k2, e| consecutive_shape(t, k1, k2, e));
     let mut wk = Work::default();
     let (s, k2, sse) = solve_consecutive(t, k1, &k2s, y, &mut wk);
     let mut fit = Vec::new();

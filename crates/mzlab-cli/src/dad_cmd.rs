@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::itemroutes::{pda_dad, pda_sub_args, pda_subtract_data, PdaView};
-use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::itemroutes::{pda_sub_args, pda_subtract_data, PdaView};
+use mzlab_core::mzmlhead::{in_counts, Mzml};
 use mzlab_core::pdapeaks::MsOpts;
 use mzlab_core::routes::Query;
 use mzlab_core::wiff::dad::DadData;
@@ -255,12 +255,20 @@ fn exists(file: &Path) -> Result<()> {
     Err(Error::new("err.session.fileNotFound").with("name", file.display()))
 }
 
-/// The DAD matrix of `file`: an mzML through the engine's own route (`pda_dad`), any other file through its reader, the same matrix the site and the app serve.
+/// The DAD matrix of `file`: an mzML through the engine's own read, any other file through its reader, the same matrix the site and the app serve.
 pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
+    Ok(dad_scaled(file, sample)?.0)
+}
+
+/// [`dad_of`], and whether its intensities are counts of a scale the file does not give, which is also said on stderr.
+fn dad_scaled(file: &Path, sample: Option<u32>) -> Result<(Arc<DadData>, bool)> {
     if file.to_string_lossy().to_lowercase().ends_with(".mzml") {
         let f = File::open(file).map_err(idx_err)?;
         let size = f.metadata().map_err(idx_err)?.len();
-        return pda_dad(&mut Mzml::new(f, size));
+        let mut m = Mzml::new(f, size);
+        let d = m.dad()?.ok_or_else(|| Error::new("err.pda.none"))?;
+        crate::said::uv_counts(m.uv_unknown);
+        return Ok((Arc::new(d), m.uv_unknown));
     }
     let mut l = crate::lock_mass_opt::open(
         crate::flow_set::file_set(file)?,
@@ -269,7 +277,7 @@ pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
     let k = sample_at(&ids, sample)?;
     l.dad_data(k)?
-        .map(Arc::new)
+        .map(|d| (Arc::new(d), false))
         .ok_or_else(|| Error::new("err.pda.none"))
 }
 
@@ -327,13 +335,15 @@ fn run_req(c: &Req, notes: &mut String) -> Result<String> {
     }
     match c.verb.as_str() {
         "subtract" | "spectrum" | "trace" => {
-            let da = dad_of(a, c.sample)?;
+            let (da, counts) = dad_scaled(a, c.sample)?;
+            let named = |t: String| if counts { in_counts(t) } else { t };
             let view = sub_view(c)?;
             let Some(b) = &c.minus else {
                 return match view.0 {
                     "spectrum" => mzlab_core::wiff::dad_uv::dad_spectrum_json(&da, view.1, view.2),
                     _ => mzlab_core::wiff::dad_uv::dad_wavelength_json(&da, view.1, view.2),
                 }
+                .map(named)
                 .ok_or_else(|| Error::new("err.pda.none"));
             };
             let db = dad_of(b, c.minus_sample)?;
@@ -356,7 +366,7 @@ fn run_req(c: &Req, notes: &mut String) -> Result<String> {
                 pv,
                 PdaView::Map | PdaView::Spectrum(..) | PdaView::Wavelength(..)
             ));
-            pda_subtract_data(&da, &db, &o, pv)
+            pda_subtract_data(&da, &db, &o, pv).map(named)
         }
         "ms-at" => {
             let window = |p: Option<(f64, f64)>, what: &str| {

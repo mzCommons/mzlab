@@ -13,6 +13,8 @@ pub struct Facts {
     /// First optical trace when no wavelength matrix backs it. Kept separate
     /// so the legacy PDA and additional detector lists retain their order.
     pub single_uv: Option<Analog>,
+    /// The optical spectra are detector counts of an unknown scale, not absorbance (`mzmlhead/uvunit.rs`).
+    pub uv_counts: bool,
     /// (first, last time, points) of the PDA trace; `None` without a PDA.
     pub pda_rt: Option<(f64, f64, i64)>,
     /// "positive" | "negative" | "mixed" | "unknown", read from the header (used when a file has no scans).
@@ -115,9 +117,10 @@ fn first_uv<M: ReadAt>(
     f: &mut Facts,
 ) -> Result<()> {
     use crate::json::round;
-    if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
+    if let Some(c) = crate::mzmlhead::Chrom::first_pda(chroms) {
         let mut t = Vec::new();
         let span = if c.sums_spectra() {
+            f.uv_counts = m.uv_counts(c)?;
             Some(m.uv_span(c)?)
         } else {
             m.chromatograms_times(&[c], |x| t = x)?;
@@ -161,7 +164,7 @@ pub(crate) fn facts_with<M: ReadAt>(
         ..Default::default()
     };
     first_uv(m, chroms, &mut f)?;
-    let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
+    let first_pda = crate::mzmlhead::Chrom::first_pda(chroms).map(|c| c.index);
     let total = total_alone(chroms, scanless);
     for c in chroms.iter().filter(|c| {
         matches!(c.kind.as_str(), "pressure" | "analog")

@@ -130,7 +130,10 @@ pub(super) fn profile(h: &Head, b: &[u8]) -> Option<(Vec<(u64, u32)>, u64)> {
         });
         for j in 0..n {
             let y = if one { equal } else { word()? };
-            g.sum += u64::from(y);
+            // the sum of the file stops before the last bin of the range, also for a group that goes on past it
+            if bin + j < h.window.1 {
+                g.sum += u64::from(y);
+            }
             if !one || j == 0 || j + 1 == n {
                 out.push((bin + j, y));
             }
@@ -146,7 +149,7 @@ pub(super) fn profile(h: &Head, b: &[u8]) -> Option<(Vec<(u64, u32)>, u64)> {
 /// Ends `group` before the empty bin `bin`, and gives its sum; a group outside the scan range is taken away.
 fn close(out: &mut Vec<(u64, u32)>, group: Option<Group>, bin: u64, window: (u64, u64)) -> u64 {
     let Some(g) = group else { return 0 };
-    if bin <= window.0 || g.start >= window.1 {
+    if bin <= window.0 || g.start > window.1 {
         out.truncate(g.before);
         return 0;
     }
@@ -154,15 +157,37 @@ fn close(out: &mut Vec<(u64, u32)>, group: Option<Group>, bin: u64, window: (u64
     g.sum
 }
 
-/// The points of a profile with a point of no ions at each end of the scan range. A group on an edge of the range has points past it: that end is then not
-/// added, so the m/z stay in order.
-pub(super) fn ranged(points: Vec<(f64, u64)>, (low, high): (f64, f64)) -> (Vec<f64>, Vec<u64>) {
-    let first = points.first().is_none_or(|p| p.0 > low).then_some((low, 0));
-    let last = points
-        .last()
-        .is_none_or(|p| p.0 < high)
-        .then_some((high, 0));
-    first.into_iter().chain(points).chain(last).unzip()
+/// The points of a profile cut to the scan range, as msconvert does: one point on each edge, on the line between the two points around it (no ions where
+/// there is none past the edge), and nothing outside.
+pub(super) fn ranged(mut points: Vec<(f64, u64)>, (low, high): (f64, f64)) -> (Vec<f64>, Vec<u64>) {
+    let mut first = points.partition_point(|p| p.0 < low);
+    if first > 0 && points.get(first).is_some_and(|p| p.0 > low) {
+        points[first - 1] = on_line(points[first - 1], points[first], low);
+        first -= 1;
+    }
+    points.drain(..first);
+    if points.first().is_none_or(|p| p.0 > low) {
+        points.insert(0, (low, 0));
+    }
+    let mut past = points.partition_point(|p| p.0 <= high);
+    if past > 0 && past < points.len() && points[past - 1].0 < high {
+        points[past] = on_line(points[past - 1], points[past], high);
+        past += 1;
+    }
+    points.truncate(past);
+    if points.last().is_none_or(|p| p.0 < high) {
+        points.push((high, 0));
+    }
+    points.into_iter().unzip()
+}
+
+/// The point at `x` on the line from `a` to `b`.
+fn on_line(a: (f64, u64), b: (f64, u64), x: f64) -> (f64, u64) {
+    let part = (x - a.0) / (b.0 - a.0);
+    (
+        x,
+        (a.1 as f64 + part * (b.1 as f64 - a.1 as f64)).round() as u64,
+    )
 }
 
 #[cfg(test)]
@@ -170,19 +195,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_group_on_an_edge_keeps_the_masses_in_order() {
+    fn a_profile_is_cut_on_the_edges_of_the_range() {
         let inside = ranged(vec![(101.0, 5)], (100.0, 400.0));
         assert_eq!(inside, (vec![100.0, 101.0, 400.0], vec![0, 5, 0]));
-        let edges = vec![(99.9, 0), (100.1, 7), (399.9, 8), (400.1, 0)];
-        assert_eq!(
-            ranged(edges.clone(), (100.0, 400.0)),
-            edges.into_iter().unzip()
-        );
+        // a group past both edges: one point on each edge, on the line between its neighbours
+        let past = vec![
+            (99.0, 0),
+            (99.5, 10),
+            (100.5, 30),
+            (399.5, 8),
+            (400.5, 16),
+            (401.0, 0),
+        ];
+        let (mz, y) = ranged(past, (100.0, 400.0));
+        assert_eq!(mz, vec![100.0, 100.5, 399.5, 400.0]);
+        assert_eq!(y, vec![20, 30, 8, 12]);
+        // points on the edges stay as they are
+        let on = vec![(99.0, 7), (100.0, 5), (400.0, 6), (401.0, 7)];
+        assert_eq!(ranged(on, (100.0, 400.0)), (vec![100.0, 400.0], vec![5, 6]));
         assert_eq!(ranged(Vec::new(), (100.0, 400.0)).0, vec![100.0, 400.0]);
+        assert_eq!(ranged(vec![(50.0, 1)], (100.0, 400.0)).1, vec![0, 0]);
     }
 
     #[test]
-    fn a_group_that_starts_at_the_last_bin_is_not_in_the_scan() {
+    fn the_sum_stops_before_the_last_bin_of_the_range() {
         let head = Head {
             cycle: 1,
             scan_index: 0,
@@ -208,6 +244,10 @@ mod tests {
         }
         let (points, sum) = profile(&head, &b).unwrap();
         assert_eq!(sum, 9);
-        assert_eq!(points, vec![(1, 0), (2, 9), (3, 0)]);
+        // the ion in the last bin is kept for the edge point, not summed
+        assert_eq!(
+            points,
+            vec![(1, 0), (2, 9), (3, 0), (499, 0), (500, 5), (501, 0)]
+        );
     }
 }

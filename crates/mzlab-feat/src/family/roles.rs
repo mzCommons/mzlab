@@ -75,9 +75,15 @@ fn orient(
 ) -> Option<(u32, u32, u8, u8)> {
     let (lo, up) = (a.lo, a.up);
     let (hl, hu) = (f.height[lo as usize], f.height[up as usize]);
+    // `[2M+H]+` of the lighter ion is the same m/z as the ion whose `[M+2H]2+` the lighter one is: it reads as a dimer only if the lighter
+    // ion can be the monomer (not doubly charged, not the weaker of the two), else a minor 2+ ion would take the row of a strong peak
+    let monomer = hu <= hl
+        && f.charge
+            .get(lo as usize)
+            .is_none_or(|&z| z.unsigned_abs() <= 1);
     let (adduct, dimer, loss) = (
         has(a, RKind::Adduct),
-        has(a, RKind::Dimer),
+        has(a, RKind::Dimer) && monomer,
         has(a, RKind::Loss),
     );
     if a.kind == EdgeKind::Other {

@@ -166,7 +166,7 @@ fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
             if m == 0 {
                 return Ok(None);
             }
-            if m & (1 << 20) == 0 || word & (1 << 21) != 0 {
+            if !normal(word) || word & (1 << 21) != 0 {
                 return Err(damage("intensity word of the record"));
             }
             let e = ((word >> 22) & 0x1F) as i32;
@@ -180,6 +180,11 @@ fn blank(r: &[u8]) -> bool {
     r.iter().all(|b| *b == 0)
 }
 
+/// The mantissa of an intensity word has its leading one at bit 20, except at exponent 0: there a value below 0.5 (weak points of UNIFI exports) has none.
+fn normal(word: u32) -> bool {
+    word & (1 << 20) != 0 || word & (0x1F << 22) == 0
+}
+
 /// Whether `point` would read record `r`: the same tests on its words, without the numbers (the check of a whole scan does no arithmetic).
 fn sound(c: Encoding, r: &[u8]) -> bool {
     match c {
@@ -188,7 +193,7 @@ fn sound(c: Encoding, r: &[u8]) -> bool {
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
             (word & 0x001F_FFFF == 0 && !blank(r))
-                || (word & (1 << 20) != 0 && word & (1 << 21) == 0 && u32_at(r, 4) & (1 << 26) != 0)
+                || (normal(word) && word & (1 << 21) == 0 && u32_at(r, 4) & (1 << 26) != 0)
         }
     }
 }
