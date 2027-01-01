@@ -69,6 +69,18 @@
     ],
     "seen": 1798772276
   },
+  "C-UI-10471": {
+    "branch": "codex/empty-arrow-10471",
+    "created": 1798778321,
+    "expires": 1798792721,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/empty-hint.js",
+      "tests_e2e/e2e_empty_hint.py"
+    ],
+    "seen": 1798778321
+  },
   "FLOW-CUT-CENTROID-SILENT": {
     "branch": "claude/cut-file-cached-warning",
     "checkout": "1c594ecee7f34916b1f4026defb4690c",
