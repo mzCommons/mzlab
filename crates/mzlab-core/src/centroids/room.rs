@@ -107,11 +107,14 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 
 /// The bytes of a centroid index with the room of its build: both go together, the bytes first (fields drop in this order).
-pub(crate) struct Held(pub(crate) Box<dyn ReadAt>, pub(crate) Room);
+pub(crate) struct Held {
+    pub(crate) bytes: Box<dyn ReadAt>,
+    pub(crate) _room: Room,
+}
 
 impl ReadAt for Held {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        self.0.read_at(off, buf)
+        self.bytes.read_at(off, buf)
     }
 }
 

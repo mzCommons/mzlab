@@ -215,7 +215,7 @@ fn estimated<R: ReadAt>(
     if picked.is_empty() {
         return Ok(None);
     }
-    picked.sort_by_key(|x| x.0);
+    crate::sortc::slice_by_key(&mut picked, |x| x.0);
     let refs: Vec<(&[f64], &[f64])> = picked
         .iter()
         .map(|s| (s.1.as_slice(), s.2.as_slice()))
@@ -314,7 +314,7 @@ pub(super) fn centroid_index_by<R: ReadAt>(
     let mut made = index_of(index, &spectra)?;
     // the room is given back when this index is dropped
     let bytes = std::mem::replace(&mut made.r, Box::new(Vec::new()));
-    made.r = Box::new(super::room::Held(bytes, room));
+    made.r = Box::new(super::room::Held { bytes, _room: room });
     Ok(Some(Centroided {
         index: made,
         estimate: e,
