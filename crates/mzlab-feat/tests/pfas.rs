@@ -266,3 +266,59 @@ fn the_loss_of_13co2_is_enough_without_the_unlabelled_compound() {
     );
     assert_eq!(labelled(&[(light, 80.0)]), (false, true));
 }
+
+/// An invented chlorinated acid ([M-H]- C8ClF14O2) with its 37Cl line in the two MS1 scans of the peak; `m2` is the M+2 as a fraction of M.
+fn chlorinated(m2: f64) -> (f64, Vec<u8>) {
+    let mz = 8.0 * 12.0 + 34.968_852_68 + 14.0 * F + 2.0 * 15.994_914_62 + E;
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(2).unwrap();
+    for (i, (rt, y)) in [(4.98, 6e5), (5.0, 1e6)].into_iter().enumerate() {
+        let peaks = [(mz, y as f32), (mz + 1.997_05, (y * m2) as f32)];
+        w.spectrum(&spec(i, 1, rt, None, &peaks)).unwrap();
+    }
+    w.close_spectra().unwrap();
+    (mz, w.finish().unwrap())
+}
+
+#[test]
+fn the_m_plus_2_of_chlorine_asks_for_a_formula_with_chlorine() {
+    let read = |m2: f64, params: &[(String, Value)], index: bool| {
+        let (mz, mut m) = chlorinated(m2);
+        let table = format!("id,mz,rt\n1,{mz},5.0\n");
+        if index {
+            let size = m.len() as u64;
+            let p = mzlab_core::upload::prepare(&mut m.clone(), size, "s.mzML").unwrap();
+            m = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &m, 64 << 20)
+                .unwrap()
+                .0;
+        }
+        let name = if index { "s.mzidx" } else { "s.mzML" };
+        pfas_text(params, table.as_bytes(), &[(name, &m)], usize::MAX).unwrap()
+    };
+    let first = |text: &str| {
+        let d = parse(text.as_bytes()).unwrap();
+        d.get("features").unwrap().arr()[0].clone()
+    };
+    let text = read(0.33, &[], false);
+    assert_eq!(text, read(0.33, &[], true), "the index says the same");
+    let a = first(&text);
+    assert_eq!(a.get("formula").and_then(Value::str), Some("C8ClF14O2"));
+    let cl = a.get("chlorine").unwrap();
+    assert_eq!((f(cl, "atoms"), f(cl, "m2_ratio")), (1.0, 0.33));
+    assert!(matches!(cl.get("applied"), Some(Value::Bool(true))));
+    let old = cl.get("instead_of").and_then(Value::str);
+
+    let no = first(&read(0.01, &[], false));
+    assert!(no.get("chlorine").is_none(), "no 37Cl line, no chlorine");
+    assert_eq!(no.get("formula").and_then(Value::str), old);
+
+    // the elements the user gave are not widened: the pattern is said, the formula stays
+    let own = (
+        "elements".to_string(),
+        mzlab_core::jsonb::text("C:1-30,H:0-10,F:3-40,O:0-6,N:0-1"),
+    );
+    let mine = first(&read(0.33, &[own], false));
+    let cl = mine.get("chlorine").unwrap();
+    assert!(matches!(cl.get("applied"), Some(Value::Bool(false))));
+    assert!(cl.get("instead_of").unwrap().is_null());
+}

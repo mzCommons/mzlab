@@ -85,6 +85,8 @@ pub mod flow_ms2_index;
 #[cfg(feature = "untargeted")]
 pub mod flow_pfas;
 #[cfg(feature = "untargeted")]
+mod flow_pfas_chlorine;
+#[cfg(feature = "untargeted")]
 mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;

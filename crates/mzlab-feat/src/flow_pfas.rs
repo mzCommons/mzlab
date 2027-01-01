@@ -5,9 +5,10 @@
 //! The browser calls `pfas_features`, `pfas_ms2_rows` (once per file, as `formula.ms1` does) and `pfas_join`; the CLI calls `pfas_read`: the same bytes.
 
 use crate::flow_ms2::{read_table, Data, Named, Table};
-use crate::flow_pfas_scans::scans_of;
+use crate::flow_pfas_chlorine::{self as chlorine_row, formula_fields};
+use crate::flow_pfas_scans::{scans_of, Target};
 use crate::pfas::label::{self, Partners};
-use crate::pfas::{atoms, mdc, pick_formula, search, Candidate, Evidence, Hit, LABELLED};
+use crate::pfas::{chlorine, pick_formula, search, Candidate, Evidence, Hit, LABELLED};
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::error::{Error, Result};
@@ -96,7 +97,7 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |p| p.0)
 }
 
-fn round(x: f64, nd: i32) -> f64 {
+pub(crate) fn round(x: f64, nd: i32) -> f64 {
     let f = 10f64.powi(nd);
     (x * f).round() / f
 }
@@ -130,7 +131,7 @@ fn feature(t: &Table, n: usize) -> (String, f64, f64) {
     (cell(t, n, t.id).to_string(), num(t.mz), num(t.rt))
 }
 
-fn candidates(p: &Params, mz: f64) -> Result<Vec<Candidate>> {
+pub(crate) fn candidates(p: &Params, mz: f64) -> Result<Vec<Candidate>> {
     let o = Opts {
         elements: Some(parse_elements(&p.elements)?),
         ion: &p.ion,
@@ -191,32 +192,7 @@ pub fn pfas_features(params: &[(String, Value)], table: &[u8]) -> Result<Vec<Str
                         own.as_ref().map_or(0, |c| c.1 as i64),
                     );
                 }
-                Ok(c) => match pick_formula(&c, p.min_f, p.tol_ppm) {
-                    Some((c, k)) => {
-                        let f = c.formula;
-                        let m = mdc(mz, atoms(&f, "C"));
-                        o.raw(",\"formula\":")
-                            .str(&f)
-                            .raw(",\"formula_ppm\":")
-                            .num(c.ppm)
-                            .raw(",\"rdb\":")
-                            .num(c.rdb);
-                        o.raw(",\"candidates\":")
-                            .int(k as i64)
-                            .raw(",\"carbons\":")
-                            .int(i64::from(atoms(&f, "C")));
-                        for (key, v) in [
-                            ("mc", m.map(|m| m.0)),
-                            ("mdc", m.map(|m| m.1)),
-                            ("md", m.map(|m| m.2)),
-                        ] {
-                            o.raw(",\"").raw(key).raw("\":").opt(v.map(|x| round(x, 6)));
-                        }
-                    }
-                    None => {
-                        o.raw(",\"formula\":null,\"candidates\":").int(0);
-                    }
-                },
+                Ok(c) => formula_fields(&mut o, mz, pick_formula(&c, p.min_f, p.tol_ppm)),
                 Err(e)
                     if matches!(
                         e.key,
@@ -316,10 +292,21 @@ pub fn pfas_ms2_rows(
     (held, cap): (usize, usize),
 ) -> Result<Vec<String>> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
-    let ms2 = scans_of(data, held, cap)?;
+    let targets: Vec<Target> = examined(&t, p.max_features)
+        .into_iter()
+        .map(|n| {
+            let (_, mz, rt) = feature(&t, n);
+            let tol = mz * 2.0 * p.tol_ppm * 1e-6;
+            Target { mz, rt, tol }
+        })
+        .collect();
+    let scans = scans_of(data, held, cap, p.pol(), &targets)?;
+    let ms2 = scans.ms2;
     let mut rows = Vec::new();
-    for (at, n) in examined(&t, p.max_features).into_iter().enumerate() {
-        let (_, mz, rt) = feature(&t, n);
+    for (at, (&Target { mz, rt, .. }, ms1)) in targets.iter().zip(&scans.ms1).enumerate() {
+        if let Some((ratio, m)) = chlorine::ratio(ms1) {
+            rows.push(chlorine_row::row(at, m, ratio));
+        }
         let mut cand: Vec<(f64, usize)> = ms2
             .iter()
             .enumerate()
@@ -362,12 +349,21 @@ pub fn pfas_join(
 ) -> Result<String> {
     let (p, t) = (Params::from_params(params), read_table(table)?);
     let mut best: Vec<Option<(usize, &str)>> = vec![None; features.len()];
+    // the M+2 ratio of each feature in the file where its ion is strongest
+    let mut m2: Vec<Option<(f64, f64)>> = vec![None; features.len()];
     for r in ms2 {
         let mut it = r.splitn(3, '\t');
         let (Some(n), Some(e), Some(o)) = (it.next(), it.next(), it.next()) else {
             continue;
         };
-        let (Ok(n), Ok(e)) = (n.parse::<usize>(), e.parse::<usize>()) else {
+        let Ok(n) = n.parse::<usize>() else {
+            continue;
+        };
+        if e == chlorine_row::TAG {
+            chlorine_row::keep(&mut m2, n, o);
+            continue;
+        }
+        let Ok(e) = e.parse::<usize>() else {
             continue;
         };
         if n < best.len() && best[n].is_none_or(|b| e > b.0) {
@@ -380,6 +376,7 @@ pub fn pfas_join(
     o.raw(",\"choices\":[\"formula: among the candidates with at least min_f fluorines and one carbon, the smallest (3 ppm / tol_ppm)^2 + rings and double bonds (the first on a tie)\",");
     o.raw("\"labelled: an ion within 0.1 min of an ion with a formula, 2 to 14 times 13C - 12C heavier within tol_ppm and over 5 times its natural isotope in a sample, or an ion that loses more 13CO2 than CO2 in the MS2, is a possible labelled standard; its unlabelled formula is in instead_of, not in formula\",");
     o.raw("\"scan: among the MS2 scans of each file that selected the ion within prec_tol (a window over 5 m/z, as in DIA: that holds it) and rt_tol, the scans nearest in RT are searched and the one with the most evidence wins (the first on a tie)\",");
+    o.raw("\"chlorine: when the MS1 scans within 0.1 min of a feature (the file where its ion is strongest) show an M+2 of 0.25-0.46 or 0.57-0.78 of the ion, one or two chlorines, the formula is searched again with them (default elements only); the one replaced is in chlorine.instead_of\",");
     o.raw("\"features: a table with more than max_features rows keeps those with the largest area in any sample (the first rows when it has no area)\",");
     o.raw(
         "\"evidence: fragments + losses + 1 when there is a CF2 ladder; hints, never a label\"],",
@@ -390,7 +387,11 @@ pub fn pfas_join(
         .int(t.rows.len() as i64)
         .raw(",\"features\":[");
     for (i, f) in features.iter().enumerate() {
-        let f = with_loss(f, best[i].map_or("", |b| b.1));
+        let f = match m2[i] {
+            Some((_, ratio)) => chlorine_row::apply(&p, f, ratio)?,
+            None => f.clone(),
+        };
+        let f = with_loss(&f, best[i].map_or("", |b| b.1));
         o.raw(if i > 0 { "," } else { "" })
             .raw(f.strip_suffix('}').unwrap_or(&f));
         o.raw(",\"ms2\":")

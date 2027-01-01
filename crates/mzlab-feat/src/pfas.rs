@@ -2,6 +2,7 @@
 //! ions, neutral losses and CF2 ladders in one MS2 spectrum. Masses come from `mzlab_core::elements`; the fragment and loss lists are data below.
 //! Everything is EVIDENCE for a CANDIDATE (counts and ppm errors): nothing here says what an ion is. Used by `flow_pfas` (CLI, app and `.wasm`).
 
+pub mod chlorine;
 pub mod label;
 
 use mzlab_core::elements::{mass_of, ELECTRON};

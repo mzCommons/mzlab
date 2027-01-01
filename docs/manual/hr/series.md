@@ -54,6 +54,8 @@ For every ion of the feature table, the view looks for a candidate formula with 
 
 ![The PFAS view: MD/C against m/C, squares for the ions with evidence in the MS2, and the table of candidate formulas.](../img/hr-pfas.png)
 
+- **Chlorine.** The MS1 of the same files can show a second peak 1.997 above the ion (³⁷Cl). At about 0.32 of the ion it means one chlorine, at about 0.65 two. The formula is then searched again with them, and the answer of `table pfas` (`chlorine`) keeps the ratio and the formula it replaced.
+- **Phosphorus** is not searched. The formula of an ion that contains phosphorus (for example a phosphate ester) is wrong. Give your own elements on the command line: `--set elements=C:1-30,H:0-20,F:3-40,O:0-6,P:1-2`.
 - "Formulas (ppm)" and "MS2 (ppm)" are the two tolerances; "Smallest peak (%)" drops weak MS2 peaks.
 - The plot puts MD/C against m/C. Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot.
 - The table gives the candidate formula with a small mass error and few rings and double bonds, because PFAS chains are saturated. It also gives how many candidates are left (at high resolution several formulas can fit), the fragments, the losses (Δm) and the CF2 pairs. Evidence is the diagnostic fragments plus the neutral losses, plus 1 if there are peaks a CF2 apart.

@@ -14,13 +14,15 @@ pub const HELP: &str = "mzlab-cli table pfas: PFAS evidence per feature (candida
 usage: mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
 
   TABLE         the `features` CSV or a .mzfeat; over max_features rows, those with the largest area are looked at and a warning says so
-  --ms2 FILE    an mzML or .mzidx with MS2 scans (repeat --ms2 for each file); without it only the formula, MD/C and m/C are given
+  --ms2 FILE    an mzML or .mzidx with MS1 and MS2 scans (repeat --ms2 for each file); without it only the formula, MD/C and m/C are given
   --set N=V     ion (default [M-H]-), tol_ppm 3 (composition), ms2_tol_ppm 5, min_rel 1 (% of the base peak), prec_tol 0.02 (Da), rt_tol 0.5 (min),
                 max_features 5000, max_candidates 50, min_f 3 (fluorines a formula needs), scans 3 (nearest scans searched per file), elements C:1-30,H:0-10,F:3-40,O:0-6,N:0-1,S:0-1
   --json        the pfas/1 document (the default; stable keys, no final newline)
   --dry-run     print pfas-plan/1 and compute nothing
   --out PATH    write there instead of the standard output
 
+The default elements have no Cl and no P. When the MS1 scans of a file show the 37Cl line of one or two chlorines, the formula is searched again with them and `chlorine`
+says so (atoms, m2_ratio, applied, instead_of); with `elements` of your own it is only said. A compound with P needs `--set elements=...,P:1-2`.
 An ion that may be an internal standard labelled with 13C has `labelled` (its evidence, the labelled formula when the unlabelled compound is in the table) and `formula` null.
 Evidence only: a count of matched fragments and losses with their ppm error; nothing says what an ion is. Every default taken is in `params`, every automatic choice in `choices`.
 Exit codes: 0 ok; 2 usage (bad option, bad --set, ion or elements the search refuses); 4 table or mzML missing or unreadable; 1 the table has no feature; 6 --out cannot be written.";
