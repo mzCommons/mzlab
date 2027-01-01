@@ -10,8 +10,8 @@ async function behind(name) {
   try {
     let d = await navigator.storage.getDirectory();
     for (const p of ["mzlab", "files"]) d = await d.getDirectoryHandle(p);
-    const f = await (await d.getFileHandle(name)).getFile(), j = f.size < 65536 ? JSON.parse(await f.text()) : null;
-    return j && j.mzlab === "mzlab/nat1" ? j : null;
+    const f = await (await d.getFileHandle(name)).getFile(), stub = await f.slice(0, 20).text() === '{"mzlab":"mzlab/nat1';      // by its head: a large folder makes a large stub
+    return stub ? JSON.parse(await f.text()) : null;
   } catch (_) { return null; }      // no stub: an mzML, or the app (no browser storage)
 }
 
