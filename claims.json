@@ -1,17 +1,4 @@
 {
-  "B701R": {
-    "branch": "codex/b-10573-current",
-    "checkout": "ed013346f3a54f7ba6173b0556253e50",
-    "created": 1798808901,
-    "expires": 1798823301,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_report.rs",
-      "crates/mzlab-cli/src/flow_report_tests.rs"
-    ],
-    "seen": 1798808901
-  },
   "CONV-RECORD-LATE-LOSS": {
     "branch": "claude/conv-record-late-loss",
     "checkout": "787c67b37f2b4ae8b184949f04781abe",
