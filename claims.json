@@ -60,19 +60,6 @@
     ],
     "seen": 1798834415
   },
-  "FLOW-LAST-FIGURE": {
-    "branch": "claude/flow-last-files-10843",
-    "checkout": "21fbd669f43b48f48eccf0d9d4fe1eee",
-    "created": 1798835662,
-    "expires": 1798850062,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-package.js",
-      "tests/test_flow_last_files.py"
-    ],
-    "seen": 1798835662
-  },
   "SCREEN-SALT-PARENT": {
     "branch": "claude/project-thread-a51bvq",
     "checkout": "a51be5853bdf4455bc65157095fa13ef",
