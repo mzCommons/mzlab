@@ -1,6 +1,6 @@
 // @ts-check
 // @ts-strict
-// The scans of a Thermo `.raw` or a timsTOF TDF run decoded ahead for the index build (rust-nativo.js buildNative). Each helper worker (idx-aiuto.js) opens the same copy on its own module and
+// The scans of a Thermo `.raw`, a Waters folder or a timsTOF TDF run decoded ahead for the index build (rust-nativo.js buildNative). Each helper worker (idx-aiuto.js) opens the same copies on its own module and
 // decodes every t-th run of RUN scans into a ring of shared memory; the session of the builder (lettore-esterno.js) gives the engine what is there instead of decoding it. The engine asks
 // the same two questions (`scan_parts`, `row_extra`) and gets the same bytes. A scan that does not decode, does not fit or changes the losses of the file is left to the builder, which
 // counts it as it always did (as the threads of the desktop app, crates/mzlab-core/src/mzidx_par/threads.rs). Without shared memory there are no helpers.
@@ -13,23 +13,24 @@ const MADE = 0, USED = 1, STOP = 2, LOST = 3;
 // a helper that does not answer in this time is given up: the builder decodes everything from then on
 const WAIT_MS = 20000;
 
-/** @typedef {{ members: any[], mod?: string, files: Blob[], c: number }} What the dataset and its sample */
+/** @typedef {{ members: any[], mod?: string, files: Blob[], c: number, measured?: boolean }} What the dataset and its sample (`measured`: no lock mass correction, as the builder reads it) */
 /** @typedef {{ ctrl: SharedArrayBuffer, data: SharedArrayBuffer }} Ring */
 
 const up8 = (/** @type {number} */ n) => (n + 7) & ~7;
 /** where the parts of a scan lie from `p` on @param {number} p @param {number} head @param {number} n @param {number} wide @param {number} extra */
 const layout = (p, head, n, wide, extra) => { const mz = p + up8(head), it = mz + 8 * n, x = it + up8((wide ? 8 : 4) * n); return { p, mz, it, x, end: x + up8(extra) }; };
 
-/** the decoders of the build `j` (rust-nativo.js), started: those of a `.raw` are the helpers of the index, those of a TDF run workers of their own
- * @param {Worker[]} helpers @param {{ st: { members: any[], mod?: string, c: number }, files: Blob[] }} j */
+/** the decoders of the build `j` (rust-nativo.js), started: those of a `.raw` and of a Waters folder are the helpers of the index, those of a TDF run workers of their own
+ * @param {Worker[]} helpers @param {{ st: { members: any[], mod?: string, c: number, measured?: boolean }, files: Blob[] }} j */
 export async function forBuild(helpers, j) {
-  const { members, mod, c } = j.st, raw = j.files.length === 1 && /\.raw$/i.test(members[0].name), tdf = members.some(m => /(^|[/\\])analysis\.tdf$/i.test(m.name));
-  if (!raw && !tdf) return null;
-  // of a `.raw` two of the cores hash the member meanwhile, of a TDF run one is left free; never fewer than one decoder
-  const n = Math.max(1, helpers.length - (raw ? 2 : 1));
+  const { members, mod, c, measured } = j.st, names = members.map(m => m.name), raw = j.files.length === 1 && /\.raw$/i.test(names[0]), tdf = names.some(n => /(^|[/\\])analysis\.tdf$/i.test(n));
+  const shared = raw || (!tdf && (await import("./lettore-esterno.js")).famigliaEsterna(names) === "waters");      // the helpers of the index decode them
+  if (!shared && !tdf) return null;
+  // of a `.raw` or a folder two of the cores hash the members meanwhile, of a TDF run one is left free; never fewer than one decoder
+  const n = Math.max(1, helpers.length - (shared ? 2 : 1));
   // the decoders of a TDF run are ended with the scans: their modules and tables are not held while the index is put together
-  const decoders = raw ? helpers.slice(0, n) : await (await import("./idx-aiuti.js")).avvia(n, { op: "load" });
-  return decoders.length ? ahead(decoders, { members, mod, files: j.files, c }, !raw) : null;
+  const decoders = shared ? helpers.slice(0, n) : await (await import("./idx-aiuti.js")).avvia(n, { op: "load" });
+  return decoders.length ? ahead(decoders, { members, mod, files: j.files, c, measured }, !shared) : null;
 }
 
 /** the builder's side: what the helpers `workers` decode of `what`; those of their `own` are ended with the scans @param {Worker[]} workers @param {What} what @param {boolean} [own] */
@@ -86,7 +87,7 @@ async function openHere(m) {
   const fonti = await Promise.all(m.files.map((f, i) => openSource("files", m.members[i].store, f)));
   const close = () => fonti.forEach(f => f.close());
   try {
-    const s = ext.open(names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined, fonti), undefined, undefined);
+    const s = ext.open(names, Float64Array.from(m.files.map(f => f.size)), Object.assign(reader(m.files, undefined, fonti), { measured: m.measured }), undefined, undefined);
     if (s && s.scan_parts && s.row_extra) return { s: /** @type {any} */ (s), n: /** @type {number} */ (JSON.parse(s.samples()).campioni[m.c].scans), close };
   } catch (_) { /* the builder says why */ }
   close(); return null;
