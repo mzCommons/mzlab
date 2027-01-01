@@ -87,5 +87,17 @@
       "tests_e2e/e2e_libreria_contaminanti.py"
     ],
     "seen": 1798835461
+  },
+  "UI-DISABLED-KEYS": {
+    "branch": "codex/disabled-keys-10803",
+    "created": 1798835607,
+    "expires": 1798842807,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_disabled_reasons.py"
+    ],
+    "seen": 1798835607
   }
 }
