@@ -65,6 +65,17 @@
     ],
     "seen": 1798831726
   },
+  "CENTROID-WIDTH-SAMPLE": {
+    "branch": "claude/centroid-route-parity-10822",
+    "created": 1798831882,
+    "expires": 1798839082,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/index.rs"
+    ],
+    "seen": 1798831882
+  },
   "FTAB-PLAN-EXPORT": {
     "branch": "claude/project-thread-hyjpsr",
     "created": 1798831360,
