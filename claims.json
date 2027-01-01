@@ -1,18 +1,4 @@
 {
-  "DAD-MZML-10458": {
-    "branch": "claude/mzml-dad-cli-10458",
-    "checkout": "4a52aa867861452582c823f342a0981e",
-    "created": 1798786620,
-    "expires": 1798815420,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_cmd.rs",
-      "crates/mzlab-cli/src/dad_tests.rs",
-      "crates/mzlab-core/src/mzml_dad.rs"
-    ],
-    "seen": 1798786620
-  },
   "MCP-NEG-POL": {
     "branch": "claude/project-thread-t8pkdo",
     "checkout": "4b6f26fd511a4a03bb20d069defaa69e",
