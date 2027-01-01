@@ -215,8 +215,7 @@ function nbClean(/** @type {Bag} */ j) {
   if ("session" in o && o.session != null && !Array.isArray(o.session)) delete o.session;
   if ("ui" in o && o.ui != null && !nbPlain(o.ui)) delete o.ui;
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
-  if (o.ui && !Array.isArray(o.ui.panels)) o.ui.panels = [];
-  if (o.ui && !Array.isArray(o.ui.files)) o.ui.files = [];
+  if (o.ui) NBP.cleanRows(o.ui);
   if (o.ui && !Array.isArray(o.ui.aside)) delete o.ui.aside;
   if (o.ui) FILEIDX.markOld(o.ui);
   return o;
