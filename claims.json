@@ -112,19 +112,6 @@
     ],
     "seen": 1798809982
   },
-  "MRM-POL-10528": {
-    "branch": "claude/project-thread-j7mqzp",
-    "checkout": "fbcd396db17c477781a20ad8713731f8",
-    "created": 1798810430,
-    "expires": 1798817630,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/mzidx.md",
-      "tests/golden/e2e/e2e_lr.json.gz"
-    ],
-    "seen": 1798810430
-  },
   "RAW-SRM-AS-MS2": {
     "branch": "claude/project-thread-d7zva2",
     "created": 1798807115,
