@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from lib import Run
+from lib import Run, one_load
 
 SNAPSHOT_JS = '''
 () => {
@@ -166,6 +166,7 @@ def run_measurement(port):
 
             ctx.add_init_script(INIT_TRACK_JS)
             pg = ctx.new_page()
+            one_load(pg)      # a first visit reloads itself once (browser.js isolateOnce), at any moment: one load is measured, the reload is e2e_isolamento's
             # slow network emulation: route responses with artificial latency
             pg.route("**/*", lambda route: route.continue_())
 
@@ -194,6 +195,7 @@ def run_measurement(port):
             s4 = pg.evaluate(SNAPSHOT_JS)
             shot4 = pg.screenshot()
 
+            assert pg.evaluate("performance.getEntriesByType('navigation')[0].type") == "navigate", "loaded again: two pages compared"
             for snap in (s1, s2, s3, s4):
                 assert all(node["id"] != "reader-formats" for node in snap.values())
             cls_val = pg.evaluate("window.__cls")
