@@ -1,1 +1,14 @@
-{}
+{
+  "B707S": {
+    "branch": "codex/b-flow-engine",
+    "created": 1798812164,
+    "expires": 1798826564,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_sweep.rs"
+    ],
+    "seen": 1798812164
+  }
+}
