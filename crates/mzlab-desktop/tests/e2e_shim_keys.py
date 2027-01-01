@@ -71,6 +71,37 @@ try:
             pg.keyboard.press("Control+w"); pg.wait_for_function("window.__CLOSED === 1", timeout=10000)
             pg.keyboard.press("Control+q"); pg.wait_for_function("window.__CLOSED === 2", timeout=10000)
         step("Ctrl+W and Ctrl+Q close the window", close)
+        def help_focus(target):
+            m = ctx.new_page()
+            try:
+                m.add_init_script("window.__MENU_IDS = ['cmd.keys'];")
+                m.goto(f"http://127.0.0.1:{PORT}/index.html")
+                m.wait_for_function("window.__MENU_STATE?.['cmd.keys'] === true", timeout=60000)
+                m.focus("#win-cls")
+                m.evaluate("() => { window.__HELP_KEYS = new Promise(resolve => { window.reply = resolve; }); }")
+                show = "window.__LISTEN['menu-action']({ payload: 'cmd.keys' })"
+                m.evaluate(show)
+                m.wait_for_selector("#scorc-x:focus", timeout=10000)
+                if target == "scorc-altri":
+                    m.keyboard.press("Shift+Tab")
+                elif target == "win-cls":
+                    m.keyboard.press("Escape")
+                m.wait_for_selector(f"#{target}:focus", timeout=5000)
+                m.evaluate("window.reply(window.__MENU_KEYS)")
+                lib.frames(m, 2)
+                assert m.evaluate("document.activeElement.id") == target, target
+                if target != "win-cls":
+                    assert m.locator("#scorc-app").count() == 1
+                    m.keyboard.press("Escape")
+                m.wait_for_selector("#win-cls:focus", timeout=5000)
+                m.evaluate(show)
+                m.wait_for_selector("#scorc-app", timeout=5000)
+                assert m.evaluate("document.activeElement.id") == "scorc-x"
+                assert m.evaluate("window.__CALLS.filter(c => c === 'help_keys').length") == 1
+            finally:
+                m.close()
+        for target in ("scorc-x", "scorc-altri", "win-cls"):
+            step(f"desktop shortcuts keep focus on {target} when keys arrive", lambda: help_focus(target))
         def rows(pg):
             pg.evaluate("SCORCIATOIE.apri()"); pg.wait_for_function("!!document.querySelector('#scorc-app')", timeout=10000)
             out = pg.evaluate("[...document.querySelectorAll('#scorc-app li')].map(li => [li.querySelector('.sc-n').textContent, li.querySelector('kbd').textContent])")
@@ -96,6 +127,14 @@ try:
             m.wait_for_function("!!window.__MENU_STATE && window.__MENU_STATE['cmd.keys'] === true", timeout=60000)
             st = m.evaluate("window.__MENU_STATE")
             assert st["cmd.ptable"] and not any(st[k] for k in ("cmd.xic", "cmd.compare", "file.closeall", "file.export", "view.sidebar")), st
+            # Once startup completes, Data accepts the sidebar command even with no files.
+            m.evaluate("window.qqReady = true")
+            m.wait_for_function("window.__MENU_STATE['view.sidebar'] === true", timeout=5000)
+            toggle = m.locator("#sb-toggle")
+            before = toggle.get_attribute("aria-pressed")
+            m.evaluate("window.__LISTEN['menu-action']({ payload: 'view.sidebar' })")
+            m.wait_for_function("v => document.querySelector('#sb-toggle').getAttribute('aria-pressed') !== v", arg=before, timeout=5000)
+            m.evaluate("window.__LISTEN['menu-action']({ payload: 'view.sidebar' })")
             m.evaluate("E.files.push({ k: 0, name: 'a', vis: true }); BARRA.syncMode()")      # a file of the list, no engine: only the entry that asks the list
             m.wait_for_function("window.__MENU_STATE['file.closeall'] === true", timeout=10000)
             m.evaluate("E.files.length = 0; document.documentElement.dispatchEvent(new MouseEvent('mouseleave'))")

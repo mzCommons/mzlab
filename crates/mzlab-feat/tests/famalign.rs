@@ -12,8 +12,8 @@ use std::path::Path;
 use mzlab_feat::align::{align, AlignParams};
 use mzlab_feat::famalign::{align_families, FamAlignParams};
 use mzlab_feat::table::{
-    Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_GOOD, ROLE_ADDUCT, ROLE_ISF,
-    ROLE_ISOTOPE, ROLE_M,
+    Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_GOOD, ROLE_ADDUCT, ROLE_DIMER,
+    ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
 };
 use sha2::{Digest, Sha256};
 
@@ -241,4 +241,43 @@ fn an_ion_that_stands_alone_in_as_many_files_is_no_isotope() {
             "an isotope in most files"
         );
     }
+}
+
+/// A file with an ion and a second one that it reads as `role` of the first; each is (m/z, area).
+fn pair(ions: [(f64, f64); 2], role: u8) -> FileFeatures {
+    let mut f = FileFeatures::default();
+    for ((mz, area), role) in ions.into_iter().zip([ROLE_M, role]) {
+        f.mz.push(mz);
+        f.rt.push(5.0);
+        f.left.push(4.95);
+        f.right.push(5.05);
+        f.area.push(area);
+        f.height.push((area / 10.0) as f32);
+        f.flags.push(FLAG_GOOD);
+        f.role.push(role);
+        f.charge.push(0);
+        f.family_id.push(1);
+    }
+    f
+}
+
+#[test]
+fn a_strong_peak_keeps_its_row_unless_it_is_an_isotopologue_or_a_proved_fragment() {
+    let row = |f: FileFeatures| {
+        let al = align_families(&[&f], &FamAlignParams::default()).unwrap();
+        assert_eq!(al.len(), 1);
+        al.mz[0]
+    };
+    // a strong peak read from its mass step as a dimer or an adduct of a weak ion keeps its place in the table
+    for (role, mz) in [(ROLE_DIMER, 300.992_724), (ROLE_ADDUCT, 193.027)] {
+        assert_eq!(row(pair([(151.0, 1e5), (mz, 1e7)], role)), mz);
+        assert_eq!(row(pair([(151.0, 1e7), (mz, 1e5)], role)), 151.0);
+    }
+    // a fragment that the MS2 proves may be stronger than its molecular ion, which names the row
+    assert_eq!(row(pair([(151.0, 1e5), (132.99, 1e7)], ROLE_ISF)), 151.0);
+    // in a large molecule an isotopologue is taller than the monoisotopic ion, which still names the row
+    assert_eq!(
+        row(pair([(2000.0, 1e6), (2001.003355, 1.5e6)], ROLE_ISOTOPE)),
+        2000.0
+    );
 }

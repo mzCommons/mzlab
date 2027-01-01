@@ -12,6 +12,7 @@ Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2
   A match under weak noise gets 3a `noisy` when entropy is the only source gate that fails and the entropy without the unmatched query peaks under 10 % of the base peak
   is ≥ 0.75 (`noisy_entropy_min`; `noise_peak_max` states the share, equal to `NOISE_SHARE` of `mzlab-lib/src/prep.rs`; `noisyMatch` in `livelli.js`, `noisy` in Rust); never 2a.
   The engine gives the number: `entropy_denoised` in `candidates/1`, `entDn` in the page. It never ranks. `spectra.match` still drops hits under `min_score` (0.6): lower it to see `noisy` in the Flow.
+- **A structure** (#10608): L2a needs the best compound, through any of its spectra, to state one (InChIKey, SMILES or a lipid shorthand name). A match that passes every gate without one gets 3a `no_structure` (`statesStructure` in `livelli.js`, `states_structure` in `flow_level/identity.rs`).
 - **Lead over another compound** (`distinct`): the spectra of one compound can fill a shortlist, and the rival is then missing and the lead looks infinite.
   So the search says it apart: `rival` (`name`, `inchikey`, `score`) on the first hit of a query in `candidates/1` when `top_n` cut away every other compound (`flowmatch/rival.rs`),
   and one more entry in `rivals` of `Lib::best` for "Identify all". It counts only for the lead; it is never a row. `match_query` adds up to 3 spectra of each compound its shortlist missed (`matchres/group.rs`).

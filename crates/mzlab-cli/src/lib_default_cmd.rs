@@ -13,7 +13,7 @@ use crate::Outcome;
 pub const HELP: &str = "mzlab-cli lib default: the library packages to download by default for these files, as JSON (lib-default/1: `polarity` pos, neg, both or none,
 `reason`, `ms2_scans` by polarity, `gc_ei`, `packages` with `size_bytes`, `total_bytes`), the same choice as the button \"Download recommended libraries\" of the site and the app.
 
-usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
+usage: mzlab-cli lib default FILE... --catalog PATH|URL [--dry-run] [--out PATH]
 
   FILE...         the open files: their MS2 scans (level 2 and up, MSe and All Ions too) decide the polarity; only positive: ESI+, only negative: ESI-,
                   both: both; no file, or none with a known polarity: both. GC/MS files (electron ionisation) only: the EI package, `polarity` none (`gc_ei`)

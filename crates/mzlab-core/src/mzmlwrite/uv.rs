@@ -10,6 +10,7 @@ use crate::error::Result;
 
 impl<W: Write> MzmlWriter<W> {
     /// Appends the optical spectrum number `i` at `time_min` minutes: `wl` in nm and `ab` in mAU (32-bit, as the detector stores them); the wavelengths are 32-bit too when that loses nothing.
+    /// No term is a thousandth of AU ("absorbance unit" would read them 1000 times too large): counts on the array, mAU in the userParam, as for a trace.
     // inlined in the conversion it costs the readers modules more bytes, and they are at their size limit
     #[inline(never)]
     pub fn uv_spectrum(&mut self, i: usize, time_min: f64, wl: &[f64], ab: &[f32]) -> Result<()> {
@@ -19,7 +20,7 @@ impl<W: Write> MzmlWriter<W> {
         // one format of fixed terms, not a call per term: the readers modules that carry this are at their size limit. A sampled absorbance curve is a profile, never a peak list
         let _ = writeln!(
             s,
-            "<spectrum index=\"{}\" id=\"{id}\" defaultArrayLength=\"{}\"><cvParam cvRef=\"MS\" accession=\"MS:1000804\" name=\"electromagnetic radiation spectrum\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000128\" name=\"profile spectrum\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{time_min}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/><userParam name=\"intensity unit\" value=\"mAU\"/><binaryDataArrayList count=\"2\">",
+            "<spectrum index=\"{}\" id=\"{id}\" defaultArrayLength=\"{}\"><cvParam cvRef=\"MS\" accession=\"MS:1000804\" name=\"electromagnetic radiation spectrum\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000128\" name=\"profile spectrum\" value=\"\"/><userParam name=\"intensity unit\" value=\"mAU\"/><scanList count=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000795\" name=\"no combination\" value=\"\"/><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{time_min}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">",
             self.spectra,
             wl.len()
         );
@@ -34,7 +35,7 @@ impl<W: Write> MzmlWriter<W> {
         let res = self
             .enc
             .array(&mut s, "wavelength", "nm", nm)
-            .and_then(|()| self.enc.array(&mut s, "intensity", "au", Data::F32(ab)));
+            .and_then(|()| self.enc.array(&mut s, "intensity", "counts", Data::F32(ab)));
         s += "</binaryDataArrayList></spectrum>\n";
         self.spectra += 1;
         self.mark(true, &id);

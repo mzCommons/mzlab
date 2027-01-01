@@ -119,7 +119,30 @@ const UPROWS = /** @type {any} */ ((() => {
   }
   // CONVROWS updates the cells of the loading table in place and repaints it on a new row: the side rows follow the same calls
   const f0 = CONVROWS.fill.bind(CONVROWS), p0 = CONVROWS.paint.bind(CONVROWS);
-  CONVROWS.fill = (/** @type {ConvRow} */ r) => { f0(r); fill(r); };
-  CONVROWS.paint = () => { p0(); paint(); };
+  CONVROWS.fill = (/** @type {ConvRow} */ r) => { f0(r); if (!CONVROWS.pq) fill(r); };
+  // Share the table's pending repaint. Rebuilding the side list on every add blocks Cancel on large batches.
+  CONVROWS.paint = () => {
+    if (CONVROWS.pq) return;
+    p0();
+    queueMicrotask(paint);
+  };
   return { html, paint, wire, any: () => rows().length > 0 };
 })());
+
+// the parts of the read report that were not read whole, one per line (the engine's own short text): "" without a report
+function partsText(/** @type {string} */ file) {
+  try {
+    const r = JSON.parse(window.LETTORI_MOD.report.get(file) || "null");
+    return r ? (r.parts || []).filter((/** @type {any} */ p) => p.state !== "read").map((/** @type {any} */ p) => "\n· " + p.detail).join("") : "";
+  } catch (_) { return ""; }
+}
+
+// what a file read in part lacks, in the words of its row of the loading: "" for a whole one (also said in the study report, rapporto-corpo.js)
+function partText(/** @type {string} */ file) {
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
+  if (!n && !lr?.broken?.(file)) return "";
+  const row = lr.files.get(file) || {}, note = lr.noteKey(file), cause = lr.causes.get(file) || "", read = (row.n_spectra || row.scans || 0) - (note === "conv.row.noEvent" ? 0 : lr.short?.get(file) || 0), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
+  const p = { read: fix(read), declared: fix(read + n), n: fix(n) };
+  // a cause without a row text of its own says what its warning says: only a cut file "ends before the rest"
+  return note ? I18N.t(note, p) : cause && cause !== "warn.file.truncated" ? I18N.t("conv.row.part", p) + "\n" + I18N.t(cause) : I18N.t("conv.row.missing", p) + "\n" + I18N.t("warn.file.truncated");
+}

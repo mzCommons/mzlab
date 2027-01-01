@@ -13,6 +13,10 @@ use mzlab_core::idxread::Head;
 
 #[path = "idx_trim.rs"]
 mod cap;
+#[path = "idx_files.rs"]
+mod files;
+pub(crate) use files::keep;
+use files::{known_of, side_of};
 #[path = "idx_sum.rs"]
 mod sum;
 
@@ -131,6 +135,9 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
             .ok_or("--cache needs a folder")?
             .clone();
         args.drain(i..i + 2);
+        if found.is_some() {
+            return Err("--cache is given twice: it takes one value".into());
+        }
         found = Some(store::folder(&v)?);
     }
     let env = match std::env::var_os("MZLAB_CACHE").filter(|v| !v.is_empty()) {
@@ -243,22 +250,6 @@ pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
 
-/// `idx` copied to `entry` with its checksum, each renamed into place whole so that no reader sees half of either.
-pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
-    sweep(dir);
-    let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
-    let _held = [&tmp, &tmp_sum].map(|p| mzlab_core::partial::track(p));
-    let made = std::fs::copy(idx, &tmp)
-        .and_then(|_| sum::sum(File::open(&tmp)?))
-        .and_then(|sum| std::fs::write(&tmp_sum, sum))
-        .and_then(|_| std::fs::rename(&tmp_sum, sum_of(entry)))
-        .and_then(|_| std::fs::rename(&tmp, entry));
-    if made.is_err() {
-        let _ = (std::fs::remove_file(&tmp), std::fs::remove_file(&tmp_sum));
-    }
-    made
-}
-
 /// `sound_as` for a caller that has no better name than the entry's own.
 pub(crate) fn is_sound(entry: &Path) -> bool {
     sound_as(entry, entry)
@@ -321,6 +312,20 @@ fn reuse(entry: &Path, idx: &Path, name: &str) -> bool {
     true
 }
 
+/// `entry` copied to `idx` with the record of its completeness, or why it cannot be used: without that record it may hold a cut file that a
+/// reader would take for a whole one.
+fn taken(
+    entry: &Path,
+    idx: &Path,
+    name: &str,
+) -> std::result::Result<crate::partial_read::Known, &'static str> {
+    let known = known_of(entry).ok_or("has no record of its completeness")?;
+    match reuse(entry, idx, name) {
+        true => Ok(known),
+        false => Err("is damaged or cannot be read"),
+    }
+}
+
 /// The index the app kept for the mzML `path` (`store::app_entry`) copied to `idx` and written as `entry`, so that the next call is a hit.
 fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
     let Some(from) = store::app_entry(dir, path) else {
@@ -328,28 +333,28 @@ fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
     };
     let _ = std::fs::remove_file(idx);
     // a correction made in the app stays in the app: an entry holds the automatic reading
-    let taken = std::fs::copy(from, idx).is_ok()
-        && crate::functions_opt::write(idx, &[]).is_ok()
-        && keep(dir, idx, entry).is_ok();
-    if taken {
-        say_kept(dir, path, idx, entry);
+    if std::fs::copy(from, idx).is_err() || crate::functions_opt::write(idx, &[]).is_err() {
+        return false;
     }
-    taken
-}
-
-/// What the app's index says of a file read in part, said by this call and written beside `entry` for the next one: no build says it here.
-fn say_kept(dir: &Path, path: &Path, idx: &Path, entry: &Path) {
-    let lost = std::fs::File::open(idx).ok().and_then(|f| {
-        let len = f.metadata().ok()?.len();
-        let ix = mzlab_core::idxread::Index::open_lean(f, len).ok()?;
-        crate::partial_read::from_note(ix.source.get("lost")?)
-    });
-    // a record that cannot be written only costs the next call a rebuild
-    let _ = record(dir, entry, &crate::partial_read::to_text(lost.as_ref()));
+    // what the app's index says of a file read in part is said by this call and recorded for the next one: no build says it here
+    let lost = lost_of(idx);
+    let text = crate::partial_read::to_text(lost.as_ref());
+    if keep(dir, idx, entry, Some(&text)).is_err() {
+        return false;
+    }
     if let Some(p) = lost {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         crate::partial_read::restore(p, &name, crate::flow_pace::reads_as_mzml(path));
     }
+    true
+}
+
+/// What the index `idx` says its file lost.
+fn lost_of(idx: &Path) -> Option<crate::partial_read::Partial> {
+    let f = std::fs::File::open(idx).ok()?;
+    let len = f.metadata().ok()?.len();
+    let ix = mzlab_core::idxread::Index::open_lean(f, len).ok()?;
+    crate::partial_read::from_note(ix.source.get("lost")?)
 }
 
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`
@@ -383,8 +388,8 @@ fn settle(
         return Ok(());
     }
     let lost = crate::partial_read::since(seen).pop();
-    let kept = keep(dir, idx, entry)
-        .and_then(|_| record(dir, entry, &crate::partial_read::to_text(lost.as_ref())));
+    let text = crate::partial_read::to_text(lost.as_ref());
+    let kept = keep(dir, idx, entry, Some(&text));
     match kept.map_err(|e| cache_error("cannot keep the index", dir, e)) {
         Ok(()) => note(format!("index built: {name}")),
         // an entry that cannot be replaced (another process has it open) costs only this call's keeping: the one there still serves
@@ -395,26 +400,6 @@ fn settle(
         )),
     }
     Ok(())
-}
-
-/// The record of completeness of `entry`, written after it: a call between the two finds none and rebuilds.
-fn side_of(entry: &Path) -> PathBuf {
-    PathBuf::from(format!("{}.partial", entry.display()))
-}
-
-fn known_of(entry: &Path) -> Option<crate::partial_read::Known> {
-    let text = std::fs::read_to_string(side_of(entry)).ok()?;
-    crate::partial_read::from_text(&text)
-}
-
-/// `text` written as the record of `entry`, renamed into place whole.
-fn record(dir: &Path, entry: &Path, text: &str) -> std::io::Result<()> {
-    let tmp = tmp_in(dir);
-    let made = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, side_of(entry)));
-    if made.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    made
 }
 
 /// Puts the index of (`path`, `label`) at `idx`: the entry of `dir` when there is a sound one, else what `build` writes there, which is then kept.
@@ -452,15 +437,12 @@ pub(crate) fn make(
     };
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
-    // an entry with no record of its completeness is rebuilt: it may hold a cut file that a reader would take for a whole one
-    let known = entry.exists().then(|| known_of(&entry)).flatten();
-    if entry.exists() && known.is_none() {
-        note(format!(
-            "warn.cache.stale: {name}: entry {key} has no record of its completeness; index rebuilt"
-        ));
-    } else if entry.exists() {
-        if reuse(&entry, idx, &name) {
-            if let Some(p) = known.and_then(|k| k.partial) {
+    let found = entry
+        .exists()
+        .then(|| files::settled(dir, || taken(&entry, idx, &name)));
+    match found {
+        Some(Ok(known)) => {
+            if let Some(p) = known.partial {
                 crate::partial_read::restore(p, &name, crate::flow_pace::reads_as_mzml(path));
             }
             return Ok(Entry {
@@ -469,9 +451,10 @@ pub(crate) fn make(
                 sha256: sha,
             });
         }
-        note(format!(
-            "warn.cache.stale: {name}: entry {key} is damaged or cannot be read; index rebuilt"
-        ));
+        Some(Err(why)) => note(format!(
+            "warn.cache.stale: {name}: entry {key} {why}; index rebuilt"
+        )),
+        None => {}
     }
     let seen = crate::partial_read::count();
     let from_app = label.is_empty() && from_app(dir, path, idx, &entry);

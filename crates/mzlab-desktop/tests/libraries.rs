@@ -200,3 +200,31 @@ fn lost_or_wrong_length_piece_keeps_installed_library() {
     assert!(s.libs.put(name, 4, 8, b"4567").is_err());
     assert_eq!(std::fs::read(installed).unwrap(), b"old");
 }
+
+#[test]
+fn opening_files_and_changing_a_preference_keep_both_updates() {
+    use mzlab_desktop::libraries::update_config;
+    use mzlab_desktop::opening::{record_launch, record_opening};
+
+    let t = tempfile::tempdir().unwrap();
+    let dir = t.path();
+    update_config(dir, |c| c.ai_root = Some("synthetic".into())).unwrap();
+    let start = std::sync::Barrier::new(3);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            start.wait();
+            for _ in 0..8 {
+                update_config(dir, record_opening).unwrap();
+            }
+        });
+        s.spawn(|| {
+            start.wait();
+            update_config(dir, record_launch).unwrap();
+        });
+        start.wait();
+        update_config(dir, |c| c.ai_root = None).unwrap();
+    });
+    let c = read_config(dir);
+    assert_eq!((c.aperture, c.launches), (8, 1));
+    assert_eq!(c.ai_root, None);
+}

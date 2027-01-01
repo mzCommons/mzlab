@@ -3,6 +3,7 @@
 
 use crate::elements::{fmt, mass, parse_formula, round_half_up, ELECTRON};
 use crate::error::Result;
+use crate::formula_any::parse_formula_any;
 use crate::json::{round, Out};
 
 /// `id` is the suffix of the page's short note key (`tbl.add.note.<id>`); `common` rows are shown before the fold.
@@ -124,7 +125,8 @@ pub fn table(f: &str, obs: &str, tol: &str, delta: &str) -> Result<String> {
     let parsed = if f.trim().is_empty() {
         None
     } else {
-        Some(parse_formula(f)?)
+        // every element the isotope pattern reads: boron, tin or a metal too
+        Some(parse_formula_any(f)?)
     };
     let m = parsed.as_ref().map(mass);
     let (obs, tol, delta) = (number(obs), number(tol).unwrap_or(5.0).abs(), number(delta));

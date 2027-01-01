@@ -89,3 +89,4 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 #docs-panel strong{margin-right:auto}
 #docs-panel :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:20px;cursor:pointer}#docs-panel :is(a,button):hover{background:var(--soft);color:var(--ink)}@media(pointer:coarse){#docs-panel :is(a,button){min-width:44px;min-height:44px}}
 #docs-panel iframe{flex:1;min-height:0;width:100%;border:0}
+#unopen:has([data-cut]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5500;max-height:45vh;overflow:auto;box-shadow:0 4px 16px rgb(0 0 0/.25)}      /* a phone scrolls to the charts under two sticky bars: the warning stays in view at the bottom, whatever the scroll */

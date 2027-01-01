@@ -71,10 +71,14 @@ fn list(tag: u32, kind: Option<[u8; 4]>, values: &[(u16, f64)]) -> Vec<u8> {
     close(b, tag)
 }
 
-fn definitions() -> Vec<u8> {
+fn definitions(mode_recorded: bool) -> Vec<u8> {
     let mut b = vec![0u8; 12];
     b[8] = 12;
     for (id, name, kind, words, unit) in VARIABLES {
+        // older programs define no dissociation mode
+        if id == 4 && !mode_recorded {
+            continue;
+        }
         let mut e = vec![0u8; 20];
         put(&mut e, 2, &id.to_le_bytes());
         e[4] = kind;
@@ -366,6 +370,7 @@ pub struct Run {
     pub instrument: &'static str,
     pub compensation: Option<f64>,
     pub references: Vec<Vec<u8>>,
+    pub mode_recorded: bool,
     pub spectra: Vec<Spec>,
 }
 
@@ -375,6 +380,7 @@ impl Run {
             instrument: "maXis impact",
             compensation: Some(0.0),
             references: Vec::new(),
+            mode_recorded: true,
             spectra,
         }
     }
@@ -399,7 +405,7 @@ impl Run {
             "",
             "invented sample",
         ]));
-        head.extend(definitions());
+        head.extend(definitions(self.mode_recorded));
         self.references
             .iter()
             .for_each(|r| head.extend(calibration(r)));

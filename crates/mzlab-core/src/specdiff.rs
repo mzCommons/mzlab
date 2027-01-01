@@ -10,7 +10,7 @@ use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::Out;
 use crate::linejoin::Together;
-use crate::nominalbin::{self, Rule};
+use crate::nominalbin::{self, cut, Rebin, Rule};
 use crate::profspec::{rint, window_tail};
 use crate::routes::{Query, Routes};
 use crate::specpeaks::{merge_unit, nominal};
@@ -146,9 +146,14 @@ impl<R: ReadAt> Routes<R> {
             Cell::Step(step) if hr.on => Some((step, hr.ppm)),
             _ => None,
         };
-        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
+        let rb = self.rebin_of_diff(r)?;
+        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cut(rb.as_ref(), cell.of(m), m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
     }
 
+    /// The bins of a request with `rebin`, the offset read on this file.
+    fn rebin_of_diff(&mut self, r: &DiffReq) -> Result<Option<Rebin>> {
+        r.rebin.as_ref().map(|(rule, mzoff)| self.rebin_with(*rule, mzoff.as_deref())).transpose()
+    }
     /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
     fn mean_bg(&mut self, r: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
         let Some(a) = self.mean_window(r, r.bg_window, None)? else { return Ok(None) };
@@ -157,7 +162,8 @@ impl<R: ReadAt> Routes<R> {
         let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
         let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
         let n2 = b.b.as_ref().map_or(0, |b| b.n);
-        Ok(Some((Mean { b: merge(a.b, b.b, cell), ..a }, [n1, n2])))
+        let rb = self.rebin_of_diff(r)?;
+        Ok(Some((Mean { b: merge(a.b, b.b, cell, rb.as_ref()), ..a }, [n1, n2])))
     }
 
     /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
@@ -204,7 +210,7 @@ impl Cell {
 
 /// Two mean spectra of the same cells as the mean of all their scans: each cell's sum is `y * n` on each side, its m/z the intensity-weighted mean
 /// (the plain mean when the sum is not positive), as one window over both would give.
-fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
+fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell, rb: Option<&Rebin>) -> Option<Binned> {
     let (a, b) = match (a, b) {
         (Some(a), Some(b)) => (a, b),
         (a, b) => return a.or(b),
@@ -216,7 +222,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     let mut cells: BTreeMap<i64, (crate::analysis::Acc, [bool; 2])> = BTreeMap::new();
     for (i, side) in [&a, &b].into_iter().enumerate() {
         for (&m, &v) in side.mz.iter().zip(&side.y) {
-            let c = cells.entry(cell.of(m)).or_default();
+            let c = cells.entry(cut(rb, cell.of(m), m)).or_default();
             c.0.add(v * side.n as f64, m);
             c.1[i] = true;
         }
@@ -392,25 +398,66 @@ fn subtract_unit(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64]) -> (Vec<f64>, V
     (om, oy)
 }
 
-/// High resolution: each sample line minus the strongest reference line within +-ppm, then the reference lines no sample line covers.
+/// What each line of `mz` loses to the lines `rm` (in order of m/z, heights `rv`) within +-ppm, which is the strongest one there, and which lines of
+/// `rm` a line met. A line of `rm` that is the only one within the tolerance of several lines is taken off once: they share it, the nearest first, each
+/// up to its `room`, and what is left stays on the nearest.
+pub(crate) fn taken_off(rm: &[f64], rv: &[f64], mz: &[f64], room: &[f64], ppm: f64) -> (Vec<f64>, Vec<bool>) {
+    let (mut lost, mut met) = (vec![0.0; mz.len()], vec![false; rm.len()]);
+    let mut sole: Vec<(usize, u64, usize)> = Vec::new();
+    for (i, &m) in mz.iter().enumerate() {
+        let w = m * ppm * 1e-6;
+        let (lo, hi) = (rm.partition_point(|x| *x < m - w), rm.partition_point(|x| *x <= m + w));
+        let lo = lo.min(hi);
+        met[lo..hi].iter_mut().for_each(|c| *c = true);
+        lost[i] = rv[lo..hi].iter().copied().reduce(f64::max).unwrap_or(0.0);
+        if hi - lo == 1 {
+            sole.push((lo, (rm[lo] - m).abs().to_bits(), i));
+        }
+    }
+    crate::sortc::slice_ord(&mut sole);
+    for group in sole.chunk_by(|a, b| a.0 == b.0).filter(|g| g.len() > 1) {
+        let mut rest = rv[group[0].0];
+        for &(_, _, i) in group {
+            lost[i] = room[i].min(rest).max(0.0);
+            rest -= lost[i];
+        }
+        lost[group[0].2] += rest;
+    }
+    (lost, met)
+}
+
+/// High resolution: each sample line minus the reference line within +-ppm (`taken_off`), then the reference lines no sample line covers.
 fn subtract_hr(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64], ppm: f64) -> (Vec<f64>, Vec<f64>) {
     let o = crate::specpeaks::order_by_f64(rmz, false);
     let (rm, rv): (Vec<f64>, Vec<f64>) = o.iter().map(|&i| (rmz[i], ry[i])).unzip();
-    let mut covered = vec![false; rm.len()];
-    let mut oy = Vec::with_capacity(mz.len() + rm.len());
-    for (&m, &v) in mz.iter().zip(y) {
-        let w = m * ppm * 1e-6;
-        let (lo, hi) = (rm.partition_point(|x| *x < m - w), rm.partition_point(|x| *x <= m + w));
-        let top = rv[lo.min(hi)..hi].iter().copied().fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.max(x))));
-        covered[lo.min(hi)..hi].iter_mut().for_each(|c| *c = true);
-        oy.push(v - top.unwrap_or(0.0));
-    }
+    let (lost, met) = taken_off(&rm, &rv, mz, y, ppm);
     let mut om = mz.to_vec();
-    for (i, c) in covered.iter().enumerate() {
-        if !c {
+    let mut oy: Vec<f64> = y.iter().zip(&lost).map(|(v, l)| v - l).collect();
+    for (i, met) in met.iter().enumerate() {
+        if !met {
             om.push(rm[i]);
             oy.push(-rv[i]);
         }
     }
     (om, oy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::subtract_hr;
+
+    #[test]
+    fn a_reference_line_of_two_sample_lines_is_taken_off_once() {
+        let (mz, y) = subtract_hr(&[200.0, 200.0012, 300.0], &[100.0, 80.0, 20.0], &[200.0004, 400.0], &[90.0, 7.0], 5.0);
+        assert_eq!(mz, [200.0, 200.0012, 300.0, 400.0]);
+        assert_eq!(y, [10.0, 80.0, 20.0, -7.0]);
+        // more reference than the nearest line: the rest comes off the next one, and an excess stays on the nearest
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0004], &[150.0], 5.0);
+        assert_eq!(y, [0.0, 30.0]);
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0004], &[200.0], 5.0);
+        assert_eq!(y, [-20.0, 0.0]);
+        // two reference lines within the tolerance: each line takes off the strongest, as it did
+        let (_, y) = subtract_hr(&[200.0, 200.0012], &[100.0, 80.0], &[200.0, 200.0012], &[90.0, 200.0], 10.0);
+        assert_eq!(y, [-100.0, -120.0]);
+    }
 }

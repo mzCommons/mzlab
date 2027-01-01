@@ -19,6 +19,8 @@ use mzlab_core::statistics::StatErr;
 pub(crate) struct Loaded {
     pub(crate) ids: Vec<String>,
     pub(crate) mz: Vec<f64>,
+    pub(crate) q3: Vec<f64>,
+    pub(crate) polarity: Vec<i8>,
     pub(crate) rt: Vec<f64>,
     pub(crate) matrix: Vec<Vec<f64>>,
     /// The names the selectors see (no `.mzML`).
@@ -141,6 +143,8 @@ pub(crate) fn load(
             by_name: None,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
+            q3: t.q3.clone(),
+            polarity: t.transition_polarity.clone(),
             rt: t.rt.clone(),
             matrix: (0..t.len())
                 .map(|r| used.iter().map(|&f| cell(r, f)).collect())
@@ -191,6 +195,8 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
         unscaled: Vec::new(),
         by_name: None,
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
+        q3: Vec::new(),
+        polarity: Vec::new(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
         matrix: matrix.collect(),
@@ -239,7 +245,16 @@ pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sampl
             })
         })
     };
-    (0..l.names.len()).map(row).collect()
+    let mut rows = (0..l.names.len()).map(row).collect::<Result<Vec<_>>>()?;
+    // a re-injection is not a replicate: with its first injection in the table it takes no role in any step that reads these rows, as in `table.stats`
+    let present: Vec<Sample> = rows.iter().flatten().cloned().collect();
+    let own = crate::stat::sample_injections(&present);
+    for (r, i) in rows.iter_mut().flatten().zip(own) {
+        if i != mzlab_core::samples::Injection::Own {
+            r.kind = "reinjection".to_string();
+        }
+    }
+    Ok(rows)
 }
 
 /// The entry of `choices` for the files `sample_rows` took by name against their SHA-256; none when there is no such file.

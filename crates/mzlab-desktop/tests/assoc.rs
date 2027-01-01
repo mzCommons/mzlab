@@ -3,8 +3,8 @@
 
 use mzlab_desktop::assoc::{kinds_of, standing_of, table, Kind, Seen, Standing, KINDS};
 use mzlab_desktop::assoc_linux::{
-    default_of, desktop_text, find_desktop, follow_appimage, outside, seen, set, set_defaults,
-    Dirs, MIME_XML,
+    default_of, desktop_text, find_desktop, follow_appimage, follow_at_start, outside, seen, set,
+    set_defaults, Dirs, MIME_XML,
 };
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -142,6 +142,10 @@ fn an_installed_package_takes_a_type_and_gives_it_back() {
         "[MIME Cache]\napplication/x-thermo-raw=gone.desktop;other.desktop;mzlab.desktop;\napplication/x-shimadzu-lcd=mzlab.desktop;\n",
     )
     .unwrap();
+    assert_eq!(
+        on(&d, None, "thermo"),
+        (0, vec!["Other viewer".to_string()])
+    );
     std::fs::write(
         d.data_dirs[0].join("applications/mimeapps.list"),
         "[Default Applications]\napplication/x-thermo-raw=other.desktop;\n",
@@ -168,6 +172,36 @@ fn an_installed_package_takes_a_type_and_gives_it_back() {
         (0, vec!["Other viewer".to_string()])
     );
     assert_eq!((on(&d, None, "sciex").0, before.len()), (0, 0));
+}
+
+#[test]
+fn a_missing_first_choice_does_not_hide_the_installed_default() {
+    let t = tempfile::tempdir().unwrap();
+    let d = dirs(t.path());
+    program(&d, "mzlab.desktop", "mzLab");
+    program(&d, "viewer.desktop", "Viewer");
+    std::fs::create_dir_all(&d.config_home).unwrap();
+    let list = d.config_home.join("mimeapps.list");
+    std::fs::write(
+        &list,
+        "[Default Applications]\napplication/x-mzml=gone.desktop;viewer.desktop;mzlab.desktop;\n",
+    )
+    .unwrap();
+    assert_eq!(on(&d, None, "open"), (0, vec!["Viewer".to_string()]));
+
+    let mut before = BTreeMap::new();
+    let open = kinds(&["open"]);
+    set(&d, None, &open, true, &mut before).unwrap();
+    assert_eq!(
+        before.get("mzml").map(String::as_str),
+        Some("viewer.desktop")
+    );
+    set(&d, None, &open, false, &mut before).unwrap();
+    let restored = std::fs::read_to_string(list).unwrap();
+    assert_eq!(
+        default_of(&restored, "application/x-mzml").as_deref(),
+        Some("viewer.desktop")
+    );
 }
 
 #[test]
@@ -245,7 +279,13 @@ fn the_desktop_file_of_an_appimage_follows_only_when_the_old_one_is_gone_and_the
         "the types open with the other copy"
     );
     std::fs::remove_file(&old).unwrap();
-    assert!(follow_appimage(&d, new));
+    let kept = std::fs::read_to_string(&own).unwrap();
+    assert!(
+        !follow_at_start(&d, new, true),
+        "a portable copy leaves the computer's file"
+    );
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), kept);
+    assert!(follow_at_start(&d, new, false));
     let text = std::fs::read_to_string(&own).unwrap();
     assert_eq!(
         text,

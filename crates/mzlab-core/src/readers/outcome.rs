@@ -299,14 +299,16 @@ impl Losses {
                     self.cause, file.display(), self.lost(), self.declared
                 );
             }
-            format!(
-                "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
-                self.cause,
-                file.display(),
+            let mut said = format!(
+                "{} of {} {} read{end}{traces}{heads}{detectors}{members}",
                 self.read,
                 self.declared,
                 self.unit_word()
-            )
+            );
+            if self.declared == 0 {
+                said = said.replacen("0 of 0 spectra read, ", "", 1); // a file of traces only
+            }
+            format!("{}: {}: {said}", self.cause, file.display())
         });
         let lines: Vec<String> = [partial]
             .into_iter()

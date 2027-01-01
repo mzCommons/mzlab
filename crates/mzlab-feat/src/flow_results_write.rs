@@ -141,7 +141,24 @@ impl Results {
 
     fn cells(&self) -> Vec<Vec<Cell>> {
         let mut out = vec![self.head()];
-        out.extend(self.rows.iter().map(|r| self.line(r)));
+        let transitions = self.rows.iter().any(|r| r.q3.is_some());
+        if transitions {
+            out[0].insert(3, words("polarity"));
+        }
+        for r in &self.rows {
+            let mut line = self.line(r);
+            if transitions {
+                line.insert(
+                    3,
+                    words(match r.polarity {
+                        1 => "positive",
+                        -1 => "negative",
+                        _ => "",
+                    }),
+                );
+            }
+            out.push(line);
+        }
         out
     }
 

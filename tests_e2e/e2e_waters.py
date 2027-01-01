@@ -2,7 +2,7 @@
 engine reads them through the module `waters` (lettore-esterno.js), with no mzML in OPFS: TIC of the MS function, a spectrum with the three peaks that were encoded, the MRM channels as traces, nothing misses
 the engine (MZLAB_LR_MISS empty), only the module `waters` is downloaded, «Download .mzML» writes the mzML on request. Prints the OPFS bytes and the load time. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh site/static (MZLAB_PIPE_SITE=<built site> reuses a site).
 Run from the repo root: python3 tests_e2e/e2e_waters.py"""
-import os, shutil, socket, struct, subprocess, sys, tempfile, threading
+import json, os, shutil, socket, struct, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -103,6 +103,24 @@ try:
             assert r.returncode == 0, r.stderr[-400:]
             assert got.count(b'"MS:1000804"') >= 10 and got == (tmp / "cli" / "uv.mzML").read_bytes(), (len(got), got.count(b'"MS:1000804"'))
         step("«Include DAD spectra» of a run with a diode array: the bytes of `--set conv.dad=true`", uv)
+        def scan_number(name, **kw):
+            """«Go to scan 2» where the lock mass scan 2 comes first in time: the scan of the sample is shown, the one `spectrum get --scan 2` gives."""
+            run = waters_sintetico.write_lockmass(tmp / name, n=6, lead=0.3, **kw); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
+            own.set_input_files("#pickdir", str(run.parent)); own.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+            own.click("#opbtn"); own.wait_for_function("E.pending.length === 0 && E.panels.some(p => p.type === 'spec' && p._a)", timeout=120000)
+            own.click("#tb-search"); own.fill("#pal-in", "scan 2"); own.locator("#pal-l li[role=option]", has_text="Go to scan 2").first.click()
+            r = subprocess.run([*cli_command(), "spectrum", "get", str(run), "--scan", "2", "--json"], capture_output=True, text=True, timeout=600)
+            assert r.returncode == 0, r.stderr[-400:]
+            mz = [p[0] for p in json.loads(r.stdout)["points"]]; assert len(mz) == 1 and abs(mz[0] - 301.0) < 0.05, mz
+            at = "E.panels.find(p => p.type === 'chrom').cur"          # sample scan 2 at 0.9 min, lock mass scan 2 at 0.6 min, nearer to sample scan 1
+            try: own.wait_for_function(f"Math.abs({at} - 0.9) < 1e-3", timeout=20000)
+            except Exception: raise AssertionError(own.evaluate(at)) from None
+            shown = "Array.from(E.panels.find(p => p.type === 'spec')._a?.data?.[0]?.d.mz || [])"
+            try: own.wait_for_function(f"m => {{ const s = {shown}; return s.length === 1 && Math.abs(s[0] - m) < 1e-4; }}", arg=mz[0], timeout=20000)
+            except Exception: raise AssertionError(own.evaluate(shown)) from None
+            own.close()
+        step("«Go to scan N» passes over the lock mass scan of that number, as the command line does", lambda: scan_number("lockrun"))
+        step("the same in a product ion run, where the scans of the sample are MS2 and the lock mass scans MS1", lambda: scan_number("msmsrun", product_of=500.0))
         def drift():
             """The mobility map of an ion-mobility folder, read in place through the module `waters`, is the one of the CLI. A page of its own: a high resolution run is set aside in a low resolution session."""
             run = waters_sintetico.write_drift(tmp / "drift"); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)

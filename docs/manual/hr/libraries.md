@@ -20,6 +20,8 @@ From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compar
 
 An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower, down to half. Candidates with no measured index lose a quarter. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab GC-EI" or open your own library.
 
+You can also let mzLab compute the retention index. Inject a standard of n-alkanes with the same GC method, open that file too, and choose it under "Alkane run". mzLab finds the alkanes, shows how many it found and the first and last one, and gives each peak its index (van den Dool and Kratz, for a temperature programme). The search uses that index unless you type another. The table of integrations gets a column "RI". A peak eluting before the first alkane or after the last one has no index. In the command line the same thing is `peak alkanes`, and `--alkanes` of `peak table` and `spectrum match`, which also offer the Kovats formula for isothermal runs.
+
 ## Correcting an MSP library
 
 "Edit an MSP file…" in the library window opens an MSP file, or the spectra you saved in "My lab", and lists its records. The last column says what is wrong in each one: no precursor, a precursor that does not agree with formula and adduct, no polarity, a wrong number of peaks, peaks out of order.

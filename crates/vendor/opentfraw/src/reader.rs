@@ -471,6 +471,8 @@ pub struct RawFileReader {
     /// The MS2 isolation width of the instrument method of a file older than version 66, whose MS2 scans carry no width of their own (msconvert's
     /// isolation window of such a scan is half of it on each side). `None` for newer files and for methods that do not name it.
     pub(crate) method_ms2_width: Option<f64>,
+    /// That width comes from the plain `Isolation Width:` lines of the scan events, so it is also the one of the last stage of an MSn scan.
+    pub(crate) method_width_per_event: bool,
     /// The single full scan of the instrument method, for a run that declares no scan events (GC TSQ 9000) and has no transition table.
     pub method_scan: Option<crate::method_scan::MethodScan>,
 }
@@ -926,6 +928,7 @@ impl RawFileReader {
             srm_source: None,
             srm_filters: HashMap::new(),
             method_ms2_width: None,
+            method_width_per_event: false,
             method_scan: None,
         };
         if declared_events == 0 && flat_peaks {
@@ -947,10 +950,12 @@ impl RawFileReader {
             reader.srm_source,
         );
         if reader.version < 66 {
-            reader.method_ms2_width = reader
-                .instrument_method_text(&mut source)
-                .as_deref()
-                .and_then(method_ms2_width);
+            let text = reader.instrument_method_text(&mut source);
+            reader.method_ms2_width = text.as_deref().and_then(method_ms2_width);
+            reader.method_width_per_event = text.is_some_and(|t| {
+                !t.lines()
+                    .any(|l| l.trim().starts_with("MS2 Isolation Width:"))
+            });
         }
         reader.check_guessed_layout(&mut source)?;
         reader.check_event_coherence();

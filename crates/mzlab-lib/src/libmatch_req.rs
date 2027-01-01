@@ -2,7 +2,7 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`) and `alkanes` (a `ri-ladder/1` object: without `ri` the index comes from `rt`, `query_ri` says it); the defaults are listed in the schema notes of `libraries.md`.
 //! With `min_shared=1` (default), exact hits need a shared peak and a best score of at least 0.1. Set `min_shared=0` to remove both filters.
 
 mod coisolation;
@@ -106,10 +106,12 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
     let isolation = isolation_query(&mut v)?;
     let survey = coisolation::report(&v, isolation.as_ref());
+    let query_ri = index_from_alkanes(&mut v)?;
     let mut doc = search_text(set, v)?;
     for (field, evidence) in [
         (",\"isolation\":", isolation),
         (",\"coisolation\":", survey),
+        (",\"query_ri\":", query_ri),
     ] {
         if let Some(value) = evidence {
             doc.pop();
@@ -119,6 +121,23 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         }
     }
     Ok(doc)
+}
+
+/// An EI request with `alkanes` (a `ri-ladder/1` object) and no `ri` takes the index of its `rt` from that series; `query_ri` of the answer says it
+/// (null outside the series or without a scan time: no index then).
+fn index_from_alkanes(v: &mut Value) -> Result<Option<Value>> {
+    if v["ei"] != Value::Bool(true) || !v["alkanes"].is_object() {
+        return Ok(None);
+    }
+    let series = mzlab_core::ri::Ladder::parse(v["alkanes"].to_string().as_bytes())
+        .map_err(|_| bad("alkanes"))?;
+    if !v["ri"].is_null() {
+        return Ok(None);
+    }
+    let index = v["rt"].as_f64().and_then(|t| series.shown_at(t));
+    let value = index.map_or(Value::Null, Value::from);
+    v["ri"] = value.clone();
+    Ok(Some(value))
 }
 
 // A file target need not be the midpoint of an asymmetric isolation interval.
@@ -364,9 +383,9 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     let mut libs = Vec::with_capacity(files.len());
     for (n, f) in files.iter().enumerate() {
         let open = |p: &std::path::Path| -> Result<Library<ReadSeekSource<std::fs::File>>> {
-            let file = std::fs::File::open(p)
-                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
-            Library::open(ReadSeekSource::new(file)?, CACHE_BYTES / files.len())
+            let file = std::fs::File::open(p).map_err(|_| Error::new("lib.err.io"));
+            file.and_then(|x| Library::open(ReadSeekSource::new(x)?, CACHE_BYTES / files.len()))
+                .map_err(|e| named(e, f))
         };
         let lib = open(f)?;
         if lib.is_indexed() {
@@ -380,7 +399,7 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
             "mzlab-slim-{}-{serial}-{n}.mzlib",
             std::process::id()
         ));
-        complete_copy(f, &copy, &mut copies)?;
+        complete_copy(f, &copy, &mut copies).map_err(|e| named(e, f))?;
         libs.push(open(&copy)?);
     }
     match_set(libs, &files, request)
@@ -410,11 +429,17 @@ fn private_new(p: &std::path::Path) -> std::io::Result<std::fs::File> {
     o.open(p)
 }
 
+/// The error of one library of a list says which file it is.
+#[cfg(not(target_arch = "wasm32"))]
+fn named(e: Error, file: &std::path::Path) -> Error {
+    e.with("path", file.display())
+}
+
 /// Copies the slim file `from` to the new file `copy` and adds the Flash index there; `from` is never written.
 #[cfg(not(target_arch = "wasm32"))]
 fn complete_copy(from: &std::path::Path, copy: &std::path::Path, owned: &mut Copies) -> Result<()> {
     use crate::io::FileIo;
-    let io_err = || Error::new("lib.err.io").with("path", from.display());
+    let io_err = || Error::new("lib.err.io");
     let mut dst = private_new(copy).map_err(|_| io_err())?;
     owned.0.push(copy.to_path_buf());
     let mut src = std::fs::File::open(from).map_err(|_| io_err())?;

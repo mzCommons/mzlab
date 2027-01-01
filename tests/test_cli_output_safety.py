@@ -1,8 +1,11 @@
 """Failure injection for user-visible CLI destinations, independent of volume size."""
+import base64
 import json
+import math
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
@@ -32,6 +35,7 @@ def binary():
 # Keep arguments local and deterministic, with no vendor data or network.
 CASES = {
     "ion simulate": "simulation.json",
+    "peak alkanes": "alkanes.mzXML",
     "lib edit": "small.msp --fix",
     "quant union": "targets.csv",
     "quant targets": "--targets targets.csv msn.mzML",
@@ -83,6 +87,9 @@ CASES = {
     "raw ms2": "list msn.mzML",
     "llm tools": "--json",
     "msn lib build": "",
+    "msn complete": "RUN/../graph.json",
+    "msn compare": "RUN/../graph.json RUN/../graph.json",
+    "msn figure": "RUN/../graph.json",
     "msn tree": "msn.mzML",
     "file convert": "",
     "table compare": "tablediff/a.mzfeat --ref s1",
@@ -163,12 +170,27 @@ def flow_run(binary, tmp_path_factory):
     shutil.copy(next((group / "run").glob("*.mzfeatf")), group / "signals.mzfeatf")
     cli("flow", "save", str(group / "run"), "--out", str(group / "saved.mzflow"))
     cli("file", "pack", "msn.mzML", "--name", "p", "--out", str(group / "pack"))
+    (group / "graph.json").write_bytes(cli("msn", "graph", "msn.mzML"))
     (group / "record.json").write_bytes(cli("flow", "record", str(group / "run"), "--roles", str(group / "samples.json")))
     return group / "run"
 
 
 def filled(words, run):
     return [w.replace("RUN", str(run), 1) if w.startswith("RUN") else w for w in words.split()]
+
+
+def alkane_run():
+    """An invented GC run as mzXML: three n-alkanes (C10, C11, C12), each a peak of 57, 71, 85 and the molecular ion."""
+    scans = []
+    for k in range(300):
+        t = 0.01 * k
+        h = 10.0 + sum(1e5 * math.exp(-((t - c) / 0.02) ** 2) for c in (0.5, 1.5, 2.5))
+        molecule = 14.01565 * (10 + min(2, int(t))) + 2.01565
+        ions = [(43.0, 0.9), (57.0, 1.0), (71.0, 0.6), (85.0, 0.4), (99.0, 0.12), (molecule, 0.03)]
+        peaks = base64.b64encode(b"".join(struct.pack(">2f", mz, h * y) for mz, y in ions)).decode()
+        scans.append(f'<scan num="{k + 1}" msLevel="1" peaksCount="{len(ions)}" polarity="+" retentionTime="PT{t * 60:.1f}S">'
+                     f'<peaks precision="32" byteOrder="network" pairOrder="m/z-int">{peaks}</peaks></scan>')
+    return f'<mzXML><msRun scanCount="{len(scans)}">{"".join(scans)}</msRun></mzXML>'
 
 
 def small_files(folder):
@@ -198,6 +220,8 @@ def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
         pixel = ('<scan><cvParam cvRef="IMS" accession="IMS:1000050" name="position x" value="1"/>'
                  '<cvParam cvRef="IMS" accession="IMS:1000051" name="position y" value="1"/>')
         (tmp_path / "pixel.mzML").write_text(MZML.read_text().replace("<scan>", pixel, 1))
+    if command == "peak alkanes":
+        (tmp_path / "alkanes.mzXML").write_text(alkane_run())
     if command.startswith("quant "):
         (tmp_path / "targets.csv").write_text("id,mz,rt,rt_min,rt_max\n1,100,1,0,2\n")
     target = folder / "previous.json"
@@ -215,6 +239,9 @@ def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
         target = folder / "converted"
     convert = command == "file convert"
     argv = [binary, *args, "--out", str(target)]
+    if command == "msn figure":   # --out is the stem of STEM.svg and STEM.html
+        target = folder / "previous.svg"
+        argv[-1] = str(folder / "previous")
     # Avoid limiting the index/cache writes that precede --out. For these
     # commands inject ENOSPC at the destination only, through a device.
     device = mode == "short" and command not in {"file convert", "msn lib build", "llm tools", "flow save", "flow archive"}

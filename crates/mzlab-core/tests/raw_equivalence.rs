@@ -75,12 +75,13 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else);
 /// mzML of all with the report that counts no label of an FT scan and declares them not carried (#8655), the spectra the same.
 /// mzidx of LAB-A and PXD077492 again with version 7 (#9455: MS2 arrays that are exact 32-bit numbers are stored in 32 bits and read back bit for bit); BAF not available then.
+/// mzML of all with the texts outside ASCII written as character references (#10467), nothing else; mzidx of BAF with version 7 (#9455).
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "1a00417ef85aa42af8ba47f1575000312b2ee0d1d3a558c9f58f139c6368c1c7",
-            "363f9031a1004993e6e4f4c457f1ca6be5084e0ea07d3354fa1b2f4717ef3dec",
+            "5250eaf19572037377b6c47a9aae5b047d8c4a05bd109212a68b560512362f3f",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
             "8ee6f4fc310ffa3894f5dede4c6123b5767896bc7246cd5bb7e4e136de8753e6",
         ],
@@ -89,7 +90,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "9c6fb6dbeb1079c2823252a372545c28b13eea3172c5f130ffb8060dce016bf1",
-            "f285509d3fbb102a01c38023ba0d77ec9804004836af01f6989a9b3b3cbd7137",
+            "d3180c51dcc15f168b361f9e0c9e53d81964793e157cd58de3280802e7a0dc1b",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
             "3530899824fcd682657eb3a1ebc15b5adf93b94baa7cdf2bb95d90c03ffb7202",
         ],
@@ -97,8 +98,8 @@ const PINNED: &[(&str, [&str; 4])] = &[
     (
         "BAF",
         [
-            "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
-            "ddac082f90f4f2aabc39cc6a6fc31ed5ba3dbf739f1b1f43fccc5b185781d916",
+            "76c5f0f11a2f69fc10c9e8c7f5d82e325aa87857840c317390258a684f482fa5",
+            "0718a7b70b3acc3fb7f626d2bf5185acf4053c8e1783b24b75e9ad4806e88cdb",
             "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
             "cae5bcf0b0d9584f5654c7b4f6e45899c9087d78e69d0bfa1d5ed25ed32ad8fe",
         ],

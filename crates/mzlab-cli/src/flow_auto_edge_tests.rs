@@ -236,6 +236,28 @@ fn a_library_that_no_step_reads_is_said_with_the_reason() {
             ..Options::default()
         };
         let a = compile(&[f("a.mzML", acq, res, 1)], &opts, &crate::flow::steps()).unwrap();
+        if res == "lr" && acq != "mrm" {
+            let group = &a.groups[0];
+            assert_eq!(group.preset, "q1");
+            assert!(
+                group.problems.is_empty(),
+                "{acq} {library} {:?}",
+                group.problems
+            );
+            if let Some(level) = group.plan.steps.iter().find(|s| s.step == "annot.level") {
+                assert!(level
+                    .params
+                    .iter()
+                    .any(|(k, v)| k == "resolution" && v.str() == Some("unit")));
+            }
+            for step in ["table.match", "annot.level", "export.annotations"] {
+                assert_eq!(
+                    group.plan.steps.iter().any(|s| s.step == step),
+                    library && acq != "full",
+                    "{acq} {step}"
+                );
+            }
+        }
         let list = a.groups[0].notes.iter();
         let said: Vec<_> = list.filter(|n| n.contains("library")).cloned().collect();
         let text = super::text_of(&a);
@@ -244,7 +266,10 @@ fn a_library_that_no_step_reads_is_said_with_the_reason() {
             .all(|n| text.contains(&format!("  note: {n}\n"))));
         said.join("; ")
     };
-    let (q1, mrm) = ("preset q1 has no library", "preset mrm has no library");
+    let (q1, mrm) = (
+        "these files have no MS2 spectra to match",
+        "preset mrm has no library",
+    );
     for (acq, res, said) in [
         ("full", "lr", q1),
         ("mrm", "lr", mrm),
@@ -257,6 +282,29 @@ fn a_library_that_no_step_reads_is_said_with_the_reason() {
         );
         assert_eq!(notes(acq, res, false), "", "{acq} {res}");
     }
+    for acq in ["dda", "ms2-targeted", "epi"] {
+        assert_eq!(notes(acq, "lr", true), "");
+        assert!(notes(acq, "lr", false).contains("no library given"));
+    }
     assert_eq!(notes("dda", "hr", true), "");
     assert!(notes("dda", "hr", false).contains("no library given"));
+}
+
+#[test]
+fn a_missing_value_does_not_consume_the_json_flag() {
+    for flag in [
+        "--out",
+        "--lib",
+        "--lists",
+        "--suspects",
+        "--tp",
+        "--preset",
+    ] {
+        let args = ["flow", "auto", "study.mzML", "--dry-run", flag, "--json"].map(String::from);
+        let result = crate::execute(&args);
+        assert_eq!(result.code, crate::exit::USAGE, "{flag}");
+        let body = String::from_utf8(result.stdout).unwrap();
+        assert!(body.contains("err.cli.usage"), "{body}");
+        assert!(body.contains(&format!("{flag} needs a value")), "{body}");
+    }
 }

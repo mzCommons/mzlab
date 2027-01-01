@@ -438,7 +438,7 @@ def source_and_run(run, sha256: str | None = None) -> tuple[dict, dict]:
     if win:
         meta["scan_window"] = [win[0], win[1]]
     # the chromatogram list the open routes read from the index (the Rust builder writes the same rows: `chromlist.rs`)
-    meta["chromatograms"] = [[d["id"], d["start"], d["end"], d["kind"], d.get("q1"), d.get("q3"), d.get("ce"), d.get("name", ""), d.get("dwell"), d.get("n")]
+    meta["chromatograms"] = [[d["id"], d["start"], d["end"], d["kind"], d.get("q1"), d.get("q3"), d.get("ce"), d.get("name", ""), d.get("dwell"), d.get("n")] + ([d["pol"]] if d.get("pol") else [])
                              for d in run.chromatograms()]
     return source, meta
 

@@ -11,7 +11,7 @@ A title says only what the panel shows, never a file name (the legend and the fi
 | PDA chromatogram | all λ / one / a range | `PDA (all λ)` / `PDA 254 nm` / `PDA 250–260 nm` |
 | XIC | one trace / several traces | `XIC · label` / `Extracted ion (XIC)` |
 | MRM, SIM | one transition / all | `MRM · Q1>Q3` (`SIM · …`) / `MRM` (`SIM ions`) |
-| Spectrum | MS¹ / MS² without precursor / MS² with precursor | `MS¹` / `MS²` / `MS² of X` (time and energy stay in the bar) |
+| Spectrum | MS¹ / MS² without precursor / MS² with precursor | `MS¹` / `MS²` / `MS² of X` (time and energy stay in the bar; the level is the real one, `MS⁴` and up too) |
 | UV spectrum | at one time | `UV spectrum` |
 | Map | m/z / λ | `RT-m/z map` / `RT-λ map (PDA)` |
 

@@ -64,6 +64,14 @@ try:
             assert pg.locator("#kmd-plot g[data-i]").count() == 9 and "7" in pg.inner_text("#kmd-series")
             assert pg.get_attribute("#kmd-plot", "role") == "img" and "CF2" in pg.get_attribute("#kmd-plot", "aria-label")
         step("a CF2 series: one candidate with members, steps and a retention trend; unrelated ions stay out", series)
+        def series_focus():
+            row = pg.locator("#kmd-series tbody tr")
+            row.focus()
+            for key, count in [("Enter", 7), ("Space", 9)]:
+                pg.keyboard.press(key)
+                assert pg.locator("#kmd-tab tbody tr").count() == count, key
+                assert row.evaluate("el => el === document.activeElement"), key
+        step("Enter filters a series and Space clears it without losing keyboard focus", series_focus)
         def click():
             pg.locator("#kmd-plot g[data-i]").nth(2).dispatch_event("click"); pg.wait_for_function("E.panels.some(p => p.kmdIon)", timeout=30000)
             assert pg.evaluate("KMD.result") is not None and pg.locator("#kmd-tab tr.sel").count() == 1

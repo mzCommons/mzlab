@@ -8,6 +8,17 @@ use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Frame, Precursore, SpectrumExtra};
 
 impl BrukerReader {
+    /// The file does not word the dissociation. A timsTOF has a collision cell and msconvert writes CID; the timsOmni also
+    /// fragments with electrons, so nothing is said for it.
+    fn activation(&self) -> Vec<(String, String)> {
+        let omni = self
+            .data
+            .meta
+            .get("InstrumentName")
+            .is_some_and(|m| m.contains("Omni"));
+        (!omni).then(cid).into_iter().collect()
+    }
+
     /// What the header of spectrum `s` says beyond its points.
     pub(super) fn header_extra(&self, s: &Spectrum) -> SpectrumExtra {
         let num = |k: &str| self.data.meta.get(k).and_then(|v| v.parse::<f64>().ok());
@@ -26,13 +37,14 @@ impl BrukerReader {
                 }
             }
             if let Some(w) = d.iso {
-                params.push((
-                    "mzLab isolation width (m/z)".to_string(),
-                    w.width.to_string(),
-                ));
+                // a negative or missing width is damage: no width and no offsets (counted in `meta.damaged`)
+                let width = Some(w.width).filter(|v| v.is_finite() && *v >= 0.0);
+                params.extend(
+                    width.map(|v| ("mzLab isolation width (m/z)".to_string(), v.to_string())),
+                );
                 params.push(("mzLab collision energy (eV)".to_string(), w.ce.to_string()));
-                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied; the dissociation method is not said in the file
-                let meta = w.width / 2.0;
+                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied
+                let meta = width.map(|v| v / 2.0);
                 let charge = d
                     .load
                     .filter(|&z| z != 0)
@@ -41,14 +53,23 @@ impl BrukerReader {
                     selected_mz: (!d.all_ions).then_some(mz),
                     charge,
                     iso_target: Some(w.mz),
-                    iso_lower: Some(meta),
-                    iso_upper: Some(meta),
+                    iso_lower: meta,
+                    iso_upper: meta,
                     energy: (w.ce > 0.0).then(|| ("MS:1000045".to_string(), w.ce)),
+                    activation: self.activation(),
                     ..Precursore::default()
                 }));
             }
         }
+        // a TSF frame is one spectrum: its total is the one of `Frames`, as msconvert writes it, and not the sum of the profile samples
+        let tic = self
+            .desc
+            .get(s.index)
+            .filter(|_| self.tsf)
+            .map(|d| self.data.frames[d.frame].raw_sum())
+            .filter(|&t| t > 0.0);
         SpectrumExtra {
+            tic,
             sim: false,
             observed: false,
             window: num("MzAcqRangeLower").zip(num("MzAcqRangeUpper")),
@@ -125,4 +146,8 @@ impl BrukerReader {
         files.extend(beside);
         (files, hashes)
     }
+}
+
+fn cid() -> (String, String) {
+    ("MS:1000133".into(), "collision-induced dissociation".into())
 }

@@ -20,7 +20,9 @@ impl<W: Write> MzmlWriter<W> {
     }
 
     pub(super) fn put(&mut self, b: &[u8]) -> Result<()> {
-        self.out.write_all(b).map_err(super::io)
+        self.out
+            .write_all(&super::text::ascii_bytes(b))
+            .map_err(super::io)
     }
 
     pub(super) fn mark(&mut self, _: bool, _: &str) {}

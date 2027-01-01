@@ -47,7 +47,10 @@ fn range(text: &str) -> Option<Result<Vec<String>, String>> {
     if n >= RANGE_MAX as f64 {
         return Some(Err(format!("{text}: more than {RANGE_MAX} values")));
     }
-    let value = |k: usize| value_text(&Value::Num(round(a + step * k as f64, 9) + 0.0));
+    // Suppress arithmetic noise without rounding a fine step or offset to zero.
+    let decimals = |x: f64| x.to_string().split_once('.').map_or(0, |(_, d)| d.len());
+    let places = 9.max(decimals(a)).max(decimals(step));
+    let value = |k: usize| value_text(&Value::Num(round(a + step * k as f64, places)));
     Some(Ok((0..=n as usize).map(value).collect()))
 }
 

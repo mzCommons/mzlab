@@ -13,10 +13,12 @@ const wcEl = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = 
   for (const c of kids) e.append(c);
   return e;
 };
+/** one copy per sample takes the logical size of the whole member in the browser quota (Chromium), so only a file whose copies stay under this is copied apart */
+const WC_APART = 256 * 1048576;
 // literal keys (tools/controlla_i18n.py finds a key by its text)
 const WC_WHY = /** @type {Record<string, string>} */ ({ inferred: "pick.why.inferred", refused: "pick.why.refused", empty: "pick.why.empty" });
 /** @typedef {{ id: number, name: string, scans: number, size?: number, types?: string[], why?: string }} Smp */
-/** @typedef {{ key: string, name: string, samples: Smp[], ticked: Set<number>, mem?: { name: string, blob: Blob }[], nkey?: string, plans?: Map<number, { ranges: Record<string, number[][]>, tag: string, whole: boolean }>, noPre?: boolean }} Entry */
+/** @typedef {{ key: string, name: string, samples: Smp[], ticked: Set<number>, mem?: { name: string, blob: Blob }[], nkey?: string, plans?: Map<number, { ranges: Record<string, number[][]>, tag: string, whole: boolean }>, noPre?: boolean, apart?: boolean, variant?: () => Promise<boolean> }} Entry */
 /** @typedef {{ cb: HTMLInputElement, e: Entry, s: Smp, tr?: HTMLElement, pre?: { live: boolean }, last?: Promise<any> }} Box */
 
 /** the plan of ONE sample (`nativePlan`) as the stub keeps it; `whole`: it leaves nothing out, so copying it apart per sample would copy the whole file once per sample */
@@ -28,20 +30,23 @@ async function wcPlan(/** @type {any} */ rb, /** @type {{ name: string, blob: Bl
 
 /**
  * The prefetch of the ticked samples: the engine plans the byte ranges of ONE sample (`nativePlan`, the same plan the opening uses), the worker copies them (`nativePrefetch`, at most 2 at once);
- * `mark(box, state)` reports the row's state ("" nothing, "wait", a fraction 0..1, "done"); the dialog shows none of it. A plan that leaves nothing out (a reader with no section positions) is not copied ahead: it would copy the whole file once per sample.
+ * `mark(box, state)` reports the row's state ("" nothing, "wait", a fraction 0..1, "done"); the dialog shows none of it. A plan that leaves nothing out (a reader with no section positions) is not copied ahead: it would copy the whole file once per sample. Nor is a file over WC_APART, or a pair the engine does not read (`variant`: the readers module takes it from the user's File).
  */
 function wcPrefetch(/** @type {any} */ rb, /** @type {(b: Box, state: string | number) => void} */ mark) {
   let closed = false;
   return {
     start(/** @type {Box} */ b) {
       if (b.s.why === "empty" || b.s.why === "refused") return;      // nothing to plan or copy ahead: the opening reads such a sample as it always did
+      if (!b.e.apart) return;
       const live = { live: true }, before = b.last || Promise.resolve();
       b.pre = live; mark(b, "wait");
       b.last = (async () => {
         await before;
         if (!live.live || closed) return;
         try {
-          const e = b.e, g = await wcPlan(rb, e.mem || [], b.s.id), { ranges, tag } = g;
+          const e = b.e;
+          if (e.variant && await e.variant()) { mark(b, ""); return; }
+          const g = await wcPlan(rb, e.mem || [], b.s.id), { ranges, tag } = g;
           if (!live.live) return;
           (e.plans || (e.plans = new Map())).set(b.s.id, g);
           if (closed || g.whole) { mark(b, ""); return; }
@@ -155,9 +160,9 @@ function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
 /**
  * Asks which samples to open. `pairs` = [{ key, name, nkey, mem }] (`mem`: the members of the dataset as `rb.nativeSamples` takes them).
  * Resolves with `null` when nothing needs asking (one sample per file, a listing that failed: opening goes on as it always did), `{ cancelled: true }`,
- * or `{ picks: Map(key -> ids), total: Map(key -> samples in the file), names: Map(key -> listed samples), plans: Map(key -> Map(id -> { ranges, tag })) (the plans made for the prefetch), prefetch: whether the dialog copies ticked samples ahead }` for the files that were asked.
+ * or `{ picks: Map(key -> ids), total: Map(key -> samples in the file), names: Map(key -> listed samples), plans: Map(key -> Map(id -> { ranges, tag })) (the plans made for the prefetch), prefetch: whether the dialog copies ticked samples ahead, apart: Set of the keys whose samples get one copy each }` for the files that were asked.
  */
-async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string, blob: Blob }[], nkey: string, cached?: (j: unknown) => Promise<boolean> }[]} */ pairs, /** @type {any} */ rb, /** @type {{ show?: () => void } | undefined} */ hooks) {
+async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string, blob: Blob }[], nkey: string, cached?: (j: unknown) => Promise<boolean>, variant?: () => Promise<boolean> }[]} */ pairs, /** @type {any} */ rb, /** @type {{ show?: () => void } | undefined} */ hooks) {
   if (!rb || !rb.nativeSamples || !rb.nativeAsk) return null;
   /** @type {Entry[]} */ const entries = [];
   for (const p of pairs) {
@@ -165,12 +170,12 @@ async function wcAsk(/** @type {{ key: string, name: string, mem: { name: string
       const j = await rb.nativeSamples(p.mem, true), samples = /** @type {Smp[]} */ (j.samples || []);
       if (!samples.length) continue;
       const d = await rb.nativeAsk({ op: "natdefault", ids: samples.map(s => s.id), sizes: samples.map(s => s.size || 0), empty: samples.filter(s => s.why === "empty" || s.why === "refused").map(s => s.id) });
-      entries.push({ key: p.key, name: p.name, samples, ticked: new Set(d.samples), mem: p.mem, nkey: p.nkey, noPre: !!p.cached && await p.cached(j) });      // a pair the cache already holds (dropped again) is never copied ahead
+      entries.push({ key: p.key, name: p.name, samples, ticked: new Set(d.samples), mem: p.mem, nkey: p.nkey, variant: p.variant, apart: samples.length * p.mem.reduce((a, m) => Math.max(a, m.blob.size), 0) <= WC_APART, noPre: !!p.cached && await p.cached(j) });      // a pair the cache already holds (dropped again) is never copied ahead
     } catch (_) { /* the normal opening reports a file that cannot be read */ }
   }
   if (!entries.length || entries.every(e => e.samples.length < 2)) return null;      // a file with one sample opens straight away
   if (hooks && hooks.show) hooks.show();      // the dialog is about to wait for the user
   const picks = await wcDialog(entries, rb);
-  return picks ? { picks: picks.picks, centroid: picks.centroid, total: new Map(entries.map(e => [e.key, e.samples.length])), names: new Map(entries.map(e => [e.key, e.samples])), plans: new Map(entries.map(e => [e.key, e.plans || new Map()])), prefetch: !!(rb.nativePrefetch && !window.MZLAB_DESKTOP) } : { cancelled: true };
+  return picks ? { picks: picks.picks, centroid: picks.centroid, total: new Map(entries.map(e => [e.key, e.samples.length])), names: new Map(entries.map(e => [e.key, e.samples])), plans: new Map(entries.map(e => [e.key, e.plans || new Map()])), prefetch: !!(rb.nativePrefetch && !window.MZLAB_DESKTOP), apart: new Set(rb.nativePrefetch && !window.MZLAB_DESKTOP ? entries.filter(e => e.apart).map(e => e.key) : []) } : { cancelled: true };
 }
 const WIFFCHOOSE = { ask: wcAsk, dialog: wcDialog, plan: wcPlan };

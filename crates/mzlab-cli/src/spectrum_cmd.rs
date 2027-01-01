@@ -1,8 +1,6 @@
 //! `mzlab-cli spectrum get|list`: one mass spectrum (at a retention time, a window or a scan) as `spectrum/1` or an `mz,intensity` CSV, and the scan list as `scanlist/1`
 //! or CSV. Both are the answers of the page's `api/spectrum`, `api/nearest_scan` and `api/scanlist`; the number tokens are the route's own.
 
-use std::path::{Path, PathBuf};
-
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, write_value, Out, Value};
 use mzlab_core::routes::Query;
@@ -41,6 +39,8 @@ mod minus;
 mod peak;
 #[path = "spectrum_pick.rs"]
 mod pick;
+#[path = "spectrum_pol.rs"]
+pub(crate) mod pol;
 #[path = "spectrum_residual.rs"]
 mod residual_cmd;
 #[path = "spectrum_sum.rs"]
@@ -82,16 +82,17 @@ pub(crate) enum At {
     Window(f64, f64),
 }
 
-/// The index of the scan `at` names, `None` for a window.
+/// The index of the scan `at` names, `None` for a window. `given` says that `level` was asked for, not the default.
 pub(crate) fn scan_index(
     s: &mut Sample,
     at: &At,
     level: u8,
+    given: bool,
     chan: Option<&str>,
 ) -> Result<Option<usize>> {
     Ok(match at {
         At::Scan(no) => {
-            let i = pick::by_number(s, *no, level)?;
+            let i = pick::by_number(s, *no, level, given)?;
             Some(i)
         }
         At::Row(i) => Some(*i),
@@ -168,10 +169,11 @@ pub(crate) fn asked(
     level: Option<u8>,
     chan: Option<&str>,
 ) -> Result<Asked> {
+    let given = level.is_some();
     let (mut level, auto) = level::start(s, at, level)?;
     let mut resolved = "null".to_string();
     let mut pairs: Vec<(&str, String)> = Vec::new();
-    let sid = scan_index(s, at, level, chan)?;
+    let sid = scan_index(s, at, level, given, chan)?;
     let window = match (sid, at) {
         (Some(i), _) => {
             let sc = &s.routes.idx.scans[i];
@@ -184,7 +186,9 @@ pub(crate) fn asked(
             }
             resolved = scan_json(i, sc, s.routes.idx.stated(sc.rt));
             // the time of a frame of ion mobility is the time of all its scans: a scan given by number is read alone
-            if !matches!(at, At::Nearest(_)) && pick::shares_time(s, i) {
+            // a lock mass scan too: the window of its time takes none of them
+            let alone = s.routes.idx.scans[i].is_lock() || pick::shares_time(s, i);
+            if !matches!(at, At::Nearest(_)) && alone {
                 pairs.push(("sid", i.to_string()));
             }
             let sc = &s.routes.idx.scans[i];
@@ -193,6 +197,11 @@ pub(crate) fn asked(
         (None, At::Window(a, b)) => (*a, *b),
         _ => unreachable!(),
     };
+    match (sid, at) {
+        (Some(i), At::Scan(_)) => pol::of_scan(s, i)?,
+        (_, At::Window(..) | At::Nearest(_)) => pol::check(s, level, window, chan)?,
+        _ => {}
+    }
     pairs.splice(
         0..0,
         [
@@ -251,6 +260,9 @@ fn get_one(
     if profile {
         pairs.push(("profile", "1".into()));
     }
+    if let Some(m) = minus {
+        pol::for_blank(s, sid, &mut m.sample);
+    }
     let (text, minus_ev) = match minus {
         None => (answer(s, &query(&pairs), level)?, String::new()),
         Some(m) => {
@@ -281,7 +293,11 @@ fn get_one(
         "{resolved}{}",
         auto.map_or(String::new(), |a| format!(",\"level_auto\":{a}"))
     );
-    Ok((doc(s, level, &pts, &scan, &pairs, &text, &tail)?, notes))
+    let facts = window::facts(s, level, sid, (lo, hi));
+    Ok((
+        doc(s, (level, &facts), &pts, &scan, &pairs, &text, &tail)?,
+        notes,
+    ))
 }
 
 /// `,"profile":{"mz":[..],"intensity":[..]}`: the profile points the route kept apart from the centroids of the scan (`profile=1`), `null` when the file has none.
@@ -325,7 +341,7 @@ fn extra_arrays(s: &mut Sample, sid: Option<usize>, plain: bool) -> Result<Strin
 /// The `spectrum/1` document: the points, and as evidence the rest of the route's answer (mode, scans averaged, first and last scan, merge).
 fn doc(
     s: &Sample,
-    level: u8,
+    (level, facts): (u8, &str),
     pts: &[(&str, &str)],
     resolved: &str,
     pairs: &[(&str, String)],
@@ -333,7 +349,7 @@ fn doc(
     tail: &str,
 ) -> Result<String> {
     let head = format!(
-        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}",
+        "\"file\":{},\"sample\":{},\"x_unit\":\"m/z\",\"y_unit\":\"counts\",\"ms_level\":{level}{facts}",
         extract::jstr(&s.name),
         s.sample.map_or("null".to_string(), |i| i.to_string())
     );
@@ -368,6 +384,51 @@ fn profile_of(p: &Parsed, at: &At, other_mode: bool) -> std::result::Result<bool
     Ok(on)
 }
 
+#[cfg(test)]
+#[path = "spectrum_bins_hr_tests.rs"]
+mod bins_hr_tests;
+#[cfg(test)]
+#[path = "spectrum_bins_minus_tests.rs"]
+mod bins_minus_tests;
+#[cfg(test)]
+#[path = "spectrum_bins_tests.rs"]
+mod bins_tests;
+#[cfg(test)]
+#[path = "spectrum_compare_tests.rs"]
+mod compare_tests;
+#[cfg(test)]
+#[path = "spectrum_extra_tests.rs"]
+mod extra_tests;
+#[cfg(test)]
+#[path = "spectrum_match_tests.rs"]
+pub(crate) mod match_tests;
+#[cfg(test)]
+#[path = "spectrum_peak_tests.rs"]
+mod peak_tests;
+#[cfg(test)]
+#[path = "spectrum_pick_tests.rs"]
+mod pick_tests;
+#[cfg(test)]
+#[path = "spectrum_pol_tests.rs"]
+mod pol_tests;
+#[cfg(test)]
+#[path = "spectrum_residual_tests.rs"]
+pub(crate) mod residual_tests;
+#[cfg(test)]
+pub(crate) use header_cmd::MISSING as HEADER_MISSING;
+#[cfg(test)]
+#[path = "spectrum_sum_tests.rs"]
+mod sum_tests;
+#[cfg(test)]
+#[path = "spectrum_tests.rs"]
+mod tests;
+#[cfg(test)]
+#[path = "spectrum_tic_tests.rs"]
+mod tic_tests;
+#[cfg(test)]
+#[path = "spectrum_unread_tests.rs"]
+mod unread_tests;
+
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
@@ -380,7 +441,7 @@ pub fn get(args: Vec<String>) -> Outcome {
         if p.flag("--deconvolve") {
             return Ok(Ok(Err((p, file, at, level))));
         }
-        let blank = blank_of(&p, &file)?;
+        let blank = minus::blank_of(&p, &file)?;
         if blank.is_some() && p.get("--id").is_some() {
             return Err("--minus is not for --id (the blank is read at the same level)".into());
         }
@@ -404,10 +465,10 @@ pub fn get(args: Vec<String>) -> Outcome {
             (sum, peak),
             bin,
             profile,
-            p.num("--precursor")?,
+            (p.num("--precursor")?, pol::option(&p)?),
         ))))
     };
-    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, prec) = match go() {
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, only) = match go() {
         Ok(Ok(Ok(a))) => a,
         Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
@@ -416,7 +477,7 @@ pub fn get(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("spectrum", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            s.precursor = prec;
+            (s.precursor, s.routes.pol) = only;
             let mut m = match &blank {
                 Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
                 None => None,
@@ -447,62 +508,3 @@ pub fn get(args: Vec<String>) -> Outcome {
         &out,
     )
 }
-
-/// The blank of `--minus FILE [--minus-sample ID] [--minus-rt A,B[,C,D]]`: its file (`FILE` itself with only `--minus-sample` or only `--minus-rt`),
-/// sample and window(s): four numbers are two background windows (before and after a peak) averaged as one.
-#[allow(clippy::type_complexity)]
-fn blank_of(
-    p: &Parsed,
-    file: &Path,
-) -> std::result::Result<Option<(PathBuf, Option<u32>, Option<minus::Windows>)>, String> {
-    let named = p.get("--minus").map(PathBuf::from);
-    if named.is_none() && p.get("--minus-sample").is_none() && p.get("--minus-rt").is_none() {
-        return Ok(None);
-    }
-    let blank = named.unwrap_or_else(|| file.to_path_buf());
-    let window = p.get("--minus-rt").map(minus::windows).transpose()?;
-    let id = p.sample_of("--minus-sample", &blank)?;
-    Ok(Some((blank, id, window)))
-}
-
-#[cfg(test)]
-#[path = "spectrum_bins_hr_tests.rs"]
-mod bins_hr_tests;
-#[cfg(test)]
-#[path = "spectrum_bins_minus_tests.rs"]
-mod bins_minus_tests;
-#[cfg(test)]
-#[path = "spectrum_bins_tests.rs"]
-mod bins_tests;
-#[cfg(test)]
-#[path = "spectrum_compare_tests.rs"]
-mod compare_tests;
-#[cfg(test)]
-#[path = "spectrum_extra_tests.rs"]
-mod extra_tests;
-#[cfg(test)]
-#[path = "spectrum_match_tests.rs"]
-pub(crate) mod match_tests;
-#[cfg(test)]
-#[path = "spectrum_peak_tests.rs"]
-mod peak_tests;
-#[cfg(test)]
-#[path = "spectrum_pick_tests.rs"]
-mod pick_tests;
-#[cfg(test)]
-#[path = "spectrum_residual_tests.rs"]
-pub(crate) mod residual_tests;
-#[cfg(test)]
-pub(crate) use header_cmd::MISSING as HEADER_MISSING;
-#[cfg(test)]
-#[path = "spectrum_sum_tests.rs"]
-mod sum_tests;
-#[cfg(test)]
-#[path = "spectrum_tests.rs"]
-mod tests;
-#[cfg(test)]
-#[path = "spectrum_tic_tests.rs"]
-mod tic_tests;
-#[cfg(test)]
-#[path = "spectrum_unread_tests.rs"]
-mod unread_tests;

@@ -10,6 +10,7 @@ mod figure;
 mod file;
 mod file_zip;
 pub(crate) mod flow;
+mod help_text;
 mod ion;
 mod json_lists;
 mod layout;
@@ -254,6 +255,7 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --out PATH         a .csv file, or a folder (then features.csv is written in it; NAME/ makes the folder); default: standard output
   --preset NAME      auto (default: both polarities as the panel does), pos or neg
   --params FILE.json the numbers of the panel Pipeline: {\"polarity\", \"mode\", \"floor\", \"min_height\", \"min_points\", \"ppm\", \"rt_tol\", \"fill\", \"dedup_overlap\", \"preset\"}
+                     the other settings of one step: {\"layers\": [{\"step\": \"features.align\", \"params\": {\"rt_gap\": 0.5}}]}; an unknown key or a value it cannot use is an error
   --help             this text
 
 one peak split in two rows (a shoulder, a broad top)? unit resolution merges them when their peaks overlap by 0.5 of the narrower one; each merge is in the --report
@@ -326,17 +328,9 @@ pub(crate) fn wants_help(rest: &[String]) -> bool {
 }
 
 /// The help of `e` for `--help`/`-h` anywhere in its arguments: nothing but `--help` is given to the command, so no file named before the flag is ever
-/// read; a command that has no text of its own for it prints its usage line from the table. Always exit 0, on stdout.
+/// read. A command without a text of its own gets one from the table, and every text names the exit codes (`help_text.rs`). Always exit 0, on stdout.
 pub(crate) fn help_of(e: &Entry, _rest: &[String]) -> Outcome {
-    if let Some(own) = own_help(e) {
-        return Outcome::ok(own.into_bytes());
-    }
-    let text = if e.help.is_empty() {
-        format!("usage: mzlab-cli {} ...\n", e.name)
-    } else {
-        format!("usage: {}\n", e.help)
-    };
-    Outcome::ok(format!("{text}\n{}\n", crate::citation::reminder()).into_bytes())
+    Outcome::ok(help_text::of(e, own_help(e)).into_bytes())
 }
 
 /// The text a command prints for `--help` itself, when it has one (else `help_of` prints its usage line from the table).

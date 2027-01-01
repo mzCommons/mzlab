@@ -8,8 +8,9 @@ const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
 const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.reduce((m, v) => (v < m ? v : m), Infinity);
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(RUN_ENDS, "$1");
-/** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001). */
-const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/\.?0+$/, "");
+/** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001).
+ *  Only zeros after the point are dropped: 100 is not 1. */
+const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", istds: {}, exclude: [], spikes: [], batches: "together", src: 0, why: "" };
 const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
 /** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */

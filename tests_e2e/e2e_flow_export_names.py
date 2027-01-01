@@ -28,6 +28,23 @@ def check(page):
         assert download.suggested_filename == name
         assert download.path().read_bytes() == f"id\n{step}".encode()
 
+    # A table step can have the same output name as a formula.classes sidecar.
+    for suffix, label in (("samples", "files"), ("features", "features")):
+        stem = "table.classes." + suffix
+        for step, instance, title, filename in (
+            ("export.table_csv@1", stem, "CSV", "flow-demo.csv"),
+            ("formula.classes@1", "table", f"flow.export.classes.{label}", f"flow-demo-classes-{label}.csv"),
+        ):
+            page.evaluate("""([step, id, stem]) => {
+                const files = [{name:stem + ".csv", text:"id\\n" + id}];
+                document.body.replaceChildren(...QTOOLS.guided.saves.files({}, {group:"demo"}, {files}, [{id, step}], ""));
+            }""", [step, instance, stem])
+            assert buttons.all_text_contents() == [title], (stem, step, buttons.all_text_contents())
+            with page.expect_download() as event:
+                buttons.press("Enter")
+            assert event.value.suggested_filename == filename
+            assert event.value.path().read_bytes() == f"id\n{instance}".encode()
+
 
 def check_groups(page):
     """Live groups whose names start with the prefixes of the saved names keep their whole name; a reopened package does not get the prefix twice."""

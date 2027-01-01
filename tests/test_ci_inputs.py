@@ -79,7 +79,7 @@ def test_a_file_a_crate_reads_reaches_the_crate_that_misc_a_depends_on():
 
 @pytest.mark.parametrize("f", [
     "tools/moduli/chem.toml", "tools/moduli.py", "tools/cargo_wasm.sh", "tools/prepara_sito.py", "rust-toolchain.toml", "crates/vendor/x/lib.rs", ".cargo/config.toml",
-    "docs/schemi/steps-1.json", "tools/ci_inputs.py", ".github/workflows/sito-rust.yml",
+    "docs/schemi/steps-1.json", "tools/ci_inputs.py", ".github/workflows/sito-rust.yml", "tools/ci_cargo/cargo", "tools/ci_prebuilt.py",
 ])
 def test_the_site_inputs_of_the_audit_run_the_site_checks(f):
     assert site([f])

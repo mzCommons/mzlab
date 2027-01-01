@@ -155,6 +155,10 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
     // a LabBook of Qtegra is encrypted: only the maker's program gives its numbers
     let key = match name.to_ascii_lowercase().ends_with(".imexp") {
         true => "err.file.qtegra",
+        // an empty file of a name no reader claims is a copy that did not finish
+        false if !fs.members.is_empty() && fs.members.iter().all(|m| m.dim == 0) => {
+            "err.file.empty"
+        }
         false => "err.file.notAccepted",
     };
     Error::new(key).with("name", name)

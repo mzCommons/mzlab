@@ -118,3 +118,35 @@ fn ei_search_skips_a_damaged_library_and_reports_it() {
 fn lc_search_skips_a_damaged_library_and_reports_it() {
     check(false);
 }
+
+/// Whatever byte of the second library is flipped, the intact one answers: metadata and the fragment index are read after the hits are found, and damage
+/// there must not take the whole search with it. A library listed in `skipped` shows none of its hits.
+#[test]
+fn one_flipped_byte_anywhere_never_stops_the_intact_library() {
+    for (ei, analogs) in [(false, false), (false, true), (true, false)] {
+        let prec = if ei { 0.0 } else { 300.0 };
+        let (good, other) = (build("good", prec, ei), build("other", prec, ei));
+        let req = request(ei).replacen('{', &format!("{{\"analogs\":{analogs},"), 1);
+        let mut skipped = 0;
+        for i in 0..other.len() {
+            let mut bad = other.clone();
+            bad[i] ^= 0xFF;
+            let (Ok(a), Ok(b)) = (
+                Library::open(good.clone(), 1 << 20),
+                Library::open(bad, 1 << 20),
+            ) else {
+                continue;
+            };
+            let s = LibSet::new(vec![a, b]).unwrap();
+            let text = match_text(&s, &req).unwrap_or_else(|e| panic!("byte {i}, ei {ei}: {e}"));
+            let v: Value = serde_json::from_str(&text).unwrap();
+            let found = v["compounds"].as_array().unwrap();
+            assert!(found.iter().any(|c| c["name"] == "good"), "byte {i}");
+            if v["skipped"]["libraries"] == serde_json::json!([1]) {
+                skipped += 1;
+                assert_eq!(found.len(), 1, "byte {i}: hits of a skipped library");
+            }
+        }
+        assert!(ei || skipped > 0, "no flipped byte left the library out");
+    }
+}

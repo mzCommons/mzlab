@@ -34,6 +34,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 | `--precursor` | string | precursor |
+| `--polarity` | string | polarity |
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--profile` | bool | one scan: add `profile` {mz, intensity}, the profile points a Thermo .raw keeps beside its centroids (null if none) |
@@ -71,6 +72,7 @@ mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt 
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
 | `--ms-level` | string | MS level (1) |
+| `--polarity` | string | polarity |
 | `--out` | path | output |
 
 Output: JSON, schema `spectrum-compare/1`.
@@ -106,6 +108,7 @@ mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
 | `--ms-level` | string | MS level (1) |
+| `--polarity` | string | polarity |
 | `--out` | path | output |
 
 Output: JSON, schema `residual/1`.
@@ -135,9 +138,11 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--precursor` | string | precursor |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3 or 2-4 |
+| `--polarity` | string | polarity |
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
 | `--blank` | path | blank |
+| `--alkanes` | path | series or run |
 | `--out` | path | output |
 | `--spectrum` | path | peaks file |
 
@@ -165,6 +170,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--scan` | string | scan |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3 or 2-4 |
+| `--polarity` | string | polarity |
 | `--adduct` | string | adduct/shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |

@@ -9,10 +9,12 @@ const COLOR_MARGIN = 16;
 // The event being dispatched when `d` opened (an opener run from a pointerdown) is skipped, so the opening touch does not close it.
 function closeOutside(/** @type {HTMLElement} */ d, keep = (/** @type {any} */ _e) => false, close = () => d.remove(), cap = false) {
   const opening = window.event;
-  document.addEventListener("pointerdown", function h(e) {
+  function h(/** @type {PointerEvent} */ e) {
     if (e === opening || d.isConnected && (d.contains(/** @type {Node} */ (e.target)) || keep(e))) return;
     if (d.isConnected) close(); document.removeEventListener("pointerdown", h, cap);
-  }, cap);
+  }
+  document.addEventListener("pointerdown", h, cap);
+  return () => document.removeEventListener("pointerdown", h, cap);
 }
 function colorFile(f, ev) {
   Q("#colpop")?.remove();
@@ -42,7 +44,8 @@ async function fileCtx(e, f) {
   const live = E.files.filter(g => !g.gone);
   // Only fixed outline paths go into the decorative icon slot of the shared menu.
   const icon = (/** @type {string} */ path, kind = "") => `<svg class="file-action ${kind}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-  const mzml = /\.mzml$/i.test(f.file);
+  const source = fileBase(f.file);  // A DDA row names a part, but validation and export read the whole file.
+  const mzml = /\.mzml$/i.test(source);
   menu(e, [
     { label: I18N.t("files.ctx.rename"), icon: icon("M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z"), fn: () => renameFile(f) },
     { label: I18N.t("groups.move.menu"), icon: icon("M3 17V5h7l2 3h9v5M10 18h11m-4-4 4 4-4 4"), sub: () => GDND.moveRows(f) },
@@ -53,10 +56,10 @@ async function fileCtx(e, f) {
     { label: I18N.t("files.ctx.resetColors"), icon: icon("M3 5v6h6M3 11a9 9 0 1 1 2 7"), fn: resetColors },
     ...(mzml || fun.length ? ["-"] : []),
     ...(mzml ? [
-      { label: I18N.t("files.ctx.validate"), icon: icon("M19 9V7l-5-5H5v20h9M14 2v6h5M10 15l4 4 7-8"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(f.file) },
-      { label: I18N.t("files.ctx.mzml"), icon: icon("M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"), tip: I18N.t("files.ctx.mzml.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file], "mzml")) },
-      { label: I18N.t("files.ctx.mgf"), icon: icon("M4 20V4M4 20h16M8 20v-7M12 20V7M16 20v-4"), tip: I18N.t("conv.fmt.mgf.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file], "mgf")) },
-      { label: I18N.t("files.ctx.mzpeak"), icon: icon("M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"), tip: I18N.t("conv.fmt.mzpeak.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file])) }
+      { label: I18N.t("files.ctx.validate"), icon: icon("M19 9V7l-5-5H5v20h9M14 2v6h5M10 15l4 4 7-8"), fn: () => /** @type {any} */ (window).VALIDA_MZML.show(source) },
+      { label: I18N.t("files.ctx.mzml"), icon: icon("M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"), tip: I18N.t("files.ctx.mzml.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([source], "mzml")) },
+      { label: I18N.t("files.ctx.mgf"), icon: icon("M4 20V4M4 20h16M8 20v-7M12 20V7M16 20v-4"), tip: I18N.t("conv.fmt.mgf.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([source], "mgf")) },
+      { label: I18N.t("files.ctx.mzpeak"), icon: icon("M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"), tip: I18N.t("conv.fmt.mzpeak.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([source])) }
     ] : []),
     ...fun.map((/** @type {Bag} */ item) => ({ ...item, icon: icon("M3 6h6m4 0h8M3 18h10m4 0h4M9 3v6m8 6v6") })),
     ...(live.length > 1 ? ["-", { label: I18N.t("files.ctx.removeAll"), icon: icon("M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12h10", "remove"), fn: () => removeAllFiles() }] : [])

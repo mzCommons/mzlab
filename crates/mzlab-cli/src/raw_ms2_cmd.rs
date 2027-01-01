@@ -23,6 +23,8 @@ use crate::Outcome;
 mod asked;
 #[path = "raw_mdf_cmd.rs"]
 pub(crate) mod mdf;
+#[path = "raw_ms2_union.rs"]
+mod union;
 #[path = "raw_where_cmd.rs"]
 pub(crate) mod whr;
 
@@ -50,6 +52,8 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
+  --parent MZ   parent: its precursor m/z (1 to 100000)   --ions LIST  3 to 60 different fragment m/z, each below --parent
+  --alpha P     parent: 1e-12 to 1 (default 1e-6)   --min-rel P  parent: 0 to 100, the least % of the base peak (default 2)
   --tol, --ppm  precursor tolerance (for find: the fragment window); default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
   --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
                   a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
@@ -383,6 +387,10 @@ struct Gathered {
     choices: Vec<String>,
     notes: String,
     bad: bool,
+    /// The keys of the groups of each file that answered, by its place in the entries (`op=parent`).
+    keys: Vec<(usize, union::Keys)>,
+    /// The key `union` of the document (several files of `op=parent`), empty otherwise.
+    union: String,
 }
 
 /// Each file through `one` (several only for `find`, as `raw xic`); a file that cannot be read keeps its place with an `error` entry, a
@@ -393,6 +401,7 @@ fn gather(p: &Parsed, a: &Ms2Ask) -> std::result::Result<Gathered, Outcome> {
         let sample = p.sample(f).map_err(|m| Outcome::fail(&m))?;
         match one(f, sample, a) {
             Ok((e, s, r, pv, w, c, n)) => {
+                union::collect(&mut g.keys, g.entries.len(), a.ask.op, &e, &r);
                 g.entries.push(e);
                 g.summaries.push(s);
                 g.rows.extend(r);
@@ -408,6 +417,7 @@ fn gather(p: &Parsed, a: &Ms2Ask) -> std::result::Result<Gathered, Outcome> {
             }
         }
     }
+    g.union = union::part(&a.ask, g.entries.len(), &g.keys).map_err(|e| Outcome::fail_error(&e))?;
     Ok(g)
 }
 
@@ -474,10 +484,11 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
     let truncated = n_total > a.limit;
     rows.truncate(a.limit);
     let text = format!(
-        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{}],\"summary\":[{}],\"rows\":[{}],\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
+        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{}],\"summary\":[{}],\"rows\":[{}],{}\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
         g.entries.join(","),
         g.summaries.join(","),
         rows.join(","),
+        g.union,
         a.limit,
         g.warnings.join(","),
         provenance(&command, &g.provs, &params, &g.choices)

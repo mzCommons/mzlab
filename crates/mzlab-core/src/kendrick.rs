@@ -4,7 +4,9 @@
 
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
+mod runs;
 mod units;
+use runs::windows_of;
 pub use units::*;
 
 /// JavaScript Math.round semantics: halves round towards +infinity.
@@ -181,33 +183,6 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// The windows of one remainder class (`cls` sorted by KMD) that are a series: a window starts at the lowest free KMD and takes every ion within
-/// 2 x tolerance (given with each series); without enough distinct nominal masses it starts again one ion later.
-fn windows_of(
-    cls: &[usize],
-    rows: &[KmdRow],
-    u: &Unit,
-    width: f64,
-    min: usize,
-) -> Vec<(f64, Series)> {
-    let mut out = Vec::new();
-    let mut s = 0;
-    while s < cls.len() {
-        let mut e = s;
-        while e + 1 < cls.len() && rows[cls[e + 1]].kmd - rows[cls[s]].kmd <= width {
-            e += 1;
-        }
-        match series_of(&cls[s..=e], rows, u, 0, min) {
-            Some(ser) => {
-                out.push((rows[cls[s]].kmd, ser));
-                s = e + 1;
-            }
-            None => s += 1,
-        }
-    }
-    out
-}
-
 /// The series of the ions: one remainder class (nominal Kendrick mass modulo the unit's nominal mass) at a time, so the steps of a series are whole
 /// units and the window of one class never cuts or skips the ions of another. Numbered by their lowest KMD, then by remainder.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
@@ -240,7 +215,14 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
             .then(a.cmp(&b))
     });
     for cls in order.chunk_by(|&a, &b| class(a) == class(b)) {
-        found.extend(windows_of(cls, &rows, u, 2.0 * tol, o.min_members));
+        found.extend(windows_of(
+            cls,
+            &rows,
+            u,
+            2.0 * tol,
+            o.min_members,
+            o.charge,
+        ));
     }
     let all = found.len();
     found.retain(|(_, s)| steps_fit_charge(s.steps.iter().map(|&x| x as u64), o.charge));

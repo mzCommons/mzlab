@@ -300,6 +300,22 @@ fn drift_note(src: &mut dyn Stored, recipe: &Recipe, budget_mb: f64) -> Option<V
     ]))
 }
 
+/// The files too far apart in RT for one table (`rtfar`): `{"file","reference"` (1-based)`,"far","shared","limit_min"}`. A tight budget says nothing.
+fn far_note(src: &mut dyn Stored, recipe: &Recipe, budget_mb: f64) -> Option<Value> {
+    let budget = MemBudget::mb(budget_mb.max(64.0));
+    let f = mzlab_feat::rtfar::far_files(src, &budget, recipe)
+        .ok()
+        .flatten()?;
+    let num = |x: usize| Value::Num(x as f64);
+    Some(Value::Obj(vec![
+        ("file".into(), num(f.file + 1)),
+        ("reference".into(), num(f.reference + 1)),
+        ("far".into(), num(f.far)),
+        ("shared".into(), num(f.shared)),
+        ("limit_min".into(), Value::Num(f.limit)),
+    ]))
+}
+
 /// The notes of a series in one object, the `file` of its record: what the correction of RT did and the side lobes dropped.
 pub fn series_note(
     src: &mut dyn Stored,
@@ -311,6 +327,10 @@ pub fn series_note(
         items.extend(kv);
     }
     let mut warnings = Vec::new();
+    if let Some(far) = far_note(src, recipe, budget_mb) {
+        items.push(("rt_far".into(), far));
+        warnings.push("warn.feat.rtfar".into());
+    }
     if let Some((Value::Obj(kv), warn)) = rt_warp_note(src, recipe, budget_mb) {
         items.extend(kv);
         warnings.extend(warn.map(String::from));

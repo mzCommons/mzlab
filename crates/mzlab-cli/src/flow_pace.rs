@@ -272,9 +272,9 @@ fn index_steady(
         };
         // a cut file or a wrong count is told now; the damaged spectra only once the arrays have been decoded (below)
         if losses.cause != SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(name))
+            && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");
@@ -304,11 +304,13 @@ fn index_steady(
             .with_damaged_total(built.damaged, built.damaged_traces)
             .with_rewidth(built.rewidth);
         if losses.cause == SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(name))
+            && let Some(message) = losses.report(Path::new(&crate::partial_read::said_name(name)))
         {
-            crate::said::say(&message);
-        } else if let Some(message) = losses.width_notice(Path::new(name)) {
-            crate::said::say(&message);
+            crate::partial_read::say_once(&message);
+        } else if let Some(message) =
+            losses.width_notice(Path::new(&crate::partial_read::said_name(name)))
+        {
+            crate::partial_read::say_once(&message);
         }
         losses
     } else {
@@ -335,7 +337,7 @@ pub struct Scans<'a, 'b> {
 
 impl<'a, 'b> Scans<'a, 'b> {
     pub fn new(mut l: Box<dyn Reader>, c: usize, pace: &'a mut Pace<'b>) -> Self {
-        let n = l.index(c).map_or(0, |v| v.len());
+        let n = l.index_rows(c).map_or(0, |v| v.len());
         pace.at(0, n);
         Scans {
             l,
@@ -375,6 +377,7 @@ impl Reader for Scans<'_, '_> {
     fn samples(&self) -> &[Sample] { self.l.samples() }
     fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
     fn index(&mut self, c: usize) -> mzlab_core::Result<&[ScanEntry]> { self.l.index(c) }
+    fn index_rows(&mut self, c: usize) -> mzlab_core::Result<&[ScanEntry]> { self.l.index_rows(c) }
     fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan(c, k); self.count(c); s }
     fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_profile(&mut self, c: usize, k: usize) -> mzlab_core::Result<Option<Spectrum>> { self.l.scan_profile(c, k) }

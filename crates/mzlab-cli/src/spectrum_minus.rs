@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
 
-use crate::extract::{self, Sample};
+use crate::extract::{self, Parsed, Sample};
 use crate::spectrum_cmd::{scan_index, At};
 
 /// The background window(s) of the blank: one, or two averaged as one mean of all their scans.
@@ -38,6 +38,23 @@ pub(crate) fn windows(v: &str) -> std::result::Result<Windows, String> {
         [a, b, c, d] => Ok((pair(*a, *b), Some(pair(*c, *d)))),
         _ => Err(bad()),
     }
+}
+
+/// The blank of `--minus FILE [--minus-sample ID] [--minus-rt A,B[,C,D]]`: its file (`FILE` itself with only `--minus-sample` or only `--minus-rt`),
+/// sample and window(s): four numbers are two background windows (before and after a peak) averaged as one.
+#[allow(clippy::type_complexity)]
+pub(crate) fn blank_of(
+    p: &Parsed,
+    file: &Path,
+) -> std::result::Result<Option<(PathBuf, Option<u32>, Option<Windows>)>, String> {
+    let named = p.get("--minus").map(PathBuf::from);
+    if named.is_none() && p.get("--minus-sample").is_none() && p.get("--minus-rt").is_none() {
+        return Ok(None);
+    }
+    let blank = named.unwrap_or_else(|| file.to_path_buf());
+    let window = p.get("--minus-rt").map(windows).transpose()?;
+    let id = p.sample_of("--minus-sample", &blank)?;
+    Ok(Some((blank, id, window)))
 }
 
 /// The factor of the blank and the tolerance of the engine's request (`bgf`, `bgtol` defaults), named in the evidence.
@@ -75,7 +92,7 @@ pub(crate) fn answer(
         (Some((w, _)), _) => w,
         (None, false) => win,
         (None, true) => {
-            let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, None)?
+            let i = scan_index(&mut m.sample, &At::Nearest(win.0), level, true, None)?
                 .ok_or_else(|| m.sample.routes.unanswered(level))?;
             let sc = &m.sample.routes.idx.scans[i];
             bg_scan = format!(
@@ -86,6 +103,11 @@ pub(crate) fn answer(
             (sc.rt, sc.rt)
         }
     };
+    if m.window.is_some() || !single {
+        for w in [Some(bg), bg2].into_iter().flatten() {
+            crate::spectrum_cmd::pol::check(&mut m.sample, level, w, None)?;
+        }
+    }
     let mut q = base.to_vec();
     q.extend([
         ("bgk", "1".to_string()),

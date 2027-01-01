@@ -5,7 +5,7 @@
 
 use std::fs::File;
 use std::io::BufReader;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use opentfraw::mzml::extract_spectrum;
 use opentfraw::ScanMode;
@@ -13,33 +13,45 @@ use opentfraw::ScanMode;
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
 
-fn raws() -> Vec<PathBuf> {
-    let Some(dir) = dati_percorsi::path("dati/formati") else {
-        return Vec::new();
-    };
+/// The `.raw` files at any depth under `dir` (the corpus keeps them in `<vendor>/<set>/`); a Waters `.raw` is a folder, not one of these.
+fn raws_under(dir: &Path, found: &mut Vec<PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else {
-        return Vec::new();
+        return;
     };
-    let mut v: Vec<PathBuf> = rd
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("raw")))
-        .filter(|p| p.metadata().is_ok_and(|m| m.len() < 400_000_000))
-        .collect();
-    v.sort();
-    v
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            raws_under(&path, found);
+        } else if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("raw"))
+            && path.metadata().is_ok_and(|m| m.len() < 400_000_000)
+        {
+            found.push(path);
+        }
+    }
 }
 
 #[test]
 fn centroid_lists_are_not_marked_as_profile() {
-    let files = raws();
-    if files.is_empty() {
-        eprintln!("SKIP raw_centroids: no MZLAB_DATI/dati/formati/*.raw");
+    let Some(dir) = dati_percorsi::path("dati/formati") else {
+        eprintln!("SKIP raw_centroids: no data repository (MZLAB_DATI)");
         return;
-    }
+    };
+    let mut files = Vec::new();
+    raws_under(&dir, &mut files);
+    files.sort();
+    let (mut opened, mut lists) = (0, 0);
     for path in files {
-        let mut src = BufReader::new(File::open(&path).unwrap());
-        let raw = opentfraw::RawFileReader::open(&mut src).unwrap();
+        let Ok(file) = File::open(&path) else {
+            continue;
+        };
+        let mut src = BufReader::new(file);
+        // the corpus keeps damaged files: they are passed over
+        let Ok(raw) = opentfraw::RawFileReader::open(&mut src) else {
+            continue;
+        };
+        opened += 1;
         let n = raw.num_scans.min(200);
         for idx in 0..n {
             let Some(rec) = extract_spectrum(&raw, &mut src, idx, false) else {
@@ -50,6 +62,7 @@ fn centroid_lists_are_not_marked_as_profile() {
                 .map(|p| p.len())
                 .unwrap_or(0);
             if list > 0 {
+                lists += 1;
                 assert_eq!(
                     rec.scan_mode,
                     Some(ScanMode::Centroid),
@@ -63,4 +76,7 @@ fn centroid_lists_are_not_marked_as_profile() {
             }
         }
     }
+    eprintln!("raw_centroids: {lists} centroid lists checked in {opened} files");
+    assert!(opened > 0, "no .raw opened under {dir:?}");
+    assert!(lists > 0, "no centroid list in {opened} files");
 }

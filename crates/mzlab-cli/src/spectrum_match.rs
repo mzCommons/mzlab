@@ -7,14 +7,15 @@ use std::path::PathBuf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use super::export_cmd::{precursor_of, scan_at, spectrum_of};
+use super::export_cmd::{narrowing_of, scan_at, spectrum_of};
 use super::At;
 use crate::extract::{self, Parsed};
+use crate::plain::alkanes_cmd;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--polarity +|-] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--alkanes PATH] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
@@ -34,6 +35,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum: it multiplies the score by 1 for
                 an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
                 about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+  --alkanes PATH  GC-EI: the retention index of the scan from an n-alkane series (a ri-ladder/1 file of peak alkanes, or the alkane run itself),
+                with ei=true; --set ri=N wins. Outside the series the search runs without an index, and stderr says so
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
   isotopes      a high-resolution scan whose isolation window holds an isotope peak of its precursor (M+1): the isotope peaks of its fragments are joined before the comparison;
                 `isotopes` says so and `measured` of each spectrum has the scores without it. A spectrum document needs acquisition, window_lo, window_hi (and charge)
@@ -205,7 +208,7 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
             ("tol_unit" | "chrom" | "mode" | "adduct" | "compare", _) => o.str(x),
-            ("contaminants" | "ms1" | "blank", _) => o.raw(x),
+            ("contaminants" | "ms1" | "blank" | "alkanes", _) => o.raw(x),
             ("analogs" | "ei" | "polymers" | "flags", "true" | "false") => o.raw(x),
             ("analogs" | "ei" | "polymers" | "flags", _) => {
                 return Err(Error::new("err.spectrum.match.set").with("name", k))
@@ -219,10 +222,11 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
     Ok(o.raw("}").0.clone())
 }
 
-/// `{"mz":[...],"it":[...]}` of the survey scan (MS level 1) nearest to `rt` minutes, from a file of one sample.
-fn survey(file: &std::path::Path, sample: Option<u32>, rt: f64) -> Result<String> {
+/// `{"mz":[...],"it":[...]}` of the survey scan (MS level 1) nearest to `rt` minutes, of the polarity `pol` of the MS2 scan, from a file of one sample.
+fn survey(file: &std::path::Path, sample: Option<u32>, rt: f64, pol: Option<i8>) -> Result<String> {
     extract::with_tmp("spectrum-match-ms1", |tmp| {
         let mut s = extract::open_sample(file, sample, tmp)?;
+        s.routes.pol = pol;
         let doc = parse(spectrum_of(&mut s, &At::Nearest(rt), 1)?.as_bytes())?;
         let nums = |k: &str| -> Vec<f64> {
             doc.get(k)
@@ -252,10 +256,12 @@ fn survey_members(
     if !set.iter().any(|(k, x)| k == "flags" && x == "true") {
         return (items, warn);
     }
-    let rt = parse(spectrum.as_bytes())
-        .ok()
-        .and_then(|v| v.get("rt").and_then(Value::f64))
-        .filter(|t| *t > 0.0);
+    let doc = parse(spectrum.as_bytes()).ok();
+    let member = |k: &str| doc.as_ref().and_then(|v| v.get(k).and_then(Value::f64));
+    let rt = member("rt").filter(|t| *t > 0.0);
+    let pol = member("polarity")
+        .map(|p| p as i8)
+        .filter(|p| *p == 1 || *p == -1);
     let Some(rt) = rt else {
         return (
             items,
@@ -263,13 +269,13 @@ fn survey_members(
         );
     };
     if let Some((file, sample)) = from {
-        match survey(file, sample, rt) {
+        match survey(file, sample, rt, pol) {
             Ok(t) => items.push(("ms1".to_string(), t)),
             Err(e) => warn.push_str(&format!("warning: flags: no survey scan near {rt} min ({}), in-source and adduct checks not run\n", e.key)),
         }
     }
     if let Some(b) = blank {
-        match survey(&PathBuf::from(b), None, rt) {
+        match survey(&PathBuf::from(b), None, rt, pol) {
             Ok(t) => items.push(("blank".to_string(), t)),
             Err(e) => warn.push_str(&format!(
                 "warning: flags: blank {b} not read ({}), blank check not run\n",
@@ -327,23 +333,27 @@ pub fn run(_: Vec<String>) -> Outcome {
 }
 
 #[cfg(not(target_family = "wasm"))]
+const VALUED: [&str; 14] = [
+    "--rt",
+    "--precursor",
+    "--polarity",
+    "--scan",
+    "--ms-level",
+    "--sample",
+    "--spectrum",
+    "--lib",
+    "--set",
+    "--contaminants",
+    "--blank",
+    "--mode",
+    "--alkanes",
+    "--out",
+];
+
+#[cfg(not(target_family = "wasm"))]
 pub fn run(args: Vec<String>) -> Outcome {
-    let valued = [
-        "--rt",
-        "--precursor",
-        "--scan",
-        "--ms-level",
-        "--sample",
-        "--spectrum",
-        "--lib",
-        "--set",
-        "--contaminants",
-        "--blank",
-        "--mode",
-        "--out",
-    ];
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, &valued, &[])? else {
+        let Some(p) = extract::parse(args, &VALUED, &[])? else {
             return Ok(Err(HELP));
         };
         let libs: Vec<PathBuf> = p.all("--lib").iter().map(PathBuf::from).collect();
@@ -370,7 +380,7 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Ok(a) => a,
                 Err(o) => return o,
             };
-            let precursor = match precursor_of(&p, &at) {
+            let only = match narrowing_of(&p, &at) {
                 Ok(v) => v,
                 Err(o) => return o,
             };
@@ -389,27 +399,39 @@ pub fn run(args: Vec<String>) -> Outcome {
             from = Some((file.clone(), sample));
             extract::with_tmp("spectrum-match", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
-                s.precursor = precursor;
+                (s.precursor, s.routes.pol) = only;
                 spectrum_of(&mut s, &at, level)
             })
         }
         _ => return Outcome::fail("give one FILE with --rt or --scan, or --spectrum FILE"),
     };
     let (set, warn) = with_survey(set, &spectrum, from.as_ref(), p.get("--blank"));
-    let doc = spectrum.and_then(|sp| request(&sp, &set)).and_then(|req| {
-        mzlab_lib::libmatch_req::match_files(&libs, &req).map_err(mzlab_lib::error::to_core)
-    });
-    match doc {
+    match search(&libs, spectrum, set, p.get("--alkanes")) {
         Err(e) => crate::sample_select::fail(&e),
-        Ok(t) => {
-            let n = note(&t);
-            let mut o = crate::emit(t, &p.out());
+        Ok((t, series)) => {
+            let (n, mut o) = (note(&t), crate::emit(t, &p.out()));
             if o.code == 0 {
-                o.stderr = format!("{warn}{n}");
+                o.stderr = format!("{warn}{series}{n}");
             }
             o
         }
     }
+}
+
+/// The search of `run`: the series of `--alkanes` first (its errors keep their exit codes), then the engine. Returns the document and what
+/// stderr says of the series.
+#[cfg(not(target_family = "wasm"))]
+fn search(
+    libs: &[PathBuf],
+    spectrum: Result<String>,
+    set: Vec<(String, String)>,
+    alkanes: Option<&str>,
+) -> Result<(String, String)> {
+    let (set, series) = alkanes_cmd::with_alkanes(set, alkanes)?;
+    let req = request(&spectrum?, &set)?;
+    let t = mzlab_lib::libmatch_req::match_files(libs, &req).map_err(mzlab_lib::error::to_core)?;
+    let said = series + &alkanes_cmd::index_note(&t);
+    Ok((t, said))
 }
 
 fn acquisition_fields(o: &mut Out, v: &Value) {

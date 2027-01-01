@@ -3,6 +3,7 @@
 //! from the filter text; `None` when the file does not name it (a lock mass, a plain mzML), so the page shows only the generic kind.
 
 use crate::idxread::{Scan, KINDS, SPECIAL};
+use crate::idxscan::without_lock;
 
 /// The Thermo scan types of a filter string (`FTMS + p ESI Full ms [..]`): the word, then its `ms`, `ms2`, `msx`, `pr`, `cnl` words.
 const THERMO: [&str; 7] = ["Full", "SIM", "SRM", "CRM", "Z", "Q1MS", "Q3MS"];
@@ -35,7 +36,8 @@ fn stage(x: &str) -> bool {
 /// The maker's name in a filter text, `None` when the text is not one a reader of a known maker writes.
 #[inline(never)]
 pub fn from_filter(f: &str) -> Option<String> {
-    let f = f.trim();
+    let f = without_lock(f.trim());
+    let f: &str = &f;
     // Agilent (`agilent::run::filter_of`): `Scan`, `SIM 123.1,..`, `MRM`, `Product ion`; a GC run starts with `EI `
     let a = f.strip_prefix("EI ").unwrap_or(f);
     let fixed = match a {
@@ -47,11 +49,15 @@ pub fn from_filter(f: &str) -> Option<String> {
     if let Some(n) = fixed {
         return Some(n.into());
     }
-    let w: Vec<&str> = f.split_whitespace().collect();
+    let mut w: Vec<&str> = f.split_whitespace().collect();
+    // `brukeryep` says `ITMS d MS2 ..` when the instrument picked the ion
+    if matches!(w.as_slice(), ["ITMS", "d", ..]) {
+        w.remove(1);
+    }
     let scan = |t: &str| if t == "SIM" { "SIM" } else { "Scan" };
     let mut out = String::new();
     match w.as_slice() {
-        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`
+        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`, `ITMS d MS2 ..`
         [a @ ("TOF" | "FTICR"), k, ..] | [a @ "ITMS", k, ..]
             if *a != "ITMS" || k.starts_with("MS") =>
         {

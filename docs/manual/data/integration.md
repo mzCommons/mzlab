@@ -37,11 +37,11 @@ The peak-to-peak definition gives other values. State in your report which defin
 
 ## The table of areas
 
-After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
+After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures. For GC-MS files, choosing an alkane run in the [library search](../hr/libraries.md#gc-ms-ei-spectra) adds the retention index in a column "RI".
 
 ## Calibration line
 
-With at least two files marked as Standard with a concentration, "Calibration" above the table opens a window that fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
+With at least two files marked as Standard with a concentration, "Calibration" above the table opens a window that fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. The ICH limits come from the scatter of the points around the line; with a weight, from the scatter at the lowest standard. A warning says when they are not reliable, for example with very few standards. To leave a standard out you must write the reason, which goes in the log of the Excel file.
 
 Under each line, mzLab counts the standards and the QC samples whose calculated amount is close to the nominal one: within 15%, or 20% for the lowest standard, as in the ICH M10 guideline. A standard you left out counts as outside. The same line gives the bias and the spread (CV) of the QCs, the signal of the worst blank as a percentage of the lowest standard, and the spread of the internal standard. A high value does not change the result: you decide if the batch is good.
 

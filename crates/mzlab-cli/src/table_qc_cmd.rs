@@ -22,7 +22,7 @@ const HELP: &str = "mzlab-cli table qc: the quality control of a feature table, 
 usage: mzlab-cli table qc TABLE.mzfeat [--samples FILE.json] [--view VIEW.json] [--json] [--out PATH]
        mzlab-cli table qc TABLE.mzfeat --series [--control ID] [--control-change X] [--samples FILE.json] [--view VIEW.json] [--out PATH]
 
-  TABLE.mzfeat  a feature table (`features`, `flow run`)
+  TABLE.mzfeat  the feature table of a `flow run`
   --samples F   a samples/1 document (`sample table`): types and injection order of the files; without it they are proposed from the file names (noted on stderr)
   --view F      the output of `table.filter` (`flow run`), or a view spec: only the rows it keeps, with its normalisation
   --series      a short summary file by file instead (series-qc/1), each measure beside its limit

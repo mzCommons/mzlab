@@ -1,11 +1,11 @@
 // @ts-check
 // The card «Integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
 // of the transition panels, kept in the session), measured again by the engine (`api/manint`, mzlab_core::manint) as one row per window grouped by
-// channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table` (one joined table when both are there). Loaded by grafici.js on the first integration.
+// channel, with the name the user gives it; the CSV export uses the original file names for split samples (one joined table when both are there). Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
 import { edited } from "./integra-originale.js";
-import { colorOfSample, concKey, concOfSample, joined, renameInCal, rows, sampleOf } from "./integrazioni-campione.js";
+import { colorOfSample, concKey, concOfSample, joined, renameInCal, rows, sampleOf, shownCsv, shownRows, shownSample } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -16,10 +16,10 @@ const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), cut_pct: t("canali.manint.h.cut"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
   gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), noise_scans: t("noise.h.scans"), noise_sd: t("noise.h.sd"), noise_flag: t("noise.h.flag"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
-  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ...irHeads(t) });
+  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ri: t("canali.manint.h.ri"), ...irHeads(t) });
 /** The tooltips of the columns of a split window. */
 const TIPS = () => /** @type {Record<string, string>} */ ({ cut_pct: t("canali.manint.h.cut.tip"), shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
-  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ...irTips(t) });
+  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ri: t("canali.manint.h.ri.tip"), ...irTips(t) });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
 /** Any window of any panel names a noise region (the engine then says what it holds: `noise` column group). */
 const hasZones = () => typeof E !== "undefined" && E.panels.some((/** @type {any} */ p) => p.ints && p.ints.some((/** @type {any} */ it) => it.nz || (typeof noiseZone === "function" && noiseZone(p, it))));
@@ -127,12 +127,12 @@ const hasZone = (/** @type {number} */ i) => {
   return !!zoneMemo.flags[i];
 };
 /** A cell: its value as shown; apex, area and height are buttons that copy the CSV value (full precision); the name is an input. @param {string} v @param {string} col @param {number} i */
-const cell = (v, col, i) => col === "sn_zone" && v === "" && hasZone(i)
+const cell = (v, col, i, sample = v) => col === "sn_zone" && v === "" && hasZone(i)
   ? h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
   : col === "sn_zone" && v === ""
   ? h`<button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
-  : col === "sample" && colorOfSample(v)
-  ? h`<span class="manint-sw" aria-hidden="true" style="background:${colorOfSample(v)}"></span>${v}`
+  : col === "sample" ? colorOfSample(v)
+    ? h`<span class="manint-sw" aria-hidden="true" style="background:${colorOfSample(v)}"></span>${sample}` : h`${sample}`
   : col === "label"
   ? h`<input type="text" class="manint-nm" maxlength="${NM_MAX}" data-nm="${i}" value="${v}" aria-label="${t("canali.manint.nm.aria")}" autocomplete="off" spellcheck="false">`
   : COPY.includes(col) && v !== ""
@@ -172,15 +172,15 @@ const optsHtml = () => typeof INTOPT === "undefined" ? "" : h`<span class="manin
 /** The role of a sample's file (sample, blank, standard...) as the sheets of the Excel file write it. @param {string} name */
 const roleOf = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name), k = f ? SAMPLES.kindOf(f) : "sample";
   return t(`export.int.role.${k === "calibration" ? "std" : ["sample", "blank", "dark", "infusion", "std", "qc"].includes(k) ? k : "sample"}`); };
-/** The CSV of every row of the card: the engine's bytes of the transitions or of the traces, one table when there are both. */
-const cardCsv = () => { const X = G.MANTR, x = X && X.count() ? X.csv() : ""; return st.csv && x ? joined(st.csv, x, st.ks, X.ks()) : st.csv || x; };
+/** The CSV of every row of the card: the transitions or the traces, one table when there are both. */
+const cardCsv = () => { const X = G.MANTR, x = X && X.count() ? X.csv() : ""; return shownCsv(st.csv && x ? joined(st.csv, x, st.ks, X.ks()) : st.csv || x); };
 const TEXT_COLS = ["channel", "sample", "label", "baseline", "origin", "overlap", "panel", "correction", "conc_unit", "area_unit"];
 /** One sheet of the Excel file from a table of the engine: its header as shown, the numbers as numbers, the role of the file last. @param {string} text @param {string} name @param {Record<string, string>} labels */
 function sheetOf(text, name, labels) {
   const all = rows(text), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), body = all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== "");
   const conc = !head.includes("conc") && body.some(r => concOfSample(r[iS]));      // the traces of the page carry their own
   return { name, head: [...head.map(c => labels[c] || HEADS()[c] || c), t("export.int.role"), ...(conc ? [HEADS().conc] : [])],
-    rows: body.map(r => [...r.map((v, i) => v !== "" && !TEXT_COLS.includes(head[i]) && Number.isFinite(+v) ? +v : v), roleOf(r[iS]), ...(conc ? [concOfSample(r[iS])] : [])]), widths: [...head.map(c => TEXT_COLS.includes(c) ? 20 : 14), 12, ...(conc ? [12] : [])] };
+    rows: body.map(r => [...r.map((v, i) => i === iS ? shownSample(v, r[head.indexOf("file")]) : v !== "" && !TEXT_COLS.includes(head[i]) && Number.isFinite(+v) ? +v : v), roleOf(r[iS]), ...(conc ? [concOfSample(r[iS])] : [])]), widths: [...head.map(c => TEXT_COLS.includes(c) ? 20 : 14), 12, ...(conc ? [12] : [])] };
 }
 /** The Excel file of the card: one sheet per table (the files' transitions, the traces the page makes), the engine's numbers. */
 function xlsx() {
@@ -203,7 +203,7 @@ document.addEventListener("filelist", () => qcalPut(document.getElementById("man
 function wireOpts(el) {
   el.querySelectorAll("input[data-opt]").forEach(i => i.addEventListener("change", () => {
     const k = /** @type {HTMLInputElement} */ (i).dataset.opt || "";
-    COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => { INTOPT[k] = /** @type {HTMLInputElement} */ (i).checked; }); st.sig = ""; soon();
+    COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => { INTOPT[k] = /** @type {HTMLInputElement} */ (i).checked; }); st.sig = ""; soon(); uiSave();
   }));
   el.querySelectorAll("button[data-nz]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
@@ -259,11 +259,11 @@ function draw() {
   const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`
     : h`<th scope="col"${raw(clsAttr(head[c]))}${raw(tips[head[c]] ? h` title="${tips[head[c]]}"` : "")}>${H[head[c]] || head[c]}</th>`).join("");
   const trs = body.map((r, i) => {
-    const rec = recOf(r, head), src = batchSource(r, head), who = { ch: chShown(r[0]), s: r[iS] };
+    const rec = recOf(r, head), src = batchSource(r, head), who = { ch: chShown(r[0]), s: shownSample(r[iS], r[head.indexOf("file")]) };
     const preview = src && src.p._a?.sr?.some(s => s.k !== src.k) ? h`<button type="button" data-batch="${i}" aria-haspopup="dialog" aria-label="${t("canali.batch.aria", who)}">${t("canali.batch.open")}</button>` : "";
     const act = rec && !rec.fol ? h`<button type="button" class="manint-x" data-del="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
     const gate = rec && rec.it && rec.it.gate;      // a peak a shape gate forced (integra-tutti.js): «forced» after its origin, the failed checks as its tip
-    const tds = cols.slice(1).map(c => h`<td${raw(clsAttr(head[c]))}${raw(head[c] === "origin" && !gate && rec?.it?.auto?.tail ? h` title="${t("int.tail.tip")}"` : head[c] === "origin" && gate ? h` title="${gate.why}"` : head[c] === "origin" && r[c] === "unmatched" ? h` title="${t("canali.manint.unmatched.tip")}"` : "")}>${raw(head[c] === "label" && !rec ? h`${r[c]}` : cell(r[c], head[c], i))}${head[c] === "origin" && gate ? " · " + t("int.gate.tag") : ""}</td>`).join("");
+    const tds = cols.slice(1).map(c => h`<td${raw(clsAttr(head[c]))}${raw(head[c] === "origin" && !gate && rec?.it?.auto?.tail ? h` title="${t("int.tail.tip")}"` : head[c] === "origin" && gate ? h` title="${gate.why}"` : head[c] === "origin" && r[c] === "unmatched" ? h` title="${t("canali.manint.unmatched.tip")}"` : "")}>${raw(head[c] === "label" && !rec ? h`${r[c]}` : cell(r[c], head[c], i, who.s))}${head[c] === "origin" && gate ? " · " + t("int.gate.tag") : ""}</td>`).join("");
     return h`<tr data-org="${r[iO]}"${raw(gate ? ' data-gate="forced"' : "")}${raw(rec?.it?.auto?.tail ? ' data-tail="1"' : "")}${raw(rec ? h` class="manint-go" data-go="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}"` : "")}><th scope="row">${chShown(r[cols[0]])}</th>${raw(tds)}<td>${raw(preview)}${raw(act)}</td></tr>`;
   }).join("");
   el.innerHTML = h`<div class="manint-head"><h3><button type="button" class="manint-tg" id="manint-h" aria-expanded="${open ? "true" : "false"}" aria-controls="manint-b" aria-describedby="manint-d" title="${t("canali.manint.note")}"><svg class="manint-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>${t("canali.manint.title", { n: total })}</button></h3>
@@ -328,7 +328,7 @@ function draw() {
 /** The engine rows as TSV (raw numbers, so a spreadsheet reads them) after the provenance line; «Copiato!» or the failure by the button. @param {string[][]} all @param {HTMLElement} b */
 async function copy(all, b) {
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(all.map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(shownRows(all).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   const r = b.getBoundingClientRect(); if (G.AREACOPY) G.AREACOPY.say(r.left + r.width / 2, r.bottom, ok);
 }
 
@@ -345,22 +345,22 @@ async function summaries() {
 const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct?.toFixed(1) ?? "–", x: v.max_abs_diff_pct?.toFixed(1) ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
-  const n = ++st.busy;
-  if (!st.recs.length) { st.csv = ""; return true; }
+  const n = ++st.busy; if (!st.recs.length) { st.csv = ""; return true; }
   try {
-    const r = await fetch(`api/manint?k=${st.ks.join(",")}&sums=0&tm=${encodeURIComponent(st.times)}&kd=${encodeURIComponent(kindsOf(st.ks))}&w=${encodeURIComponent(withCols(st.windows))}`);
+    const r = await fetch(`api/manint?k=${st.ks.join(",")}&sums=0&tm=${encodeURIComponent(st.times)}&kd=${encodeURIComponent(kindsOf(st.ks))}&w=${encodeURIComponent(withCols(st.windows))}${alkanes() ? `&alkanes=${encodeURIComponent(alkanes())}` : ""}`);
     const text = r.ok ? await r.text() : "";
     if (n === st.busy) st.csv = text;
     return r.ok;
   } catch (_) { if (n === st.busy) st.csv = ""; return false; }
 }
 
+const alkanes = () => { const a = G.MZLAB_ALKANES; return a && !a.f.gone && E.files.includes(a.f) ? JSON.stringify(a.doc) : ""; };      // the series picked in ident-ei.js while its file is open; "" = no column RI
 /** The table follows the integrations (asked again only when a window, a baseline or a file changes) and the work area. */
 async function sync() {
   if (!G.MANTR && E.panels.some(p => p && p.ints && p.ints.length && !ESP.mrm(p))) await loadScript("m:integrazioni-tracce.js");
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
-  const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + kindsOf(ks) + colors + windows + optCols() + recs.some(r => !r.fol && r.it.batch);   // the time points of the samples as the table of the files has them
+  const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + kindsOf(ks) + colors + windows + optCols() + alkanes() + recs.some(r => !r.fol && r.it.batch);   // the time points of the samples as the table of the files has them
   if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
     if (!await ask()) {
@@ -519,6 +519,6 @@ async function copyList(x, y) {
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }
-G.MANINT = { copyList, rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k]?.file || ""), times: Object.fromEntries(st.ks.flatMap(k => E.files[k] ? [[E.files[k].label, E.files[k].time ?? null]] : [])) }) };
-document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
+G.MANINT = { copyList, rows, shownSample, report, opts: optCols, wrap: withCols, alkanes, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k]?.file || ""), times: Object.fromEntries(st.ks.flatMap(k => E.files[k] ? [[E.files[k].label, E.files[k].time ?? null]] : [])) }) };
+for (const e of ["samples", "mzlab-alkanes"]) document.addEventListener(e, soon);      // a time point typed in the sample table, an alkane run picked: a column changes
 soon();

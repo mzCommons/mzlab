@@ -144,6 +144,7 @@
   "warn.msngrafo.fixedNotFound": "Warning: the formula chosen by the user is not among the candidates of the node; {node} = m/z of the node.",
   "warn.msngrafo.isolatedUnexplained": "Warning: an isolated precursor has no candidate formulas and was removed; {node} = m/z.",
   "warn.msngrafo.mostUnexplained": "Warning: more than half of the fragment intensity has no candidate formulas (wrong formula or adduct?).",
+  "warn.msngrafo.noActivation": "Warning: the user picked a fragmentation method (CID, HCD, ...) that no spectrum of the file has.",
   "warn.msngrafo.isolation": "Warning: several peaks in the isolation window; {node} = m/z of the node.",
   "warn.msngrafo.precNotFound": "Warning: the precursor is not in the parent spectrum; {node} = m/z of the node.",
   "warn.msngrafo.userConflict": "Warning: the formula chosen by the user conflicts with the precursor; {node} = m/z of the node.",

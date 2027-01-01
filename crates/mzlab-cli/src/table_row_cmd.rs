@@ -16,12 +16,12 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
 
   --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm, or 0.5 Da on a unit-resolution table. Optional --rt selects ions within 0.1 min.
                 Each matching family appears once. Signed ppm is relative to VALUE. CSV exports lack the member data.
-  TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
+  TABLE.mzfeat  the feature table of a `flow run`: the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link for this table: `ms2` of row/2 also lists the links of the row (file, SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
-  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`), or the folder of a `flow run` (`idx-a.mzidx`)
+  --index DIR   with --traces: the --out folder of a `flow run` (`idx-a.mzidx`), or a folder with the `.mzidx` of each file named after it (`a.mzML` -> `a.mzidx`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 15 ppm on the other); row_traces/2 names it in `window`
   --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labeled
                 `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)
@@ -199,17 +199,34 @@ pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Resul
     ))
 }
 
-/// The `.mzidx` of the file `name` in `dir`: `STEM.mzidx` (the extension of the file replaced), `idx-STEM.mzidx` (the folder of a `flow run`), else `NAME.mzidx`.
-pub(super) fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
-    let base = std::path::Path::new(name)
-        .file_name()
-        .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
-    let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
-    [format!("{stem}.mzidx"), format!("idx-{stem}.mzidx")]
+/// The `.mzidx` of each file of `names` in `dir`: the one `flow run` wrote for it (its `plan.json` and `prov.json` say under which root),
+/// else `STEM.mzidx` (the extension of the file replaced), `idx-STEM.mzidx` (a file the run folder says nothing about), else `NAME.mzidx`.
+pub(super) fn index_paths(dir: &std::path::Path, names: &[String]) -> Vec<std::path::PathBuf> {
+    let roots = crate::cmd::flow::FileRoots::load(dir);
+    names
         .iter()
-        .map(|n| dir.join(n))
-        .find(|p| p.exists())
-        .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
+        .map(|name| {
+            let base = std::path::Path::new(name)
+                .file_name()
+                .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
+            let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
+            let mapped = roots.mapped(name);
+            let mut tries: Vec<String> = mapped
+                .iter()
+                .flatten()
+                .map(|r| format!("idx-{r}.mzidx"))
+                .collect();
+            tries.push(format!("{stem}.mzidx"));
+            if mapped.is_none() {
+                tries.push(format!("idx-{stem}.mzidx"));
+            }
+            tries
+                .iter()
+                .map(|n| dir.join(n))
+                .find(|p| p.exists())
+                .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
+        })
+        .collect()
 }
 
 /// The names of the files of the series, in the order of the table: those it records, else those of the samples.
@@ -229,8 +246,9 @@ pub(super) fn opener<'a>(
     dir: &'a std::path::Path,
     names: &'a [String],
 ) -> impl Fn(usize) -> Result<Index<std::fs::File>> + 'a {
+    let paths = index_paths(dir, names);
     move |k| {
-        let p = index_path(dir, names.get(k).map_or("", String::as_str));
+        let p = paths.get(k).cloned().unwrap_or_else(|| dir.join(".mzidx"));
         let f =
             std::fs::File::open(&p).map_err(|e| crate::error_text::file_error(p.display(), &e))?;
         let n = f.metadata().map_or(0, |m| m.len());
@@ -242,10 +260,9 @@ pub(super) fn opener<'a>(
 fn plan(j: &Job, dir: &std::path::Path) -> Result<(String, Option<String>)> {
     let table = read(&j.table)?;
     let (samples, _) = samples_of(j.samples.as_deref(), &table)?;
-    let files: Vec<_> = series_names(&table, &samples)?
-        .iter()
-        .map(|n| {
-            let p = index_path(dir, n);
+    let files: Vec<_> = index_paths(dir, &series_names(&table, &samples)?)
+        .into_iter()
+        .map(|p| {
             let bytes = std::fs::metadata(&p)
                 .ok()
                 .filter(|m| m.is_file())

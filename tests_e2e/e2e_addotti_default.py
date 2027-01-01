@@ -1,5 +1,5 @@
 """Adducts tab of «Adducts & losses»: the standard adduct list shows by default (for the polarity in use), with no explanatory info line; typing filters, clearing brings back the last query's table; ESI+, ESI− or both; the two tabs only; the calculator folds. Reference lists name polymer series by repeat units, not «n=3»."""
-# covers: mzlab/web/liste-panel.js, mzlab/web/liste.js
+# covers: mzlab/web/liste-panel.js, mzlab/web/liste.js, mzlab/web/calc-qui-ui.js
 import sys
 from lib import *
 
@@ -26,6 +26,16 @@ if __name__ == "__main__":
                 pg.click("#al-ctl [data-p='1']"); pg.click("#al-ctl [data-p='-1']"); frames(pg, 20)
                 assert "[M-H]-" not in pg.inner_text("#sb-panel-adducts .cadt")
             step("the table follows ESI+, ESI- or both", polarity)
+            def polarity_focus():
+                # Move focus in the same turn as the polarity toggle, ahead of the deferred refresh.
+                for target, both in [("#sb-panel-adducts .cadd-wrap", True), ("#sb-panel-adducts .cadd-more", False), ("#calcin", True), ("#al-t-adducts", False)]:
+                    pg.evaluate("""target => {
+                        document.querySelector('#al-ctl [data-p="-1"]').click();
+                        document.querySelector(target).focus();
+                    }""", target)
+                    wait_for_js(pg, f"document.querySelector('#sb-panel-adducts .cadt').innerText.includes('[M-H]-') === {str(both).lower()}")
+                    assert pg.evaluate("target => document.activeElement.matches(target)", target), target
+            step("a polarity refresh keeps focus on the table, More or the control the user moved to", polarity_focus)
             def typing():
                 pg.fill("#calcin", "214"); frames(pg, 30)
                 t = pg.inner_text("#sb-panel-adducts"); assert "[M+H]+" in t

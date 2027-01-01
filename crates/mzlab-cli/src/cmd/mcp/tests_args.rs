@@ -3,7 +3,7 @@
 
 use mzlab_core::json::{parse, Value};
 
-use super::tests::{call, server, text_of};
+use super::tests::{call, exit_of, server, text_of};
 use super::{Server, Share};
 
 fn error_of(s: &mut Server, tool: &str, args: &str) -> Value {
@@ -230,4 +230,27 @@ fn the_catalog_names_every_command_also_when_it_outgrows_the_cap() {
             assert_eq!(got, want);
         }
     }
+}
+
+/// `-` is the negative polarity, not the standard input.
+#[test]
+fn the_negative_polarity_is_a_value() {
+    let mut s = server("args_polarity", Share::Summary);
+    std::fs::write(s.root.join("a.mzML"), crate::tests::mzml(10.0)).unwrap();
+    let args = r#"{"args":["a.mzML"],"flags":{"mz":"241.3","da":"0.4","polarity":"-"}}"#;
+    let r = call(&mut s, "trace_xic", args);
+    assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
+}
+
+/// `lock-mass` and `function` are in no schema (`tools/list` has a size limit): the instructions name them, and a call passes them to the command.
+#[test]
+fn the_global_reading_flags_are_told_and_reach_the_command() {
+    for flag in ["`lock-mass`", "`function`"] {
+        assert!(super::rpc::INSTRUCTIONS.contains(flag), "{flag}");
+    }
+    let mut s = server("args_global", Share::Summary);
+    let args = r#"{"args":["no.mzML"],"flags":{"lock-mass":"maybe"}}"#;
+    let e = error_of(&mut s, "file_items", args);
+    let m = e.get("message").unwrap().str().unwrap();
+    assert!(m.contains("--lock-mass needs on or off"), "{m}");
 }

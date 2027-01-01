@@ -28,6 +28,10 @@ pub trait Module {
     fn samples(&mut self) -> Result<String>;
     /// The index of sample `c` (`transport::encode_index`).
     fn index(&mut self, c: usize) -> Result<Vec<u8>>;
+    /// `index` less the TIC of the product scans (`Reader::index_rows`); a module without it answers the whole index.
+    fn index_rows(&mut self, c: usize) -> Result<Vec<u8>> {
+        self.index(c)
+    }
     /// Scan `k` of sample `c` (`transport::encode_scansione`).
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>>;
     /// Scan `k` of sample `c` decoded: from the block of `scan`, unless the module hands its columns over apart (`JsModule`).
@@ -351,6 +355,7 @@ pub struct ExternalReader<M: Module> {
     samples: Vec<Sample>,
     not_carried: &'static [(&'static str, &'static str)],
     indexes: HashMap<usize, Vec<ScanEntry>>,
+    rows: HashMap<usize, Vec<ScanEntry>>, // asked before the scans are decoded, without the TIC of the product scans
 }
 
 impl<M: Module> ExternalReader<M> {
@@ -369,6 +374,7 @@ impl<M: Module> ExternalReader<M> {
             samples,
             not_carried: Replies::not_carried(&answer)?,
             indexes: HashMap::new(),
+            rows: HashMap::new(),
         })
     }
 }
@@ -376,8 +382,7 @@ impl<M: Module> ExternalReader<M> {
 impl<M: Module> ExternalReader<M> {
     /// The scan with the id and the filter of its row of the index; the filter of an Agilent SIM scan also names its ions, as its linked reader writes it.
     fn named(&mut self, c: usize, k: usize, s: Spectrum) -> Result<Spectrum> {
-        self.index(c)?;
-        let mut s = ScanReplies::scan(s, self.indexes.get(&c).and_then(|v| v.get(k)));
+        let mut s = ScanReplies::scan(s, self.index_rows(c)?.get(k));
         if self.format == Format::AgilentD {
             s.filter = mzlab_core::readers::filter_with_ions(&s.filter, &s.mz);
         }
@@ -399,6 +404,8 @@ impl<M: Module> Reader for ExternalReader<M> {
         }
         Ok(self.indexes.get(&c).map_or(&[][..], Vec::as_slice))
     }
+    #[rustfmt::skip]    fn index_rows(&mut self, c: usize) -> Result<&[ScanEntry]> { self.light_rows(c) }
+    #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index_rows(c) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = self.m.scan_spectrum(c, k)?;
         self.named(c, k, s)
@@ -509,6 +516,7 @@ impl<M: Module> Reader for ExternalReader<M> {
 }
 
 mod js;
+mod rows;
 pub(crate) use js::JsModule;
 
 #[cfg(test)]

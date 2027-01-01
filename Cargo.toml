@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = ["crates/mzlab-core", "crates/mzlab-picchi", "crates/mzlab-bridge", "crates/mzlab-wasm", "crates/mzlab-rotte-wasm", "crates/mzlab-spectrum-wasm", "crates/mzlab-raw-wasm", "crates/mzlab-filemethod-wasm", "crates/mzlab-figure-wasm", "crates/mzlab-search-wasm", "crates/mzlab-pack-wasm", "crates/mzlab-publink-wasm", "crates/mzlab-origin-wasm", "crates/mzlab-peptide-wasm", "crates/mzlab-peppanel-wasm", "crates/mzlab-pepdia-wasm", "crates/mzlab-pepsearch-wasm", "crates/mzlab-proteins-wasm", "crates/mzlab-flowcal-wasm", "crates/mzlab-flowplan-wasm", "crates/mzlab-desktop", "crates/mzlab-lib", "crates/mzlab-lib-wasm", "crates/mzlab-feat", "crates/mzlab-feat-wasm", "crates/mzlab-feat-table-wasm", "crates/mzlab-ops", "crates/mzlab-attributio-wasm", "crates/mzlab-finder-lr-wasm", "crates/mzlab-parquet", "crates/mzlab-lettori", "crates/mzlab-lettori-wasm", "crates/mzlab-rawsynth", "crates/mzlab-cli", "crates/mzlab-chem", "crates/mzlab-chem-wasm", "crates/mzlab-mol", "crates/mzlab-mol-wasm", "crates/mzlab-llm", "crates/mzlab-llm-wasm", "crates/mzlab-msngrafo-wasm"]
-exclude = ["crates/vendor/opentfraw", "crates/vendor/sci-form-embed"]
+exclude = ["crates/vendor/opentfraw", "crates/vendor/ruzstd", "crates/vendor/sci-form-embed"]
 
 [workspace.package]
-version = "1.4.3"
+version = "1.5.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT"
@@ -60,3 +60,7 @@ opt-level = 3
 [profile.cli]
 inherits = "release"
 opt-level = 3
+
+# ruzstd with a faster copy of overlapping matches (crates/vendor/ruzstd/MZLAB-CHANGES.md).
+[patch.crates-io]
+ruzstd = { path = "crates/vendor/ruzstd" }

@@ -11,6 +11,7 @@ pub(crate) mod chrom;
 mod exact_scan;
 mod nearest_scan;
 mod scanlist;
+pub(crate) mod time_order;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default, Clone)]
@@ -149,6 +150,7 @@ impl<R: ReadAt> Routes<R> {
                 .ms2_transitions(q.get("level").and_then(|v| v.parse().ok()).unwrap_or(2))
                 .map(Some),
             "/api/spectrum" => r.spectrum(q),
+            "/api/riladder" => r.ri_ladder(q).map(Some),
             "/api/dda" => r.dda(q),
             "/api/dda_window" => r.dda_window(q),
             "/api/spectra" => r.spectra_profile(q),
@@ -268,12 +270,15 @@ impl<R: ReadAt> Routes<R> {
     }
 }
 
+/// `{"rt":[...],"y":[...]}`, the points in time order.
 pub(crate) fn trace(rt: &[f64], y: &[f64]) -> String {
+    let at = time_order::time_order(rt);
+    let placed = |v| time_order::placed(at.as_deref(), v);
     let mut o = Out::default();
     o.raw("{\"rt\":")
-        .rounded(rt, 4)
+        .rounded(&placed(rt), 4)
         .raw(",\"y\":")
-        .levels(y)
+        .levels(&placed(y))
         .raw("}");
     o.0
 }

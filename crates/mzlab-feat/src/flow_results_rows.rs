@@ -236,11 +236,16 @@ impl Run {
             .cloned()
             .collect::<Vec<_>>()
             .join("\n");
+        let q3 = t.q3.get(r).copied().filter(|q| *q > 0.0);
         let row = Row {
             id,
             row: r,
             mz,
-            q3: t.q3.get(r).copied().filter(|q| *q > 0.0),
+            q3,
+            polarity: q3
+                .and_then(|_| t.transition_polarity.get(r))
+                .copied()
+                .unwrap_or(0),
             rt,
             // at unit resolution (the Dig of `tp.dig_lr` is there) a difference has the one decimal of the m/z
             delta: self.parent_row.map(|p| {

@@ -36,6 +36,7 @@ mod memory;
 mod pda;
 mod stream;
 mod zeros;
+mod zoom;
 
 const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
 

@@ -167,6 +167,17 @@ function importFile(file, say, alive, done) {
     say(plan.entries.length || plan.added.length ? [t("meta.imported", { n: plan.entries.length }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !plan.entries.length || skipped.length > 0);
   }, fail).catch(fail);
 }
+// Validate the stored value: finite hours or days can overflow in minutes.
+// An empty field clears the value (null); an invalid edit leaves it alone.
+function readNumber(box, el) {
+  const time = el.dataset.m === "time";
+  const value = parseDecimal(el.value, time && isDark(el.dataset.f));
+  const stored = time ? timeStored(value, tunitGet()) : value;
+  if (stored == null || Number.isFinite(stored)) return stored;
+  paint(box);
+  msg(box, t("meta.err.num"), true);
+  return undefined;
+}
 function mount(box) {
   paint(live = box);
   box.onchange = e => {
@@ -187,17 +198,32 @@ function mount(box) {
     else if (m === "rep") ent.rep = el.value.trim();
     else if (m === "cunit") ent.cunit = el.value;
     else {
-      const v = parseDecimal(el.value, m === "time" && isDark(f));
-      if (Number.isNaN(v)) { paint(box); msg(box, t("meta.err.num"), true); return; }
-      if (m === "time") ent.time = timeStored(v, tunitGet()); else { ent.conc = v; if (v != null) ent.cunit = (box.querySelector(`select[data-f="${CSS.escape(f)}"][data-m=cunit]`) || {}).value || "mg/L"; }
+      const v = readNumber(box, el);
+      if (v === undefined) return;
+      if (m === "time") ent.time = v; else { ent.conc = v; if (v != null) ent.cunit = (box.querySelector(`select[data-f="${CSS.escape(f)}"][data-m=cunit]`) || {}).value || "mg/L"; }
     }
     samplesEdit([ent]); paint(box);
   };
   box.onkeydown = e => {
     const el = e.target;
+    // A changed input fires change during Tab. The repaint replaces even the
+    // destination, so commit first and continue in the freshly drawn row.
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey && el.matches("#cmp-tab input[data-m]") && el.value !== el.defaultValue) {
+      e.preventDefault();
+      const { f, m } = el.dataset;
+      el.blur();
+      const controls = [...box.querySelectorAll("#cmp-tab :is(input, select):enabled, #cmp-exp")];
+      const i = controls.findIndex(c => c.dataset.f === f && c.dataset.m === m);
+      if (i >= 0) controls[i + (e.shiftKey ? -1 : 1)]?.focus();
+      return;
+    }
     if (e.key !== "Enter" || !el.dataset || el.dataset.m !== "time" || el.disabled) return;
-    const v = parseDecimal(el.value, isDark(el.dataset.f));
-    if (v != null && !Number.isNaN(v)) { samplesEdit([{ file: el.dataset.f, time: timeStored(v, tunitGet()), tconf: true }]); paint(box); }
+    const v = readNumber(box, el);
+    if (v != null) {
+      samplesEdit([{ file: el.dataset.f, time: v, tconf: true }]);
+      paint(box);
+      box.querySelector(`#cmp-tab [data-f="${CSS.escape(el.dataset.f)}"][data-m=time]`)?.focus();
+    }
   };
   box.onclick = async e => {
     const id = e.target.id, template = id === "cmp-template";

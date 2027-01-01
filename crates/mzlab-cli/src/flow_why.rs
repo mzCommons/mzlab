@@ -106,7 +106,7 @@ fn text_of(path: Option<PathBuf>) -> Option<String> {
 /// Candidate file-name roots for each series column: `plan.json` (`file_roots`) joined with `prov.json` entity labels maps multi-sample inputs
 /// (`FILE.wiff@2` -> `FILE-2`) and case-colliding names to the exact artifact names written by `flow run`. A matched or ambiguous mapping never
 /// falls back to a bare `stem(name)` so a missing mapped artifact cannot borrow another sample's file; only truly unmapped names fall back.
-struct FileRoots {
+pub(crate) struct FileRoots {
     by_label: HashMap<String, Option<String>>,
     by_label_stem: HashMap<String, Option<String>>,
     by_input: HashMap<String, String>,
@@ -123,7 +123,7 @@ fn record_root(map: &mut HashMap<String, Option<String>>, key: String, root: &st
 }
 
 impl FileRoots {
-    fn load(dir: &Path) -> Self {
+    pub(crate) fn load(dir: &Path) -> Self {
         let mut by_input = HashMap::new();
         let mut by_label_stem = HashMap::new();
         if let Some(plan) = std::fs::read(dir.join("plan.json"))
@@ -159,17 +159,23 @@ impl FileRoots {
         }
     }
 
-    fn candidates(&self, name: &str) -> Vec<String> {
+    /// The roots the run folder records for `name` (none when two files share it); `None` when it records nothing about it.
+    pub(crate) fn mapped(&self, name: &str) -> Option<Vec<String>> {
         if let Some(slot) = self.by_label.get(name) {
-            return slot.iter().cloned().collect();
+            return Some(slot.iter().cloned().collect());
         }
         if let Some(r) = self.by_input.get(name) {
-            return vec![r.clone()];
+            return Some(vec![r.clone()]);
+        }
+        let slot = self.by_label_stem.get(&stem(name))?;
+        Some(slot.iter().cloned().collect())
+    }
+
+    fn candidates(&self, name: &str) -> Vec<String> {
+        if let Some(mapped) = self.mapped(name) {
+            return mapped;
         }
         let s = stem(name);
-        if let Some(slot) = self.by_label_stem.get(&s) {
-            return slot.iter().cloned().collect();
-        }
         if s.is_empty() {
             Vec::new()
         } else {

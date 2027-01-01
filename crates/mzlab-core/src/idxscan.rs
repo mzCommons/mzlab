@@ -34,7 +34,8 @@ impl Scan {
     fn key_base(&self) -> String {
         let f = self.filter.as_str();
         if self.level <= 1 {
-            let t = strip_range(f);
+            let f = without_lock(f);
+            let t = strip_range(&f);
             return match self.kind_name() {
                 _ if !t.is_empty() => t.into(),
                 Some("ER") => "ms1 er".into(),
@@ -70,6 +71,15 @@ impl Scan {
                 .trim_end_matches([' ', '@'])
                 .to_string(),
         }
+    }
+}
+
+/// A Thermo filter without the word `lock`: lock mass can be on for some scans of one experiment and off for others (`Full lock ms` and `Full ms` are one
+/// channel with one name).
+pub(crate) fn without_lock(f: &str) -> Cow<'_, str> {
+    match f.contains(" lock ms") {
+        true => Cow::Owned(f.replacen(" lock ms", " ms", 1)),
+        false => Cow::Borrowed(f),
     }
 }
 

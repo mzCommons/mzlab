@@ -16,6 +16,7 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
+    c.transition_head(&mut head);
     for f in columns(c.samples) {
         head.push(format!("{f} area"));
         head.push(format!("{f} state"));
@@ -44,8 +45,12 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]
     row.extend([
         Some(Cell::Num(f64::from(t.id(r)))),
         Some(Cell::Num(t.mz[r])),
-        Some(Cell::Num(t.rt[r])),
     ]);
+    if let Some(&q3) = t.q3.get(r) {
+        row.push(Some(Cell::Num(q3)));
+        row.push(c.transition_polarity(r).map(Cell::Text));
+    }
+    row.push(Some(Cell::Num(t.rt[r])));
     row.extend([lo, hi].map(|e| e.map(|x| Cell::Num(f64::from(x)))));
     row.push(charge.map(|z| Cell::Num(f64::from(z))));
     for k in 0..t.n_files {

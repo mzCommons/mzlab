@@ -13,7 +13,7 @@ try:
         page.evaluate("""async () => {
             const m = await import('/session-last-test.js');
             window.calls = 0;
-            m.mount({core: {invoke: async command => {
+            window.refreshLast = m.mount({core: {invoke: async command => {
                 if (command === "session_last") return {n: 1, names: ["Demo.mzML"], missing: []};
                 if (command !== "session_reopen") throw Error(command);
                 window.calls++;
@@ -34,6 +34,10 @@ try:
                 assert page.evaluate("calls") == before + 1
                 if move:
                     other.focus()
+                page.evaluate("refreshLast()")
+                expect(button).to_be_disabled()
+                button.evaluate("node => node.click()")
+                assert page.evaluate("calls") == before + 1
                 page.evaluate("failReopen()")
                 expect(button).to_be_enabled()
                 expect(other if move else button).to_be_focused()

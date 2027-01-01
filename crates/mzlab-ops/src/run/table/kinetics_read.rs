@@ -27,6 +27,8 @@ pub(super) struct Set {
     pub(super) products: Vec<String>,
     pub(super) parent: String,
     pub(super) k1: f64,
+    /// The ids of `ids` or `products` that no row of the areas has (`resolve`).
+    pub(super) absent: Vec<String>,
 }
 
 fn bad_param(name: &str, v: &Value) -> Error {
@@ -56,19 +58,59 @@ fn choice(params: &[(String, Value)], name: &str, allowed: [&str; 2]) -> Result<
     }
 }
 
+/// The ids a list names. `;` always separates; a comma separates too, but not inside an id of the areas (`2,4-D` stays whole).
+fn names_in(list: &str, known: &BTreeSet<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    for part in list.split(';') {
+        let ends: Vec<usize> = part.match_indices(',').map(|m| m.0).collect();
+        let ends = [ends, vec![part.len()]].concat();
+        let (mut from, mut i) = (0, 0);
+        while i < ends.len() {
+            // the longest run of comma parts that is an id of the areas, else one part
+            let last = (i..ends.len())
+                .rev()
+                .find(|&j| known.contains(part[from..ends[j]].trim()))
+                .unwrap_or(i);
+            let name = part[from..ends[last]].trim();
+            if !name.is_empty() {
+                out.push(name.to_string());
+            }
+            (from, i) = (ends[last] + 1, last + 1);
+        }
+    }
+    out
+}
+
+impl Set {
+    /// Cuts `ids` and `products` with the ids of the areas. The names that no row has go to `absent`.
+    pub(super) fn resolve(&mut self, areas: &[Area]) -> Result<()> {
+        let known: BTreeSet<&str> = areas.iter().map(|a| a.id.as_str()).collect();
+        for list in [&mut self.ids, &mut self.products] {
+            *list = names_in(&list.join(";"), &known);
+            for id in list.iter() {
+                if !known.contains(id.as_str()) && !self.absent.contains(id) {
+                    self.absent.push(id.clone());
+                }
+            }
+        }
+        if self.products.contains(&self.parent) {
+            return Err(bad_param("parent", &Value::Null));
+        }
+        Ok(())
+    }
+}
+
 pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
     let use_t0 = match param(params, "use_t0") {
         None | Some(Value::Null) => true,
         Some(v) => v.bool().ok_or_else(|| bad_param("use_t0", v))?,
     };
     let list = |name: &str| -> Vec<String> {
-        param(params, name)
-            .and_then(Value::str)
-            .unwrap_or("")
-            .split([';', ','])
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(String::from)
+        let text = param(params, name).and_then(Value::str).unwrap_or("");
+        let text = text.trim();
+        (!text.is_empty())
+            .then(|| text.to_string())
+            .into_iter()
             .collect()
     };
     let (ids, products) = (list("ids"), list("products"));
@@ -78,7 +120,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         .trim()
         .to_string();
     let k1 = number(params, "k1", 0.0, 0.0)?;
-    if !products.is_empty() && (k1 <= 0.0 && parent.is_empty() || products.contains(&parent)) {
+    if !products.is_empty() && k1 <= 0.0 && parent.is_empty() {
         return Err(bad_param("parent", &Value::Null));
     }
     let boot = number(params, "boot", DEFAULT_BOOT as f64, 10.0)?;
@@ -95,6 +137,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Set> {
         products,
         parent,
         k1,
+        absent: Vec::new(),
     })
 }
 
@@ -150,7 +193,7 @@ pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
             .num(cell(f, Some(area)))
             .map_err(|_| row_err("areas", *n, "area"))?;
         out.push(Area {
-            area: a.filter(|_| st != "absent"),
+            area: a.filter(|_| !matches!(st.as_str(), "absent" | "na")),
             stem: s,
             id: i,
             state: st,

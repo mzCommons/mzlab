@@ -108,6 +108,18 @@ fn the_mzml_says_what_the_file_says() {
 }
 
 #[test]
+fn a_q_tof_that_records_no_dissociation_mode_is_cid() {
+    let mut run = every_kind();
+    run.mode_recorded = false;
+    let t = mzml(open(&folder(run.bytes())).as_mut());
+    let ms2 = spectrum(&t, 6);
+    assert!(
+        ms2.contains("MS:1000133") && !ms2.contains("MS:1000044"),
+        "{ms2}"
+    );
+}
+
+#[test]
 fn an_ft_icr_is_not_a_time_of_flight() {
     let mut s = Spec::new(POSITIVE_MS1, 1000);
     s.calibration = ft(1.0, 2e8, 2200, 1e6);

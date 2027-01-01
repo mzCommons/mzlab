@@ -17,12 +17,25 @@ pub(crate) fn same(a: &Cand, b: &Cand) -> bool {
     !n.is_empty() && n == name_key(&b.name)
 }
 
+/// L2a proposes a structure: the best compound, the first of `list` (any of its spectra), states one as a key, a SMILES or a lipid shorthand name (#10608).
+pub(super) fn states_structure(list: &[Cand]) -> bool {
+    let Some(best) = list.first() else {
+        return false;
+    };
+    let stated = |c: &Cand| !c.ik.is_empty() || !c.smiles.is_empty();
+    lipid(&best.name).is_some()
+        || stated(best)
+        || list.iter().skip(1).any(|c| stated(c) && same(best, c))
+}
+
 #[test]
 fn lipid_rivals_in_both_orders() {
     use super::{assess, rivals::rivals_of, Evidence};
     let cases: Vec<(String, String, String, String, bool)> =
         serde_json::from_str(include_str!("../../../../tests/lipid_rivals.json")).unwrap();
     for (a, b, x, y, equal) in cases {
+        // two entries with no key and no lipid name state no structure: one compound, but not 2a (#10608)
+        let stated = !x.is_empty() || !y.is_empty() || lipid(&a).is_some();
         let hit = |name: String, key: String| Cand {
             name,
             ik: if key.is_empty() {
@@ -50,7 +63,7 @@ fn lipid_rivals_in_both_orders() {
             );
             assert_eq!(
                 assess(&e, "mzlab").unwrap().level,
-                if equal { "2a" } else { "3a" }
+                if equal && stated { "2a" } else { "3a" }
             );
             e.cands.reverse();
         }

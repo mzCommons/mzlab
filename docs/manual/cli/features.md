@@ -18,6 +18,8 @@ The input can be mzML or any other single file mzLab reads (`.raw`, `.wiff`, `.m
 - `--sample`, `--mz-offset` and `--rt-ref` choose the sample of a file that holds several, correct a known m/z shift and set the reference of the retention-time alignment.
 - `--dry-run` prints the plan (`features-plan/1`) and writes nothing.
 
+Retention-time drift between files is corrected for high-resolution data. At unit resolution (quadrupole and QTRAP full scan) a drift larger than the RT tolerance (`rt_tol`) may stay uncorrected, without a warning, and one compound can come out as two rows: check the chromatograms and use `--rt-ref` with an ion that every file holds.
+
 ## Outputs
 
 - `--out` with a `.csv` path writes there; with a folder it writes `features.csv` in it (`--out results/` makes the folder); without it the table goes to stdout.

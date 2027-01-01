@@ -71,8 +71,17 @@ impl Head {
         match self.terms.float("MS:1000511").map(|v| v as u8) {
             Some(0) => 1 + u8::from(!self.precursors.is_empty()),
             Some(l) => l,
+            // a spectrum that says its level is unknown stays unknown, as in the file it came from
+            None if self.unknown_level() => 0,
             None => none,
         }
+    }
+    fn unknown_level(&self) -> bool {
+        let said = crate::mzmlwrite::LEVEL_UNKNOWN;
+        self.terms
+            .0
+            .iter()
+            .any(|t| t.acc.is_empty() && t.name == said)
     }
     /// Whether something other than the level says that the spectrum is an MSn one: a precursor or the term.
     fn msn(&self) -> bool {

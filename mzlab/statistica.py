@@ -78,13 +78,13 @@ def blank_filter(matrix, roles: list[str], factor: float = 3.0, stat: str = "max
 # ------------------------------------------------------------------------------------------------ difference from the reference
 FLOOR = 1000.0            # smallest pseudocount (area units): used when no file gives a noise level, and as a lower bound of it
 NOISE_FACTOR = 3.0        # pseudocount = this x the median of the positive areas of the blank files
-NOT_TREATED = ("blank", "dark", "qc", "standard")      # roles that are never a treated sample
+NOT_TREATED = ("blank", "dark", "qc", "standard", "reinjection")      # roles that are never a treated sample
 
 
 def default_reference(roles: list[str], times: list) -> list[int]:
     """Columns that are the reference when the user has not chosen: time <= 0 (the start of the series) or a blank / dark control.
     The same rule as the reference of TP_Mine (hr/filters.py split_columns); a file without a time is a reference only by its type."""
-    return [i for i, (r, t) in enumerate(zip(roles, times)) if r in ("blank", "dark") or (t is not None and t <= 0)]
+    return [i for i, (r, t) in enumerate(zip(roles, times)) if r in ("blank", "dark") or (r != "reinjection" and t is not None and t <= 0)]
 
 
 def _rank(v: np.ndarray) -> np.ndarray:

@@ -208,6 +208,20 @@ fn parent_needs_the_parent_and_enough_ions_and_a_high_resolution_run() {
     let _ = std::fs::remove_dir_all(d2);
 }
 
+/// The help states the ranges its error sends the reader to.
+#[test]
+fn the_help_states_the_ranges_of_the_parent_options() {
+    let text = super::MS2_HELP;
+    let least = mzlab_core::rawms2_parent::MIN_IONS;
+    for said in [
+        &format!("--ions LIST  {least} to 60"),
+        "--alpha P     parent: 1e-12 to 1",
+        "--min-rel P  parent: 0 to 100",
+    ] {
+        assert!(text.contains(said), "{said}");
+    }
+}
+
 /// Two product-ion scans without an analyzer: unit resolution.
 fn low_resolution(tag: &str) -> (std::path::PathBuf, String) {
     let d = dir(tag);
@@ -238,4 +252,48 @@ fn low_resolution(tag: &str) -> (std::path::PathBuf, String) {
     let f = d.join("a.mzML");
     std::fs::write(&f, w.finish().unwrap()).unwrap();
     (d, f.to_string_lossy().into_owned())
+}
+
+#[test]
+fn two_files_put_their_groups_together_and_one_file_has_no_union() {
+    let (_, a) = parent_run("ms2parentu1", "a.mzML", true);
+    let (_, b) = parent_run("ms2parentu2", "b.mzML", true);
+    let args = |files: &[&str]| {
+        let mut v = vec!["raw", "ms2", "parent"];
+        v.extend_from_slice(files);
+        v.extend_from_slice(&["--parent", "236.1274", "--ions", PARENT_IONS]);
+        run(&v)
+    };
+    let one = json(&args(&[&a]));
+    assert!(one.get("union").is_none());
+    let v = json(&args(&[&a, &b]));
+    let u = v.get("union").unwrap();
+    assert_eq!(u.get("n_files").unwrap().f64(), Some(2.0));
+    assert_eq!(
+        u.get("summary").unwrap().get("n_in_files").unwrap().f64(),
+        Some(1.0)
+    );
+    let rows = u.get("rows").unwrap().arr();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].get("n_files").unwrap().f64(), Some(2.0));
+    // the group is the one of the rows of each file, rounded as they are
+    let first = &v.get("rows").unwrap().arr()[0];
+    assert_eq!(
+        rows[0].get("precursor_mz").unwrap().f64(),
+        first.get("precursor_mz").unwrap().f64()
+    );
+    // the control has its chance level beside it
+    let c = u.get("control").unwrap();
+    assert_eq!(c.get("in_files").unwrap().arr().len(), 15);
+    // the route gives the same union for the same keys
+    let r = page_routes(&a)
+        .raw_ms2_route(&Query::parse(
+            "op=union&parent=236.1274&files=2&real=0:252.1223:2:-9,1:252.1223:2:-9",
+        ))
+        .unwrap()
+        .unwrap();
+    assert!(
+        r.contains("\"n_files\":2") && r.contains("\"n_in_files\":1"),
+        "{r}"
+    );
 }

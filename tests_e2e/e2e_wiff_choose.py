@@ -17,6 +17,10 @@ D = Path(tempfile.mkdtemp(prefix="wiffchoose_e2e_"))
 for name, n in (("multi", 3), ("solo", 1), ("solo2", 1), ("pre", 4)):
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(D / name), "--name", name, "--samples", str(n), "--scans", "40", "--points", "50"], check=True, capture_output=True)
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_tipi.py"), str(D / "tipi")], check=True, capture_output=True)
+# a pair the readers module reads (another instrument model), and one whose copies per sample would go over the limit of wiff-choose.js (3 samples x 100 MiB; the padding is a hole on disk)
+for name, extra in (("other", ["--model", "4000 QTRAP"]), ("big", [])):
+    subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(D / name), "--name", name, "--samples", "3", "--scans", "40", "--points", "50", *extra], check=True, capture_output=True)
+with open(D / "big" / "big.wiff.scan", "r+b") as f: f.truncate(100 << 20)
 def pair(name): return [str(D / name / f"{name}.wiff"), str(D / name / f"{name}.wiff.scan")]
 run = Run(); PORT = run.port
 DLG = "dialog#wiffchoose[open]"
@@ -241,6 +245,18 @@ try:
             assert pg.evaluate(BUSY) == 0 and scans() == before, (before, scans())
             pg.click("#wiffchoose .wc-x"); settle(pg); assert rows(pg) == n, rows(pg)
         step("a pair already loaded is not copied ahead when it is dropped again", prefetch_cached)
+        def copies(name): return pg.evaluate("""async (name) => { const out = []; const walk = async (d) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h); else if (n.startsWith('nat~') && n.includes('~' + name + '.wiff.scan')) out.push([n, (await h.getFile()).size]); } }; await walk(await navigator.storage.getDirectory()); return out; }""", name)
+        def not_ahead(name, stores):
+            n, built = rows(pg), stats()["built"]; pg.set_input_files("#pick", pair(name)); dlg(pg)
+            assert ticked(pg) == 3, ticked(pg)
+            pg.wait_for_function(f"{BUSY} === 0", timeout=60000)
+            assert copies(name) == [] and stats()["built"] == built, (copies(name), built, stats())
+            pg.click("#wiffchoose button.go"); settle(pg)
+            pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {n} + 3", timeout=120000)
+            pg.wait_for_function("!document.querySelector('#fl-up [data-cvhead]')", timeout=120000)
+            assert rows(pg) == n + 3 and len(copies(name)) == stores, (rows(pg) - n, copies(name))
+        step("a pair the readers module reads is not copied ahead: no store, no index, and its samples open", lambda: not_ahead("other", 1))
+        step("a file whose copies per sample would go over the limit is copied once, at the opening", lambda: not_ahead("big", 1))
         b.close()
 finally:
     srv = run.srv; srv.terminate(); import shutil; shutil.rmtree(D, ignore_errors=True)

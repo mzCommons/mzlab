@@ -385,7 +385,9 @@ fn table_json_is_the_route_answer_and_every_role_is_logged_on_stderr() {
         err.contains("auto: MQ_Wash_1 blank_kind=wash \"Wash\""),
         "{err}"
     );
-    assert_eq!(err.lines().count(), ROLE_NAMES.lines().count());
+    // one line per file, and the warning of the level with two readings (`STD05`: 5 or 0.5)
+    assert!(err.contains("warning: MQ_STD05:"), "{err}");
+    assert_eq!(err.lines().count(), ROLE_NAMES.lines().count() + 1);
 }
 
 #[test]

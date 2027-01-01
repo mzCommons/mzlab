@@ -451,3 +451,28 @@ fn the_parallel_alignment_reports_its_progress_and_the_bytes_do_not_change() {
 
 #[path = "flow_weak_tests.rs"]
 mod weak;
+
+/// `--out` is needed to run and not to check (#10617): the catalog, and so MCP, must not require it.
+#[test]
+fn the_catalog_does_not_require_out_for_a_dry_run() {
+    let o = crate::execute(&["commands", "--json", "flow", "run"].map(String::from));
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.contains("(--dry-run | --out DIR)"), "{text}");
+    assert!(
+        !text.contains("\"required\":true},{\"name\":\"--set\""),
+        "{text}"
+    );
+    let doc = mzlab_core::json::parse(text.as_bytes()).unwrap();
+    let flags = doc
+        .get("commands")
+        .unwrap()
+        .at(0)
+        .unwrap()
+        .get("flags")
+        .unwrap();
+    let out = flags
+        .arr()
+        .iter()
+        .find(|f| f.get("name").and_then(mzlab_core::json::Value::str) == Some("--out"));
+    assert!(out.unwrap().get("required").is_none());
+}

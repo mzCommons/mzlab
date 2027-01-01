@@ -29,9 +29,11 @@ fn upper_limit(
 }
 
 /// The window a question with no `da` took from a high-resolution analyzer (`tolerance`, as `raw ms2`); nothing in any other case.
-pub(crate) fn window_json(o: &mut Out, ask: &Ask) {
+pub(crate) fn window_json(o: &mut Out, key: &str, ask: &Ask) {
     if let Some(a) = &ask.analyzer {
-        o.raw(",\"tolerance\":{\"value\":")
+        o.raw(",\"")
+            .raw(key)
+            .raw("\":{\"value\":")
             .num(crate::rawms2::TOL_PPM)
             .raw(",\"unit\":\"ppm\",\"source\":\"analyzer\",\"analyzer\":")
             .str(a)
@@ -147,7 +149,7 @@ pub(crate) fn members_json(
             .raw("}"),
         _ => o.raw("null"),
     };
-    window_json(&mut o, ask);
+    window_json(&mut o, "tolerance", ask);
     let t = &ask.t;
     o.raw(",\"thresholds\":{\"min_sn\":")
         .num(t.min_sn)

@@ -129,11 +129,7 @@ fn start_tag(s: &str) -> Option<Start<'_>> {
 }
 
 fn unescape(v: &str) -> String {
-    v.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
+    mzlab_core::spechead::tags::unescape(v, false).into_owned()
 }
 
 /// The block checked as one well-formed element and written as it is, but for the `sourceFileRef` ids: the writer names its sources `SRC1…` in the order of the original, so the refs follow.

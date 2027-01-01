@@ -27,6 +27,7 @@ ALLOWED = {
     "docs/licenses/THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",
     "tools/ketcher-npm.json": "the npm packages inside Ketcher: several have versions like 1.0.4 or 1.0.5 by chance",
     "tools/fukui_valida/Cargo.lock": "the dependency `equivalent` has a version equal to the mzLab one by chance",
+    "tools/release_compare_expected.json": "each entry names the published version it was compared with, by design (the next release makes it stale)",
     "crates/mzlab-desktop/tests/release.rs": "invented tags for the update notice",
     "TP_Mine/data/cancello.json": "the gate of quality is bound to the engine version it was measured on, by design (a bump makes it stale)",
     "tests_e2e/fixtures/msngrafo_80.json": "stored graph, `motore` is read by no test",

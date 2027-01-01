@@ -32,6 +32,7 @@ jobs:
       pytest: ${{ steps.plan.outputs.pytest }}
       browser: ${{ steps.plan.outputs.browser }}
       completa: ${{ steps.plan.outputs.completa }}
+      compare: ${{ steps.plan.outputs.compare }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: plan
@@ -41,6 +42,35 @@ jobs:
           REDS_OF: ${{ inputs.reds_of }}
         run: python3 tools/ci_night_plan.py
 
+  # The job `compare` of release.yml on main, so a reader that gives other numbers than the last published version is seen the next morning and not when a release
+  # is built. Red = a defect, or a change made on purpose that tools/release_compare_expected.json does not list yet.
+  compare:
+    needs: plan
+    if: needs.plan.outputs.compare != ''
+    name: readers against the last version
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --require-hashes -r tools/requirements-ci.txt
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: rustup show
+      - name: The command-line program of main
+        run: cargo build --locked --profile cli -p mzlab-cli
+      - name: Get the last version and the files, compare
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern mzlab-cli-linux-x86_64 --dir old
+          chmod +x old/mzlab-cli-linux-x86_64
+          python tools/release_compare.py fetch files
+          python tools/release_compare.py run --old old/mzlab-cli-linux-x86_64 --new target/cli/mzlab-cli --files files --report report.md && rc=0 || rc=$?
+          if [ -f report.md ]; then cat report.md >> "$GITHUB_STEP_SUMMARY"; cat report.md; fi
+          exit "$rc"
+
   # The programs and .wasm many tests need, built once (tools/ci_prebuilt.py, as test.yml): every unit test job and every part of `completa` compiled them again,
   # 5-10 min a part and most of the 90 min of a Mac or Windows job. The site ships the .wasm built on Linux, so the Mac and Windows jobs now test those files.
   prebuilt:
@@ -49,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [native, wasm-a, wasm-b]
+        group: [native, wasm-a, wasm-b, wasm-c]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:

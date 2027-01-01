@@ -170,11 +170,11 @@ try:
             pg.click("#lw-verdict summary"); v = pg.inner_text("#lw-verdict")
             assert "Evidence" in v and "Proposed level" in v and "Decided level" in v, v
             assert "entropy" in v and "vs" in v and ("✓" in v or "✗" in v), v
-            n = pg.evaluate("[LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
+            n = pg.evaluate("[LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
             paths = pg.evaluate("""() => {
-                const a = {name:'one',ent:.45,cos:.4,dprec:1,shared:2,nlib:4,explained:.8};
+                const a = {name:'one',ik:'AAAAAAAAAAAAAA-A',ent:.45,cos:.4,dprec:1,shared:2,nlib:4,explained:.8};
                 const b = {...a,ent:.9,shared:8,nlib:10};
-                return [[a],[{...a,nlib:10}],[{...b,ent:.65}],[b,{...b,name:'two'}]].map(rows => {
+                return [[a],[{...a,nlib:10}],[{...b,ent:.65}],[b,{...b,name:'two',ik:'BBBBBBBBBBBBBB-A'}]].map(rows => {
                     const lv = LIB.assess(rows,{nScans:1});
                     return [lv.proposed,lv.why];
                 });

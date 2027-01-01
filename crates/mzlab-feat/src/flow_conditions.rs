@@ -385,10 +385,16 @@ fn report(
     let rows = cells.iter().enumerate().map(|(f, by)| {
         let mine = by.iter().any(|c| c.state == 0);
         only += i64::from(mine);
-        Obj::new()
-            .put("id", text(&l.ids[f]))
-            .n("mz", l.mz[f])
-            .n("rt_min", l.rt[f])
+        let mut row = Obj::new().put("id", text(&l.ids[f])).n("mz", l.mz[f]);
+        if let Some(q3) = l.q3.get(f) {
+            let sign = match l.polarity.get(f) {
+                Some(1) => "positive",
+                Some(-1) => "negative",
+                _ => "",
+            };
+            row = row.n("q3", *q3).put("polarity", text(sign));
+        }
+        row.n("rt_min", l.rt[f])
             .put(
                 "treated_only",
                 if judged {
@@ -443,7 +449,12 @@ pub fn conditions_csv(report: &str) -> Result<String> {
         Some(Value::Num(n)) => write(&num(*n)),
         _ => String::new(),
     };
-    let mut out = String::from("id,mz,rt_min,treated_only,n_present");
+    let rows = list(&doc, "rows");
+    let mut fields = vec!["id", "mz", "rt_min", "treated_only", "n_present"];
+    if rows.iter().any(|r| r.get("q3").is_some()) {
+        fields.splice(2..2, ["q3", "polarity"]);
+    }
+    let mut out = fields.join(",");
     for c in list(&doc, "conditions") {
         let name = c.get("name").and_then(Value::str).unwrap_or("");
         let name = if name.is_empty() { "treated" } else { name };
@@ -452,10 +463,12 @@ pub fn conditions_csv(report: &str) -> Result<String> {
             out += &quoted(&format!("{name}:{w}"));
         }
     }
-    for r in list(&doc, "rows") {
+    for r in rows {
         out += "\n";
-        out += &["id", "mz", "rt_min", "treated_only", "n_present"]
+        out += &fields
+            .iter()
             .map(|k| said(&r, k))
+            .collect::<Vec<_>>()
             .join(",");
         for c in list(&r, "cells") {
             for w in ["state", "mean", "ratio"] {

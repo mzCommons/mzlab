@@ -1,7 +1,7 @@
 //! One result of `compose`: the numbers of a candidate, its isotope pattern and fragment fit, and the combined score that sorts them.
 
 use super::search::{Cand, Found};
-use super::{format_formula, ion_mass, isotope_ratios, Counts, Ion, Opts, RULES};
+use super::{base_of, format_formula, ion_mass, isotope_ratios, Counts, Ion, Opts, RULES};
 use crate::error::Result;
 use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpts, IsoScore};
 use crate::json::round;
@@ -21,6 +21,7 @@ pub(super) struct Res {
     pub mass_t: f64,
     pub iso_t: Option<f64>,
     pub frag_t: Option<f64>,
+    pub plaus: f64,
     pub total: f64,
     pub frag: Option<Frag>,
 }
@@ -54,6 +55,22 @@ fn isotopes(o: &Opts, counts: &Counts, z: i32) -> Result<Option<IsoScore>> {
     isotope_score(counts, z, &o.obs, &io).map(Some)
 }
 
+/// How usual the composition of a neutral molecule is, 0 to 1, multiplied into the score. Each P, S, Cl, Br or I atom costs 10 %; F too, when there is no
+/// more F than H (a perfluorinated chain pays nothing). N, O or those atoms above 0.8 per carbon cost more. It orders the candidates and removes none.
+fn plausibility(neutral: &Counts) -> f64 {
+    let n = |el: &str| {
+        let of = neutral.iter().filter(|(e, _)| base_of(e) == el);
+        of.map(|(_, k)| *k).sum::<i64>() as f64
+    };
+    let mut rare = n("P") + n("S") + n("Cl") + n("Br") + n("I");
+    if n("F") <= n("H") {
+        rare += n("F");
+    }
+    let carbon = n("C").max(1.0);
+    let over = |atoms: f64| (atoms / carbon - 0.8).max(0.0);
+    libm::exp(-(0.1 * rare + 0.5 * (over(n("N")) + over(n("O")) + over(rare))))
+}
+
 /// The result of candidate `c`, with the score of mass and isotopes; the fragments come after, for the best ones only (`rank`).
 pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> Result<Res> {
     let x = found.row(c);
@@ -70,10 +87,13 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
     let delta_ppm = round(d_da / calc * 1e6, 3);
     let iso_t = iso.as_ref().map(|s| round(s.score, 4));
     let mass = mass_t_raw(delta_ppm, o.sigma_ppm);
+    // the molecule, not the ion: without the atoms of the adduct
+    let molecule =
+        (!ion.add.is_empty()).then(|| named(&mut x.iter().zip(&found.added).map(|(v, d)| v - d)));
+    let plaus = plausibility(molecule.as_ref().unwrap_or(&counts));
     Ok(Res {
         formula: format_formula(&counts),
-        neutral: (!ion.add.is_empty())
-            .then(|| format_formula(&named(&mut x.iter().zip(&found.added).map(|(v, d)| v - d)))),
+        neutral: molecule.as_ref().map(|m| format_formula(m)),
         mz_calc: round(calc, 5),
         // + 0.0: an error that rounds to minus zero is written `0`
         delta_mda: round(d_da * 1000.0, 3) + 0.0,
@@ -92,8 +112,9 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
         mass_t: round(mass, 4),
         iso_t,
         frag_t: None,
+        plaus,
         total: if o.scored() {
-            round(combined(mass, iso_t, None, o.weights), 4)
+            round(combined(mass, iso_t, None, o.weights) * plaus, 4)
         } else {
             0.0
         },
@@ -128,7 +149,8 @@ pub(super) fn rank(res: &mut Vec<Res>, o: &Opts, z: i32) -> Result<usize> {
         for r in res.iter_mut() {
             let f = fragment_constraint(&r.formula, z, &o.frags, ppm, 50.0)?;
             r.frag_t = f.explained.map(|v| round(v, 4));
-            r.total = round(combined(r.mass_t, r.iso_t, f.explained, o.weights), 4);
+            let fit = combined(r.mass_t, r.iso_t, f.explained, o.weights);
+            r.total = round(fit * r.plaus, 4);
             r.frag = Some(f);
         }
         sort(res);
@@ -143,3 +165,7 @@ pub(super) fn rank(res: &mut Vec<Res>, o: &Opts, z: i32) -> Result<usize> {
 fn mass_t_raw(delta_ppm: f64, sigma_ppm: f64) -> f64 {
     libm::exp(-0.5 * (delta_ppm / sigma_ppm).powi(2))
 }
+
+#[cfg(test)]
+#[path = "plausibility_tests.rs"]
+mod plausibility_tests;
