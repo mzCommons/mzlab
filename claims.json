@@ -73,18 +73,6 @@
     ],
     "seen": 1798817751
   },
-  "E2E-ORDINE-REDRAW": {
-    "branch": "claude/project-thread-cqfpvx",
-    "checkout": "00fd4f494f9f4a0fa94a89bec1019e9e",
-    "created": 1798817967,
-    "expires": 1798828767,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_ordine.py"
-    ],
-    "seen": 1798817967
-  },
   "FEAT-FAMILY-APART": {
     "branch": "claude/project-thread-1qloze",
     "checkout": "00865570aaae49e7ab2db278a6af2d47",
