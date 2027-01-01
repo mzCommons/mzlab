@@ -18,25 +18,6 @@
     ],
     "seen": 1798793505
   },
-  "BRUKER-ACTIVATION": {
-    "branch": "claude/project-thread-egn9c0",
-    "checkout": "c91e039227af405e8783a0917f13a7a5",
-    "created": 1798793451,
-    "expires": 1798822251,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/bruker/extra.rs",
-      "crates/mzlab-lettori/src/brukerbaf/listing.rs",
-      "crates/mzlab-lettori/tests/bruker_baf.rs",
-      "crates/mzlab-lettori/tests/bruker_precursor.rs",
-      "crates/mzlab-lettori/tests/common_baf/mod.rs",
-      "docs/agenti/bruker-baf.md",
-      "docs/agenti/bruker-flex.md"
-    ],
-    "seen": 1798793451
-  },
   "CLI-HELP-COMPLETE": {
     "branch": "claude/project-thread-t3sg69",
     "checkout": "0dc161e350904a478c8f75c2c14c255d",
