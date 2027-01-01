@@ -22,6 +22,11 @@ pub(super) fn blank_record<R: Read + Seek>(
 /// Fewer zeros than the smallest entry of a scan index blank no structure.
 const FEWEST: u64 = 72;
 
+/// Whether a trailer record holds nothing but zeros: no instrument writes a whole one so, the bytes were never written or were wiped.
+pub(crate) fn no_record(rec: &[u8]) -> bool {
+    rec.len() as u64 >= FEWEST && rec.iter().all(|&b| b == 0)
+}
+
 /// First byte of the zeros at the end of the file; `None` when they are fewer than `FEWEST`.
 pub(super) fn zeros_from<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<Option<u64>> {
     let len = r.length()?;
