@@ -203,6 +203,8 @@ pub struct FileRunner {
     pub(crate) limit: Option<Limit>,
     /// Who listens to the command (`said.rs`), for the threads its jobs run on.
     ear: Option<crate::said::Heard>,
+    /// The lines of files read in part the command had said before this run (`flow batch` reads every file first): no job says them again.
+    pub(crate) told: Vec<String>,
 }
 
 impl FileRunner {
@@ -224,16 +226,8 @@ impl FileRunner {
             watch: None,
             limit: None,
             ear: crate::said::ear(),
+            told: crate::partial_read::said_lines(),
         }
-    }
-
-    /// The runner with the working memory of the alignment set to `mb` (None: the automatic budget) and the time limit of the run.
-    pub(crate) fn armed(mut self, mb: Option<f64>, limit: Option<Limit>) -> FileRunner {
-        if let Some(mb) = mb {
-            self.budget = crate::flow_out::Budget::given(mb);
-        }
-        self.limit = limit;
-        self
     }
 
     /// The runner that also takes the results of the run folders `from`.

@@ -283,6 +283,10 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--thr", "least ratio"),
     ("--note", "note"),
     ("--blank-sample", "blank's sample"),
+    ("--first", "first carbon"),
+    ("--method", "index formula"),
+    ("--t0", "dead time, min"),
+    ("--alkanes", "series or run"),
 ];
 
 /// A value placeholder that gives its flag a type the placeholder alone cannot (`N` is a number or a name).
@@ -296,6 +300,8 @@ const FLAG_TYPE: &[(&str, &str, Option<&str>)] = &[
     ("--to", "number", Some("min")),
     ("--at", "number", Some("min")),
     ("--max-shift", "number", Some("min")),
+    ("--t0", "number", Some("min")),
+    ("--first", "int", None),
 ];
 
 /// Defaults the commands apply when the flag is absent (only those the code states).

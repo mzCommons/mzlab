@@ -23,9 +23,9 @@ const BIANCO = (() => {
     if (!roles.includes("blank")) throw new Error(t(TABELLA.leftOut().some(n => SAMPLES.roleOf(TABELLA.files().find(f => f.file === n)) === "blank") ? "blank.err.nocolumn" : "blank.err.noblank"));
     if (!(st.factor >= 0) || !(st.min >= 1)) throw new Error(t("blank.err.param"));
     const j = await fetch("api/stat/blank", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ matrix: TABELLA.matrix(), roles, factor: st.factor, stat: st.stat, min_detect: st.min }) }).then(r => r.json());
+      body: JSON.stringify({ matrix: TABELLA.matrix(), roles, factor: st.factor, stat: st.stat, min_detect: st.min, injections: SAMPLES_DOC.injections(TABELLA.fileObjs()) }) }).then(r => r.json());
     if (j.error) throw I18N.err(j);
-    res = { r: j, features: tb.features };
+    res = { r: j, features: tb.features, names: TABELLA.fileObjs().map(f => f.file) };
     if (window.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_blank", { factor: st.factor, stat: st.stat, min: st.min });
     return res;
   }
@@ -37,12 +37,14 @@ const BIANCO = (() => {
     const tr = rows.map(({ f, q }) => `<tr data-mz="${f.mz}" data-rt="${f.rt}" tabindex="0" role="button" aria-label="${eh(t("feat.row.aria", { mz: fmt(f.mz), rt: fmt(f.rt, 2) }))}"><td class="num">${eh(f.id)}</td><td class="num">${fmt(f.mz)}</td><td class="num">${fmt(f.rt, 2)}</td><td class="num">${num(q.blank)}</td><td class="num">${num(q.threshold)}</td><td class="num">${num(q.max_sample)}</td><td class="num">${q.n_above}/${q.n_samples}</td></tr>`).join("");
     return `<h4 class="sm" style="margin:8px 0 2px">${eh(title)} (${idxs.length})</h4><div class="qq-scroll"><table class="qq-tab" id="${id}"><thead><tr>${head().map(h => `<th scope="col">${eh(h)}</th>`).join("")}</tr></thead><tbody>${tr}</tbody></table></div>`;
   }
+  /** names the re-injections an answer did not count as replicates */
+  const againHtml = (r, names) => (r.reinjections ? `<p class="sm">${eh(t("blank.reinj", { files: r.reinjections.map(i => names[i]).join(", ") }))}</p>` : "");
   function paintRes(box) {
     const el = box.querySelector("#blank-res");
     if (!el) return;
     if (!res) { el.innerHTML = ""; return; }
     const r = res.r;
-    el.innerHTML = `<div class="sm" role="status">${t("blank.sum", { k: r.kept.length, d: r.discarded.length, thr: r.factor, stat: r.stat === "mean" ? t("blank.stat.mean") : t("blank.stat.max"), nb: r.n_blank, min: r.min_detect })}</div>
+    el.innerHTML = `<div class="sm" role="status">${t("blank.sum", { k: r.kept.length, d: r.discarded.length, thr: r.factor, stat: r.stat === "mean" ? t("blank.stat.mean") : t("blank.stat.max"), nb: r.n_blank, min: r.min_detect })}</div>${againHtml(r, res.names)}
 ${list(t("blank.kept"), r.kept, "blank-kept")}${list(t("blank.discarded"), r.discarded, "blank-disc")}
 <div class="qq-form"><button type="button" id="blank-xlsx">Excel</button></div>`;
   }
@@ -75,6 +77,6 @@ ${tb ? TABELLA.leftOutHtml() : `<p class="sm">${t("blank.err.table")}</p>`}<div 
   // another table: the old lists and the note «load the table first» no longer belong to it
   document.addEventListener("tabella", () => { res = null; if (curBox && curBox.isConnected) paint(curBox); });
   if (typeof STAT !== "undefined") STAT.add({ id: "blank", title: "blank.title", hr: true, visible: () => true, mount });
-  return { mount, run, get params() { return st; }, get result() { return res; } };
+  return { mount, run, againHtml, get params() { return st; }, get result() { return res; } };
 })();
 window.BIANCO = BIANCO;

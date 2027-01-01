@@ -22,6 +22,12 @@
 - `MassCalOffset` of a frame is the byte where its record starts (0: it has none, and the run may have no `MSMassCal.bin`). Records lost to a cut or to zeros stay out of the mean and the read is partial for `warn.agilent.massCal` (`mobility::calibrate`); with none left each frame is `err.file.agilentCalibration`.
 - A multiplexed gate that nothing has taken apart (`ImsGateMode` 2, `ImsMuxProcessing` 1): a bin is not a drift time, so the spectra are written without it and `meta.notDecoded` says so.
 
+## CCS
+`AcqData/OverrideImsCal.xml` holds the single-field calibration of the run, when one was made (`ims_ccs.rs`): the drift gas with its mass, `TFix` and `Beta`, with `t = TFix + Beta CCS sqrt(m_ion / (m_ion + m_gas)) / z` (`t` in ms, `m_ion` = m/z times z).
+- It goes with the points as the curve of `ccs::Curve` (`coefficient` = sqrt(28.0134) / `Beta`, `exponent` 1, `t0` = -`TFix`): mobilogram, feature table rows, app, site and CLI, as a Waters run (`mobility-map.md`). An mzML converted from the folder has drift times and no CCS.
+- Nitrogen only. A cut file, another gas than the frame methods name, or a `Beta` that is not positive: no CCS, and `meta.notDecoded` says why.
+- Checked: on two public calibrant runs the CCS of the calibrant ions agrees with their published nitrogen values within 0.5 %.
+
 ## Damaged and cut copies
 - The files repeat their totals: `TIC` of a record is the sum of the counts in its block, and `FrameTic` of `IMSFrame.bin` is the sum of the bins of the frame. Both hold exactly in every run as acquired, and they are the only sign of a cut or overwritten file. The PNNL PreProcessor drops the weak points and rewrites the bins and the stored sum (drift bin 0) but leaves `FrameTic` as it was.
 - `FrameTic` and the stored sum that both differ from the bins, or a block past the end of `MSProfile.bin`: the frame is counted as missing. A block with other counts: `err.file.agilent` for its spectrum.

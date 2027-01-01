@@ -327,3 +327,37 @@ fn files_that_state_no_polarity_are_of_one_polarity() {
     assert!(!one(&[["", ""], [neg, neg]]));
     assert!(!one(&[[pos, neg]]));
 }
+
+#[test]
+fn a_row_named_by_a_stronger_ion_keeps_its_molecular_ion_in_the_table() {
+    use crate::table::{ROLE_ADDUCT, ROLE_M};
+    let r = recipe();
+    let rows = [
+        (200.0, 5.0, [1e4, 2e4, 4e4, 8e4]),
+        (200.4, 5.02, [5e3, 1.1e4, 2e4, 3.9e4]),
+    ];
+    // the shorter row is named by an adduct of the molecular ion at m/z 150
+    let mut t = table(&rows);
+    t.member_mz = vec![200.0, 200.4, 150.0];
+    t.member_rt = vec![5.0; 3];
+    t.member_role = vec![ROLE_M, ROLE_ADDUCT, ROLE_M];
+    t.member_start = vec![0, 1, 3];
+    merge(&mut t, &r, true);
+    assert_eq!(t.mz, vec![200.0, 200.4]);
+    // nor does a taller row renamed into the window take another in
+    let mut t = table(&rows);
+    t.member_mz = vec![200.0, 150.0, 200.4];
+    t.member_rt = vec![5.0; 3];
+    t.member_role = vec![ROLE_ADDUCT, ROLE_M, ROLE_M];
+    t.member_start = vec![0, 2, 3];
+    merge(&mut t, &r, true);
+    assert_eq!(t.mz, vec![200.0, 200.4]);
+    // with the molecular ion inside the window the two are one ion, as before
+    let mut t = table(&rows);
+    t.member_mz = vec![200.0, 200.4, 200.1];
+    t.member_rt = vec![5.0; 3];
+    t.member_role = vec![ROLE_M, ROLE_ADDUCT, ROLE_M];
+    t.member_start = vec![0, 1, 3];
+    merge(&mut t, &r, true);
+    assert_eq!(t.mz, vec![200.0]);
+}

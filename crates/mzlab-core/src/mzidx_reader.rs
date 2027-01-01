@@ -56,7 +56,7 @@ pub(crate) fn rows_before<'a>(
 
 fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Result<Table> {
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.scan(c, k);
@@ -70,7 +70,7 @@ fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Re
 /// The rows of a table with no scan yet, from the header of the reader, with room for all of them: a list that doubles holds the old and the new one together.
 pub(crate) fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
     let mut rows = rows_of_header(&readers_mzml::table_header(l, c)?)?;
-    rows.reserve(l.index(c)?.len());
+    rows.reserve(l.index_rows(c)?.len());
     Ok(rows)
 }
 
@@ -178,7 +178,7 @@ pub(crate) fn to_first(p: &mut First<'_>, (level, pol, hr): Seen, s: &Spectrum) 
 #[doc(hidden)]
 pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
     let mut rows = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.scan(c, k);
@@ -221,7 +221,7 @@ pub(crate) fn rows_before_double(
 ) -> Result<(Table, Table)> {
     let mut rows = empty_rows(l.simple(), c)?;
     let mut rows_cen = empty_rows(l, c)?;
-    let n = l.index(c)?.len();
+    let n = l.index_rows(c)?.len();
     let mut skips = Skips::default();
     for k in 0..n {
         let s = l.grezza(c, k);

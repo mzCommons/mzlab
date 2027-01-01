@@ -16,7 +16,7 @@ Plan, dialog and `--sample`: `wiff-sample-choice.md`.
 `crates/mzlab-cli/src/sample_ranges_tests.rs`: a `.wiff.scan` that holds only the planned ranges (zeros elsewhere, synthetic `tools/wiff_grande.py`) converts the chosen samples to the bytes of the whole pair, except the two identity lines (below).
 
 ## Not here (owner)
-- Q4, identity of a partial copy: the mzML `sourceFile` SHA-1 (and the `fileChecksum` over it) is taken over the bytes given, so a partial copy gives other values than the whole pair; the test asserts exactly those two lines differ, nothing else. How a partial copy is identified is not decided here. Meanwhile the engine hashes the sparse file when it indexes it.
+- Identity of a partial copy (Q4): the site gives its mzML writer the SHA-1 of the user's files (`to_mzml_with`, `sha1`), taken from the File while the ranges are copied, so `sourceFile` and `fileChecksum` are those of the whole pair (`tests/test_wiff_scarica_mzml.py`). The test above hands the engine a partial copy without that value, so there exactly those two lines differ. Not covered: a tab closed before the hash ended, with no user File left to hash.
 - The app reads files in place and copies nothing, so it has no OPFS range copy; it only prints the same plan (`--ranges`). Technical limit, not a gap.
 - Browser quota: Chromium counts a sparse OPFS file by its size, not by the bytes written (measured with `navigator.storage.estimate()`), hence the limit above. Other browsers were not measured. `ensureRoom` counts the bytes written; a copy the browser then refuses is read in place.
 - Screenshots: no UI change (the dialog is unchanged), so none. The owner's Analyst «Open Data File» screenshot is still pending.

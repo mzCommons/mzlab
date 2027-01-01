@@ -418,3 +418,37 @@ fn build_dry_run_checks_every_row_and_writes_nothing() {
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn an_activation_that_no_spectrum_has_adds_nothing() {
+    let d = dir("noact");
+    let lib = d.join("lib.json");
+    let (l, f) = (lib.to_str().unwrap(), msn());
+    let o = run(&[
+        "msn",
+        "lib",
+        "add",
+        l,
+        f.to_str().unwrap(),
+        "--id",
+        "STD-1",
+        "--formula",
+        "C14H15N3O5+",
+        "--activation",
+        "hdc",
+    ]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("err.msnlib.noActivation"), "{}", o.stderr);
+    assert!(!lib.exists());
+    // a manifest says which row is the wrong one
+    let manifest = d.join("m.tsv");
+    let text = format!(
+        "id\tneutral_formula\texpected_adduct\tfile\tactivation\nGOOD\tC14H15N3O5\t[M]+\t{0}\tcid\nBAD-ROW\tC14H15N3O5\t[M]+\t{0}\thdc\n",
+        msn().display()
+    );
+    std::fs::write(&manifest, text).unwrap();
+    let o = run(&["msn", "lib", "build", manifest.to_str().unwrap()]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("BAD-ROW"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(&d);
+}

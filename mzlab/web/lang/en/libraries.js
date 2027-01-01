@@ -334,6 +334,7 @@ I18N.add("en", {
   "lib.edit.open.tip": "Correct, filter and clean an MSP library, or your My lab spectra",
   "lib.edit.title": "Edit an MSP library",
   "lib.edit.note": "The edited library is saved as a new file.",
+  "lib.edit.noteLab": "My lab is kept in this browser. “Save MSP” makes a file of it.",
   "lib.edit.pick": "Choose an MSP file…",
   "lib.edit.lab": "My lab ({n})",
   "lib.edit.labName": "My lab",

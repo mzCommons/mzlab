@@ -1,3 +1,4 @@
+use super::library::aggiungi;
 use super::tests::{edge, find, graph_with, ion, shifted_graph, Strumento};
 use super::*;
 
@@ -437,5 +438,27 @@ fn the_dbe_of_an_annotated_labelled_ion_is_that_of_its_unlabelled_twin() {
     for (ion, twice) in [("[13C]2C4H8N3O", 9), ("[13C]C4H7N2", 7), ("C5H4D3N2", 7)] {
         assert_eq!(twice_dbe(&f(ion)), Some(twice), "{ion}");
         assert_eq!(even_electron(&f(ion), 1), Some(true), "{ion}");
+    }
+}
+
+#[test]
+fn an_activation_that_no_spectrum_has_is_said() {
+    let graph = |a: &str| {
+        let o = Options {
+            activation: Some(a.into()),
+            ..con("C8H11N4O2+")
+        };
+        shifted_graph(&o, &[0, 1, 2, 3], false, 0.0).0
+    };
+    for a in ["bananas", "etd", ""] {
+        let g = graph(a);
+        assert!(g.edges.is_empty() && g.spettri.is_empty(), "{a}");
+        assert!(
+            keys(&g).contains(&("warn.msngrafo.noActivation", None)),
+            "{a}: {:?}",
+            g.avvisi
+        );
+        let refused = aggiungi("", "S", &g, "{}").err().unwrap();
+        assert_eq!(refused.key, "err.msnlib.noActivation");
     }
 }

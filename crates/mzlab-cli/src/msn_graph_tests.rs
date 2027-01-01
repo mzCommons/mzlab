@@ -429,3 +429,27 @@ fn graph_rejects_invalid_precursor_grouping() {
         );
     }
 }
+
+#[test]
+fn an_export_with_no_spectrum_says_so() {
+    let f = msn();
+    let export = |extra: &[&str]| {
+        let mut a = vec!["msn", "graph", f.to_str().unwrap(), "--export"];
+        a.extend(extra);
+        crate::said::listen(|| run(&a))
+    };
+    for empty in [
+        &["msp", "--activation", "hcd"][..],
+        &["csv", "--node", "n99"],
+    ] {
+        let (o, heard) = export(empty);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(
+            heard.iter().any(|l| l.contains("no spectrum to export")),
+            "{empty:?}: {heard:?}"
+        );
+    }
+    let (o, heard) = export(&["csv"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(heard.is_empty(), "{heard:?}");
+}

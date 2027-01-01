@@ -155,9 +155,10 @@ fn the_app_op_is_the_cli_table_byte_for_byte() {
     ]);
     let files = std::fs::read_to_string(&tp).unwrap();
     let windows = std::fs::read_to_string(&wp).unwrap();
-    let app = mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "300.2@5").unwrap();
+    let app =
+        mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "300.2@5", "").unwrap();
     assert_eq!(String::from_utf8(cli.stdout).unwrap(), app);
-    let plain = mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "").unwrap();
+    let plain = mzlab_core::manint_rtref::table_any(&files, &windows, true, "", "", "").unwrap();
     assert_eq!(
         plain,
         mzlab_core::manint::table_text(&files, &windows, true).unwrap()
@@ -228,7 +229,7 @@ fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
     // the app's op is the same bytes (the flag is the document's max_shift there); without the reference the move is refused
     let files = std::fs::read_to_string(&tp).unwrap();
     let doc = r#"{"windows":[{"file":0,"tr":0,"a":2.8,"b":3.2,"follow":true}],"max_shift":0.1}"#;
-    let app = mzlab_core::manint_rtref::table_any(&files, doc, false, "", "300.2@5").unwrap();
+    let app = mzlab_core::manint_rtref::table_any(&files, doc, false, "", "300.2@5", "").unwrap();
     assert_eq!(app, csv);
     let plain = String::from_utf8(run(&args).stdout).unwrap();
     assert!(plain.lines().nth(2).unwrap().contains(",2.8,3.2,"));

@@ -17,7 +17,7 @@ from .i18n import UserError
 from .peaks import CE_STEP, Own, ce_cell, energies, join_lines, levels, means, one_energy, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
-from .reader.profile import LOW, is_ei, mass_profile, over_the_run
+from .reader.profile import LOW, is_ei, mass_profile, over_the_run, spectra
 
 MAP_POINTS_MAX = 200_000               # most points the sticks of the 3D viewer can ask for
 HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 3 ppm are the same peak when scans are averaged
@@ -71,7 +71,7 @@ class Item:
         self.label = base
         self.sha256 = getattr(self.run, "sha256", "")
         self.pol = part.get("pol") if part else None
-        self.sc = [s for s in self.run.scans if self._match(s)]
+        self.sc = [s for s in spectra(self.run) if self._match(s)]
         self._bpc: dict = {}
         self._tabs: dict = {}
 
@@ -182,16 +182,16 @@ class Item:
 
         Anything wrong here must never stop the file from opening: on an error the answer is today's low-resolution profile and `hr_err` says why."""
         try:
-            r = self.run
-            sc1 = [s for s in r.scans if s.level == 1]
-            sc2 = [s for s in r.scans if s.level > 1]
+            r, scans = self.run, spectra(self.run)
+            sc1 = [s for s in scans if s.level == 1]
+            sc2 = [s for s in scans if s.level > 1]
             med = lambda v: float(np.median(v)) if len(v) else None
             md = r.__dict__.get("_md")
             if md is None:
                 md = r.__dict__["_md"] = r.metadata()
             return {**({"ei": True} if is_ei(r, md.get("components", [])) else {}), "prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
-                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("AIF", ""))[0] not in ("DIA", "PRM", "AIF"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
+                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("AIF", ""))[0] not in ("DIA", "PRM", "AIF"), "infusion": infusion_like(scans), "max_level": max((s.level for s in scans), default=1),
                     "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
                     "mode2": "profile" if any(s.profile for s in sc2[:50]) else "centroid" if sc2 else None}
         except Exception as e:  # noqa: BLE001 -- the fallback is the behaviour of today
@@ -409,8 +409,8 @@ class Item:
         r = self.run
         if self.part:
             return {"ms1": "full", "ms2": "ms2", "mrm": "mrm"}[self.part["mode"]]
-        n1 = sum(1 for s in r.scans if s.level == 1)
-        n2 = len(r.scans) - n1
+        scans = spectra(r)
+        n1, n2 = sum(s.level == 1 for s in scans), sum(s.level != 1 for s in scans)
         if n2:
             return "ms2"
         if n1:
@@ -444,7 +444,7 @@ class Item:
             t, y = self.run.chromatogram(c["index"])
             unit = self.run.chromatogram_unit(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
-                        "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")]) else {}), **({"intensity_unit": unit} if unit else {}),
+                        "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")] or [{1: "positive", -1: "negative"}[v] for v in (c.get("pol"),) if v]) else {}), **({"intensity_unit": unit} if unit else {}),
                         "rt": [round(float(v), 4) for v in t], "y": levels(y)})
         return out
 
@@ -1026,7 +1026,7 @@ def file_parts(run) -> list[dict]:
     Each part is {"mode": "ms1" | "ms2" | "mrm", "pol": 1 | -1 | None, "tag": "MS1" | "MS2" | "MRM" (+ " pos" / " neg" when both polarities are there),
     "level": 2 | 3 | None (set only when the product scans have two levels: "MS2" and "MS3" are then two parts)}.
     """
-    sc = run.scans
+    sc = spectra(run)
     split = len({s.polarity for s in sc if s.polarity in (1, -1)}) > 1
     parts = []
     for mode, name, test in (("ms1", "MS1", lambda s: s.level == 1), ("ms2", "MS2", lambda s: s.level >= 2)):

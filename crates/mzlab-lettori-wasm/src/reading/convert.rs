@@ -82,7 +82,7 @@ pub fn to_mzml(
     progress: Function,
 ) -> Result<f64, JsValue> {
     to_mzml_with(
-        names, sizes, read, c, true, "standard", "", sink, progress, None,
+        names, sizes, read, c, true, "standard", "", sink, progress, None, None,
     )
 }
 
@@ -90,6 +90,8 @@ pub fn to_mzml(
 /// `mzlab-cli file convert` with the same `conv.numpress`, byte for byte (the download of a `.wiff` sample, also one the engine reads: the engine leaves out what `estesi` writes).
 /// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only `sciex` and `thermo` carry it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
 /// `centroid` (only `sciex`, the others refuse it so they do not grow): the profile scans as one point per peak, the file of the step `spectra.centroid` of `mzlab-cli flow run`.
+/// `sha1`: the SHA-1 of each member of the user's files, in the order of `names` (empty text: taken from the bytes of `read`). The page gives it when `read` serves a
+/// copy that holds only the byte ranges of one sample (zeros elsewhere), whose checksum is not the one of the source file.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn to_mzml_with(
@@ -103,6 +105,7 @@ pub fn to_mzml_with(
     sink: Function,
     progress: Function,
     centroid: Option<bool>,
+    sha1: Option<js_sys::Array>,
 ) -> Result<f64, JsValue> {
     let opz = mzlab_core::mzmlwrite::compression_options(compression)
         .ok_or_else(|| coded("err.file.mzmlWrite"))?;
@@ -114,7 +117,8 @@ pub fn to_mzml_with(
         _ => return Err(coded("err.route.unavailable")),
     };
     let m = Members::new(names, sizes, read)?;
-    let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
+    let fs = m.fileset_with(sha1.as_ref());
+    let mut l = open_sample(fs, c as usize).map_err(|e| error_json(&e))?;
     super::as_measured(&mut *l, c as usize, &m.read);
     if centroid == Some(true) {
         #[cfg(feature = "sciex")]

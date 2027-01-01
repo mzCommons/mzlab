@@ -139,6 +139,18 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 | `--formula` | string | formula |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
+| `--activation` | string | only the spectra of this activation (cid, hcd, ...) |
+| `--smiles` | string | structure of the molecule, kept with the entry |
+| `--molfile` | path | its 2D structure (a molfile), kept with the entry |
+| `--precursor-tol` | string | nom\|Da\|Nppm |
+| `--merge-energies` | bool | join energies |
+| `--isotopes` | bool | keep the isotope peaks |
+| `--pick` | set | fix the formula of one ion of the tree |
+| `--ppm-formula` | string | window of the sub-formulas, ppm (10) |
+| `--interpret` | bool | the entry also holds the neutral loss of each arc |
+| `--rules` | bool | rules |
+| `--breaks` | bool | the entry also holds the bonds of --smiles that give each node |
+| `--loss-groups` | bool | the entry also holds the functional groups that may give each loss |
 
 Output: JSON, schema `msn-lib-op/1`.
 
@@ -232,7 +244,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | `--rules` | bool | rules |
 | `--decoy` | int | decoy |
 | `--list` | path | list |
-| `--smiles` | string | the structure, when the record has none (one record) |
+| `--smiles` | string | the structure of the record, instead of the one it holds; one record only |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |
 | `--groups` | bool | per loss of the precursor that a cited rule names: the rules with what the structure of the record says of each, and per group whether the structure has it and how many other ions of the spectrum point to it (the numbers behind `msn graph --loss-groups`) |
 | `--out` | path | output |

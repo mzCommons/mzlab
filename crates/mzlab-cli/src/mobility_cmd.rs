@@ -21,7 +21,7 @@ usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [-
   --set NAME=VALUE  the cells of the map: nmz, columns of m/z (default 600, at most 2000), and nmob, the most rows of mobility (default 300, at most
                 1000). A row is a whole number of steps of the ramp (`steps`)
   --set z=N     with --mz: the charge of the ion, so that the apex has its CCS in square angstrom; gas=G and temp=T as in `ion ccs`.
-                A drift time has a CCS when the run carries its calibration (mob_cal.csv of a Waters .raw): the answer has `calibration` and no gas
+                A drift time has a CCS when the run carries its calibration (mob_cal.csv of a Waters .raw, OverrideImsCal.xml of an Agilent .d): the answer has `calibration` and no gas
   --ms-level N  default 1
   --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, mobility,intensity for a mobilogram, rt_min,intensity or
                 mz,intensity for a band

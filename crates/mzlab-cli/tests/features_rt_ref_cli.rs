@@ -1,4 +1,5 @@
-//! `mzlab-cli features --rt-ref MZ@RT[:S]` through the real binary on three synthetic runs, the last two 0.3 min later: the shift of each file
+//! `mzlab-cli features --rt-ref MZ@RT[:S]` through the real binary on three synthetic runs, the last two later (0.3 min; 0.8 where the drift must be
+//! beyond what the default RT map corrects): the shift of each file
 //! groups the late peaks with the early ones, the report and stderr carry the shift and its evidence, the dry run measures it from the indexes,
 //! a bad value is exit 2, and without the flag nothing changes.
 
@@ -19,10 +20,14 @@ fn ions(late: f64) -> Vec<Ion> {
 }
 
 fn series(tag: &str) -> PathBuf {
+    series_late(tag, 0.3)
+}
+
+fn series_late(tag: &str, late: f64) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_feat_rtref_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    for (k, late) in [0.0, 0.3, 0.3].into_iter().enumerate() {
+    for (k, late) in [0.0, late, late].into_iter().enumerate() {
         let f = d.join(format!("run_{}.mzML", k + 1));
         std::fs::write(f, mzml(&ions(late), k as u64 + 1)).unwrap();
     }
@@ -58,27 +63,24 @@ fn rows_at(csv: &str, mz: f64) -> usize {
 
 #[test]
 fn rt_ref_groups_the_late_runs_and_reports_the_shift_of_each_file() {
-    let d = series("on");
+    let d = series_late("on", 0.8);
     let off = run(&d, &["--report", "off.json"]);
     assert_eq!(off.status.code(), Some(0), "{}", text(&off.stderr));
     let off_csv = text(&off.stdout);
-    let on = run(&d, &["--rt-ref", "400.0@2.0:0.6", "--report", "on.json"]);
+    let on = run(&d, &["--rt-ref", "400.0@2.0:1", "--report", "on.json"]);
     assert_eq!(on.status.code(), Some(0), "{}", text(&on.stderr));
     let on_csv = text(&on.stdout);
-    // without the reference the 0.3 min drift splits each ion in two rows; with it, one row each
+    // without the reference a 0.8 min drift splits each ion in two rows; with it, one row each
     assert_eq!(rows_at(&off_csv, 250.1), 2, "{off_csv}");
     assert_eq!(rows_at(&on_csv, 250.1), 1, "{on_csv}");
     assert_eq!(rows_at(&on_csv, 455.3), 1, "{on_csv}");
     let err = text(&on.stderr);
-    assert!(err.contains("rt reference run_2.mzML: +0.3 min"), "{err}");
+    assert!(err.contains("rt reference run_2.mzML: +0.8 min"), "{err}");
     assert!(!text(&off.stderr).contains("rt reference"));
     let rep: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(d.join("on.json")).unwrap()).unwrap();
     assert!(
-        rep["recipe"]
-            .as_str()
-            .unwrap()
-            .ends_with("rt_ref=400@2:0.6"),
+        rep["recipe"].as_str().unwrap().ends_with("rt_ref=400@2:1"),
         "{rep}"
     );
     let files = rep["files"].as_array().unwrap();
@@ -86,7 +88,7 @@ fn rt_ref_groups_the_late_runs_and_reports_the_shift_of_each_file() {
         .iter()
         .map(|f| f["rt_shift_min"].as_f64().unwrap())
         .collect();
-    assert_eq!(shifts, vec![0.0, 0.3, 0.3], "{rep}");
+    assert_eq!(shifts, vec![0.0, 0.8, 0.8], "{rep}");
     for f in files {
         assert_eq!(f["rt_ref"]["status"], "ok", "{f}");
         assert_eq!(f["rt_ref"]["ion_mz"], 400.0, "{f}");

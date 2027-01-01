@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.4.3";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.5.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -294,7 +294,7 @@ export function createLr({ rb, notify = () => {} }) {
       const name = String(e.file || "");
       for (const it of items) {
         if (name !== it.file && name !== it.file.split("#")[0]) continue;
-        if (["sample", "blank", "standard"].includes(e.type)) it.type = e.type;      // the roles of samples/1 (role, sub, tconf) travel with the item: the page reads them back with the session; for (const k of ["role", "sub", "tconf"]) if (k in e) it[k] = e[k];
+        if (["sample", "blank", "standard"].includes(e.type)) it.type = e.type;
         if ("time" in e) it.time = num(e.time);
         if ("conc" in e) it.conc = num(e.conc);
         if ("cunit" in e) it.cunit = e.cunit || null;

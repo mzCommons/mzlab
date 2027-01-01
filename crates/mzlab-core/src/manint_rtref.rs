@@ -203,7 +203,7 @@ pub fn column_text(csv: &str, evidence: &str) -> Result<String> {
 }
 
 /// The `n`-th field of a CSV line (quotes respected).
-fn field(line: &str, n: usize) -> &str {
+pub(crate) fn field(line: &str, n: usize) -> &str {
     let (mut k, mut start, mut quoted) = (0, 0, false);
     for (i, c) in line.char_indices() {
         match c {
@@ -233,16 +233,22 @@ pub fn table_any(
     sums: bool,
     ions: &str,
     rtref: &str,
+    alkanes: &str,
 ) -> Result<String> {
     let table = |w: &str| match ions {
         "" => crate::manint::table_text(files, w, sums),
         i => crate::manint::table_text_ions(files, w, sums, i),
     };
-    if rtref.is_empty() {
-        return table(windows);
+    let csv = if rtref.is_empty() {
+        table(windows)?
+    } else {
+        let ev = evidence_text(files, rtref)?;
+        column_text(&table(&windows_text(windows, &ev)?)?, &ev)?
+    };
+    match alkanes {
+        "" => Ok(csv),
+        a => crate::ri::Ladder::parse(a.as_bytes())?.column_text(&csv),
     }
-    let ev = evidence_text(files, rtref)?;
-    column_text(&table(&windows_text(windows, &ev)?)?, &ev)
 }
 
 #[cfg(test)]

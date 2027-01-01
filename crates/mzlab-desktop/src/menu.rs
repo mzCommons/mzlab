@@ -71,7 +71,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 const QUIT: &str = "app.quit";
 const RECENT: &str = "menu.recent";
-const RECENT_OPEN: &str = "recent.open.";
 const RECENT_CLEAR: &str = "recent.clear";
 
 /// The entries of File > Open Recent: what `recent.json` holds (a missing file greyed), then «Clear Menu».
@@ -85,7 +84,7 @@ fn fill_recent(app: &AppHandle, sub: &Submenu<Wry>) -> tauri::Result<()> {
         };
         sub.append(&MenuItem::with_id(
             app,
-            format!("{RECENT_OPEN}{}", r.i),
+            r.menu_id(),
             name,
             !r.missing,
             None::<&str>,
@@ -186,11 +185,8 @@ pub fn help_keys() -> Vec<t::Key> {
 }
 
 pub fn on_event(app: &AppHandle, id: &str) {
-    if let Some(i) = id
-        .strip_prefix(RECENT_OPEN)
-        .and_then(|n| n.parse::<usize>().ok())
-    {
-        return crate::recent_cmd::open_from_menu(app, i);
+    if let Some((i, token)) = mzlab_desktop::recent::menu_selection(id) {
+        return crate::recent_cmd::open_from_menu(app, i, token.to_owned());
     }
     if id == RECENT_CLEAR {
         return crate::recent_cmd::clear(app);

@@ -1,7 +1,8 @@
 //! What a timsTOF run says about itself outside its spectra: `GlobalMetadata`, the properties of the first frame and the calibrations become the `method/1` document and the header of
 //! the mzML we write. Every key of `GlobalMetadata` goes into `fields` (nothing is lost); names, serials and paths are marked `identity`.
 
-use super::tables::Data;
+use super::spectra::Desc;
+use super::tables::{Data, Window};
 
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 
@@ -147,6 +148,16 @@ impl BrukerHeader {
         doc.map_or_else(String::new, |d| d.json())
     }
 
+    /// Counts what the spectra left out or lack, for the warnings of the method document.
+    pub fn count(&mut self, uncalibrated: usize, desc: &[Desc]) {
+        self.uncalibrated = uncalibrated;
+        let bad = |w: &Window| w.width.is_nan() || w.width < 0.0;
+        self.bad_widths = desc
+            .iter()
+            .filter(|d| d.iso.as_ref().is_some_and(bad))
+            .count();
+    }
+
     /// The notes of the method document: the frames without 1/K0 (TDF), then each damaged side table; none for a TSF with nothing damaged.
     fn notes(&self, nondec: Option<V>) -> Option<V> {
         let db = if self.tsf {
@@ -170,7 +181,13 @@ impl BrukerHeader {
                 self.uncalibrated
             )
         });
-        out.extend(damaged.chain(uncal).filter_map(|d| {
+        let widths = (self.bad_widths > 0).then(|| {
+            format!(
+                "{db}: isolation bounds of {} spectra (negative or missing isolation width)",
+                self.bad_widths
+            )
+        });
+        out.extend(damaged.chain(uncal).chain(widths).filter_map(|d| {
             obj(vec![
                 ("key", Some(V::s("meta.damaged"))),
                 ("place", text(&d)),
@@ -251,6 +268,8 @@ pub struct BrukerHeader {
     pub uncalibrated: usize,
     /// Frames of a TDF run whose `TimsCalibration` gives no 1/K0 (`mobility.rs`): told as `meta.notDecoded`.
     pub no_mobility: usize,
+    /// Spectra whose isolation width is negative or missing: counted in `warnings` as `meta.damaged`.
+    pub bad_widths: usize,
     /// (table, pages, records) of the database left out because they are damaged (`Sqlite::left_out`): counted in `warnings` as `meta.damaged`.
     pub left_out: Vec<(String, usize, usize)>,
     /// A schema newer than the checked ones and the compression an unknown `TimsCompressionType` was read with (`guess.rs`): told as `meta.versionGuessed`.

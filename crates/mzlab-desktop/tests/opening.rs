@@ -400,3 +400,22 @@ fn a_run_of_an_axima_brings_its_counts_and_its_calibration() {
     let alone = vec![at("lone.run"), at("other.raw")];
     assert_eq!(with_image_half(alone.clone()), alone);
 }
+
+#[test]
+fn fastflight_opens_the_matching_traces_and_calibration_once() {
+    use mzlab_desktop::opening::{plan_from_args, with_image_half};
+    let t = tempfile::tempdir().unwrap();
+    let at = |n: &str| t.path().join(n);
+    for n in ["Spot.FFC", "spot.FFT", "Spot.mzcal", "other.fft"] {
+        std::fs::write(at(n), b"x").unwrap();
+    }
+    let set = vec![at("Spot.FFC"), at("spot.FFT"), at("Spot.mzcal")];
+    assert_eq!(plan_from_args(&["Spot.FFC"], Some(t.path())).files, set);
+    assert_eq!(with_image_half(vec![at("Spot.FFC")]), set);
+    assert_eq!(with_image_half(set.clone()), set);
+    std::fs::remove_file(at("spot.FFT")).unwrap();
+    assert_eq!(
+        with_image_half(vec![at("Spot.FFC")]),
+        [at("Spot.FFC"), at("Spot.mzcal")]
+    );
+}

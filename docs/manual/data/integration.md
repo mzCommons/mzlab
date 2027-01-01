@@ -37,7 +37,7 @@ The peak-to-peak definition gives other values. State in your report which defin
 
 ## The table of areas
 
-After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
+After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures. For GC-MS files, choosing an alkane run in the [library search](../hr/libraries.md#gc-ms-ei-spectra) adds the retention index in a column "RI".
 
 ## Calibration line
 

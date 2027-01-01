@@ -27,7 +27,7 @@ if not wasm.exists():
         subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(wasm.parent), "target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm"], cwd=ROOT, check=True)
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
-for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-rete.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js"):
+for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-rete.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js", "libreria-tip.js"):
     copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 # the area files only: lang/en.js of the site is the bundled first part (tools/build_site.py bundle_lang), and the loader of the source would replace it for every test that runs after this one in the shard
 for f in (ROOT / "mzlab" / "web" / "lang").rglob("*/*.js"):
@@ -125,6 +125,17 @@ try:
                 pg.set_viewport_size({"width": w, "height": h}); assert pg.evaluate("(() => { const d = document.querySelector('#libdlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (w, h)
             pg.set_viewport_size({"width": 1400, "height": 1000})
         step("the list shows only names; the description is in the tooltip (pointer and keyboard), version, licence and attribution in the one of the size", show)
+        def resize_tip():
+            # a hover tooltip waits 350 ms: when the window changes size meanwhile it must not open, pinned to the bottom, over the progress of a download
+            pg.mouse.move(2, 2)
+            row = pg.locator("#lib-avail-list tr", has_text="Prova ESI+ MS2")
+            row.locator("td").first.dispatch_event("pointerover", {"pointerType": "mouse", "bubbles": True})
+            pg.set_viewport_size({"width": 1400, "height": 320}); frames(pg, 60)
+            try:
+                assert row.locator(".lib-tip").is_hidden(), row.locator(".lib-tip").bounding_box()
+            finally:
+                pg.set_viewport_size({"width": 1400, "height": 1000})
+        step("a change of size puts away a tooltip, also one still waiting to open", resize_tip)
         def touch_tip():
             # a finger has no hover: the «i» of the row opens its tooltip and closes it again, and the tooltip stays inside the screen
             for w, h in ((1180, 820), (820, 1180)):
