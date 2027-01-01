@@ -76,7 +76,7 @@ pub struct Params {
 }
 
 impl Params {
-    /// These parameters with the windows of one file: 5 ppm on centroids, the width of the peaks on a profile, where no `da` was given.
+    /// These parameters with the windows of one file: the scatter of the ions on centroids (5 ppm at least), the width of the peaks on a profile, where no `da` was given.
     pub fn for_file<R: ReadAt>(&self, idx: &mut Index<R>) -> Result<Params> {
         let mut window = |level: u8| -> Result<Option<f64>> {
             Ok(if self.da_auto {
@@ -231,6 +231,8 @@ impl Params {
             let num = || t.parse::<f64>().ok().filter(|x| x.is_finite());
             let count = |min: f64| num().filter(|x| *x >= min && x.fract() == 0.0);
             match k.as_str() {
+                // `null`, as the log writes it: automatic
+                "da" if matches!(v, Value::Null) => {}
                 "da" => {
                     p.da_auto = false;
                     p.da = num()

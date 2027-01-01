@@ -3,7 +3,7 @@
 use mzlab_core::idxread::Index;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
-use mzlab_core::peakwidth::profile_half_ppm;
+use mzlab_core::peakwidth::measured_half_ppm;
 use mzlab_core::{mzidx, upload};
 
 /// Gaussian peaks of 30 ppm, one point every 6 ppm.
@@ -50,7 +50,7 @@ fn width(scans: usize, centroid: impl Fn(usize) -> bool) -> Option<f64> {
     let p = upload::prepare(&mut src, bytes.len() as u64, "t.mzML").unwrap();
     let (idx, _) = mzidx::build_mzml_to_vec(&p.table, &bytes, 64 << 20).unwrap();
     let len = idx.len() as u64;
-    profile_half_ppm(&mut Index::open(idx, len).unwrap(), 1).unwrap()
+    measured_half_ppm(&mut Index::open(idx, len).unwrap(), 1).unwrap()
 }
 
 #[test]

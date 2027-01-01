@@ -137,8 +137,13 @@ pub(crate) fn table(
     s
 }
 
-fn params_json(o: &mut Out, p: &Params) {
-    o.raw("{\"da\":").num(p.da);
+/// `in_ppm`: no `da` was given and a file was read in ppm, so `da` is `null` (automatic); the ppm of each file is its `window_ppm`.
+fn params_json(o: &mut Out, p: &Params, in_ppm: bool) {
+    if in_ppm {
+        o.raw("{\"da\":null");
+    } else {
+        o.raw("{\"da\":").num(p.da);
+    }
     o.raw(",\"min_sn\":").num(p.min_sn);
     o.raw(",\"min_points\":").int(p.min_points as i64);
     o.raw(",\"min_shape\":").num(p.min_shape);
@@ -320,7 +325,7 @@ pub(crate) fn log(
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets-log/1\",\"params\":");
-    params_json(&mut o, p);
+    params_json(&mut o, p, files.iter().any(|f| f.window_ppm.is_some()));
     o.raw(",\"files\":[");
     for (i, f) in files.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -354,7 +359,7 @@ pub(crate) fn log(
 pub(crate) fn plan(p: &Params, names: &[String], targets: &[Target]) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets-plan/1\",\"params\":");
-    params_json(&mut o, p);
+    params_json(&mut o, p, false);
     o.raw(",\"files\":[");
     for (i, n) in names.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).raw("{\"file\":").str(n);

@@ -1,13 +1,18 @@
-//! The XIC half window of a high-resolution level without one given: ±5 ppm on centroids; on a profile the width of its own peaks (their median FWHM),
-//! because 5 ppm cuts the top off a time-of-flight peak and keeps a quarter of the ion (#10561).
+//! The XIC half window of a high-resolution level without one given, measured on the file: on a profile the width of its own peaks (their median
+//! FWHM), on centroids the scatter of their m/z between scans (`peakscatter`). 5 ppm cuts a time-of-flight ion and keeps part of it (#10561).
 
 use std::collections::HashMap;
 
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt};
 
-/// Half window on centroids, and the least one of a profile.
+#[path = "peakscatter.rs"]
+mod scatter;
+
+/// The least half window, and the one of an Orbitrap or FT-ICR on centroids.
 pub const CENTROID_PPM: f64 = 5.0;
+/// The half window of a time-of-flight level that cannot be measured (too few scans or peaks).
+pub const TOF_PPM: f64 = 20.0;
 /// Widest window the measure can give.
 const MAX_PPM: f64 = 100.0;
 /// The measure reads small slices of the peak table (which is in m/z order): some at fixed shares of it, some around the m/z of the strongest scans.
@@ -32,34 +37,56 @@ pub fn file_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Option<f64>>
     if !(if level > 1 { product } else { survey }) {
         return Ok(None);
     }
-    Ok(Some(profile_half_ppm(idx, level)?.unwrap_or(CENTROID_PPM)))
+    Ok(Some(measured_half_ppm(idx, level)?.unwrap_or(CENTROID_PPM)))
 }
 
-/// The half window in ppm for the scans of `level`; `None`: no profile there, or no peak that can be measured (the caller keeps 5 ppm).
-pub fn profile_half_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Option<f64>> {
+/// The half window in ppm measured on the scans of `level`; `None`: nothing to change, the caller keeps 5 ppm. A level with profile scans is
+/// measured on their peaks; a centroid one on the scatter of its ions, except an Orbitrap or FT-ICR, which stays at 5 ppm.
+pub fn measured_half_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Option<f64>> {
     let Some(si) = idx.section_of(level, None) else {
         return Ok(None);
     };
-    // only the profile scans are measured: a file can mix them with centroid ones, anywhere in the run
+    let an = crate::iteminfo::group_an(&idx.scans, level == 1);
+    let tof = (an == "TOFMS").then_some(TOF_PPM);
+    // a file can mix profile and centroid scans, anywhere in the run: each measure reads its own kind
     let (arrays, scans) = idx.arrays_scans(si)?;
+    let of = |id: &i64| scans.get(*id as usize);
     let profile: Vec<bool> = arrays
         .scan_ids
         .iter()
-        .map(|&id| scans.get(id as usize).is_some_and(|s| s.profile))
+        .map(|id| of(id).is_some_and(|s| s.profile))
         .collect();
-    if !profile.contains(&true) {
+    if profile.contains(&true) {
+        return Ok(profile_half_ppm(idx, si, &profile)?.or(tof));
+    }
+    if an == "FTMS" {
         return Ok(None);
     }
-    let n = idx.sections[si].n_peaks;
-    let mut ranges: Vec<(u64, u64)> = (0..SLICES)
-        .map(|k| (n / (2 * SLICES) * (2 * k + 1)).saturating_sub(SLICE / 2))
-        .map(|a| (a, (a + SLICE).min(n)))
+    // the scans of the polarity of the first one, in their order
+    let pol = arrays.scan_ids.first().and_then(of).map(|s| s.polarity);
+    let mut k = 0;
+    let rank: Vec<Option<usize>> = arrays
+        .scan_ids
+        .iter()
+        .map(|id| {
+            (of(id).map(|s| s.polarity) == pol).then(|| {
+                k += 1;
+                k - 1
+            })
+        })
         .collect();
-    for mz in strongest(idx, si, &profile)? {
-        let a = idx.search(si, mz - ION_DA, false)?;
-        let b = idx.search(si, mz + ION_DA, true)?;
-        ranges.push((a, b.min(a + SLICE)));
-    }
+    let keep: Vec<bool> = rank.iter().map(Option::is_some).collect();
+    let ranges = ranges(idx, si, &keep)?;
+    Ok(scatter::half_ppm(idx, si, &ranges, &rank)?.or(tof))
+}
+
+/// The width of the peaks of the profile scans of section `si`; `None`: no peak that can be measured.
+fn profile_half_ppm<R: ReadAt>(
+    idx: &mut Index<R>,
+    si: usize,
+    profile: &[bool],
+) -> Result<Option<f64>> {
+    let ranges = ranges(idx, si, profile)?;
     let mut widths = Vec::with_capacity(ranges.len());
     for (a, b) in ranges {
         let mut scans: Scans = HashMap::new();
@@ -71,6 +98,21 @@ pub fn profile_half_ppm<R: ReadAt>(idx: &mut Index<R>, level: u8) -> Result<Opti
         widths.extend(slice_width(&scans));
     }
     Ok((!widths.is_empty()).then(|| typical(&mut widths).ceil().clamp(CENTROID_PPM, MAX_PPM)))
+}
+
+/// The slices of the peak table of section `si` that a measure reads, from the positions `keep`.
+fn ranges<R: ReadAt>(idx: &mut Index<R>, si: usize, keep: &[bool]) -> Result<Vec<(u64, u64)>> {
+    let n = idx.sections[si].n_peaks;
+    let mut ranges: Vec<(u64, u64)> = (0..SLICES)
+        .map(|k| (n / (2 * SLICES) * (2 * k + 1)).saturating_sub(SLICE / 2))
+        .map(|a| (a, (a + SLICE).min(n)))
+        .collect();
+    for mz in strongest(idx, si, keep)? {
+        let a = idx.search(si, mz - ION_DA, false)?;
+        let b = idx.search(si, mz + ION_DA, true)?;
+        ranges.push((a, b.min(a + SLICE)));
+    }
+    Ok(ranges)
 }
 
 /// The median of the slices, capped at twice their lower quartile: two ions merged into one broad peak measure too wide, and the narrowest
