@@ -26,7 +26,8 @@ impl Second {
 
 /// Every field of the record of a scan, the extra ones of the xsd included.
 pub(super) fn header_fields(d: &AgilentD, r: &ScanRec) -> Vec<Field> {
-    let stated = d.all_ions_of(r).map_or(r.level, |_| 1);
+    let found = d.all_ions_of(r).filter(|_| !d.is_frame(r));
+    let stated = found.map_or(r.level, |_| 1);
     let mut v = vec![
         field("ScanID", r.id, None, None),
         field("ScanMethodID", r.method_id, None, None),

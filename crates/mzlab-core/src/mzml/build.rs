@@ -167,9 +167,10 @@ fn arrays_loose(h: &mut Head, item: &str) -> Result<(Vec<Array>, bool)> {
 /// spectra read so far, by id, for the immediate precursor of an MSn scan.
 pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<Spec>> {
     // optical detector (`MS:1000804`) and its emission and absorption children; kept here because `mzml_dad` is behind a feature
-    if ["MS:1000804", "MS:1000805", "MS:1000806"]
-        .iter()
-        .any(|t| h.terms.has(t))
+    if h.light_detector()
+        || ["MS:1000804", "MS:1000805", "MS:1000806"]
+            .iter()
+            .any(|t| h.terms.has(t))
     {
         return Ok(None);
     }

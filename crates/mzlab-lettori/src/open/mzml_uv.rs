@@ -2,7 +2,7 @@
 //! of a plain mzML. Each spectrum goes the way of a scan (`NumpressReader::element`), its wavelengths in the place of the m/z: the parser is in the module already.
 
 use mzlab_core::error::Result;
-use mzlab_core::mzmlhead::Chrom;
+use mzlab_core::mzmlhead::{Chrom, Writer};
 use mzlab_core::wiff::dad::DadData;
 
 use super::mzml_numpress::NumpressReader;
@@ -28,6 +28,14 @@ fn as_scan(xml: &mut [u8]) -> bool {
             term.copy_from_slice(*to);
         }
     }
+    // a UV or PDA spectrum known by its controller alone (`Head::light_detector`): name the mass spectrometer, so the parser takes it too
+    const KEY: &[u8] = b"controllerType=";
+    if let Some(i) = xml.windows(KEY.len()).position(|w| w == KEY)
+        && let Some(digit) = xml.get_mut(i + KEY.len())
+        && matches!(*digit, b'3' | b'4')
+    {
+        *digit = b'0';
+    }
     timed
 }
 
@@ -48,9 +56,10 @@ impl NumpressReader {
     }
 
     /// The row of the total trace for a file whose chromatograms `list` have none; its bytes are the first spectrum, for the unit.
-    pub(super) fn uv_row(&self, list: &[Chrom]) -> Option<Chrom> {
+    pub(super) fn uv_row(&self, list: &[Chrom], writer: Writer) -> Option<Chrom> {
         let &(start, end) = self.optical.first()?;
-        list.iter().all(|t| t.kind != "pda").then(|| Chrom {
+        let own = |t: &Chrom| t.kind == "pda" && !writer.single_channel(t);
+        (!list.iter().any(own)).then(|| Chrom {
             index: list.len(),
             id: UV_TOTAL.into(),
             start,
@@ -76,9 +85,11 @@ impl NumpressReader {
     fn uv_rows(&mut self) -> Result<Option<DadData>> {
         let (mut time_min, mut matrix_mau) = (Vec::new(), Vec::new());
         let mut nm: Vec<f64> = Vec::new();
+        let writer = Writer::of(&self.head_xml()?);
         for i in 0..self.optical.len() {
             let (a, b) = self.optical[i];
             let mut xml = self.element(a, b)?;
+            let scale = writer.uv_scale(&String::from_utf8_lossy(&xml), &self.groups);
             let timed = as_scan(&mut xml);
             let Some(s) = self.parsed(&xml)?.0.filter(|s| timed && !s.mz.is_empty()) else {
                 continue;
@@ -89,7 +100,7 @@ impl NumpressReader {
                 continue;
             }
             time_min.push(s.rt);
-            matrix_mau.extend_from_slice(&s.intensity);
+            matrix_mau.extend(s.intensity.iter().map(|&v| (f64::from(v) * scale) as f32));
         }
         let (Some(&start), Some(&stop), Some(&end)) = (nm.first(), nm.last(), time_min.last())
         else {

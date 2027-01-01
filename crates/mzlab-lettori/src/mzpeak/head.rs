@@ -4,6 +4,7 @@ pub use mzlab_core::xmltree::markup as esc;
 use std::fmt::Write;
 
 use mzlab_core::json::Value;
+use mzlab_core::mzmlwrite::xml_id;
 
 use super::names;
 use super::table::{PVal, Param};
@@ -104,8 +105,9 @@ pub fn params_xml(v: Option<&Value>) -> String {
     json_params(v).iter().map(param_xml).collect()
 }
 
+/// The id of a header element as the mzML writes it (an `xs:ID`, `xml_id`); its references go the same way.
 fn id_of(v: &Value) -> String {
-    esc(&v.get("id").map(scalar).unwrap_or_default())
+    xml_id(&v.get("id").map(scalar).unwrap_or_default())
 }
 
 fn list<'a>(o: &mut String, tag: &str, items: &'a [Value], each: impl Fn(&'a Value) -> String) {
@@ -140,7 +142,7 @@ fn instrument(c: &Value) -> String {
         x.push_str("</componentList>");
     }
     if let Some(s) = c.get("software_id").and_then(Value::str) {
-        let _ = write!(x, "<softwareRef ref=\"{}\"/>", esc(s));
+        let _ = write!(x, "<softwareRef ref=\"{}\"/>", xml_id(s));
     }
     x.push_str("</instrumentConfiguration>");
     x
@@ -177,7 +179,7 @@ fn data_processing(d: &Value) -> String {
         let sw = m
             .get("software_id")
             .and_then(Value::str)
-            .map_or(String::new(), |s| format!(" softwareRef=\"{}\"", esc(s)));
+            .map_or(String::new(), |s| format!(" softwareRef=\"{}\"", xml_id(s)));
         let _ = write!(
             x,
             "<processingMethod order=\"{}\"{sw}>{}</processingMethod>",
@@ -263,10 +265,10 @@ pub fn run_open(meta: &Value, note: Option<&str>) -> String {
         esc(&g("id").unwrap_or_else(|| "run".into()))
     );
     if let Some(v) = g("default_instrument_configuration_id") {
-        let _ = write!(o, " defaultInstrumentConfigurationRef=\"{}\"", esc(&v));
+        let _ = write!(o, " defaultInstrumentConfigurationRef=\"{}\"", xml_id(&v));
     }
     if let Some(v) = g("default_source_file_id") {
-        let _ = write!(o, " defaultSourceFileRef=\"{}\"", esc(&v));
+        let _ = write!(o, " defaultSourceFileRef=\"{}\"", xml_id(&v));
     }
     let mut params = json_params(run.and_then(|r| r.get("parameters")));
     let is_local = |p: &Param| p.name == LOCAL_START && matches!(p.value, Some(PVal::Text(_)));
@@ -289,4 +291,34 @@ pub fn run_open(meta: &Value, note: Option<&str>) -> String {
         }));
     }
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An id with a space is no `xs:ID`: it and its references are written as one NCName, so the schema takes the mzML.
+    #[test]
+    fn header_ids_and_their_references_are_ncnames() {
+        let meta = mzlab_core::json::parse(
+            br#"{"scan_settings_list":[{"id":"tiny scan settings"}],
+                 "software_list":[{"id":"my tool","version":"1"}],
+                 "instrument_configuration_list":[{"id":"1","software_id":"my tool"}],
+                 "data_processing_method_list":[{"id":"first step","methods":[{"order":1,"software_id":"my tool"}]}],
+                 "run":{"id":"r","default_instrument_configuration_id":"1"}}"#,
+        )
+        .unwrap();
+        let x = head(&meta) + &run_open(&meta, None);
+        for want in [
+            "<scanSettings id=\"tiny_scan_settings\">",
+            "<software id=\"my_tool\"",
+            "<softwareRef ref=\"my_tool\"/>",
+            "softwareRef=\"my_tool\"",
+            "<instrumentConfiguration id=\"_1\">",
+            "defaultInstrumentConfigurationRef=\"_1\"",
+            "<dataProcessing id=\"first_step\">",
+        ] {
+            assert!(x.contains(want), "{want}: {x}");
+        }
+    }
 }

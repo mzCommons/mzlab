@@ -49,7 +49,7 @@
   if (/Macintosh/.test(navigator.userAgent)) document.head.append(Object.assign(document.createElement("style"), { textContent: "#fs-btn{display:none!important}" }));
   const command = id => (id.startsWith("cmd.") && typeof BARRA !== "undefined" && BARRA.byId(id.slice(4))) || null;
   // what an entry that needs files asks before it runs; the commands ask BARRA, as Search does
-  const inData = () => inView("data") && !!state().sess;
+  const inData = () => inView("data") && !!(g.qqReady || state().sess);
   const CAN = {
     "file.session": () => !!document.querySelector(LAST),
     "file.export": () => AZIONI.ready(AZIONI.get("app.esporta"), { view: "data" }),
@@ -85,6 +85,7 @@
     BARRA.syncMode = (...a) => { const r = sync(...a); soon(); return r; };
     await loadScript("search-commands.js").catch(() => {});      // Save Chart, Compare and Shortcuts live there
     tell();
+    if (!g.qqReady && await until(() => g.qqReady)) tell();
   }).catch(() => { /* an app older than this page: its entries stay as they are */ });
   // Windows and Linux have no menu bar: the keys of the macOS menu (Cmd -> Ctrl, from the same table: `menu_keys`) run the same entries. The system's own items go to the window.
   const W = T.window && T.window.getCurrentWindow && T.window.getCurrentWindow();

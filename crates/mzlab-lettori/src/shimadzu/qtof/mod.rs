@@ -13,7 +13,7 @@ use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
 
-use super::load::{Data, Event as Seen, Fam};
+use super::load::{clock, Data, Event as Seen, Fam};
 use super::lss::Lss;
 use super::meta::{self, Meta};
 use super::{cut_short, lost_streams, refusal};
@@ -189,15 +189,20 @@ impl QtofReader {
 
     /// The rows of the scans whose records agree with the index.
     fn list(&mut self, s: &Streams, declared: usize, events: &[Event]) {
-        for i in 0..declared {
-            if let Some((row, entry)) = self.read_row(s, i, events) {
+        for (i, t) in clock(&s.times, TIME, declared).into_iter().enumerate() {
+            if let Some((row, entry)) = t.and_then(|t| self.read_row(s, (i, t), events)) {
                 self.rows.push(row);
                 self.index.push(entry);
             }
         }
     }
 
-    fn read_row(&self, s: &Streams, i: usize, events: &[Event]) -> Option<(Row, ScanEntry)> {
+    fn read_row(
+        &self,
+        s: &Streams,
+        (i, rt): (usize, f64),
+        events: &[Event],
+    ) -> Option<(Row, ScanEntry)> {
         let p = s.profile_index.get(i * INDEX..(i + 1) * INDEX)?;
         let c = s.centroid_index.get(i * INDEX..(i + 1) * INDEX)?;
         let number = i as u64 + 1;
@@ -230,7 +235,7 @@ impl QtofReader {
         }
         let entry = ScanEntry {
             id: format!("scan={number}"),
-            rt: f64::from(u32_at(&s.times, i * TIME)?) / 60_000.0,
+            rt,
             livello: event.level,
             polarita: if event.negative { -1 } else { 1 },
             tic: tic as f64,

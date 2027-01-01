@@ -18,6 +18,7 @@ use out::{list, obj, quoted};
 
 #[path = "import_header.rs"]
 mod header;
+pub(super) use header::{column_of, reserved, FREE};
 #[path = "import_apply.rs"]
 mod lay;
 #[path = "import_out.rs"]
@@ -30,6 +31,8 @@ mod rest;
 mod study;
 #[path = "import_text.rs"]
 mod text;
+#[path = "import_web.rs"]
+mod web;
 pub(crate) use text::COLUMNS_LINE;
 
 /// The free column of a replicate written as a label instead of a number.
@@ -187,6 +190,8 @@ fn read_rows(
     mappings: &mut Vec<String>,
 ) -> Result<Vec<Row>> {
     let (text, declared) = text::split(text)?;
+    // the old site table never declared its columns: a declared one is read by the usual rules
+    let plain = declared.is_empty();
     for column in declared {
         if table.column(&column.name).is_none() {
             table.columns.push(column);
@@ -207,7 +212,7 @@ fn read_rows(
         clocks,
         studied,
         rest,
-    } = header::read(table, &recs, &fields, add, log, mappings)?;
+    } = header::read(table, &recs, &fields, add, plain, log, mappings)?;
     let rows: Result<Vec<Row>> = recs[1..]
         .iter()
         .enumerate()
@@ -218,12 +223,21 @@ fn read_rows(
             }
             header::one_role(r, &fields, k + 2)?;
             let mut missing = Vec::new();
+            let extra = extras(r, &columns, k + 2, &mut missing)?;
+            let study = study::read(r, &studied, k + 2)?;
+            // a label in `replicate` and another one in `replicate_group`: one would write over the other
+            let label = |(name, v): &(String, Cell)| {
+                name == REPLICATE_GROUP && study.label().is_some_and(|l| display(v) != l)
+            };
+            if extra.iter().any(label) {
+                return Err(super::csv::bad(k + 2, REPLICATE_GROUP));
+            }
             Ok(Row {
-                extra: extras(r, &columns, k + 2, &mut missing)?,
+                extra,
                 missing,
                 rest: rest::read(r, &rest, k + 2)?,
                 phase: phase::read(r, &clocks, k + 2)?,
-                study: study::read(r, &studied, k + 2)?,
+                study,
                 n: k + 2,
                 hash: cell(r, hash).trim().into(),
                 sub: cell(r, sub).into(),

@@ -416,6 +416,7 @@ fn warn_keys(
         ("warn.flow.kinetics.fewPoints", flags.contains(&"fewPoints")),
         ("warn.flow.kinetics.notFitted", flags.contains(&"notFitted")),
         ("warn.flow.kinetics.noDecay", flags.contains(&"noDecay")),
+        ("warn.flow.kinetics.tooFast", flags.contains(&"tooFast")),
         ("warn.flow.kinetics.lateStart", flags.contains(&"lateStart")),
         ("warn.flow.kinetics.unmatched", unmatched),
         (

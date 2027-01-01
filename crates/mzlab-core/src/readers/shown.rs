@@ -41,14 +41,39 @@ pub fn other_mz_words(cause: &str) -> Option<&'static str> {
         SETTINGS_CUT => Some(", a file with the settings or the list of the scans is cut short"),
         START_DAMAGED => Some(", the start of the data file is damaged"),
         CUT_UNKNOWN => Some(", the file is cut and how many are missing is not known"),
+        Losses::WATERS_NO_CALIBRATION => Some(", m/z without the calibration of the run"),
         _ => None,
     }
 }
 
 impl Losses {
+    /// Cause of a Waters folder whose scans have no calibration polynomial (`_HEADER.TXT` missing, or without the `Cal Function` line of a function):
+    /// every m/z is the stored one.
+    pub const WATERS_NO_CALIBRATION: &'static str = "warn.waters.noCalibration";
     /// What the line of a read says when every m/z is of another calibration than the one of the run.
     pub(super) fn other_mz(&self) -> Option<&'static str> {
         other_mz_words(self.cause)
+    }
+    /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
+    /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
+    pub fn with_lost_recalibration(self, lost: bool) -> Losses {
+        if lost {
+            self.with_other_mz(BRUKER_RECALIBRATION)
+        } else {
+            self
+        }
+    }
+    /// The same read of a Waters folder, `lost` when a scanning function has no calibration: its m/z are wrong, which matters more than any scan left out,
+    /// so this cause replaces the others (the counts still say how many are missing).
+    pub fn with_no_calibration(self, lost: bool) -> Losses {
+        if !lost {
+            return self;
+        }
+        Losses {
+            cause: Self::WATERS_NO_CALIBRATION,
+            headers: self.read,
+            ..self
+        }
     }
     /// The same read of a data file whose start is damaged: partial even when every spectrum found is read.
     pub fn with_start_damaged(self, damaged: bool) -> Losses {

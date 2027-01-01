@@ -100,14 +100,16 @@ pub(crate) fn run(p: &Parsed, file: PathBuf, at: At, level: Option<u8>) -> Outco
         if p.flag("--sum") {
             return Err("--deconvolve reads one spectrum as it is: not with --sum".into());
         }
-        Ok((p.sample(&file)?, p.csv()?, p.out(), set_members(p)?))
+        let pol = super::pol::option(p)?;
+        Ok((p.sample(&file)?, p.csv()?, p.out(), set_members(p)?, pol))
     };
-    let (sample, csv, out, set) = match go() {
+    let (sample, csv, out, set, polarity) = match go() {
         Ok(a) => a,
         Err(e) => return Outcome::fail(&e),
     };
     let r = extract::with_tmp("spectrum", |tmp| -> Result<(String, String)> {
         let mut s = extract::open_sample(&file, sample, tmp)?;
+        s.routes.pol = polarity;
         let a = asked(&mut s, &at, level, None)?;
         let text = super::answer(&mut s, &query(&a.pairs), a.level)?;
         let scans = &s.routes.idx.scans;
@@ -117,6 +119,7 @@ pub(crate) fn run(p: &Parsed, file: PathBuf, at: At, level: Option<u8>) -> Outco
         let of: Vec<_> = scans
             .iter()
             .filter(|x| x.level == a.level && x.rt >= w0 - 1e-9 && x.rt <= w1 + 1e-9)
+            .filter(|x| super::pol::reads(&s, x.polarity))
             .collect();
         let neg = !of.is_empty() && of.iter().all(|x| x.polarity < 0);
         let doc = mzlab_core::specdeconv::deconvolve_text(&request(&text, hr, neg, &set, csv)?)?;

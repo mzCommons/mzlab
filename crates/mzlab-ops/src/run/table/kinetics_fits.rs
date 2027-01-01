@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::jsonb::{num, opt, text, write, Obj};
-use mzlab_core::kinetics::fit_decay;
+use mzlab_core::kinetics::{at_fastest, fit_decay, DECAY_GRID};
 use mzlab_core::pace::Pace;
 use mzlab_core::stats::wspearman;
 
@@ -115,7 +115,10 @@ pub(super) fn fit_json(
     let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
     let (k, sse) = (get("k"), get("sse"));
     let rho = wspearman(&t, &y, None);
-    let note = if k > 0.0 {
+    let fast = at_fastest(&t, k, DECAY_GRID);
+    let note = if fast {
+        "too_fast"
+    } else if k > 0.0 {
         ""
     } else if rho >= RISING {
         "rising"
@@ -141,6 +144,7 @@ pub(super) fn fit_json(
     };
     let flags = [
         (k <= 0.0, "noDecay"),
+        (fast, "tooFast"),
         (!reliable, "fewPoints"),
         (zero.is_some(), "lateStart"),
     ];

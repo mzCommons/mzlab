@@ -34,6 +34,9 @@ pub(crate) struct Inflate {
     pub(crate) allow_rewidth: bool,
 }
 
+/// Under this an array longer than its limit is damaged; over it (and over the limit) it is refused as a bomb.
+const BOMB: usize = 1 << 20;
+
 /// Output room of a first try, in compressed bytes: past it the buffer doubles.
 const FIRST_RATIO: usize = 16;
 
@@ -83,8 +86,10 @@ fn inflate_into(
 ) -> Result<()> {
     dec.reset(true);
     *n = 0;
-    // never more than `limit + 1` bytes: one over the limit is the proof of a bomb
-    let max = limit.saturating_add(1);
+    // a corrupt stream can give a few bytes more than declared: that is one damaged array, not a bomb, and the file is read without it
+    let ceiling = limit.max(BOMB);
+    // never more than `ceiling + 1` bytes: one over is the proof of a bomb
+    let max = ceiling.saturating_add(1);
     // room for the usual ratio first (real arrays compress 2 to 20 times), doubled by the loop when the stream holds more
     let first = limit
         .min(raw.len().saturating_mul(FIRST_RATIO).max(1 << 12))
@@ -108,10 +113,16 @@ fn inflate_into(
         pos += usize::try_from(dec.total_in() - before_in).unwrap_or(raw.len());
         let made = usize::try_from(dec.total_out() - before_out).unwrap_or(0);
         *n += made;
-        if *n > limit {
+        if *n > ceiling {
             return Err(Error::fixed_limit("zlib array", limit as u64));
         }
         match st {
+            Status::StreamEnd if *n > limit => {
+                return Err(zlib_error(
+                    ErrorKind::InvalidData,
+                    "more data than the array declares",
+                ))
+            }
             Status::StreamEnd => return Ok(()),
             _ if made == 0 && *n < buf.len() => {
                 return Err(zlib_error(

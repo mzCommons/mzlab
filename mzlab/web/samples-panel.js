@@ -206,9 +206,24 @@ function mount(box) {
   };
   box.onkeydown = e => {
     const el = e.target;
+    // A changed input fires change during Tab. The repaint replaces even the
+    // destination, so commit first and continue in the freshly drawn row.
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey && el.matches("#cmp-tab input[data-m]") && el.value !== el.defaultValue) {
+      e.preventDefault();
+      const { f, m } = el.dataset;
+      el.blur();
+      const controls = [...box.querySelectorAll("#cmp-tab :is(input, select):enabled, #cmp-exp")];
+      const i = controls.findIndex(c => c.dataset.f === f && c.dataset.m === m);
+      if (i >= 0) controls[i + (e.shiftKey ? -1 : 1)]?.focus();
+      return;
+    }
     if (e.key !== "Enter" || !el.dataset || el.dataset.m !== "time" || el.disabled) return;
     const v = readNumber(box, el);
-    if (v != null) { samplesEdit([{ file: el.dataset.f, time: v, tconf: true }]); paint(box); }
+    if (v != null) {
+      samplesEdit([{ file: el.dataset.f, time: v, tconf: true }]);
+      paint(box);
+      box.querySelector(`#cmp-tab [data-f="${CSS.escape(el.dataset.f)}"][data-m=time]`)?.focus();
+    }
   };
   box.onclick = async e => {
     const id = e.target.id, template = id === "cmp-template";

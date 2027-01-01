@@ -7,6 +7,7 @@ use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::spectra::placeholder;
 use super::table::{Param, Table};
+use mzlab_core::mzmlwrite::xml_id;
 
 /// `<chromatogramList>`: `cols` are the arrays of `chromatograms_data` (`None`: no data file).
 pub fn build(
@@ -38,7 +39,7 @@ pub fn build(
             n[k].unwrap_or(0).max(0)
         );
         if let Some(d) = &dp[k] {
-            let _ = write!(xml, " dataProcessingRef=\"{}\"", esc(d));
+            let _ = write!(xml, " dataProcessingRef=\"{}\"", xml_id(d));
         }
         xml.push('>');
         if let Some(c) = &kind[k] {

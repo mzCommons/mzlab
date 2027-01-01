@@ -14,10 +14,13 @@ mod params;
 mod reading;
 mod tags;
 mod uvtrace;
+mod uvunit;
 mod windows;
 
 pub use metadata::{analyzer_from_components, Metadata};
 pub(crate) use tags::find_tag;
+pub(crate) use uvunit::{cad_channel, numbered_channel};
+pub use uvunit::{in_counts, Writer, UV_COUNTS_WARNING};
 
 /// Values an array may inflate to at least (see `decode`).
 const MIN_VALUES: usize = 8 << 20;
@@ -83,17 +86,25 @@ fn chrom_of(
         d.dwell = head
             .named("MS_dwell_time")
             .or_else(|| after(&cid, "dwell=").map(|ms| ms / 1000.0));
-    } else if !head.any(&[
-        "MS:1000235",
-        "MS:1000627",
-        "MS:1000628",
-        "MS:1001473",
-        "MS:1001472",
-    ]) {
+    } else if numbered(&cid, "CAD ")
+        || !head.any(&[
+            // msconvert types the charged aerosol detector of a Thermo run as a total ion current
+            "MS:1000235",
+            "MS:1000627",
+            "MS:1000628",
+            "MS:1001473",
+            "MS:1001472",
+        ])
+    {
         d.kind = "analog".into();
     }
     d.n = head.declared().and_then(|n| i64::try_from(n).ok());
     d
+}
+
+fn numbered(id: &str, prefix: &str) -> bool {
+    id.strip_prefix(prefix)
+        .is_some_and(|r| r.starts_with(|d: char| d.is_ascii_digit()))
 }
 
 pub(crate) fn find(h: &[u8], n: &[u8], from: usize) -> Option<usize> {
@@ -168,6 +179,10 @@ pub struct Mzml<R: ReadAt> {
     pub size: u64,
     /// The file's param groups, read from the header the first time a chromatogram refers to one.
     groups: Option<crate::spechead::Groups>,
+    /// Who wrote the file, read from its header the first time a UV number needs it (`uvunit.rs`).
+    writer: Option<Writer>,
+    /// Set by a read of the optical matrix whose intensities are counts of a scale the file does not give.
+    pub uv_unknown: bool,
 }
 
 /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum that has an array list, or `None` (no mobility array there, or no spectrum).
@@ -203,6 +218,8 @@ impl<R: ReadAt> Mzml<R> {
             r,
             size,
             groups: None,
+            writer: None,
+            uv_unknown: false,
         }
     }
 
@@ -232,7 +249,22 @@ impl<R: ReadAt> Mzml<R> {
     pub fn chromatogram(&mut self, c: &Chrom) -> Result<(Vec<f64>, Vec<f64>)> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
-        reading::pair_of(&chunk, c, &groups)
+        let (t, mut y) = reading::pair_of(&chunk, c, &groups)?;
+        if (c.kind == "pda" && numbered_channel(&c.id)) || cad_channel(&c.id) {
+            let unit = self.chromatogram_unit_as_written(&chunk, &groups);
+            if let Some((k, _)) = self.rescale(c, &unit)? {
+                y.iter_mut().for_each(|v| *v *= k);
+            }
+        }
+        Ok((t, y))
+    }
+
+    fn chromatogram_unit_as_written(
+        &self,
+        chunk: &[u8],
+        groups: &crate::spechead::Groups,
+    ) -> String {
+        crate::mzml::unit_of(&crate::spechead::parse(&text(chunk), groups).unwrap_or_default())
     }
 
     /// The unit of a chromatogram, or "": the terms of its own header and of the file's param groups, as the parse reads them (`mzml::unit_of`).
@@ -245,7 +277,11 @@ impl<R: ReadAt> Mzml<R> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
-        Ok((crate::mzml::unit_of(&head), ChromTerms::of(&head)))
+        let mut unit = crate::mzml::unit_of(&head);
+        if let Some((_, shown)) = self.rescale(c, &unit)? {
+            unit = shown.into();
+        }
+        Ok((unit, ChromTerms::of(&head)))
     }
 
     /// The start of the file, read in blocks until `<run ` and `extra` more bytes are in (the whole file when there is no `<run `).

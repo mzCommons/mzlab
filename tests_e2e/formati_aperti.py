@@ -44,6 +44,24 @@ def mzml_file(path, numpress, n=40):
     out.append('</spectrumList></run></mzML>')
     Path(path).write_text("".join(out), encoding="utf-8")
 
+def mzml_bins_file(path, frames=20, bins=4):
+    """One spectrum per drift bin, as msconvert writes an ion mobility run without --combineIonMobilitySpectra: `frames` MS1 frames of `bins` spectra each, every one
+    with the drift time of its bin and the TIC of its whole frame; returns the TIC of each frame"""
+    def cv(a, value=""): return f'<cvParam cvRef="MS" accession="{a}" name="n" value="{value}"/>'
+    tics = [sum(100.0 * (d + 1) + k + i for d in range(bins) for i in range(30)) for k in range(frames)]
+    out = ['<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="1"><cv id="MS" fullName="PSI-MS" version="4.1.0" URI="x"/></cvList>',
+           f'<run id="r"><spectrumList count="{frames * bins}">']
+    for k in range(frames):
+        for d in range(bins):
+            mz = b64(struct.pack("<30d", *[100 + 0.5 * i for i in range(30)])); it = b64(struct.pack("<30d", *[100.0 * (d + 1) + k + i for i in range(30)]))
+            array = lambda kind, data: f'<binaryDataArray encodedLength="{len(data)}">' + cv("MS:1000576") + cv("MS:1000523") + cv(kind) + f'<binary>{data}</binary></binaryDataArray>'
+            out.append(f'<spectrum index="{k * bins + d}" id="frame={k + 1} scan={d + 1}" defaultArrayLength="30">' + cv("MS:1000511", 1) + cv("MS:1000130") + cv("MS:1000127") + cv("MS:1000285", tics[k])
+                       + '<scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="%.4f" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/>' % (k * 0.1)
+                       + cv("MS:1002476", d + 1) + '</scan></scanList><binaryDataArrayList count="2">' + array("MS:1000514", mz) + array("MS:1000515", it) + '</binaryDataArrayList></spectrum>')
+    out.append('</spectrumList></run></mzML>')
+    Path(path).write_text("".join(out), encoding="utf-8")
+    return tics
+
 def mzxml_file(path, n=40):
     """n MS1 scans, 64-bit big-endian peaks in zlib, with the <index> at the end; returns (rt in minutes, TIC) of each"""
     body = ['<?xml version="1.0" encoding="ISO-8859-1"?>\n<mzXML xmlns="http://sashimi.sourceforge.net/schema_revision/mzXML_3.2"><msRun scanCount="%d" startTime="PT0S" endTime="PT%dS">\n' % (n, 3 * n),

@@ -11,7 +11,7 @@ function facts(p) {
   const ce = ms2 && p.prec != null ? ((f.ms2_exps || []).find((/** @type {any} */ e) => Math.abs(e.prec - p.prec) < 0.6) || {}).ce : null;
   /** @type {[string, string][]} */ const out = [[T("tabp.f.sample"), String(f.label || "")], [T("tabp.f.scan"), d.scans === 1 && i != null ? (d.no != null && d.no !== i + 1 ? `${d.no} (${i + 1}${d.n ? "/" + d.n : ""})` : String(i + 1) + (d.n ? "/" + d.n : "")) : T("spec.scanLine.avg", { n: d.scans })],
     [T("tabp.f.rt"), rt ? String(rt.textContent) : ""], [T("tabp.f.level"), "MS" + (ms2 ? p.level : 1)]];
-  if (ms2 && p.prec != null) out.push([T(product(p) ? "tabp.f.prod" : "tabp.f.prec"), I18N.num(p.prec, a.hrp ? a.dec : (p.dec ?? 2))]);
+  if (ms2 && p.prec != null) out.push([T(product(p) ? "tabp.f.prod" : "tabp.f.prec"), I18N.num(x.ion ?? p.prec, a.hrp ? a.dec : (p.dec ?? 2))]);
   if (ce != null) out.push([T("tabp.f.ce"), I18N.num(ce, 1) + " eV"]);
   if (pol) out.push([T("tabp.f.pol"), pol === "+" ? T("tabp.pos") : T("tabp.neg")]);
   const z = zoomed(p); if (z) out.push([T("tabp.f.range"), I18N.num(z[0], 2) + " – " + I18N.num(z[1], 2)]);

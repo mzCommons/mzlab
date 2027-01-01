@@ -508,6 +508,10 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
         h.run_params
             .push((lock_mass::PARAM.to_string(), word.to_string()));
     }
+    if l.warmed() {
+        h.run_params
+            .push(("temperature correction".to_string(), "applied".to_string()));
+    }
     h.run_params.push((method::USERPARAM.to_string(), doc));
     Ok(h)
 }

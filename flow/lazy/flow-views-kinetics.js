@@ -13,7 +13,7 @@
   // the reasons and notes the step writes, as keys written out so the catalog check sees them
   const WHY = /** @type {Record<string, string>} */ ({ no_peak: "flow.kin.why.noPeak", no_uv_peak: "flow.kin.why.noUvPeak", no_time: "flow.kin.why.noTime", t0_not_used: "flow.kin.why.t0NotUsed",
     role_not_used: "flow.kin.why.roleNotUsed", too_few_times: "flow.kin.why.tooFewTimes", no_signal: "flow.kin.why.noSignal", no_parent_k: "flow.kin.why.noParentK" });
-  const NOTE = /** @type {Record<string, string>} */ ({ rising: "flow.kin.note.rising", k_zero: "flow.kin.note.kZero" });
+  const NOTE = /** @type {Record<string, string>} */ ({ rising: "flow.kin.note.rising", k_zero: "flow.kin.note.kZero", too_fast: "flow.kin.note.tooFast" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.kin.mark.used", forced: "flow.kin.mark.forced", zero: "flow.kin.mark.zero", uvoff: "flow.kin.mark.uvoff", skipped: "flow.kin.mark.skipped" });
   const word = (/** @type {Record<string, string>} */ m, /** @type {any} */ v) => (m[String(v)] ? T(m[String(v)]) : String(v));
   // one shape and colour per kind of point (shape is the cue that does not need colour)

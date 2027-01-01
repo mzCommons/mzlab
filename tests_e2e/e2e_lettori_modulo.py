@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib; from lib import wait_for_js, Steps  # noqa: F401  (patches wait_for_function for the CSP)
 import agilent_sintetico
-from formati_aperti import mzml_file, mzxml_file, cdf_file  # noqa: E402
+from formati_aperti import mzml_file, mzml_bins_file, mzxml_file, cdf_file  # noqa: E402
 
 step = steps = Steps()
 
@@ -33,6 +33,7 @@ for nm, flag in (("npa", True), ("npb", False)):   # two folders of one mzML eac
     (tmp / nm).mkdir(); mzml_file(tmp / nm / "np.mzML", flag)
 (tmp / "npt").mkdir()   # a numpress mzML cut after three quarters of its bytes: it opens with the spectra it holds and says how many are missing
 (tmp / "npt" / "np.mzML").write_bytes((tmp / "npa" / "np.mzML").read_bytes()[:(tmp / "npa" / "np.mzML").stat().st_size * 3 // 4])
+(tmp / "bins").mkdir(); BTIC = mzml_bins_file(tmp / "bins" / "b.mzML")   # one spectrum per drift bin
 (tmp / "xml").mkdir(); XTIC = mzxml_file(tmp / "xml" / "x.mzXML")
 (tmp / "xmlt").mkdir()   # the same mzXML cut in half: it opens with the scans it holds and its scanCount says how many are missing
 (tmp / "xmlt" / "x.mzXML").write_bytes((tmp / "xml" / "x.mzXML").read_bytes()[:(tmp / "xml" / "x.mzXML").stat().st_size // 2])
@@ -183,6 +184,10 @@ try:
             assert li.count() == 1, pg.inner_text("#flist")
             n = int(li.get_attribute("data-cvmiss")); assert 0 < n < 40, n
         step("a truncated numpress mzML opens with the spectra it holds and its row says how many are missing", numpress_truncated)
+        def bins_open():
+            r = one("bins"); assert r["files"] == ["b.mzML"] and r["miss"] == 0, (r["files"], r["miss"])
+            y = r["tic"].get("y"); assert y and len(y) == len(BTIC) and all(abs(a - b) <= 1e-6 * b for a, b in zip(y, BTIC)), (y and (len(y), y[:3]), BTIC[:3])
+        step("an mzML with one spectrum per drift bin opens (through the «aperti» module) with one scan per frame", bins_open)
         def mzxml_opens():
             r = one("xml"); assert r["files"] == ["x.mzML"], r["files"]
             y = r["tic"].get("y"); assert y and len(y) == 40 and all(abs(a - b) <= 1e-4 * b for a, b in zip(y, XTIC)), (y and y[:3], XTIC[:3])

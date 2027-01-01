@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 
 use super::out::obj;
-use super::{phase, rest, study};
+use super::{phase, rest, study, web};
 use crate::error::Result;
 use crate::samples::columns::infer;
-use crate::samples::csv::bad;
+use crate::samples::csv::{bad, field_of};
 use crate::samples::csv_fields::Cells;
 use crate::samples::{Column, Table};
 
@@ -18,10 +18,89 @@ pub(super) struct Read {
     pub(super) rest: rest::Columns,
 }
 
-/// The declared column a header names: by its name, or as `name (unit)`.
-fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
+/// What the headers write, each once: `temp` and `temp (K)`, or `concentration` and `dose`, are refused, as the second would win without a word.
+#[derive(Default)]
+struct Targets(BTreeSet<(bool, String)>);
+
+impl Targets {
+    /// `column`: a free column, else a field of the sample.
+    fn claim(&mut self, column: bool, name: &str, header: &str) -> Result<()> {
+        let name = if !column && name == "dose" {
+            "concentration"
+        } else {
+            name
+        };
+        let new = self.0.insert((column, name.to_string()));
+        new.then_some(()).ok_or_else(|| bad(1, header))
+    }
+}
+
+/// What the headers read so far: the targets taken, the free columns of the file and one line of the report for each header.
+struct Taken<'a> {
+    targets: Targets,
+    columns: Vec<(usize, Column)>,
+    mappings: &'a mut Vec<String>,
+    log: &'a mut Vec<String>,
+}
+
+impl<'a> Taken<'a> {
+    fn new(mappings: &'a mut Vec<String>, log: &'a mut Vec<String>) -> Self {
+        Taken {
+            targets: Targets::default(),
+            columns: Vec::new(),
+            mappings,
+            log,
+        }
+    }
+
+    /// The column that says which file a row is.
+    fn identity(&mut self, header: &str, name: &str) {
+        self.mappings.push(mapping(header, name, "identity"));
+    }
+
+    fn field(&mut self, header: &str, name: &str) -> Result<()> {
+        self.targets.claim(false, name, header)?;
+        self.mappings.push(mapping(header, name, "field"));
+        Ok(())
+    }
+
+    fn column(&mut self, header: &str, i: usize, column: Column) -> Result<()> {
+        self.targets.claim(true, &column.name, header)?;
+        self.mappings
+            .push(mapping(header, &column.name, column.kind.name()));
+        self.columns.push((i, column));
+        Ok(())
+    }
+
+    /// A column that is not used: logged, never dropped without a word.
+    fn ignored(&mut self, header: &str) {
+        self.mappings.push(mapping(header, "", "ignored"));
+        self.log.push(obj(&[
+            ("what", "ignored_column".into()),
+            ("row", "1".into()),
+            ("file", String::new()),
+            ("from", header.to_string()),
+            ("to", String::new()),
+        ]));
+    }
+}
+
+/// `extra:name` is always the free column `name`, whatever that name is: `export` writes it so no free column is taken for a field.
+pub(in crate::samples) const FREE: &str = "extra:";
+
+/// Whether some reader takes `name` as the header of a field of the sample.
+pub(in crate::samples) fn reserved(name: &str) -> bool {
+    field_of(name).is_some()
+        || !matches!(phase::Columns::default().take(0, name), Ok(None))
+        || !matches!(study::Columns::default().take(0, name), Ok(None))
+        || rest::Columns::default().take(0, name).is_some()
+}
+
+/// The declared column a header names: as `extra:name`, by its name, or as `name (unit)`.
+pub(in crate::samples) fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
     let h = header.trim();
-    table.column(h).or_else(|| {
+    let free = h.strip_prefix(FREE).and_then(|n| table.column(n));
+    free.or_else(|| table.column(h)).or_else(|| {
         table.columns.iter().find(|c| {
             c.unit.as_ref().is_some_and(|u| {
                 h.strip_prefix(c.name.as_str())
@@ -29,6 +108,34 @@ fn column_of<'a>(table: &'a Table, header: &str) -> Option<&'a Column> {
             })
         })
     })
+}
+
+/// The free column of a label the site saved: the declared one, or a new one typed by its values. None for a column of the user's
+/// own when new columns are not asked for. A label that states a unit is refused by a column in another one, or in none: nothing
+/// is converted, and the number would be read in the column's unit.
+fn web_column(
+    table: &mut Table,
+    recs: &[Cells],
+    i: usize,
+    to: &web::To,
+    add: bool,
+) -> Result<Option<Column>> {
+    let (name, unit) = match to {
+        web::To::Free(name, unit) => (*name, *unit),
+        web::To::Own(name) if add => (name.as_str(), None),
+        _ => return Ok(None),
+    };
+    if let Some(column) = table.column(name) {
+        // the three ways to write a microlitre; the site's only label with a unit
+        if unit.is_some() && !matches!(column.unit.as_deref(), Some("µL" | "μL" | "uL")) {
+            return Err(bad(1, &recs[0][i].0));
+        }
+        return Ok(Some(column.clone()));
+    }
+    let mut column = new_column(name, recs, i);
+    column.unit = unit.map(str::to_string);
+    table.columns.push(column.clone());
+    Ok(Some(column))
 }
 
 /// A new free column for an unknown header, typed by the values under it. The header is its name: no unit is read out of it.
@@ -45,6 +152,7 @@ pub(super) fn read(
     recs: &[Cells],
     fields: &[Option<&'static str>],
     add: bool,
+    plain: bool,
     log: &mut Vec<String>,
     mappings: &mut Vec<String>,
 ) -> Result<Read> {
@@ -52,11 +160,17 @@ pub(super) fn read(
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let identity = [at("file"), at("sha256"), at("sub_sample")];
     let named = [at("sample_id"), at("kind"), at("blank_kind"), at("group")];
-    let mut columns = Vec::new();
     let mut clocks = phase::Columns::default();
     let mut studied = study::Columns::default();
     let mut rest = rest::Columns::default();
     let mut seen = BTreeSet::new();
+    let mut taken = Taken::new(mappings, log);
+    // a column an `extra:` header names is not also the one of the bare header, which is then the field
+    let named_free: BTreeSet<&str> = (head.iter())
+        .filter_map(|(h, _)| h.trim().strip_prefix(FREE))
+        .collect();
+    // where the labels of a table the site saved go (`import_web.rs`), found before the file adds columns
+    let mut web = web::targets(head, table, plain);
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
             && fields[..i].contains(&fields[i])
@@ -66,11 +180,23 @@ pub(super) fn read(
         if h.trim().is_empty() || (fields[i].is_none() && !seen.insert(h.trim())) {
             return Err(bad(1, h));
         }
+        if let Some(to) = web[i].take() {
+            if let web::To::Field(field) = to {
+                if let Some(field) = rest.take(i, field) {
+                    taken.field(h, field)?;
+                }
+            } else if let Some(column) = web_column(table, recs, i, &to, add)? {
+                taken.column(h, i, column)?;
+            } else {
+                taken.ignored(h);
+            }
+            continue;
+        }
         if fields[i].is_none()
             && let Some(column) = column_of(table, h)
+            && (h.trim().starts_with(FREE) || !named_free.contains(column.name.as_str()))
         {
-            mappings.push(mapping(h, &column.name, column.kind.name()));
-            columns.push((i, column.clone()));
+            taken.column(h, i, column.clone())?;
             continue;
         }
         let clock = match fields[i] {
@@ -78,33 +204,25 @@ pub(super) fn read(
             Some(_) => None,
         };
         if let Some(field) = clock.or(studied.take(i, h)?) {
-            mappings.push(mapping(h, field, "field"));
+            taken.field(h, field)?;
             continue;
         }
         if identity.contains(&Some(i)) {
-            mappings.push(mapping(h, fields[i].unwrap(), "identity"));
+            taken.identity(h, fields[i].unwrap());
         } else if named.contains(&Some(i)) {
-            mappings.push(mapping(h, fields[i].unwrap(), "field"));
+            taken.field(h, fields[i].unwrap())?;
         } else if let Some(field) = rest.take(i, h) {
-            mappings.push(mapping(h, field, "field"));
+            taken.field(h, field)?;
         } else if add && fields[i].is_none() {
             let column = new_column(h.trim(), recs, i);
-            mappings.push(mapping(h, &column.name, column.kind.name()));
             table.columns.push(column.clone());
-            columns.push((i, column));
+            taken.column(h, i, column)?;
         } else {
-            mappings.push(mapping(h, "", "ignored"));
-            log.push(obj(&[
-                ("what", "ignored_column".into()),
-                ("row", "1".into()),
-                ("file", String::new()),
-                ("from", h.to_string()),
-                ("to", String::new()),
-            ]));
+            taken.ignored(h);
         }
     }
     Ok(Read {
-        columns,
+        columns: taken.columns,
         clocks,
         studied,
         rest,
