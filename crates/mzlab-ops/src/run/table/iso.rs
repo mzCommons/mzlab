@@ -1,7 +1,7 @@
 //! The spectra of an isotope batch over the rows of a feature table (`ion fit`, ISO-FIT-TABLE): the table read as the views of `core` read it, the MS1 at
 //! the apex of each row in each file from the `.mzidx` of the series. One function for the site (`table_row_iso_spectra`), the app and the CLI.
 
-use super::core::load_with_look;
+use super::pol::load_with_look;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
