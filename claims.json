@@ -1,23 +1,4 @@
 {
-  "FTAB-PLAN-EXPORT": {
-    "branch": "claude/project-thread-com6k2",
-    "checkout": "8be126acc26f403eb06e3732d940b05d",
-    "created": 1798821980,
-    "expires": 1798832780,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "TP_Mine/js/42_tp_table.js",
-      "docs/agenti/data-map-feature-table.md",
-      "docs/agenti/mzfinder-table.md",
-      "mzlab/web/mappa-tabella-plan.js",
-      "mzlab/web/mappa-tabella-run.js",
-      "tests/test_map_plan_names.py",
-      "tests_e2e/e2e_mappa_tabella.py"
-    ],
-    "seen": 1798821980
-  },
   "SIR-TRACES": {
     "branch": "claude/waters-sir-ions",
     "created": 1798820893,
