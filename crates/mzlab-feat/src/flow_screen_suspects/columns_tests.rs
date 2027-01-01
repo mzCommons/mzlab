@@ -73,3 +73,33 @@ fn singly_charged_structures_match_only_the_bare_ion() {
         assert!(adducts_for("[M]+", -1, &sources).is_err());
     }
 }
+
+#[test]
+fn amine_salts_keep_neutral_adducts_and_dications_are_skipped() {
+    let (entries, skipped) = rows("name,smiles,formula\namine,C[NH+](C)C.[Cl-],C3H10ClN\ndouble,C[N+](C)(C)C[N+](C)(C)C.[Cl-].[Cl-],C7H18Cl2N2\n");
+    assert_eq!((entries.len(), skipped), (1, 1));
+    assert_eq!(entries[0].formula, "C3H9N");
+    assert!(!entries[0].bare_cation);
+}
+
+#[test]
+#[cfg(feature = "attributio")]
+fn packed_salt_matches_the_bare_ion_even_with_a_custom_neutral_adduct_list() {
+    use super::super::{adducts_for, search, Params};
+    use crate::normative::pack::{build_rows, raw_of, sorted};
+    use mzlab_core::{elements, json};
+    let mass = |f| elements::mass(&elements::parse_formula(f).unwrap());
+    let csv=format!("inchikey_skeleton,inchikey,name,cas,formula,mono_mass,list_attribute,entry_ref,ec,form,status,smiles\nAAAAAAAAAAAAAA,,sample,,C4H12ClN,{},,one,,salt,screenable,C[N+](C)(C)C.[Cl-]\n",mass("C4H12ClN"));
+    let (rows, skipped) = build_rows(&[("SYN", &csv)]).unwrap();
+    assert_eq!((rows.len(), skipped), (1, 0));
+    let list = json::parse(br#"{"id":"SYN"}"#).unwrap();
+    let bytes = raw_of(&sorted(&rows), &[&list]).unwrap();
+    let sources = [Source::open_imported("sample.mzsus", &bytes).unwrap()];
+    let p = Params::from_params(&[]);
+    let adducts = adducts_for("[M+H]+", 1, &sources).unwrap();
+    let m = mass("C4H12N");
+    let mzs = [m - elements::ELECTRON, m + crate::adducts::PROTON];
+    let (hits, _) = search(&p, &sources, &adducts, (&mzs, &[1.0, 1.0]), None);
+    assert_eq!(hits.len(), 1);
+    assert_eq!((hits[0].feature, hits[0].adduct), (1, "[M]+"));
+}

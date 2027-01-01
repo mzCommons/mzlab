@@ -8,6 +8,8 @@ mod evidence;
 pub(crate) mod polymer;
 pub(crate) mod presence;
 mod source;
+#[cfg(feature = "attributio")]
+pub(crate) use source::{cation, unsupported_charge};
 mod text;
 
 use crate::adducts::{NEG_ADDUCTS, POS_ADDUCTS, PPM};
@@ -129,8 +131,7 @@ fn adducts_for(list: &str, polarity: i8, sources: &[Source]) -> Result<Vec<(&'st
         .copied()
         .collect();
     if polarity > 0
-        && (wanted.contains(&"[M]+")
-            || (list == DEFAULT_ADDUCTS && sources.iter().any(Source::has_cation)))
+        && (wanted.contains(&"[M]+") || (!out.is_empty() && sources.iter().any(Source::has_cation)))
     {
         out.push(CATION);
     }
@@ -309,7 +310,7 @@ fn feature_groups(
         let window = p.ppm * mz / neutral * 1.0000001;
         for (si, src) in sources.iter().enumerate() {
             for e in src.search(neutral, window) {
-                if source::cation(&e.smiles).is_some() != (*adduct == CATION.0) {
+                if e.bare_cation != (*adduct == CATION.0) {
                     continue;
                 }
                 let theo = e.mass + shift;

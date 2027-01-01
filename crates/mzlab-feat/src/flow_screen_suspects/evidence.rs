@@ -82,7 +82,7 @@ pub fn matched(listed: &[f64], peaks: &[f64], ppm: f64) -> Vec<f64> {
     // This leaves higher peaks for later windows even when the list is unsorted.
     let mut order: Vec<_> = (0..listed.len()).collect();
     order.sortc_by(|&a, &b| listed[a].total_cmp(&listed[b]));
-    let mut last = f64::NEG_INFINITY;
+    let mut consumed_through = f64::NEG_INFINITY;
     let mut found = Vec::new();
     for i in order {
         let f = listed[i];
@@ -90,10 +90,12 @@ pub fn matched(listed: &[f64], peaks: &[f64], ppm: f64) -> Vec<f64> {
         if let Some(p) = peaks
             .iter()
             .copied()
-            .filter(|&p| p > last && (p - f).abs() <= tol)
+            .filter(|&p| p > consumed_through && (p - f).abs() <= tol)
             .min_by(f64::total_cmp)
         {
-            last = p;
+            // Pooled scans can measure the same fragment at slightly different masses.
+            // Consume its tolerance window without shifting the peak used for matching.
+            consumed_through = p + p * ppm * 1e-6;
             found.push(i);
         }
     }
@@ -153,4 +155,20 @@ fn overlapping_windows_need_distinct_peaks() {
     assert_eq!(matched(&listed, &[mid, mid], 5.0).len(), 1);
     // Only the lower target can use the second peak.
     assert_eq!(matched(&listed, &[mid, mid - 5.0 * step], 5.0), listed);
+}
+
+#[test]
+fn repeated_fragment_in_pooled_scans_counts_once() {
+    let mid = std::f64::consts::PI;
+    let step = mid * 1e-6;
+    let scan = |peak| Scan {
+        feature: "sample".into(),
+        precursor: mid * 2.0,
+        rt: 0.0,
+        mz: vec![peak],
+    };
+    let scans = [scan(mid * (1.0 + 1e-7)), scan(mid)];
+    let peaks = fragments_of(&scans, "sample", mid * 2.0, 0.0, 0.0, 0.0);
+    let listed = [mid + step, mid - step];
+    assert_eq!(matched(&listed, &peaks, 5.0), [mid - step]);
 }

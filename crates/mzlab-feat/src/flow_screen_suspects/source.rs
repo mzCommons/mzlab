@@ -19,6 +19,7 @@ pub struct Entry {
     pub inchikey: String,
     pub name: String,
     pub smiles: String,
+    pub(super) bare_cation: bool,
     /// The formula as the Hill text (`elements::fmt`), the key of the isomer group.
     pub formula: String,
     pub mass: f64,
@@ -52,7 +53,7 @@ pub struct Source {
 
 /// A single organic cation, optionally accompanied by a counterion.
 /// Do not mistake the metal in a sodium salt for the analyte.
-pub(super) fn cation(smiles: &str) -> Option<&str> {
+fn positive_component(smiles: &str) -> Option<&str> {
     use crate::parent_formula::smiles_charge;
     let mut parts = smiles.split('.');
     let first = parts.next()?;
@@ -71,9 +72,37 @@ pub(super) fn cation(smiles: &str) -> Option<&str> {
     }
 }
 
+pub(crate) fn unsupported_charge(smiles: &str) -> bool {
+    smiles
+        .split('.')
+        .map(crate::parent_formula::smiles_charge)
+        .filter(|&q| q > 0)
+        .sum::<i64>()
+        > 1
+}
+
+fn protonated_amine(ion: &str) -> bool {
+    ion.split('[')
+        .skip(1)
+        .filter_map(|s| s.split_once(']'))
+        .any(|(atom, _)| {
+            let atom = atom.trim_start_matches(|c: char| c.is_ascii_digit());
+            atom.starts_with(['N', 'n']) && atom.contains('H') && atom.contains('+')
+        })
+}
+
+pub(crate) fn cation(smiles: &str) -> Option<&str> {
+    positive_component(smiles).filter(|ion| !protonated_amine(ion))
+}
+
 impl Source {
     pub(super) fn has_cation(&self) -> bool {
-        matches!(&self.rows, Rows::Csv(rows) if rows.iter().any(|e| cation(&e.smiles).is_some()))
+        match &self.rows {
+            Rows::Csv(rows) => rows.iter().any(|e| e.bare_cation),
+            Rows::Mzsus(s) => s
+                .listings()
+                .is_some_and(|l| (0..s.len()).any(|i| l.is_cation(i))),
+        }
     }
 
     /// A file of the plan: a `.mzsus` when it starts with the magic, else a CSV. `lists` and `include` are the mask of a regulatory package.
@@ -181,6 +210,7 @@ impl Source {
                         skeleton: key,
                         name,
                         smiles: String::new(),
+                        bare_cation: s.listings().is_some_and(|l| l.is_cation(i)),
                         formula: hill(s.formula(h)),
                         mass: h.mass,
                         rt: None,
@@ -306,6 +336,10 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             continue;
         }
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
+        if unsupported_charge(get(csmiles)) {
+            skipped += 1;
+            continue;
+        }
         let (formula, mass) = weight(get(cform), number(cmass), get(csmiles));
         let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
         let key = key.unwrap_or_default();
@@ -320,6 +354,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             inchikey: key,
             name: get(cname).to_string(),
             smiles: get(csmiles).to_string(),
+            bare_cation: cation(get(csmiles)).is_some(),
             formula,
             mass,
             rt: number(crt),
@@ -340,10 +375,16 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
 fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
     // A salt's listed mass includes the counterion. Index the cation's atoms
     // alone and account for the missing electron once, in the search shift.
-    if let Some(f) = cation(smiles)
-        .and_then(|ion| crate::parent_formula::smiles_formula(ion).ok())
-        .filter(|f| !f.is_empty())
+    if let Some(ion) = positive_component(smiles)
+        && let Ok(mut f) = crate::parent_formula::smiles_formula(ion)
+        && !f.is_empty()
     {
+        if protonated_amine(ion)
+            && let Some((_, h)) = f.iter_mut().find(|(e, _)| e == "H")
+        {
+            *h = h.saturating_sub(1);
+            f.retain(|(_, n)| *n > 0);
+        }
         return (elements::fmt(&f), Some(elements::mass(&f)));
     }
     if listed.is_empty() {
